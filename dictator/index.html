@@ -660,16 +660,32 @@
     border-color: #a97f18;
     background: rgba(242, 201, 76, 0.22);
   }
-  .copy-btn {
+  .save-img-btn {
     width: 100%;
     margin-top: 8px;
-    background: #fff8e4;
-    color: #4a3608;
-    border: 1.5px dashed #c9a02c;
-    border-radius: 12px;
-    padding: 11px;
+    background: linear-gradient(135deg, #f6d25e, #d4a63a);
+    color: #2a1f05;
+    border: 1.5px solid #a97f18;
+    border-radius: 14px;
+    padding: 14px;
     font-family: var(--font-body);
-    font-size: 14px;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(212, 166, 58, 0.35);
+  }
+  .save-img-btn:active { transform: scale(0.98); }
+  .copy-btn {
+    width: 100%;
+    margin-top: 6px;
+    background: rgba(30,27,24,0.05);
+    color: #4a3f2e;
+    border: 1.5px dashed rgba(30,27,24,0.28);
+    border-radius: 10px;
+    padding: 9px;
+    font-family: var(--font-body);
+    font-size: 13px;
     font-weight: 800;
     cursor: pointer;
   }
@@ -798,7 +814,9 @@
       </div>
       <div class="rule-box" id="endStats"></div>
       <button class="primary-btn" id="restartBtn">다시 집권 도전하기</button>
-      <button class="copy-btn" id="copyBtn">📋 결과 공유 복사</button>
+      <button class="save-img-btn" id="saveImgBtn">📸 결과 이미지 저장·공유</button>
+      <a id="saveImgLink" download="독재자의하루_호외.png" style="display:none" aria-hidden="true"></a>
+      <button class="copy-btn" id="copyBtn">📋 텍스트로 복사</button>
       <div class="share-fallback" id="shareFallback">
         <div class="fallback-hint">↓ 아래 문구를 길게 눌러 복사하세요</div>
         <textarea id="shareText" readonly></textarea>
@@ -1072,7 +1090,8 @@
     pardonUsed: false,
     turnsSincePardon: 0,
     pendingCrisis: null,
-    lastResultText: ""
+    lastResultText: "",
+    lastResult: null
   };
 
   let audioCtx = null;
@@ -1271,6 +1290,360 @@
     state.busy = false;
   }
 
+  // ───────── 호외 결과 카드 (PNG 이미지) ─────────
+  const CARD_W = 1080;
+  const CARD_H = 1350;
+  const F_SERIF = '"Hahmlet", "Noto Serif CJK KR", "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", serif';
+  const F_SANS = '"Pretendard", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+  const F_DISPLAY = '"Black Han Sans", "Do Hyeon", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+  const F_MONO = '"JetBrains Mono", "Noto Sans Mono CJK KR", ui-monospace, Menlo, monospace';
+  const PAPER_URL_TEXT = "dct202020-bit.github.io/salary-lupin/dictator/";
+
+  function rrPath(ctx, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function wrapCanvasText(ctx, text, maxW) {
+    const lines = [];
+    String(text).split("\n").forEach((para) => {
+      let line = "";
+      for (const ch of para) {
+        if (line && ctx.measureText(line + ch).width > maxW) {
+          lines.push(line.replace(/\s+$/, ""));
+          line = ch === " " ? "" : ch;
+        } else {
+          line += ch;
+        }
+      }
+      if (line.trim()) lines.push(line.replace(/\s+$/, ""));
+    });
+    return lines;
+  }
+
+  function paintNewsprint(ctx, w, h, seed) {
+    ctx.fillStyle = "#f5efe2";
+    ctx.fillRect(0, 0, w, h);
+    const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.24, w / 2, h / 2, h * 0.8);
+    vg.addColorStop(0, "rgba(255,250,235,0)");
+    vg.addColorStop(1, "rgba(120,88,38,0.15)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    let s = seed >>> 0;
+    const rnd = () => {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    ctx.save();
+    for (let i = 0; i < 150; i++) {
+      const x = rnd() * w, y = rnd() * h, len = 18 + rnd() * 95;
+      ctx.strokeStyle = `rgba(110,85,45,${(0.03 + rnd() * 0.05).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + len, y + (rnd() - 0.5) * 3);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 520; i++) {
+      ctx.fillStyle = `rgba(90,65,30,${(0.03 + rnd() * 0.07).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(rnd() * w, rnd() * h, 0.6 + rnd() * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawNewsSeal(ctx, cx, cy, r, mainText, subText, color, angle) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r - 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `900 20px ${F_SANS}`;
+    ctx.fillText("★  ★  ★", 0, -r * 0.44);
+    let fs = 56;
+    ctx.font = `900 ${fs}px ${F_SERIF}`;
+    const tw = ctx.measureText(mainText).width;
+    const maxW = r * 1.5;
+    if (tw > maxW) {
+      fs = Math.floor(fs * maxW / tw);
+      ctx.font = `900 ${fs}px ${F_SERIF}`;
+    }
+    ctx.fillText(mainText, 0, 2);
+    ctx.font = `800 19px ${F_SANS}`;
+    ctx.fillText(subText, 0, r * 0.52);
+    ctx.restore();
+  }
+
+  function renderResultCard(res) {
+    const c = document.createElement("canvas");
+    c.width = CARD_W;
+    c.height = CARD_H;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    const e = res.ending;
+    const stats = res.stats || {};
+    const rank = res.rank || { name: "", top: "" };
+    const survived = res.survived;
+    const PAD = 72, CW = CARD_W - PAD * 2;
+    const INK = "#1e1b18", RED = "#c62828", GOLD_B = "#f2c94c", MUTED = "#6b6257";
+    const tagColor = e.win ? "#1f6f3d" : (e.hidden ? "#8a6400" : RED);
+    ctx.textBaseline = "alphabetic";
+
+    paintNewsprint(ctx, CARD_W, CARD_H, 20261217 + survived * 31);
+
+    // ── 제호 (Masthead) ──
+    ctx.fillStyle = INK;
+    ctx.fillRect(PAD, 50, CW, 5);
+    ctx.fillRect(PAD, 61, CW, 1.5);
+    ctx.textAlign = "left";
+    ctx.font = `900 86px ${F_SERIF}`;
+    ctx.fillStyle = INK;
+    ctx.fillText("바나나 일보", PAD, 172);
+    ctx.textAlign = "right";
+    ctx.font = `800 22px ${F_SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText("바나나공화국 관보", 838, 132);
+    ctx.fillText("가상 정치 풍자 신문", 838, 164);
+    // 붉은 '호외' 스탬프
+    ctx.save();
+    ctx.translate(940, 140);
+    ctx.rotate(-0.045);
+    ctx.fillStyle = RED;
+    rrPath(ctx, -72, -44, 144, 88, 10);
+    ctx.fill();
+    ctx.fillStyle = "#fff8ea";
+    ctx.font = `900 56px ${F_DISPLAY}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("호외", 0, 5);
+    ctx.restore();
+    ctx.textBaseline = "alphabetic";
+
+    ctx.textAlign = "left";
+    ctx.font = `800 23px ${F_SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText(e.win ? "경축 호외 · 영구 집권 확정" : (e.hidden ? "특종 호외 · 히든 엔딩" : "긴급 호외 · 실각 속보"), PAD, 216);
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${["일", "월", "화", "수", "목", "금", "토"][now.getDay()]}요일`;
+    ctx.textAlign = "right";
+    ctx.font = `700 22px ${F_SANS}`;
+    ctx.fillText(dateStr, PAD + CW, 216);
+    ctx.fillStyle = INK;
+    ctx.fillRect(PAD, 230, CW, 3);
+    ctx.fillRect(PAD, 237, CW, 1.5);
+
+    // ── 엔딩 태그 ──
+    ctx.font = `800 28px ${F_SANS}`;
+    const tagW = ctx.measureText(e.tag).width + 48;
+    const tagY = 262, tagH = 54;
+    rrPath(ctx, PAD, tagY, tagW, tagH, 12);
+    ctx.fillStyle = e.win ? "rgba(31,111,61,0.08)" : "rgba(198,40,40,0.07)";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = tagColor;
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = tagColor;
+    ctx.fillText(e.tag, PAD + 24, tagY + tagH / 2 + 1);
+    ctx.textBaseline = "alphabetic";
+
+    // ── 큰 엔딩 제목 ──
+    const TITLE_MAXW = 696, TITLE_TOP = 342, TITLE_ZONE = 186;
+    let size = 108, lines = null;
+    while (size >= 60) {
+      ctx.font = `900 ${size}px ${F_SERIF}`;
+      if (ctx.measureText(e.title).width <= TITLE_MAXW) { lines = [e.title]; break; }
+      size -= 2;
+    }
+    if (!lines) {
+      for (size = 76; size >= 42; size -= 2) {
+        ctx.font = `900 ${size}px ${F_SERIF}`;
+        const ls = wrapCanvasText(ctx, e.title, TITLE_MAXW);
+        if (ls.length <= 2) { lines = ls; break; }
+      }
+      if (!lines) {
+        size = 46;
+        ctx.font = `900 ${size}px ${F_SERIF}`;
+        lines = wrapCanvasText(ctx, e.title, TITLE_MAXW).slice(0, 3);
+      }
+    }
+    const lineH = size * 1.14;
+    const blockH = size * 0.8 + (lines.length - 1) * lineH;
+    let ty = TITLE_TOP + Math.max(0, (TITLE_ZONE - blockH) / 2) + size * 0.8;
+    ctx.textAlign = "left";
+    ctx.fillStyle = INK;
+    ctx.font = `900 ${size}px ${F_SERIF}`;
+    lines.forEach((ln) => {
+      ctx.fillText(ln, PAD, ty);
+      ty += lineH;
+    });
+
+    // ── 진명/금색 도장 ──
+    const sealMain = e.win ? "집권 성공" : (e.hidden ? "사면 무효" : "실각 확정");
+    const sealSub = e.win ? "영구 집권" : (e.hidden ? "히든 엔딩" : "바나나 일보");
+    drawNewsSeal(ctx, 895, 446, 95, sealMain, sealSub, e.win ? "#a67c0b" : RED, -0.19);
+
+    // 제목 밑 장식선
+    ctx.fillStyle = "rgba(30,27,24,0.35)";
+    ctx.fillRect(PAD, 540, CW, 1.5);
+    ctx.fillStyle = e.win ? "#1f6f3d" : RED;
+    ctx.fillRect(PAD, 537, 150, 5);
+
+    // ── 계급 배지 ──
+    const BY = 558, BH = 126;
+    const legend = survived >= TARGET_DAYS;
+    const bg = ctx.createLinearGradient(PAD, BY, PAD + CW, BY + BH);
+    if (legend) {
+      bg.addColorStop(0, "#f6d25e");
+      bg.addColorStop(1, "#b8860b");
+    } else {
+      bg.addColorStop(0, "#241d15");
+      bg.addColorStop(1, "#3b2d1a");
+    }
+    rrPath(ctx, PAD, BY, CW, BH, 22);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = legend ? "#f7e6b8" : "#a97f18";
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.font = `800 21px ${F_SANS}`;
+    ctx.fillStyle = legend ? "#5c4508" : "#bda87a";
+    ctx.fillText("이 번 판 계 급", PAD + 40, BY + 46);
+    ctx.font = `900 50px ${F_DISPLAY}`;
+    ctx.fillStyle = legend ? "#2a1f05" : "#f7e6b8";
+    ctx.fillText(rank.name, PAD + 40, BY + 102);
+    ctx.textAlign = "right";
+    ctx.font = `800 32px ${F_SANS}`;
+    ctx.fillStyle = legend ? "#3a2a06" : GOLD_B;
+    ctx.fillText(`${rank.top} · ${survived}일 생존`, PAD + CW - 40, BY + 60);
+    ctx.font = `700 22px ${F_SANS}`;
+    ctx.fillStyle = legend ? "#5c4508" : "#bda87a";
+    ctx.fillText(`최고 기록 ${res.bestDay}일 · 도감 ${res.unlocked}종`, PAD + CW - 40, BY + 96);
+
+    // ── 4개 게이지 최종 수치 ──
+    ctx.textAlign = "left";
+    ctx.font = `800 23px ${F_SANS}`;
+    ctx.fillStyle = INK;
+    ctx.fillText("최 종 권 력 지 수", PAD, 714);
+    ctx.textAlign = "right";
+    ctx.font = `700 21px ${F_SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText("0 또는 100에 닿으면 실각", PAD + CW, 714);
+    const STAT_ROWS = [["law", "⚖️ 사법"], ["public", "📰 여론"], ["congress", "🏛️ 의회"], ["military", "🪖 군부"]];
+    const rowTop = 732, rowH = 46, barX = 290, barW = 610, barH = 22, valX = PAD + CW;
+    STAT_ROWS.forEach(([k, label], i) => {
+      const cy = rowTop + i * rowH + rowH / 2;
+      const val = Math.max(0, Math.min(100, Number(stats[k]) || 0));
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.font = `800 31px ${F_SANS}`;
+      ctx.fillStyle = INK;
+      ctx.fillText(label, PAD, cy + 1);
+      rrPath(ctx, barX, cy - barH / 2, barW, barH, barH / 2);
+      ctx.fillStyle = "#ddd1b7";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(30,27,24,0.22)";
+      ctx.stroke();
+      if (val > 0) {
+        const fw = Math.min(barW, Math.max(barH, barW * val / 100));
+        rrPath(ctx, barX, cy - barH / 2, fw, barH, barH / 2);
+        ctx.fillStyle = (val <= 20 || val >= 80) ? "#d13a3a" : ((val <= 35 || val >= 65) ? "#e0901f" : "#c99a2e");
+        ctx.fill();
+      }
+      ctx.textAlign = "right";
+      ctx.font = `800 36px ${F_MONO}`;
+      ctx.fillStyle = (val <= 20 || val >= 80) ? RED : INK;
+      ctx.fillText(String(val), valX, cy + 1);
+      ctx.textBaseline = "alphabetic";
+    });
+
+    // ── 엔딩 한 줄 요약 ──
+    let descSize = 30, descLH = 46;
+    ctx.font = `600 ${descSize}px ${F_SANS}`;
+    const descMaxW = CW - 86;
+    let dl = wrapCanvasText(ctx, e.desc, descMaxW);
+    while (dl.length > 4 && descSize > 24) {
+      descSize -= 1;
+      descLH = descSize + 14;
+      ctx.font = `600 ${descSize}px ${F_SANS}`;
+      dl = wrapCanvasText(ctx, e.desc, descMaxW);
+    }
+    if (dl.length > 4) dl = dl.slice(0, 4);
+    const DY = 932;
+    const dh = dl.length * descLH + 54;
+    rrPath(ctx, PAD, DY, CW, dh, 14);
+    ctx.fillStyle = "rgba(255,252,244,0.74)";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(30,27,24,0.15)";
+    ctx.stroke();
+    ctx.save();
+    rrPath(ctx, PAD, DY, CW, dh, 14);
+    ctx.clip();
+    ctx.fillStyle = e.win ? "#1f6f3d" : RED;
+    ctx.fillRect(PAD, DY, 7, dh);
+    ctx.restore();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `600 ${descSize}px ${F_SANS}`;
+    ctx.fillStyle = "#332c25";
+    let dy = DY + (dh - dl.length * descLH) / 2 + descSize + 2;
+    dl.forEach((ln) => {
+      ctx.fillText(ln, PAD + 38, dy);
+      dy += descLH;
+    });
+
+    // ── 하단 플레이 링크 ──
+    ctx.fillStyle = INK;
+    ctx.fillRect(PAD, 1188, CW, 3);
+    ctx.fillRect(PAD, 1195, CW, 1.5);
+    const CTAY = 1212, CTAH = 64;
+    rrPath(ctx, PAD, CTAY, CW, CTAH, 14);
+    ctx.fillStyle = "rgba(212,166,58,0.22)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#b8860b";
+    ctx.stroke();
+    const prefix = "▶ 지금 도전: ";
+    ctx.font = `800 28px ${F_SANS}`;
+    const pw = ctx.measureText(prefix).width;
+    ctx.font = `800 27px ${F_MONO}`;
+    const uw = ctx.measureText(PAPER_URL_TEXT).width;
+    const fx = CARD_W / 2 - (pw + uw) / 2;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.font = `800 28px ${F_SANS}`;
+    ctx.fillStyle = "#5c4508";
+    ctx.fillText(prefix, fx, CTAY + CTAH / 2 + 1);
+    ctx.font = `800 27px ${F_MONO}`;
+    ctx.fillStyle = INK;
+    ctx.fillText(PAPER_URL_TEXT, fx + pw, CTAY + CTAH / 2 + 2);
+    ctx.textAlign = "center";
+    ctx.font = `600 19px ${F_SANS}`;
+    ctx.fillStyle = MUTED;
+    ctx.fillText("바나나 일보 · 호외 · 본 보도는 가상의 정치 풍자 시뮬레이션입니다", CARD_W / 2, 1316);
+    return c;
+  }
+
   function showEnding(key) {
     saveEnding(key);
     const e = ENDINGS[key];
@@ -1295,7 +1668,17 @@
       `최종 상태 — ⚖️${state.stats.law} 📰${state.stats.public} 🏛️${state.stats.congress} 🪖${state.stats.military}\n` +
       SHARE_URL;
     $("shareFallback").classList.remove("show");
-    $("copyBtn").textContent = "📋 결과 공유 복사";
+    $("copyBtn").textContent = "📋 텍스트로 복사";
+    $("saveImgBtn").textContent = "📸 결과 이미지 저장·공유";
+    state.lastResult = {
+      key,
+      ending: e,
+      survived,
+      rank: { name: rank.name, top: rank.top },
+      stats: { law: state.stats.law, public: state.stats.public, congress: state.stats.congress, military: state.stats.military },
+      bestDay,
+      unlocked: loadEndings().length
+    };
     cardEl.classList.remove("golden");
     $("restartBtn").classList.toggle("win", !!e.win);
     $("endModal").classList.remove("hidden");
@@ -1343,6 +1726,7 @@
     state.turnsSincePardon = 0;
     state.pendingCrisis = null;
     state.lastResultText = "";
+    state.lastResult = null;
     shuffleDeck();
     cardEl.classList.remove("golden");
     $("startModal").classList.add("hidden");
@@ -1468,6 +1852,32 @@
     if (c) showEnding(c.key);
   });
 
+  $("saveImgBtn").addEventListener("click", () => {
+    const res = state.lastResult;
+    const btn = $("saveImgBtn");
+    let url = "";
+    try {
+      const canvas = renderResultCard(res);
+      url = canvas ? canvas.toDataURL("image/png") : "";
+    } catch (err) {
+      url = "";
+    }
+    if (!res || !url || url.indexOf("data:image/png") !== 0) {
+      btn.textContent = "⚠️ 이미지를 만들지 못했어요. 다시 시도해 주세요";
+      setTimeout(() => { btn.textContent = "📸 결과 이미지 저장·공유"; }, 2400);
+      return;
+    }
+    const link = $("saveImgLink");
+    link.href = url;
+    link.download = "독재자의하루_호외.png";
+    link.click();
+    btn.textContent = "✅ 호외 저장·공유 창을 열었어요!";
+    playTone(660, 0.1, "sine", 0.07);
+    setTimeout(() => { playTone(880, 0.12, "sine", 0.06); }, 90);
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+    setTimeout(() => { btn.textContent = "📸 결과 이미지 저장·공유"; }, 2600);
+  });
+
   $("copyBtn").addEventListener("click", async () => {
     const text = state.lastResultText || "";
     let copied = false;
@@ -1483,7 +1893,7 @@
       $("copyBtn").textContent = "✅ 복사 완료! 붙여넣기 하세요";
       playTone(660, 0.1, "sine", 0.07);
       if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
-      setTimeout(() => { $("copyBtn").textContent = "📋 결과 공유 복사"; }, 2300);
+      setTimeout(() => { $("copyBtn").textContent = "📋 텍스트로 복사"; }, 2300);
     } else {
       $("shareText").value = text;
       $("shareFallback").classList.add("show");
