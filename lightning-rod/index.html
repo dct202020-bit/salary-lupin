@@ -1624,6 +1624,14 @@ function render(dt){
     ctx.strokeRect(3,3,W-6,H-6);
     ctx.restore();
   }
+  // 상단 스크림 (HUD 가독성)
+  var tsc = ctx.createLinearGradient(0, 0, 0, 116*K);
+  tsc.addColorStop(0,'rgba(3,5,12,.94)');
+  tsc.addColorStop(0.62,'rgba(3,5,12,.62)');
+  tsc.addColorStop(1,'rgba(3,5,12,0)');
+  ctx.fillStyle = tsc;
+  ctx.fillRect(0, 0, W, 116*K);
+
   // 비네트
   var vg = ctx.createRadialGradient(W/2, H*0.5, Math.min(W,H)*0.42, W/2, H*0.5, Math.max(W,H)*0.78);
   vg.addColorStop(0,'rgba(0,0,0,0)');
