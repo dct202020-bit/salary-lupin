@@ -69,7 +69,7 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gauge.ready .gauge-fill{background:linear-gradient(90deg,#ffb703,#ffe14d);animation:gpulse .9s infinite}
 @keyframes gpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
 .gauge-label{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;letter-spacing:.16em;
-  color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 5px rgba(0,0,0,.6)}
 .ward{position:absolute;right:14px;top:calc(var(--safe-t) + 74px);z-index:3;font-size:12px;color:#16210f;
   background:linear-gradient(180deg,#c8f7a0,#8ce06a);padding:4px 9px;border-radius:99px;font-family:var(--font-body);
   box-shadow:0 6px 18px rgba(120,220,120,.35);opacity:0;transform:scale(.8);transition:.2s}
@@ -578,12 +578,14 @@ function drawSky(dt){
     var c = clouds[i];
     c.x += c.s*dt;
     if (c.x - c.r > W+40) { c.x = -c.r-40; c.y = rnd(H*0.02,H*0.30); }
-    ctx.globalAlpha = c.a;
-    ctx.fillStyle = '#2b3260';
+    ctx.globalAlpha = 1;
+    var cg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r*1.2);
+    cg.addColorStop(0, 'rgba(74,86,150,' + (c.a*1.7) + ')');
+    cg.addColorStop(0.55, 'rgba(48,56,108,' + c.a + ')');
+    cg.addColorStop(1, 'rgba(24,28,60,0)');
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.ellipse(c.x, c.y, c.r, c.r*0.42, 0, 0, TAU);
-    ctx.ellipse(c.x+c.r*0.55, c.y+c.r*0.08, c.r*0.62, c.r*0.32, 0, 0, TAU);
-    ctx.ellipse(c.x-c.r*0.58, c.y+c.r*0.10, c.r*0.55, c.r*0.28, 0, 0, TAU);
+    ctx.ellipse(c.x, c.y, c.r*1.2, c.r*0.55, 0, 0, TAU);
     ctx.fill();
   }
   ctx.restore();
@@ -1083,7 +1085,7 @@ function updateHUD(){
   if (cb !== hudCache.combo || mv !== hudCache.mult){
     hudCache.combo = cb; hudCache.mult = mv;
     if (cb >= 3){ elCombo.classList.add('on'); elCombo.textContent = '🔥 콤보 x' + cb + ' · 점수 ×' + mv.toFixed(2).replace(/0$/,''); }
-    else elCombo.classList.remove('on');
+    else { elCombo.classList.remove('on'); elCombo.textContent = ''; }
   }
   var gv = Math.round(G.gauge);
   if (gv !== hudCache.gauge || hudCache.fever === null || G.fever > 0){
