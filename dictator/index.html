@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<title>독재자의 하루: 집권이냐 탄핵이냐</title>
+<style>
+  :root {
+    --bg: #121316;
+    --desk: #1b1d22;
+    --card: #f5efe2;
+    --card-border: #d8ccb4;
+    --ink: #1e1b18;
+    --muted: #6b6257;
+    --red: #c62828;
+    --red-soft: rgba(198, 40, 40, 0.14);
+    --green: #2e7d32;
+    --gold: #d4a63a;
+    --gold-bright: #f2c94c;
+    --bar-bg: rgba(255, 255, 255, 0.1);
+    --font-display: "Black Han Sans", "Do Hyeon", "Apple SD Gothic Neo", sans-serif;
+    --font-body: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100vh; height: 100dvh;
+    background: var(--bg);
+    color: #f3f0ea;
+    font-family: var(--font-body);
+    overflow: hidden;
+  }
+
+  .app {
+    width: 100%; max-width: 520px;
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    gap: 10px;
+    position: relative;
+  }
+
+  @media (min-width: 720px) {
+    body { display: flex; align-items: center; justify-content: center; }
+    .app {
+      height: min(760px, 94dvh);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: radial-gradient(circle at top, #1f2229 0%, #121316 70%);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+      padding: 18px 18px 20px;
+    }
+  }
+
+  /* Top Header & Gauges */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .day-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(212, 166, 58, 0.14);
+    border: 1px solid rgba(212, 166, 58, 0.35);
+    color: var(--gold-bright);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .day-badge .mono { font-family: var(--font-mono); }
+
+  .top-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #e6e1d6;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  .gauges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: var(--desk);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 10px 10px 9px;
+  }
+  .gauge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    position: relative;
+  }
+  .gauge-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #dfd9ce;
+  }
+  .gauge-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: transparent;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .gauge-dot.active-sm { background: var(--gold-bright); transform: scale(1); }
+  .gauge-dot.active-lg { background: #ff5252; transform: scale(1.45); }
+
+  .gauge-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--bar-bg);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+  }
+  .gauge-fill {
+    height: 100%;
+    width: 50%;
+    border-radius: 999px;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s;
+    background: var(--gold-bright);
+  }
+  .gauge-fill.danger { background: #ef5350; }
+  .gauge-fill.high { background: #ffa726; }
+  .gauge-val {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #9e978b;
+  }
+
+  /* Stage & Dossier Card */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+  }
+
+  .card-stack-bg {
+    position: absolute;
+    width: 92%;
+    height: 92%;
+    background: #e5dcc9;
+    border-radius: 20px;
+    transform: translateY(8px) scale(0.96);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .dossier-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-height: 450px;
+    background: var(--card);
+    color: var(--ink);
+    border: 2px solid var(--card-border);
+    border-radius: 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    touch-action: pan-y;
+    transition: transform 0.22s ease, opacity 0.22s ease;
+    cursor: grab;
+  }
+  .dossier-card.dragging { transition: none; cursor: grabbing; }
+
+  .card-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px dashed rgba(30,27,24,0.18);
+    background: rgba(30,27,24,0.03);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+  }
+  .classified-tag {
+    color: var(--red);
+    border: 1.5px solid var(--red);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .card-portrait-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 16px 6px;
+    gap: 6px;
+  }
+  .portrait-circle {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background: #ebe2cf;
+    border: 2px solid #cfc2a8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .speaker-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #3d352b;
+  }
+
+  .card-body {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 20px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .card-text {
+    font-size: 17px;
+    line-height: 1.52;
+    font-weight: 600;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+
+  /* Swipe Stamp Overlay */
+  .stamp-overlay {
+    position: absolute;
+    top: 46px;
+    padding: 6px 14px;
+    border: 3px solid;
+    border-radius: 8px;
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 1px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: rgba(245, 239, 226, 0.88);
+  }
+  .stamp-left {
+    right: 18px;
+    color: var(--red);
+    border-color: var(--red);
+    transform: rotate(10deg);
+  }
+  .stamp-right {
+    left: 18px;
+    color: var(--green);
+    border-color: var(--green);
+    transform: rotate(-10deg);
+  }
+
+  /* Choice Buttons */
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .choice-btn {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 12px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.32;
+    word-break: keep-all;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 62px;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .choice-btn:active { transform: scale(0.97); }
+  .choice-left {
+    background: #2b2123;
+    color: #ffd5d5;
+    border: 1px solid rgba(239, 83, 80, 0.4);
+  }
+  .choice-right {
+    background: #1f2b24;
+    color: #d7f5dc;
+    border: 1px solid rgba(102, 187, 106, 0.4);
+  }
+  .choice-hint {
+    font-size: 11px;
+    opacity: 0.7;
+    font-weight: 500;
+  }
+
+  /* Modals (Start, Ending, Collection) */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 13, 16, 0.9);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 30;
+  }
+  .hidden { display: none !important; }
+
+  .modal {
+    width: 100%;
+    max-height: 92%;
+    overflow-y: auto;
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 20px;
+    border: 2px solid var(--card-border);
+    padding: 22px 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    text-align: center;
+  }
+  .modal-kicker {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--red);
+    border: 1.5px solid var(--red);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 25px;
+    line-height: 1.2;
+    margin: 0 0 10px;
+    color: #161310;
+    word-break: keep-all;
+  }
+  .modal-desc {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #4b4339;
+    margin: 0 0 16px;
+    word-break: keep-all;
+  }
+
+  .rule-box {
+    background: rgba(30,27,24,0.05);
+    border: 1px dashed rgba(30,27,24,0.2);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #3d352b;
+    text-align: left;
+    margin-bottom: 16px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .primary-btn.win { background: #1f6f3d; }
+  .primary-btn:active { transform: scale(0.98); }
+
+  .secondary-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: rgba(30,27,24,0.08);
+    color: var(--ink);
+    border: none;
+    border-radius: 12px;
+    padding: 11px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Newspaper Ending */
+  .newspaper-head {
+    border-top: 3px double #1e1b18;
+    border-bottom: 2px solid #1e1b18;
+    padding: 6px 0;
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+
+  /* Ending Collection Grid */
+  .ending-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .ending-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(30,27,24,0.05);
+    border: 1px solid rgba(30,27,24,0.12);
+    font-size: 13px;
+  }
+  .ending-item.locked { opacity: 0.5; }
+  .ending-item strong { display: block; font-size: 14px; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="day-badge">🏛️ 바나나공화국 · <span class="mono" id="dayLabel">1 / 30일</span></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="collectionBtn">📜 도감 (<span id="collectionCount">0</span>/9)</button>
+      <button class="icon-btn" id="soundBtn">🔊</button>
+    </div>
+  </div>
+
+  <div class="gauges">
+    <div class="gauge" data-stat="law">
+      <div class="gauge-head">⚖️ 사법 <span class="gauge-dot" id="dot-law"></span></div>
+      <div class="gauge-bar"><div class="gauge-fill" id="bar-law"></div></div>
+      <div class="gauge-val" id="val-law">50</div>
+    </div>
+    <div class="gauge" data-stat="public">
+      <div class="gauge-head">📰 여론 <span class="gauge-dot" id="dot-public"></span></div>
+      <div class="gauge-bar"><div class="gauge-fill" id="bar-public"></div></div>
+      <div class="gauge-val" id="val-public">50</div>
+    </div>
+    <div class="gauge" data-stat="congress">
+      <div class="gauge-head">🏛️ 의회 <span class="gauge-dot" id="dot-congress"></span></div>
+      <div class="gauge-bar"><div class="gauge-fill" id="bar-congress"></div></div>
+      <div class="gauge-val" id="val-congress">50</div>
+    </div>
+    <div class="gauge" data-stat="military">
+      <div class="gauge-head">🪖 군부 <span class="gauge-dot" id="dot-military"></span></div>
+      <div class="gauge-bar"><div class="gauge-fill" id="bar-military"></div></div>
+      <div class="gauge-val" id="val-military">50</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="card-stack-bg"></div>
+    <div class="dossier-card" id="card">
+      <div class="stamp-overlay stamp-left" id="stampLeft">거부</div>
+      <div class="stamp-overlay stamp-right" id="stampRight">승인</div>
+      <div class="card-banner">
+        <span id="docNo">SECRET DOSSIER #001</span>
+        <span class="classified-tag">대외비</span>
+      </div>
+      <div class="card-portrait-wrap">
+        <div class="portrait-circle" id="portrait"></div>
+        <div class="speaker-name" id="speaker">비서실장</div>
+      </div>
+      <div class="card-body">
+        <div class="card-text" id="cardText">각하, 오늘도 결재할 서류가 산더미입니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="choices">
+    <button class="choice-btn choice-left" id="btnLeft">
+      <span id="txtLeft">기각한다</span>
+      <span class="choice-hint">← 왼쪽 스와이프</span>
+    </button>
+    <button class="choice-btn choice-right" id="btnRight">
+      <span id="txtRight">승인한다</span>
+      <span class="choice-hint">오른쪽 스와이프 →</span>
+    </button>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal-backdrop" id="startModal">
+    <div class="modal">
+      <div class="modal-kicker">가상 정치 풍자 시뮬레이션</div>
+      <h1 class="modal-title">독재자의 하루<br>집권이냐 탄핵이냐</h1>
+      <p class="modal-desc">당신은 가상의 나라 <strong>바나나 공화국</strong>의 새 총통입니다.<br>30일 동안 삼권분립(사법부·의회)과 여론·군부 사이에서 줄타기하며 종신 집권에 도전하세요.</p>
+      <div class="rule-box">
+        • 카드를 <strong>좌우로 밀거나</strong> 아래 버튼을 눌러 결재하세요.<br>
+        • 4개 게이지 중 하나라도 <strong>0</strong>이 되거나 <strong>100</strong>으로 폭주하면 즉시 실각(탄핵·쿠데타·혁명)합니다.<br>
+        • <strong>30일</strong>을 버티면 영구 집권 성공! 총 9가지 엔딩을 모아 보세요.
+      </div>
+      <button class="primary-btn" id="startBtn">집권 시작하기</button>
+    </div>
+  </div>
+
+  <!-- Ending Modal -->
+  <div class="modal-backdrop hidden" id="endModal">
+    <div class="modal">
+      <div class="newspaper-head" id="endPaperHead">바나나 일보 · 호외</div>
+      <div class="modal-kicker" id="endTag">임기 종료</div>
+      <h2 class="modal-title" id="endTitle">탄핵 인용!</h2>
+      <p class="modal-desc" id="endDesc">설명</p>
+      <div class="rule-box" id="endStats"></div>
+      <button class="primary-btn" id="restartBtn">다시 집권 도전하기</button>
+      <button class="secondary-btn" id="openCollectionFromEnd">엔딩 도감 보기</button>
+    </div>
+  </div>
+
+  <!-- Collection Modal -->
+  <div class="modal-backdrop hidden" id="collectionModal">
+    <div class="modal">
+      <div class="modal-kicker">ARCHIVE</div>
+      <h2 class="modal-title">실각 & 집권 도감</h2>
+      <div class="ending-list" id="endingList"></div>
+      <button class="secondary-btn" id="closeCollectionBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TARGET_DAYS = 30;
+  const STORAGE_KEY = "dictator_survival_endings_v1";
+  const BEST_DAY_KEY = "dictator_survival_best_day_v1";
+
+  const PORTRAITS = {
+    chief: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#d9b38c"/><path d="M25 26c2-11 28-11 30 0-5-5-25-5-30 0z" fill="#2c2c34"/><rect x="29" y="27" width="9" height="6" rx="2" fill="none" stroke="#1e1b18" stroke-width="2"/><rect x="42" y="27" width="9" height="6" rx="2" fill="none" stroke="#1e1b18" stroke-width="2"/><line x1="38" y1="30" x2="42" y2="30" stroke="#1e1b18" stroke-width="2"/><path d="M18 74c2-18 42-18 44 0z" fill="#2f3640"/><polygon points="40,52 36,68 44,68" fill="#c62828"/></svg>`,
+    judge: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#e0bea0"/><path d="M24 27c1-13 31-13 32 0-4-4-28-4-32 0z" fill="#9e9e9e"/><path d="M32 38c4 3 12 3 16 0" stroke="#5d4037" stroke-width="2" fill="none"/><path d="M16 74c2-20 46-20 48 0z" fill="#1b1b1e"/><path d="M33 54l7 10 7-10" fill="#f5efe2"/></svg>`,
+    press: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#dfb895"/><path d="M24 26c3-10 29-10 32 0z" fill="#4a3728"/><circle cx="34" cy="29" r="2" fill="#1e1b18"/><circle cx="46" cy="29" r="2" fill="#1e1b18"/><path d="M18 74c2-18 42-18 44 0z" fill="#5c4738"/><rect x="48" y="45" width="14" height="18" rx="2" fill="#fff" stroke="#1e1b18" stroke-width="1.5"/></svg>`,
+    general: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="32" r="14" fill="#d5ab85"/><path d="M20 24h40l-4-10H24z" fill="#354a2f"/><rect x="22" y="23" width="36" height="4" fill="#d4a63a"/><path d="M16 74c2-18 46-18 48 0z" fill="#354a2f"/><rect x="26" y="56" width="10" height="4" fill="#d4a63a"/></svg>`,
+    tycoon: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#e2be9e"/><path d="M27 22c6-6 20-6 26 0" stroke="#757575" stroke-width="4" fill="none"/><path d="M16 74c2-18 46-18 48 0z" fill="#263238"/><circle cx="52" cy="58" r="7" fill="#f2c94c" stroke="#1e1b18" stroke-width="1.5"/></svg>`,
+    citizen: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#dcb792"/><path d="M24 28c2-12 30-12 32 0z" fill="#2c241e"/><path d="M18 74c2-18 42-18 44 0z" fill="#3f51b5"/><path d="M35 39h10" stroke="#1e1b18" stroke-width="2.5"/></svg>`
+  };
+
+  const ENDINGS = {
+    law_0: { title: "탄핵 심판 인용!", tag: "사법부 0 · 파면", desc: "헌법재판소가 만장일치로 탄핵을 인용했습니다. 총통 전용 헬기는 압류되었고, 당신은 버스를 타고 관저를 떠났습니다.", win: false },
+    law_100: { title: "법관들의 역습", tag: "사법부 100 · 사법 통제", desc: "사법부에 너무 많은 권한을 몰아주다 대법원이 모든 국정 결재권을 가져갔습니다. 당신은 이제 결재 도장만 찍는 허수아비입니다.", win: false },
+    public_0: { title: "성난 민심의 촛불", tag: "여론 0 · 시민 혁명", desc: "광장을 가득 메운 시민들이 관저 담을 넘었습니다. 지지율 0.4%라는 전설적인 숫자를 남기고 야반도주했습니다.", win: false },
+    public_100: { title: "과도한 숭배의 역풍", tag: "여론 100 · 통제 불능", desc: "당신을 신격화한 극성 지지자들이 의회와 방송국까지 점거해 나라가 마비되었습니다. 스스로도 말릴 수 없는 혼돈 속으로 사라졌습니다.", win: false },
+    congress_0: { title: "의회 탄핵소추 가결!", tag: "의회 0 · 직무 정지", desc: "의회를 지나치게 무시한 대가로 여야가 만장일치 탄핵소추안을 통과시켰습니다. 관저 문에 자물쇠가 채워졌습니다.", win: false },
+    congress_100: { title: "의회 독재에 삼켜지다", tag: "의회 100 · 내각제 강제 전환", desc: "의회에 모든 권한을 넘겨주다 보니 어느새 총통 자리가 명예직으로 바뀌었습니다. 의장이 모든 결재를 대신합니다.", win: false },
+    military_0: { title: "무방비 관저", tag: "군부 0 · 안보 붕괴", desc: "군 예산을 모조리 깎은 날, 국경 수비대원들이 전부 조기 퇴근하며 인접국에 정권을 통째로 넘겼습니다.", win: false },
+    military_100: { title: "새벽 3시의 탱크", tag: "군부 100 · 군부 쿠데타", desc: "사령관에게 너무 큰 힘을 실어주었습니다. 새벽 3시, 관저 앞마당에 탱크가 주차되며 새 총통이 취임했습니다.", win: false },
+    win_30: { title: "종신 집권 대성공!", tag: "30일 생존 · 영구 집권", desc: "삼권분립의 틈새와 여론·군부를 기가 막히게 조율하며 30일 고비를 넘겼습니다! 개헌안이 통과되어 앞으로 50년 더 집권합니다.", win: true }
+  };
+
+  const CARDS = [
+    {
+      speaker: "대법원장", portrait: "judge",
+      text: "각하, 최근 추진 중인 특별법은 위헌 소지가 큽니다. 사법부 독립을 보장해 주십시오.",
+      left: { label: "사법부 압박하기", eff: { law: -18, public: -8, military: +8 } },
+      right: { label: "독립성 존중하기", eff: { law: +18, public: +10, military: -8 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "의회가 각하에 대한 탄핵소추안을 발의하려 합니다. 회기를 강제로 종료할까요?",
+      left: { label: "정면 돌파(표결)", eff: { law: +12, public: +8, military: -10 } },
+      right: { label: "국회 봉쇄 명령", eff: { law: -22, public: -18, military: +15 } }
+    },
+    {
+      speaker: "언론사주", portrait: "press",
+      text: "각하의 비밀 계좌 기사를 입수했습니다. 정부 광고비를 늘려주시면 덮겠습니다.",
+      left: { label: "보도 통제·압수수색", eff: { law: -15, public: -15, congress: -8 } },
+      right: { label: "광고비 두 배 지급", eff: { public: +14, congress: -12, law: -4 } }
+    },
+    {
+      speaker: "사령관", portrait: "general",
+      text: "각하, 군 장성들의 충성심이 흔들립니다. 의회 동의 없이 국방비를 대폭 늘려야 합니다.",
+      left: { label: "의회 예산안 준수", eff: { military: -18, congress: +12, public: +6 } },
+      right: { label: "긴급명령으로 증액", eff: { military: +18, congress: -16, law: -6 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "지지율이 떨어지고 있습니다. 의회 심의 없이 전 국민 '총통 축하금' 50만 원씩 뿌릴까요?",
+      left: { label: "의회 심의 거치기", eff: { congress: +16, public: -12 } },
+      right: { label: "긴급재정명령 살포!", eff: { congress: -18, public: +18, law: -8 } }
+    },
+    {
+      speaker: "대법원장", portrait: "judge",
+      text: "대법관 인사청문회를 생략하고 각하의 측근을 바로 임명하자는 건의가 올라왔습니다.",
+      left: { label: "절차대로 진행", eff: { law: +15, public: +8, military: -5 } },
+      right: { label: "측근 강행 임명", eff: { law: -18, public: -12, military: +8 } }
+    },
+    {
+      speaker: "시민대표", portrait: "citizen",
+      text: "광장 시위가 격화되고 있습니다. 물대포를 쓸까요, 아니면 직접 대화를 나눌까요?",
+      left: { label: "강경 진압", eff: { public: -20, military: +12, law: -10 } },
+      right: { label: "광장 대화 수용", eff: { public: +16, military: -12, law: +8 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "헌법재판관 2명의 임기가 곧 끝납니다. 누구를 추천할까요?",
+      left: { label: "법조계 원로 추천", eff: { law: +16, public: +8 } },
+      right: { label: "충성파 측근 추천", eff: { law: -16, public: -10, military: +6 } }
+    },
+    {
+      speaker: "재벌 총수", portrait: "tycoon",
+      text: "국회를 설득해 법인세를 깎아주시면 여론조사로 각하의 지지율을 올려드리겠습니다.",
+      left: { label: "거절하고 원안 유지", eff: { congress: +14, public: +6, law: +4 } },
+      right: { label: "여당에 감세 압박", eff: { congress: -14, public: +14, law: -8 } }
+    },
+    {
+      speaker: "사령관", portrait: "general",
+      text: "야당 지도자들이 수상한 모임을 갖고 있습니다. 예방 차원에서 체포할까요?",
+      left: { label: "법원 영장 청구", eff: { law: +14, military: -10, public: +6 } },
+      right: { label: "즉시 연행", eff: { law: -22, public: -16, military: +16 } }
+    },
+    {
+      speaker: "언론사주", portrait: "press",
+      text: "국영 방송에 각하의 일대기 다큐멘터리를 황금시간대에 편성하려 합니다.",
+      left: { label: "과유불급, 취소", eff: { public: -6, law: +8 } },
+      right: { label: "3부작 특집 방송", eff: { public: +15, congress: -10, law: -6 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "SNS에서 각하를 풍자하는 병맛 게임이 유행입니다. 접속을 차단할까요?",
+      left: { label: "유머로 넘기기", eff: { public: +12, law: +6 } },
+      right: { label: "사이트 전면 차단", eff: { public: -16, law: -10, military: +6 } }
+    },
+    {
+      speaker: "국회의장", portrait: "tycoon",
+      text: "의회가 행정부 예산안을 대폭 삭감했습니다. 거부권을 행사하시겠습니까?",
+      left: { label: "의회 수정안 수용", eff: { congress: +18, public: +6, military: -8 } },
+      right: { label: "대통령 거부권 행사", eff: { congress: -20, public: -8, military: +10 } }
+    },
+    {
+      speaker: "대법원장", portrait: "judge",
+      text: "탄핵 심판 기일이 잡혔습니다. 각하께서 직접 출석해 변론하시겠습니까?",
+      left: { label: "불출석·대리인 위임", eff: { law: -12, public: -10 } },
+      right: { label: "직접 출석 변론", eff: { law: +14, public: +10, military: -4 } }
+    },
+    {
+      speaker: "사령관", portrait: "general",
+      text: "수도 방위 사단 훈련을 명목으로 시내에 장갑차를 전개할까요?",
+      left: { label: "부대 복귀 명령", eff: { military: -14, public: +12, law: +8 } },
+      right: { label: "위력 시위 전개", eff: { military: +16, public: -18, law: -12 } }
+    },
+    {
+      speaker: "시민대표", portrait: "citizen",
+      text: "물가가 너무 올라 민심이 흉흉합니다. 의회 승인 없이 바나나 가격 상한제를 시행할까요?",
+      left: { label: "입법 절차 밟기", eff: { congress: +12, public: -10 } },
+      right: { label: "시행령으로 강행", eff: { congress: -16, public: +14, law: -8 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "외신 기자들이 인터뷰를 요청했습니다. 날카로운 질문이 예상됩니다.",
+      left: { label: "취재진 출입 제한", eff: { public: -12, law: -8 } },
+      right: { label: "생방송 기자회견", eff: { public: +12, law: +10, military: -6 } }
+    },
+    {
+      speaker: "국회의장", portrait: "tycoon",
+      text: "여야가 대법원장 탄핵 청문회를 열자고 합의했습니다. 어떻게 대응할까요?",
+      left: { label: "청문회 출석 협조", eff: { congress: +14, law: -10, public: +8 } },
+      right: { label: "삼권분립 침해 반발", eff: { congress: -16, law: +14, military: +6 } }
+    },
+    {
+      speaker: "대법원장", portrait: "judge",
+      text: "총통의 긴급명령권 남용을 제한하는 판결이 나왔습니다. 수용하시겠습니까?",
+      left: { label: "판결 불복·재심 요구", eff: { law: -20, military: +10, public: -8 } },
+      right: { label: "판결 겸허히 수용", eff: { law: +18, public: +10, military: -10 } }
+    },
+    {
+      speaker: "언론사주", portrait: "press",
+      text: "반대파 정치인의 스캔들 제보가 들어왔습니다. 단독 보도할까요?",
+      left: { label: "사실 확인 후 보류", eff: { law: +10, public: -6 } },
+      right: { label: "대대적 특종 보도", eff: { public: +14, law: -10 } }
+    }
+  ];
+
+  let state = {
+    day: 1,
+    stats: { law: 50, public: 50, congress: 50, military: 50 },
+    deck: [],
+    current: null,
+    sound: true,
+    busy: false
+  };
+
+  let audioCtx = null;
+  function playTone(freq, dur, type = "triangle", vol = 0.08) {
+    if (!state.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const cardEl = $("card");
+  const stampLeft = $("stampLeft");
+  const stampRight = $("stampRight");
+
+  function loadEndings() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
+  }
+  function saveEnding(key) {
+    const arr = loadEndings();
+    if (!arr.includes(key)) {
+      arr.push(key);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
+    }
+    const best = Math.max(Number(localStorage.getItem(BEST_DAY_KEY) || 1), state.day);
+    try { localStorage.setItem(BEST_DAY_KEY, String(best)); } catch {}
+    $("collectionCount").textContent = arr.length;
+  }
+
+  function shuffleDeck() {
+    const indices = CARDS.map((_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    state.deck = indices;
+  }
+
+  function renderGauges(previewEff = null) {
+    ["law", "public", "congress", "military"].forEach((k) => {
+      const val = state.stats[k];
+      const bar = $("bar-" + k);
+      const valEl = $("val-" + k);
+      const dot = $("dot-" + k);
+      bar.style.width = val + "%";
+      valEl.textContent = val;
+      bar.classList.toggle("danger", val <= 20 || val >= 80);
+      bar.classList.toggle("high", (val > 20 && val <= 35) || (val >= 65 && val < 80));
+
+      dot.className = "gauge-dot";
+      if (previewEff && previewEff[k]) {
+        dot.classList.add(Math.abs(previewEff[k]) >= 15 ? "active-lg" : "active-sm");
+      }
+    });
+  }
+
+  function drawCard() {
+    if (state.deck.length === 0) shuffleDeck();
+    const idx = state.deck.pop();
+    state.current = CARDS[idx];
+    $("dayLabel").textContent = `${state.day} / ${TARGET_DAYS}일`;
+    $("docNo").textContent = `SECRET DOSSIER #${String(state.day).padStart(3, "0")}`;
+    $("portrait").innerHTML = PORTRAITS[state.current.portrait] || PORTRAITS.chief;
+    $("speaker").textContent = state.current.speaker;
+    $("cardText").textContent = state.current.text;
+    $("txtLeft").textContent = state.current.left.label;
+    $("txtRight").textContent = state.current.right.label;
+    stampLeft.textContent = state.current.left.label.split(" ")[0];
+    stampRight.textContent = state.current.right.label.split(" ")[0];
+    cardEl.style.transform = "translateX(0) rotate(0deg)";
+    cardEl.style.opacity = "1";
+    stampLeft.style.opacity = "0";
+    stampRight.style.opacity = "0";
+    renderGauges(null);
+  }
+
+  function checkEnding() {
+    const s = state.stats;
+    if (s.law <= 0) return "law_0";
+    if (s.law >= 100) return "law_100";
+    if (s.public <= 0) return "public_0";
+    if (s.public >= 100) return "public_100";
+    if (s.congress <= 0) return "congress_0";
+    if (s.congress >= 100) return "congress_100";
+    if (s.military <= 0) return "military_0";
+    if (s.military >= 100) return "military_100";
+    if (state.day > TARGET_DAYS) return "win_30";
+    return null;
+  }
+
+  function showEnding(key) {
+    saveEnding(key);
+    const e = ENDINGS[key];
+    $("endPaperHead").textContent = e.win ? "바나나 일보 · 경축 호외" : "바나나 일보 · 긴급 호외";
+    $("endTag").textContent = e.tag;
+    $("endTitle").textContent = e.title;
+    $("endDesc").textContent = e.desc;
+    const survived = Math.min(state.day, TARGET_DAYS);
+    $("endStats").innerHTML = `버틴 기간: <strong>${survived}일</strong> / ${TARGET_DAYS}일<br>최종 상태 — ⚖️ ${state.stats.law} · 📰 ${state.stats.public} · 🏛️ ${state.stats.congress} · 🪖 ${state.stats.military}`;
+    $("restartBtn").classList.toggle("win", !!e.win);
+    $("endModal").classList.remove("hidden");
+    playTone(e.win ? 523 : 140, 0.35, e.win ? "sine" : "sawtooth", 0.1);
+  }
+
+  function choose(side) {
+    if (state.busy || !state.current) return;
+    state.busy = true;
+    const eff = state.current[side].eff || {};
+    Object.keys(eff).forEach((k) => {
+      state.stats[k] = Math.max(0, Math.min(100, state.stats[k] + eff[k]));
+    });
+    playTone(side === "right" ? 420 : 280, 0.08, "triangle", 0.08);
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+
+    cardEl.style.transform = `translateX(${side === "right" ? 130 : -130}%) rotate(${side === "right" ? 14 : -14}deg)`;
+    cardEl.style.opacity = "0";
+
+    setTimeout(() => {
+      state.day += 1;
+      renderGauges(null);
+      const endKey = checkEnding();
+      if (endKey) {
+        state.busy = false;
+        showEnding(endKey);
+      } else {
+        drawCard();
+        state.busy = false;
+      }
+    }, 220);
+  }
+
+  function startGame() {
+    state.day = 1;
+    state.stats = { law: 50, public: 50, congress: 50, military: 50 };
+    state.busy = false;
+    shuffleDeck();
+    $("startModal").classList.add("hidden");
+    $("endModal").classList.add("hidden");
+    drawCard();
+    playTone(360, 0.1, "sine", 0.07);
+  }
+
+  function renderCollection() {
+    const unlocked = loadEndings();
+    $("collectionCount").textContent = unlocked.length;
+    const list = $("endingList");
+    list.innerHTML = Object.entries(ENDINGS).map(([k, v]) => {
+      const ok = unlocked.includes(k);
+      return `<div class="ending-item ${ok ? "" : "locked"}">
+        <strong>${ok ? (v.win ? "👑 " : "📰 ") + v.title : "🔒 미해금 엔딩 (" + v.tag + ")"}</strong>
+        <span>${ok ? v.desc : "특정 게이지가 0 또는 100이 되거나 30일을 버티면 해금됩니다."}</span>
+      </div>`;
+    }).join("");
+  }
+
+  // Drag / Swipe handling
+  let startX = 0, dx = 0, dragging = false;
+  cardEl.addEventListener("pointerdown", (e) => {
+    if (state.busy) return;
+    dragging = true;
+    startX = e.clientX;
+    dx = 0;
+    cardEl.classList.add("dragging");
+    cardEl.setPointerCapture(e.pointerId);
+  });
+  cardEl.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    const rot = Math.max(-14, Math.min(14, dx / 18));
+    cardEl.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+    const ratio = Math.min(1, Math.abs(dx) / 85);
+    if (dx < -15) {
+      stampLeft.style.opacity = String(ratio);
+      stampRight.style.opacity = "0";
+      renderGauges(state.current.left.eff);
+    } else if (dx > 15) {
+      stampRight.style.opacity = String(ratio);
+      stampLeft.style.opacity = "0";
+      renderGauges(state.current.right.eff);
+    } else {
+      stampLeft.style.opacity = "0";
+      stampRight.style.opacity = "0";
+      renderGauges(null);
+    }
+  });
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    cardEl.classList.remove("dragging");
+    if (dx <= -75) choose("left");
+    else if (dx >= 75) choose("right");
+    else {
+      cardEl.style.transform = "translateX(0) rotate(0deg)";
+      stampLeft.style.opacity = "0";
+      stampRight.style.opacity = "0";
+      renderGauges(null);
+    }
+  }
+  cardEl.addEventListener("pointerup", endDrag);
+  cardEl.addEventListener("pointercancel", endDrag);
+
+  $("btnLeft").addEventListener("click", () => choose("left"));
+  $("btnRight").addEventListener("click", () => choose("right"));
+  $("btnLeft").addEventListener("pointerenter", () => !state.busy && state.current && renderGauges(state.current.left.eff));
+  $("btnLeft").addEventListener("pointerleave", () => renderGauges(null));
+  $("btnRight").addEventListener("pointerenter", () => !state.busy && state.current && renderGauges(state.current.right.eff));
+  $("btnRight").addEventListener("pointerleave", () => renderGauges(null));
+
+  $("startBtn").addEventListener("click", startGame);
+  $("restartBtn").addEventListener("click", startGame);
+  $("collectionBtn").addEventListener("click", () => {
+    renderCollection();
+    $("collectionModal").classList.remove("hidden");
+  });
+  $("openCollectionFromEnd").addEventListener("click", () => {
+    renderCollection();
+    $("collectionModal").classList.remove("hidden");
+  });
+  $("closeCollectionBtn").addEventListener("click", () => $("collectionModal").classList.add("hidden"));
+  $("soundBtn").addEventListener("click", () => {
+    state.sound = !state.sound;
+    $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
+  });
+
+  $("collectionCount").textContent = loadEndings().length;
+  renderGauges(null);
+})();
+</script>
+</body>
+</html>
