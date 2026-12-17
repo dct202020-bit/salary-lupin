@@ -1926,6 +1926,40 @@
       ctx.fillText(fitText(ctx, t.title, W - 210), X + 180, ry);
     });
 
+    /* 핵심 정보 */
+    var metaY = Math.min(tlY + 44 + recent.length * 52 + 22, 1010);
+    var cells = [
+      ['확인 수단', p.method],
+      ['최종 업데이트', p.updated],
+      ['타임라인', p.timeline.length + '단계'],
+      ['공식 출처', p.sources.length + '건']
+    ];
+    var mGap = 12, mW = (W - mGap * 3) / 4, mH = 84;
+    cells.forEach(function(m, i){
+      var mx = X + i * (mW + mGap);
+      box(ctx, mx, metaY, mW, mH, 12, '#f7f8f6', '#dce1dd');
+      ctx.fillStyle = C.muted;
+      ctx.font = cfont('700', 16);
+      ctx.fillText(fitText(ctx, m[0], mW - 32), mx + 16, metaY + 30);
+      ctx.fillStyle = C.ink;
+      ctx.font = cfont('800', 22);
+      ctx.fillText(fitText(ctx, m[1], mW - 32), mx + 16, metaY + 62);
+    });
+
+    /* 공식 출처 요약 */
+    var srcY = metaY + mH + 34;
+    if(srcY + 96 < 1266){
+      ctx.fillStyle = C.muted;
+      ctx.font = cfont('800', 18);
+      ctx.fillText('공식 출처 ' + p.sources.length + '건 (샘플 링크)', X, srcY);
+      p.sources.slice(0, 3).forEach(function(src, i){
+        var line = '· ' + src.type + ' · ' + src.label;
+        ctx.fillStyle = C.ink2;
+        ctx.font = cfont('600', 19);
+        ctx.fillText(fitText(ctx, line, W), X, srcY + 32 + i * 28);
+      });
+    }
+
     drawFooter(ctx, stamp);
     return canvas;
   }
