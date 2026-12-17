@@ -219,7 +219,8 @@
   .donut-unit{font-size:11px;font-weight:800;color:var(--muted);margin-top:2px}
   .kpi-hero-side{min-width:0}
   .kpi-hero-side .kpi-num{font-size:clamp(30px,3.4vw,38px)}
-  .kpi-foot{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .kpi-foot{font-size:11.5px;color:var(--muted);margin:10px 0 6px;line-height:1.5}
+  .stack-wrap{margin-top:14px}
 
   /* ---------- toolbar ---------- */
   .toolbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-top:16px;box-shadow:var(--shadow-sm)}
@@ -512,7 +513,7 @@
         <div class="kpi-bar" aria-hidden="true"><span id="kpiHealthyBar" style="width:0%"></span></div>
       </div>
     </div>
-    <p class="kpi-foot" id="kpiFoot">달성률은 직위·분야·검색 조건에 맞는 공약 전체를 모수로 계산합니다(상태 필터는 제외). 상세 계산식은 ⓘ에 마우스를 올려 확인하세요.</p>
+    <p class="kpi-foot" id="kpiFoot">달성률 모수 = 직위·분야·검색 조건에 맞는 공약 전체(상태 필터 제외) · 계산식은 ⓘ에 마우스를 올려 확인하세요.</p>
     <div class="stack-wrap">
       <div class="stack" id="stackBar" role="group" aria-label="상태별 비율 막대 — 구간을 클릭해 해당 상태만 보기"></div>
       <div class="stack-caption">
