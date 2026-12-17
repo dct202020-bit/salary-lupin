@@ -1165,7 +1165,7 @@
       arc.style.strokeDashoffset = (DONUT_C * (1 - Math.max(0, Math.min(100, k.composite)) / 100)).toFixed(2);
     }
     var wrap = document.querySelector('.donut-wrap');
-    if(wrap) wrap.setAttribute('aria-label', '종합 이행률 ' + fmtPct(k.composite) + '퍼센트 — 도넛 게이지');
+    if(wrap) wrap.setAttribute('aria-label', k.total ? ('종합 이행률 ' + fmtPct(k.composite) + '퍼센트 — 도넛 게이지') : '종합 이행률 — 조건에 맞는 공약이 없어 계산할 수 없음');
     document.getElementById('kpiCompositeNum').textContent = k.total ? fmtPct(k.composite) : '—';
     document.getElementById('kpiCompositeNote').textContent = k.total
       ? '이행 완료 ' + k.counts.done + '건 + 부분 이행 ' + k.counts.partial + '건×0.5 = ' + fmtWeighted(k.weighted) + ' / ' + k.total + '건'
@@ -1659,8 +1659,8 @@
     ctx.font = cfont('700', 22);
     ctx.fillText('종합 이행률', X, 502);
     var numStr = k.total ? fmtPct(k.composite) : '—';
-    ctx.font = cfont('800', 94);
-    ctx.fillStyle = C.navy;
+    ctx.font = cfont('800', k.total ? 94 : 66);
+    ctx.fillStyle = k.total ? C.navy : C.muted;
     ctx.fillText(numStr, X, 596);
     var nw = ctx.measureText(numStr).width;
     ctx.font = cfont('800', 38);
