@@ -1607,9 +1607,9 @@ function render(dt){
     ctx.shadowColor = '#ffd54a'; ctx.shadowBlur = 26;
     ctx.strokeRect(3.5,3.5,W-7,H-7);
     ctx.restore();
-    if (G.fever > 2.8){
+    if (G.fever > 1.6){
       var fEl = 5 - G.fever;
-      var fA = Math.min(1, fEl/0.25) * Math.min(1, Math.max(0, (G.fever - 2.8)/0.5));
+      var fA = Math.min(1, fEl/0.25) * Math.min(1, Math.max(0, (G.fever - 1.6)/0.5));
       ctx.save();
       ctx.globalAlpha = fA;
       ctx.translate(W/2, H*0.34);
