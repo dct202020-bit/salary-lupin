@@ -246,7 +246,7 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="best">최고 기록 <b id="bestVal">0</b>점 · <em id="bestRank">견습 피뢰침</em></div>
     <div class="chips-title">오 늘 의  불 행  예 보</div>
     <div class="chips" id="chipRow"></div>
-    <button class="dexbtn" id="openDex">📖 불행 도감 <b id="dexCount">0/50</b> · 전체 보기 ›</button>
+    <button class="dexbtn" id="openDex">📚 불행 도감 <b id="dexCount">0/50</b> · 전체 보기 ›</button>
     <div class="spacer"></div>
   </section>
 
@@ -1182,7 +1182,7 @@ function handleDamage(it){
   G.hits[key].n++;
   if (dexAdd(it.def.l)){
     G.newDex = (G.newDex||0) + 1;
-    floatText(it.x, it.y - 12, '📖 도감 등록!', '#9cf59c');
+    floatText(it.x, it.y - 12, '📚 도감 등록!', '#9cf59c');
   }
   burst(it.x, it.y + it.h/2, '#ff6b6b', 16, 1.2);
   toast(pick(QUIPS));
@@ -1296,6 +1296,12 @@ function endGame(){
   state = 'over';
   G.shake = Math.max(G.shake, .7);
   sfxOver(); buzz([40,60,90]);
+  // 결과 화면이 깔끔해지도록 남은 불행은 터뜨려 정리
+  for (var k=0;k<G.items.length;k++){
+    var it0 = G.items[k];
+    if (!it0.dead) burst(it0.x, it0.y + it0.h/2, it0.gold ? '#ffe14d' : '#ff6b6b', 8, .9);
+  }
+  G.items.length = 0;
   var score = Math.floor(G.score);
   var mode = G.mode;
   var prevBest = bestOf(mode);
@@ -1341,7 +1347,7 @@ function showResult(){
   } else {
     $('nextRank').innerHTML = '👑 <b>전설의 피뢰침 왕</b> 달성! 이보다 위는 없습니다';
   }
-  $('dexLine').innerHTML = '📖 불행 도감 <b>' + r.dex + '/' + HAZARDS.length + '</b>종'
+  $('dexLine').innerHTML = '📚 불행 도감 <b>' + r.dex + '/' + HAZARDS.length + '</b>종'
     + (r.newDex ? ' · 이번 판 신규 <b>' + r.newDex + '</b>종!' : '');
   $('statTime').textContent = r.time.toFixed(1) + '초';
   $('statCombo').textContent = 'x' + r.combo;
