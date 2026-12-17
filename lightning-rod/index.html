@@ -87,12 +87,6 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* ---------- fever / gauge ---------- */
 .gauge.ready .gauge-label{color:#2a1c00;text-shadow:none;font-weight:700}
-.fever-tag{position:absolute;left:50%;top:calc(var(--safe-t) + 96px);transform:translateX(-50%);z-index:3;
-  font-family:var(--font-disp);font-size:15px;letter-spacing:.06em;color:#2a1c00;
-  background:linear-gradient(180deg,#fff3a8,#ffc400);padding:5px 16px;border-radius:99px;
-  box-shadow:0 6px 24px rgba(255,190,40,.55);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-.fever-tag.on{opacity:1;animation:feverPop .5s infinite alternate}
-@keyframes feverPop{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
 .dex-title{margin:18px 0 0;font-size:10.5px;letter-spacing:.22em;color:rgba(160,180,220,.8)}
 .dex-title b{color:var(--bolt);font-family:var(--font-num);font-weight:400;letter-spacing:0}
 .dexbtn{margin:18px 0 0;width:100%;appearance:none;cursor:pointer;text-align:left;
@@ -115,12 +109,14 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dex-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#5ee7ff,#ffe14d);
   box-shadow:0 0 14px rgba(94,231,255,.6);transition:width .3s}
 .modal-note{margin:10px 0 12px;font-size:11.5px;color:var(--muted);line-height:1.45}
-.dex-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
-  align-content:start;padding-bottom:8px;touch-action:pan-y}
-.dcell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;
-  border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);min-height:66px}
-.dcell .e{font-size:19px;line-height:1;filter:grayscale(1) brightness(.35);opacity:.7}
-.dcell .l{font-size:10px;color:#4f5978;text-align:center;line-height:1.2;word-break:keep-all}
+.dex-grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;
+  align-content:start;padding-bottom:8px;touch-action:pan-y;scrollbar-width:thin}
+.dex-grid::-webkit-scrollbar{width:6px}
+.dex-grid::-webkit-scrollbar-thumb{background:rgba(140,160,255,.22);border-radius:3px}
+.dcell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 3px;
+  border-radius:11px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);min-height:56px}
+.dcell .e{font-size:18px;line-height:1;filter:grayscale(1) brightness(.32);opacity:.75}
+.dcell .l{font-size:9.5px;color:#454e6b;text-align:center;line-height:1.18;word-break:keep-all}
 .dcell.got{background:rgba(94,231,255,.10);border-color:rgba(94,231,255,.30)}
 .dcell.got .e{filter:none;opacity:1}
 .dcell.got .l{color:#e7ecff;font-weight:400}
@@ -229,7 +225,6 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
   <div class="ward" id="wardBadge">🛡️ 부적 ×1</div>
   <div class="toast" id="toast"></div>
-  <div class="fever-tag" id="feverTag">⚡ 피버타임!</div>
 
   <!-- 시작 화면 -->
   <section class="screen" id="startScreen">
@@ -1058,7 +1053,7 @@ function buzz(ms){ if (navigator.vibrate) { try { navigator.vibrate(ms); } catch
 var elHearts = $('hearts'), elScore = $('score'), elTime = $('time'),
     elCombo = $('combo'), elGauge = $('gaugeWrap'), elGaugeFill = $('gaugeFill'),
     elGaugeLabel = $('gaugeLabel'), elWard = $('wardBadge'), elBestHud = $('bestHud'),
-    elFeverTag = $('feverTag'), elToast = $('toast');
+    elToast = $('toast');
 var hudCache = {hearts:-1, score:-1, time:-1, combo:-1, mult:-1, gauge:-1, ward:-1, best:-1, fever:null};
 
 function renderHearts(){
@@ -1100,7 +1095,6 @@ function updateHUD(){
   var fv = G.fever > 0;
   if (fv !== hudCache.fever){
     hudCache.fever = fv;
-    elFeverTag.classList.toggle('on', fv);
     elGaugeLabel.textContent = fv ? ('⚡ 피버타임 ' + G.fever.toFixed(1) + '초')
       : (gv >= 100 ? '과충전!' : ('액땜 게이지 ' + gv + '%'));
   }
@@ -1160,7 +1154,6 @@ function startGame(){
   G.paused = false;
   G.best = bestOf(G.mode);
   hudCache = {hearts:-1, score:-1, time:-1, combo:-1, mult:-1, gauge:-1, ward:-1, best:-1, fever:null};
-  elFeverTag.classList.remove('on');
   renderHearts();
   startScreen.hidden = true;
   overScreen.hidden = true;
@@ -1333,7 +1326,6 @@ function showResult(){
   var r = RESULT;
   if (!r) return;
   $('hud').classList.add('dim');
-  elFeverTag.classList.remove('on');
   $('rankEmoji').textContent = r.rank.emoji;
   $('rankName').textContent = r.rank.name;
   $('rankPlate').style.borderColor = r.rank.color;
@@ -1397,7 +1389,7 @@ function renderDex(){
     var h = HAZARDS[i];
     var has = got.indexOf(h.l) >= 0;
     html += '<div class="dcell' + (has ? ' got' : '') + '">'
-      + '<span class="e">' + (has ? h.e : '❓') + '</span>'
+      + '<span class="e">' + h.e + '</span>'
       + '<span class="l">' + (has ? h.l : '???') + '</span></div>';
   }
   grid.innerHTML = html;
@@ -1595,7 +1587,7 @@ function render(dt){
   // 무적 시 화면 테두리
   if (G.fever > 0 && state === 'playing'){
     ctx.save();
-    var fa = 0.10 + 0.05*Math.sin(G.time*9);
+    var fa = 0.07 + 0.035*Math.sin(G.time*9);
     ctx.fillStyle = 'rgba(255,196,40,' + fa + ')';
     ctx.fillRect(0,0,W,H);
     ctx.globalAlpha = .55 + .25*Math.sin(G.time*11);
