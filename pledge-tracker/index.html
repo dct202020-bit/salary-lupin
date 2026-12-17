@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#102a44">
-<meta name="description" content="공약체크 KR (프로토타입) — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 모든 인물과 수치는 가상의 샘플 데이터입니다.">
-<title>공약체크 KR (프로토타입) — 공약 이행 추적</title>
+<meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 실데이터 파일럿: 남양주시(남양주시장 민선 8기 · 남양주 갑·을·병 국회의원) — 공식 공개 기록 기반.">
+<title>공약체크 KR — 남양주시 공약 이행 추적 (실데이터 파일럿)</title>
 <style>
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -359,12 +359,16 @@
   .src-budget{background:#dcfce7;color:#166534;border-color:#b3e8c3}
   .src-press{background:#ffedd5;color:#9a3412;border-color:#f8cfa5}
   .src-pledge{background:#e2e8f0;color:#334155;border-color:#cbd5e1}
+  .src-report{background:#e0f2fe;color:#075985;border-color:#bae6fd}
+  .src-news{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
   @media (prefers-color-scheme: dark){
     .src-bill{background:#2b2152;color:#c9b8ff;border-color:#443577}
     .src-ord{background:#12313a;color:#8fe3f2;border-color:#1d4c59}
     .src-budget{background:#12301f;color:#86e0a6;border-color:#245c3a}
     .src-press{background:#3a2412;color:#fdc28f;border-color:#5e3a1d}
     .src-pledge{background:#24303d;color:#c3d2e2;border-color:#36485b}
+    .src-report{background:#0d2a3b;color:#8fd3f5;border-color:#1a4359}
+    .src-news{background:#242c36;color:#bcc9d8;border-color:#3a4655}
   }
   .src-main{flex:1;min-width:0}
   .src-label{font-size:13.5px;font-weight:700;line-height:1.45;word-break:keep-all}
@@ -431,8 +435,8 @@
 
 <div class="sample-banner" role="note">
   <div class="wrap banner-inner">
-    <span class="tag-sample">프로토타입 샘플 데이터</span>
-    <span>추후 중앙선거관리위원회(정책·공약마당) 및 열린국회정보 OpenAPI 연동용 — 실존 인물·정당과 무관한 가상의 예시입니다.</span>
+    <span class="tag-sample">실데이터 파일럿</span>
+    <span>실데이터 파일럿: 남양주시 (남양주시장 민선 8기 · 남양주 갑·을·병 국회의원) — 공식 공개 기록 기반</span>
   </div>
 </div>
 
@@ -446,7 +450,7 @@
         <div>
           <div class="brand-line">
             <h1>공약체크 <span class="brand-kr">KR</span></h1>
-            <span class="proto-pill">프로토타입</span>
+            <span class="proto-pill">실데이터 파일럿</span>
           </div>
           <p class="tagline">의견이 아닌 공식 기록과 출처로 공약 이행을 추적합니다.</p>
         </div>
@@ -454,7 +458,7 @@
       <div class="header-chips">
         <span class="hchip">비당파 · 공익</span>
         <span class="hchip">모든 판정에 출처·확인일 표기</span>
-        <span class="hchip">샘플 공약 <b id="headerTotal">15</b>건</span>
+        <span class="hchip">수록 공약 <b id="headerTotal">41</b>건</span>
       </div>
     </div>
     <div class="header-actions">
@@ -522,7 +526,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-17 · 모든 수치는 샘플 데이터입니다.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-17 · 남양주시 공식 공개 자료 기반(남양주시장 23건 + 국회의원 18건 수록).</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -565,7 +569,7 @@
       <p>다른 상태·분야를 선택하거나 검색어를 지워 보세요.</p>
       <button type="button" class="btn btn-primary" id="btnEmptyReset">필터 초기화</button>
     </div>
-    <noscript><p class="noscript">이 프로토타입 화면을 보려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
+    <noscript><p class="noscript">이 화면을 보려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
   </section>
 
 </main>
@@ -574,23 +578,23 @@
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <strong>공약체크 KR (프로토타입)</strong>
-        <p>의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파·공익 공약 추적 사이트의 프로토타입입니다. 특정 정당·정치인을 지지하거나 반대하지 않으며, 수록된 인물·단체·수치는 모두 가상의 샘플로서 실존 인물과 무관합니다.</p>
+        <strong>공약체크 KR — 실데이터 파일럿 (남양주시)</strong>
+        <p>의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파·공익 공약 추적 사이트입니다. 특정 정당·정치인을 지지하거나 반대하지 않으며, 수록 내용은 남양주시·국회·중앙선거관리위원회의 공개 공식 기록을 옮긴 것입니다. 6단계 상태 분류는 공약체크 KR의 편집 기준에 따른 것입니다.</p>
       </div>
       <div class="footer-col">
-        <strong>데이터 연동 계획</strong>
+        <strong>수록 자료 출처</strong>
         <ul>
-          <li>중앙선거관리위원회 정책·공약마당 (공약서·공약 이행 기록)</li>
-          <li>열린국회정보 OpenAPI (의안·법안 처리 현황)</li>
-          <li>자치법규정보시스템·지방재정 자료 (조례·예산서)</li>
+          <li>남양주시 열린시장실 공약&amp;매니페스토 — 2025년 공약사업 자체평가·2025년 4분기 공약관리카드</li>
+          <li>국회 의안정보시스템 (likms.assembly.go.kr) — 대표발의 법안·처리 현황</li>
+          <li>중앙선거관리위원회 정책·공약마당 — 제22대 총선 선거공보</li>
         </ul>
       </div>
       <div class="footer-col">
         <strong>시민 참여</strong>
-        <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 프로토타입에서는 브라우저 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
+        <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-17 · 프로토타입 샘플 데이터 · 외부 CDN·추적 스크립트 없음 · 모든 링크는 형식 예시(샘플)입니다.</p>
+    <p class="footer-note">기준일 2026-12-17 · 실데이터 파일럿(남양주시) · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -720,285 +724,2297 @@
 
   var POSITIONS = [
     { id: 'all', label: '전체' },
-    { id: 'president', label: '대통령(샘플)' },
-    { id: 'mayor', label: '지자체장(샘플)' },
-    { id: 'assembly', label: '국회의원(샘플)' }
+    { id: 'mayor', label: '남양주시장' },
+    { id: 'gap', label: '남양주 갑' },
+    { id: 'eul', label: '남양주 을' },
+    { id: 'byeong', label: '남양주 병' }
   ];
   var POS_MAP = {};
   POSITIONS.forEach(function(p){ POS_MAP[p.id] = p.label; });
 
-  var FIELDS = ['경제·노동', '교통·인프라', '주거·복지', '교육', '환경·에너지', '법·제도'];
+  var FIELDS = ['교통·인프라', '경제·노동', '주거·복지', '교육', '문화·체육', '환경·에너지', '행정·자치', '법·제도'];
 
-  /* ==================== 샘플 공약 데이터 (15건 · 전부 가상) ==================== */
+  /* ==================== 공약 데이터 (남양주시 실데이터 파일럿 · 41건) ====================
+     · 남양주시장(민선 8기, 주광덕): 2025년 공약사업 자체평가·4분기 공약관리카드 기반 23건
+     · 국회의원(남양주 갑 최민희 · 을 김병주 · 병 김용민): 선관위 선거공보·국회 의안정보시스템 기반 18건 */
   var PLEDGES = [
     {
-      id: 'p01', position: 'president', positionLabel: '대통령(샘플)', actor: '가상 국정과제(샘플)',
-      field: '경제·노동', status: 'partial', method: '예산', updated: '2026-11-28',
-      title: '중소기업 자동화 설비 세액공제 확대',
-      summary: '자동화 설비 투자 세액공제율을 10%에서 15%로 올리고, 적용 대상 업종을 12개에서 20개로 늘리겠다는 공약입니다.',
-      pledgeText: '중소·중견기업이 자동화 설비에 투자할 때 적용되는 세액공제율을 현행 10%에서 15%로 상향하고, 대상 업종을 12개에서 20개로 확대하겠습니다.',
-      reason: '세액공제율 15% 상향은 시행됐지만, 대상 업종은 6개만 추가(12→18개)되어 당초 범위에 미달했습니다.',
-      timeline: [
-        { date: '2025-05-12', kind: '공약 등록', title: '선거공약서에 공약 등록', desc: '세액공제율 15% 상향·대상 업종 20개 확대 명시' },
-        { date: '2025-09-03', kind: '입법', title: '조세특례제한법 개정안 발의', desc: '세액공제율 15% 상향 조항 반영' },
-        { date: '2026-01-01', kind: '시행', title: '개정 시행령 시행', desc: '공제율 15% 적용 개시, 대상 업종 12개→18개' },
-        { date: '2026-11-20', kind: '판정', title: '결산 자료 확인', desc: '추가 2개 업종 확대 예산 미편성 확인 → 부분 이행 판정' }
+      "id": "m01",
+      "field": "교통·인프라",
+      "status": "done",
+      "method": "행정",
+      "official": "이행 후 계속추진 (2025. 12. 기준 · 이행률 100%)",
+      "title": "GTX-B 조기 착공 및 GTX-D·E·F 노선 추진",
+      "summary": "GTX-B(송도~마석) 노선을 조기에 착공하고, GTX-D·E·F 노선을 제5차 국가철도망 구축계획에 반영해 추진하겠다는 공약입니다.",
+      "pledgeText": "GTX-B 노선을 조기 착공하고, GTX-D·E·F 노선을 제5차 국가철도망 구축계획에 반영해 추진합니다. (관리카드 1-01 목표)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-01",
+      "reason": "남양주시 공식 판정은 ‘이행 후 계속추진’(이행률 100%)입니다. GTX-B 민자구간은 2025년 8월 4일 착공했고, GTX-D·E·F는 제5차 국가철도망 구축계획 반영을 위한 협의를 이어가고 있습니다.",
+      "timeline": [
+        {
+          "date": "2024-03-07",
+          "kind": "착공",
+          "title": "GTX-B 착공식 개최",
+          "desc": "남양주시 보도자료 기준(관리카드 1-01 추진실적)"
+        },
+        {
+          "date": "2024-07-11",
+          "kind": "행정",
+          "title": "GTX-B 노선 실시설계 승인",
+          "desc": "국토교통부 제2024-373호"
+        },
+        {
+          "date": "2025-03-31",
+          "kind": "행정",
+          "title": "GTX-B 민자구간 착공보고서 제출",
+          "desc": "사업시행자 → 국토교통부"
+        },
+        {
+          "date": "2025-08-04",
+          "kind": "착공",
+          "title": "GTX-B 민자구간 착공",
+          "desc": "민간투자 구간 공사 착수"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
       ],
-      sources: [
-        { type: '법안', label: '조세특례제한법 일부개정법률안 (샘플)', url: 'https://example.org/assembly/bill/PRC_S2025_0101', note: '2025-09-03 발의 · 세액공제율 15% 상향 반영' },
-        { type: '예산서', label: '2026년 세입·세출 예산서 (샘플)', url: 'https://example.org/budget/2026/SAMPLE-01', note: '자동화 설비 세액공제 항목 수록' },
-        { type: '보도자료', label: '산업정책 브리핑 (샘플)', url: 'https://example.org/press/2026-01-05-02', note: '시행령 개정 및 대상 업종 18개 확대 안내' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-01 · GTX-B 민자구간 2025-08-04 착공"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-01 이행 후 계속추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p02', position: 'president', positionLabel: '대통령(샘플)', actor: '가상 국정과제(샘플)',
-      field: '교통·인프라', status: 'ongoing', method: '예산', updated: '2026-12-02',
-      title: '고속철도 2단계 노선 조기 착공',
-      summary: '고속철도 2단계 노선의 예비타당성 조사와 설계를 앞당겨, 당초보다 1년 이른 2027년 상반기 착공을 목표로 하겠다는 공약입니다.',
-      pledgeText: '고속철도 2단계 노선의 예비타당성 조사를 조기에 완료하고 실시설계를 거쳐, 당초 2028년 착공 계획을 1년 앞당긴 2027년 상반기 착공을 추진하겠습니다.',
-      reason: '예비타당성 조사 통과와 기본계획 고시, 실시설계 착수까지 공식 절차가 진행 중이며 착공 기록은 아직 없습니다.',
-      timeline: [
-        { date: '2025-05-12', kind: '공약 등록', title: '선거공약서에 공약 등록', desc: '2027년 상반기 조기 착공 목표 명시' },
-        { date: '2025-11-28', kind: '행정', title: '예비타당성 조사 착수', desc: '기획재정부 예타 착수 공시(샘플)' },
-        { date: '2026-06-30', kind: '행정', title: '기본계획 고시', desc: '노선 및 정차역 기본계획 고시(샘플)' },
-        { date: '2026-11-15', kind: '행정', title: '실시설계 착수', desc: '착공 전 설계 단계 진입, 2027년 상반기 착공 목표 유지' }
+      "id": "m02",
+      "field": "교통·인프라",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 85%)",
+      "title": "9호선(강동하남남양주선) 남양주 연장 추진",
+      "summary": "강동~하남~남양주를 잇는 9호선 연장 노선(강동하남남양주선)을 남양주까지 연장 추진하는 공약입니다.",
+      "pledgeText": "9호선(강동하남남양주선) 남양주 연장 사업을 추진합니다. (관리카드 1-03)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-03",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 85%)입니다. 2024년 12월 대도시권광역교통위원회 기본계획 승인 후 2025년 턴키 입찰이 진행됐고, 2·5공구는 유찰돼 입찰방법을 검토 중입니다.",
+      "timeline": [
+        {
+          "date": "2022-06-30",
+          "kind": "행정",
+          "title": "기본계획 착수(경기도)",
+          "desc": "관리카드 1-03 추진실적(2022. 06.)"
+        },
+        {
+          "date": "2024-12-31",
+          "kind": "행정",
+          "title": "기본계획 승인(대도시권광역교통위원회)",
+          "desc": "관리카드 1-03 추진실적(2024. 12.)"
+        },
+        {
+          "date": "2025-04-30",
+          "kind": "행정",
+          "title": "대형공사 등의 입찰방법 공고(경기도)",
+          "desc": "2025. 04."
+        },
+        {
+          "date": "2025-10-31",
+          "kind": "행정",
+          "title": "2~6공구 턴키 입찰 공고·재공고",
+          "desc": "3·4·6공구 경쟁, 2·5공구 유찰(각 3회/2회)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 85%"
+        }
       ],
-      sources: [
-        { type: '보도자료', label: '예비타당성 조사 착수 브리핑 (샘플)', url: 'https://example.org/press/2025-11-28-01', note: '2025-11-28 예타 착수' },
-        { type: '보도자료', label: '고속철도 2단계 기본계획 고시 (샘플)', url: 'https://example.org/press/2026-06-30-03', note: '노선·정차역 확정' },
-        { type: '예산서', label: '2027년 예산 요구서 (샘플)', url: 'https://example.org/budget/2027/SAMPLE-07', note: '실시설계비 반영' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-03 · 기본계획 승인 2024-12"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-03 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p03', position: 'president', positionLabel: '대통령(샘플)', actor: '가상 국정과제(샘플)',
-      field: '주거·복지', status: 'done', method: '예산', updated: '2026-10-30',
-      title: '청년 주택 보증금 이자 지원 확대',
-      summary: '청년 임차인의 전세보증금 대출 이자 지원 대상을 만 34세·소득 8분위 이하까지 넓히겠다는 공약입니다.',
-      pledgeText: '만 29세 이하·소득 6분위 이하로 한정된 청년 전세보증금 이자 지원 대상을 만 34세 이하·소득 8분위 이하로 확대하고, 지원 한도를 1인당 3천만 원으로 상향하겠습니다.',
-      reason: '자격 확대와 지원 한도 상향이 공고·집행 결과로 확인되어 공약이 완료되었습니다.',
-      timeline: [
-        { date: '2025-05-12', kind: '공약 등록', title: '선거공약서에 공약 등록', desc: '만 34세·소득 8분위 이하 확대 명시' },
-        { date: '2025-09-01', kind: '예산', title: '2026년 예산안 반영', desc: '청년 주거지원 예산 증액 편성' },
-        { date: '2026-03-02', kind: '시행', title: '확대 시행 공고', desc: '만 34세·소득 8분위 이하로 신청 자격 확대' },
-        { date: '2026-10-15', kind: '판정', title: '집행 결과 확인', desc: '지원 대상 12만 가구로 확대 완료 → 이행 완료 판정' }
+      "id": "m03",
+      "field": "교통·인프라",
+      "status": "done",
+      "method": "행정",
+      "official": "이행완료 (2025. 12. 기준 · 이행률 100%)",
+      "title": "제2외곽순환도로 조기 완공(포천~화도~양평)",
+      "summary": "수도권 제2순환선(포천~화도~양평) 구간을 조기 완공해 남양주 동남부의 광역 도로망을 확충하는 공약입니다.",
+      "pledgeText": "제2외곽순환도로(포천~화도~양평 구간)를 조기 완공합니다. (관리카드 1-08)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-08",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 관리카드에 2023년 12월 20일 준공, 2024년 2월 7일 개통이 기록돼 있습니다.",
+      "timeline": [
+        {
+          "date": "2023-12-20",
+          "kind": "시행",
+          "title": "준공 완료",
+          "desc": "관리카드 1-08 추진실적"
+        },
+        {
+          "date": "2024-02-07",
+          "kind": "시행",
+          "title": "개통",
+          "desc": "포천~화도~양평 구간 개통"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
       ],
-      sources: [
-        { type: '예산서', label: '2026년 청년주거지원 예산서 (샘플)', url: 'https://example.org/budget/2026/SAMPLE-12', note: '이자 지원 예산 증액' },
-        { type: '보도자료', label: '청년 전세보증금 이자 지원 확대 공고 (샘플)', url: 'https://example.org/press/2026-03-02-01', note: '2026-03-02 신청 접수 개시' },
-        { type: '보도자료', label: '하반기 집행 결과 발표 (샘플)', url: 'https://example.org/press/2026-10-15-04', note: '12만 가구 지원 완료' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-08 · 2023-12-20 준공, 2024-02-07 개통"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-08 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p04', position: 'president', positionLabel: '대통령(샘플)', actor: '가상 국정과제(샘플)',
-      field: '환경·에너지', status: 'stalled', method: '행정', updated: '2026-09-18',
-      title: '탄소중립 기본계획 재정비',
-      summary: '2035 감축목표를 반영해 국가 탄소중립 기본계획과 산업 전환 로드맵을 2026년 상반기까지 다시 수립하겠다는 공약입니다.',
-      pledgeText: '2035 국가 온실가스 감축목표(NDC)를 반영한 탄소중립 기본계획을 2026년 상반기까지 재수립하고, 업종별 산업 전환 로드맵을 함께 발표하겠습니다.',
-      reason: '계획 초안 공개 이후 이해관계자 협의가 지연되어, 공식 발표로 연내 실행계획 수립이 보류되었습니다.',
-      timeline: [
-        { date: '2025-05-12', kind: '공약 등록', title: '선거공약서에 공약 등록', desc: '2026년 상반기 재수립 목표 명시' },
-        { date: '2025-10-14', kind: '행정', title: '정책협의회 구성', desc: '산업계·노동계·시민사회 협의체 가동' },
-        { date: '2026-03-20', kind: '행정', title: '계획 초안 공개', desc: '기본계획 초안 및 산업 전환 로드맵 초안 의견수렴' },
-        { date: '2026-09-10', kind: '판정', title: '보류 공식 발표', desc: '“협의 지연으로 연내 실행계획 수립 보류” 발표 → 교착·보류 판정' }
+      "id": "m04",
+      "field": "교통·인프라",
+      "status": "done",
+      "method": "행정",
+      "official": "이행완료 (2025. 12. 기준 · 이행률 100%)",
+      "title": "국지도98호선(오남~수동) 도로 완공",
+      "summary": "국지도98호선 오남~수동 구간 도로를 완공하고, 오남교차로 입체화 사업을 이어 추진하는 공약입니다.",
+      "pledgeText": "국지도98호선(오남~수동) 도로를 완공합니다. (관리카드 1-14)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-14",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 오남교차로 입체화 구간은 2025년 5월 착공해 공사 중이며, 관리카드는 2028년 5월 준공 계획을 적고 있습니다.",
+      "timeline": [
+        {
+          "date": "2025-05-31",
+          "kind": "착공",
+          "title": "오남교차로 입체화 구간 업체 선정 및 착공",
+          "desc": "관리카드 1-14 추진실적(2025. 5.)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        },
+        {
+          "date": "2028-05-31",
+          "kind": "계획",
+          "title": "오남교차로 입체화 준공 예정",
+          "desc": "관리카드 1-14 향후계획"
+        }
       ],
-      sources: [
-        { type: '보도자료', label: '탄소중립 기본계획 초안 공개 (샘플)', url: 'https://example.org/press/2026-03-20-02', note: '초안 의견수렴(~4/20)' },
-        { type: '보도자료', label: '탄소중립 기본계획 추진 일정 조정 발표 (샘플)', url: 'https://example.org/press/2026-09-10-01', note: '연내 실행계획 수립 보류 명시' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-14 · 오남교차로 입체화 2025-05 착공"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-14 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p05', position: 'president', positionLabel: '대통령(샘플)', actor: '가상 국정과제(샘플)',
-      field: '법·제도', status: 'notdone', method: '입법', updated: '2026-08-05',
-      title: '국가 연구개발 예산 구조 개편',
-      summary: '국가 연구개발 예산 중 기초연구 비중을 40%까지 높이는 구조 개편 법안을 추진하겠다는 공약입니다.',
-      pledgeText: '국가 연구개발 예산 중 기초연구 비중을 2030년까지 40%로 확대하는 내용의 국가재정법 개정을 추진하겠습니다.',
-      reason: '법안 발의 예고 후 공식 철회 발표가 확인되어 미이행·철회로 판정했습니다.',
-      timeline: [
-        { date: '2025-05-12', kind: '공약 등록', title: '선거공약서에 공약 등록', desc: '기초연구 비중 40% 확대 명시' },
-        { date: '2025-11-28', kind: '행정', title: '정부 입법계획 예고', desc: '국가재정법 개정안 발의 예고' },
-        { date: '2026-08-01', kind: '판정', title: '추진 철회 발표', desc: '“국회 협의 부재로 2026 정기국회 법안 추진 중단” 공식 발표 → 미이행·철회 판정' }
+      "id": "m05",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 70%)",
+      "title": "8호선(별내선) 남양주 연장 추진",
+      "summary": "별내선(암사~별내)을 남양주 방향으로 이어 별내별가람역·청학리를 거쳐 의정부까지 연장 추진하는 공약입니다.",
+      "pledgeText": "8호선(별내선) 남양주 연장을 추진합니다. (관리카드 1-02)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-02",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 70%)입니다. 예비타당성조사가 통과되지 않아 2025년 5월 재기획 연구용역(18개월)에 착수했고, 2026년 상반기 예타 재신청을 추진 중입니다.",
+      "timeline": [
+        {
+          "date": "2022-11-30",
+          "kind": "행정",
+          "title": "예비타당성조사 1차 점검 회의",
+          "desc": "관리카드 1-02 추진실적"
+        },
+        {
+          "date": "2024-06-30",
+          "kind": "행정",
+          "title": "예비타당성조사 결과 통보",
+          "desc": "제4차 재정사업평가위원회"
+        },
+        {
+          "date": "2025-05-31",
+          "kind": "행정",
+          "title": "예비타당성조사 재기획 연구용역 착수",
+          "desc": "18개월 · 2025. 05."
+        },
+        {
+          "date": "2025-09-30",
+          "kind": "행정",
+          "title": "2차 실무 공정보고",
+          "desc": "현장조사(2025. 07.)에 이어 2026. 01. 3차 보고"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 70%"
+        }
       ],
-      sources: [
-        { type: '보도자료', label: '2026년 정부 입법계획 (샘플)', url: 'https://example.org/press/2025-11-28-03', note: '국가재정법 개정 추진 예고' },
-        { type: '보도자료', label: '국가 연구개발 예산 개편 추진 철회 발표 (샘플)', url: 'https://example.org/press/2026-08-01-02', note: '법안 추진 중단 명시' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-02 · 예타 재기획 연구용역 2025-05 착수"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-02 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p06', position: 'mayor', positionLabel: '지자체장(샘플)', actor: '민주특별시 시장(샘플)',
-      field: '교통·인프라', status: 'done', method: '행정', updated: '2026-11-20',
-      title: '도심 순환 버스 노선 신설·심야 운행 연장',
-      summary: '도심 순환 버스 2개 노선을 새로 만들고, 마을버스 8개 노선의 심야 운행을 자정까지 1시간 연장하겠다는 공약입니다.',
-      pledgeText: '도심 순환 버스 2개 노선을 신설하고, 마을버스 8개 노선의 심야 운행 시간을 기존 오후 11시에서 자정까지 1시간 연장하겠습니다.',
-      reason: '순환버스 2개 노선 운행 개시와 마을버스 8개 노선 심야 연장이 모두 완료된 것으로 확인되었습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '지방선거 공약서에 공약 등록', desc: '순환버스 2개 노선 신설·심야 운행 연장 명시' },
-        { date: '2025-11-10', kind: '입법', title: '관련 조례 개정', desc: '여객자동차 운수사업 지원 조례(샘플) 개정 · 심야 운행 보조 근거 마련' },
-        { date: '2026-04-01', kind: '시행', title: '순환버스 2개 노선 운행 개시', desc: '도심 순환 1·2번 노선 첫 운행' },
-        { date: '2026-11-01', kind: '판정', title: '심야 운행 연장 완료', desc: '마을버스 8개 노선 자정까지 운행 확인 → 이행 완료 판정' }
+      "id": "m06",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 40%)",
+      "title": "강변북로 BTX 추진(수석IC~강변역)",
+      "summary": "강변북로 수석IC~강변역 구간에 광역급행버스 전용차로(BTX)를 도입하는 공약입니다.",
+      "pledgeText": "강변북로 BTX(수석IC~강변역)를 추진합니다. (관리카드 1-05)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-05",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 40%)입니다. 2023년 대광위 타당성평가 용역은 준공됐지만 2025년에는 추진사항이 없었고, 관계 지자체 논의를 기다리고 있습니다.",
+      "timeline": [
+        {
+          "date": "2023-12-31",
+          "kind": "행정",
+          "title": "타당성평가 용역 준공(대광위)",
+          "desc": "관리카드 1-05 (2023년 실적)"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "2025년 실적 없음",
+          "desc": "계획: 공사 착공 및 준공 · 실적: 추진사항 없음"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 40%"
+        }
       ],
-      sources: [
-        { type: '공약서', label: '민주특별시장 선거공약서 (샘플)', url: 'https://example.org/election/sample-2025-06', note: '공약 원문 수록' },
-        { type: '조례', label: '민주특별시 여객자동차 운수사업 지원 조례 (샘플)', url: 'https://example.org/council/ordinance/S2025-11', note: '2025-11-10 개정 · 심야 운행 지원 근거' },
-        { type: '보도자료', label: '도심 순환버스 개통 및 심야 운행 연장 안내 (샘플)', url: 'https://example.org/press/2026-11-01-01', note: '2개 노선 개통 · 8개 노선 연장 완료' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-05 · 2025년 추진사항 없음"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-05 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p07', position: 'mayor', positionLabel: '지자체장(샘플)', actor: '민주특별시 시장(샘플)',
-      field: '주거·복지', status: 'ongoing', method: '예산', updated: '2026-12-01',
-      title: '청년 안심주택 5천 호 공급',
-      summary: '임대료가 주변 시세의 60% 수준인 청년 안심주택 5,000호를 임기 내에 공급하겠다는 공약입니다.',
-      pledgeText: '청년 1인 가구를 위한 안심주택 5,000호를 2029년까지 공급하고, 임대료를 주변 시세의 60% 수준으로 유지하겠습니다.',
-      reason: '예산 편성과 부지 확보, 1,000호 착공까지 진행됐으며 나머지 물량은 계획 단계에 있습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '지방선거 공약서에 공약 등록', desc: '2029년까지 5,000호 공급 목표' },
-        { date: '2025-12-18', kind: '예산', title: '1차분 예산 편성', desc: '안심주택 1,200호분 예산 반영' },
-        { date: '2026-05-20', kind: '행정', title: '부지 선정', desc: '3개소 1,500호 부지 확보' },
-        { date: '2026-11-25', kind: '행정', title: '착공 2개소', desc: '1,000호 착공 · 5,000호 중 1,000호 공정 진입' }
+      "id": "m07",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 85%)",
+      "title": "수석대교 확장 추진 및 조기착공(수석~미사 6차선)",
+      "summary": "수석대교를 6차선으로 확장해 하남 미사와 연결하는 공약입니다.",
+      "pledgeText": "수석대교 확장(수석~미사 6차선)을 추진하고 조기 착공합니다. (관리카드 1-07)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-07",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 85%)입니다. 2025년 실시설계를 진행하고 2026년 4월 착공 예정이지만, 하남시 직결·6차선 개설은 경기도 재정조건에 따라 하남시 동의를 협의 중입니다.",
+      "timeline": [
+        {
+          "date": "2025-06-30",
+          "kind": "행정",
+          "title": "기본설계 추진·실시설계 착수",
+          "desc": "관리카드 1-07 2025년 추진실적"
+        },
+        {
+          "date": "2026-04-01",
+          "kind": "계획",
+          "title": "공사 착공 예정",
+          "desc": "관리카드 1-07 향후계획(2026. 04.)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 85%"
+        }
       ],
-      sources: [
-        { type: '예산서', label: '2026년 주택공급 예산서 (샘플)', url: 'https://example.org/budget/2026/SAMPLE-21', note: '안심주택 1,200호분 반영' },
-        { type: '보도자료', label: '청년 안심주택 부지 선정 발표 (샘플)', url: 'https://example.org/press/2026-05-20-02', note: '3개소 1,500호' },
-        { type: '보도자료', label: '청년 안심주택 착공 (샘플)', url: 'https://example.org/press/2026-11-25-01', note: '2개소 1,000호 착공' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-07 · 실시설계 진행 · 2026-04 착공 예정"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-07 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p08', position: 'mayor', positionLabel: '지자체장(샘플)', actor: '민주특별시 시장(샘플)',
-      field: '주거·복지', status: 'partial', method: '예산', updated: '2026-10-12',
-      title: '어린이집 보육교사 대체인력 확대',
-      summary: '국공립에 한정된 보육교사 대체인력 파견을 민간·가정 어린이집까지 확대하고 대체인력 풀을 300명 늘리겠다는 공약입니다.',
-      pledgeText: '국공립 어린이집에 한정된 보육교사 대체인력 파견을 민간·가정 어린이집까지 확대하고, 대체인력 풀을 300명 늘리겠습니다.',
-      reason: '민간 어린이집까지 대상은 넓어졌으나 충원 인력이 150명에 그쳐 당초 목표의 절반 수준입니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '지방선거 공약서에 공약 등록', desc: '대상 확대 및 대체인력 300명 확충 명시' },
-        { date: '2025-12-18', kind: '예산', title: '대체인력 예산 반영', desc: '대체인력 150명분 예산 편성' },
-        { date: '2026-04-01', kind: '시행', title: '민간 어린이집 시범 운영', desc: '민간 어린이집 50곳 대상 시범 운영' },
-        { date: '2026-10-05', kind: '판정', title: '운영 점검', desc: '대상 120곳으로 확대, 충원 150명/300명 → 부분 이행 판정' }
+      "id": "m08",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 65%)",
+      "title": "벌안산 터널 개설 추진(부평IC~진접역)",
+      "summary": "진접읍 부평IC~진접역 구간에 벌안산 터널을 개설해 교통 불편을 해소하는 공약입니다.",
+      "pledgeText": "벌안산 터널(부평IC~진접역)을 개설해 교통 불편을 해소합니다. (관리카드 1-13)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-13",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 65%)입니다. 기존 노선에 대한 지역주민 반대로 2025년 대안 노선을 검토했고, 2026년 주민설명회·보상, 2027년 하반기 착공 일정으로 조정됐습니다.",
+      "timeline": [
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "대안 노선 검토(연중)",
+          "desc": "지역주민 반대로 노선(안) 선정 중"
+        },
+        {
+          "date": "2026-06-30",
+          "kind": "계획",
+          "title": "주민설명회 개최 예정",
+          "desc": "관리카드 1-13 향후계획(2026년 상반기)"
+        },
+        {
+          "date": "2027-12-31",
+          "kind": "계획",
+          "title": "공사 착공 예정",
+          "desc": "관리카드 1-13 향후계획(2027년 하반기)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 65%"
+        }
       ],
-      sources: [
-        { type: '예산서', label: '2026년 보육지원 예산서 (샘플)', url: 'https://example.org/budget/2026/SAMPLE-14', note: '대체인력 150명분 편성' },
-        { type: '보도자료', label: '보육교사 대체인력 시범운영 결과 (샘플)', url: 'https://example.org/press/2026-10-05-01', note: '120곳 운영 · 150명 충원' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-13 · 대안 노선 검토 중"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-13 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p09', position: 'mayor', positionLabel: '지자체장(샘플)', actor: '민주특별시 시장(샘플)',
-      field: '환경·에너지', status: 'stalled', method: '행정', updated: '2026-09-30',
-      title: '재활용품 분리배출 요일제 시범사업',
-      summary: '대형 공동주택 30개 단지에 재활용품 요일별 배출제를 2026년 상반기부터 시범 도입하겠다는 공약입니다.',
-      pledgeText: '대형 공동주택 30개 단지를 대상으로 재활용품 요일제 배출 시범사업을 2026년 상반기부터 시행하겠습니다.',
-      reason: '주민 의견수렴에서 반대가 많아 공식적으로 시범사업 시행이 보류되었습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '지방선거 공약서에 공약 등록', desc: '30개 단지 요일제 시범사업 명시' },
-        { date: '2026-02-10', kind: '행정', title: '설계 용역 착수', desc: '시범사업 운영 설계 용역 발주' },
-        { date: '2026-06-30', kind: '행정', title: '주민 의견수렴', desc: '대상 단지 주민 의견수렴 결과 반대 의견 다수 접수' },
-        { date: '2026-09-25', kind: '판정', title: '시범사업 보류 발표', desc: '“주민 협의 미완으로 시행 보류” 공식 발표 → 교착·보류 판정' }
+      "id": "m09",
+      "field": "교통·인프라",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 70%)",
+      "title": "화도읍 가곡초 통학로 확장공사",
+      "summary": "화도읍 가곡초등학교 통학로를 확장해 학생과 주민의 보행 안전을 개선하는 공약입니다.",
+      "pledgeText": "화도읍 가곡초 통학로 확장공사를 추진합니다. (관리카드 1-25)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 1-25",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 70%)입니다. 2025년 보상협의가 67.2% 진행됐고, 2026년 9월 착공·2027년 6월 준공 계획입니다.",
+      "timeline": [
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "보상협의 진행(보상률 67.2%)",
+          "desc": "관리카드 1-25 2025년 추진실적"
+        },
+        {
+          "date": "2026-09-30",
+          "kind": "계획",
+          "title": "공사 착공 예정",
+          "desc": "관리카드 1-25 향후계획(2026. 09.)"
+        },
+        {
+          "date": "2027-06-30",
+          "kind": "계획",
+          "title": "공사 준공 예정",
+          "desc": "관리카드 1-25 향후계획(2027. 06.)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 70%"
+        }
       ],
-      sources: [
-        { type: '보도자료', label: '재활용품 요일제 시범사업 용역 착수 (샘플)', url: 'https://example.org/press/2026-02-10-01', note: '설계 용역 발주' },
-        { type: '보도자료', label: '재활용품 요일제 시범사업 보류 발표 (샘플)', url: 'https://example.org/press/2026-09-25-02', note: '시행 보류 명시' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-25 · 보상협의 67.2%"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-25 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p10', position: 'mayor', positionLabel: '지자체장(샘플)', actor: '민주특별시 시장(샘플)',
-      field: '교육', status: 'unverified', method: '예산', updated: '2026-12-10',
-      title: '초등 돌봄교실 저녁시간 확대 운영',
-      summary: '맞벌이 학부모를 위해 초등 돌봄교실 운영 시간을 기존 오후 6시에서 저녁 8시까지 확대하겠다는 공약입니다.',
-      pledgeText: '맞벌이 학부모를 위해 초등 돌봄교실 운영시간을 기존 오후 6시에서 저녁 8시까지 확대하겠습니다.',
-      reason: '공약은 등록됐지만 현재까지 관련 예산·조례·공식 발표 등 추진 근거를 확인하지 못했습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '지방선거 공약서에 공약 등록', desc: '돌봄교실 저녁 8시까지 확대 명시' },
-        { date: '2026-12-10', kind: '판정', title: '공식 근거 미확인', desc: '예산·조례·보도자료 등 추진 기록이 확인되지 않아 진전 근거 확인 전 상태로 표시' }
+      "id": "m10",
+      "field": "경제·노동",
+      "status": "done",
+      "method": "행정",
+      "official": "이행완료 (이행률 100%)",
+      "title": "시장 직속 기업유치 전담조직 신설",
+      "summary": "시장 직속 기업유치 전담조직을 신설해 투자유치 기능을 강화하는 공약입니다.",
+      "pledgeText": "시장 직속 기업유치 전담조직을 신설합니다. (관리카드 2-05)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-05",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 관리카드에 2023년 1월 ‘미래산업유치팀’ 신설이 완료 실적으로 기록돼 있습니다.",
+      "timeline": [
+        {
+          "date": "2023-01-31",
+          "kind": "시행",
+          "title": "미래산업유치팀 신설",
+          "desc": "시장 직속 기업유치 전담조직"
+        },
+        {
+          "date": "2025-09-30",
+          "kind": "시행",
+          "title": "이행률 100% 달성",
+          "desc": "관리카드 2-05(2025. 09. 기준)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가"
+        }
       ],
-      sources: [
-        { type: '공약서', label: '민주특별시장 선거공약서 (샘플)', url: 'https://example.org/election/sample-2025-06', note: '공약 등록 원문' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-05 · 2023. 1. 미래산업유치팀 신설"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-05 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p11', position: 'assembly', positionLabel: '국회의원(샘플)', actor: '대한구 국회의원(샘플)',
-      field: '법·제도', status: 'partial', method: '입법', updated: '2026-11-14',
-      title: '공공기관 정보 공개 청구 절차 개선법',
-      summary: '정보공개 청구 거부 시 사유 공개를 의무화하고, 청구 처리 기한을 10일에서 7일로 줄이는 법안을 추진하겠다는 공약입니다.',
-      pledgeText: '정보공개 청구에 대한 거부 처분 시 구체적 사유를 의무적으로 공개하고, 처리 기한을 현행 10일에서 7일로 단축하는 정보공개법 개정안을 대표발의하겠습니다.',
-      reason: '거부 사유 공개 의무화는 본회의를 통과했으나, 처리 기한 단축 조항은 상임위 심사에서 제외됐습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '총선 공약서에 공약 등록', desc: '사유 공개 의무화·처리 기한 7일 단축 명시' },
-        { date: '2026-03-10', kind: '입법', title: '법안 대표발의', desc: '정보공개법 개정안 발의 · 사유 공개 의무화·기한 단축 조항 포함' },
-        { date: '2026-08-25', kind: '입법', title: '상임위 의결', desc: '사유 공개 조항만 수정 의결, 처리 기한 단축 조항 논의 보류' },
-        { date: '2026-11-14', kind: '판정', title: '본회의 통과', desc: '거부 사유 공개 의무화 통과(2027-06 시행 예정) · 기한 단축 미반영 → 부분 이행 판정' }
+      "id": "m11",
+      "field": "경제·노동",
+      "status": "done",
+      "method": "예산",
+      "official": "이행완료 (2025. 12. 기준 · 이행률 100%)",
+      "title": "커뮤니티 기업 대상 남양주사랑상품권 사용 확대 및 혜택 강화",
+      "summary": "커뮤니티 기업 가맹점을 늘려 남양주사랑상품권 사용처를 확대하고 혜택을 강화하는 공약입니다.",
+      "pledgeText": "커뮤니티 기업 대상 남양주사랑상품권 사용 확대 및 혜택 강화 (관리카드 2-14)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-14",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 관리카드에 2022년 커뮤니티 기업 가맹점 13개소 등록 완료(목표 12개소)가 기록돼 있습니다.",
+      "timeline": [
+        {
+          "date": "2022-12-31",
+          "kind": "시행",
+          "title": "커뮤니티 기업 가맹점 13개소 등록 완료",
+          "desc": "목표 12개소 대비 13개소 등록(관리카드 2-14)"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
       ],
-      sources: [
-        { type: '법안', label: '정보공개법 일부개정법률안 (샘플)', url: 'https://example.org/assembly/bill/PRC_S2026_0212', note: '2026-03-10 대표발의' },
-        { type: '법안', label: '상임위 수정안 (샘플)', url: 'https://example.org/assembly/bill/PRC_S2026_0212-1', note: '기한 단축 조항 삭제' },
-        { type: '보도자료', label: '본회의 통과 법안 안내 (샘플)', url: 'https://example.org/press/2026-11-14-02', note: '2027-06-01 시행 예정' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-14 · 가맹점 13개소 등록 완료"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-14 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p12', position: 'assembly', positionLabel: '국회의원(샘플)', actor: '대한구 국회의원(샘플)',
-      field: '경제·노동', status: 'ongoing', method: '입법', updated: '2026-12-05',
-      title: '플랫폼 종사자 표준계약서 의무화',
-      summary: '플랫폼 종사자 표준계약서 사용을 권고에서 의무로 바꾸는 노동관계법 개정안을 대표발의하겠다는 공약입니다.',
-      pledgeText: '플랫폼 종사자 표준계약서 사용을 권고에서 의무로 전환하는 내용의 노동관계법 개정안을 임기 내 대표발의하겠습니다.',
-      reason: '법안이 발의되어 상임위 심사와 공청회가 진행 중이며, 아직 통과되지 않았습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '총선 공약서에 공약 등록', desc: '표준계약서 의무화 입법 명시' },
-        { date: '2026-05-20', kind: '입법', title: '법안 대표발의', desc: '표준계약서 사용 의무화 법안 발의' },
-        { date: '2026-09-15', kind: '입법', title: '상임위 소위 회부', desc: '법안심사소위 회부' },
-        { date: '2026-12-01', kind: '입법', title: '공청회 개최', desc: '플랫폼 업계·노동계 의견 청취' }
+      "id": "m12",
+      "field": "경제·노동",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 80%)",
+      "title": "초대형 데이터센터 중심 AI 기반 클라우드 밸리 유치",
+      "summary": "초대형 데이터센터를 중심으로 글로벌 앵커기업과 IT 스타트업을 유치해 AI 기반 클라우드 밸리를 조성하는 공약입니다.",
+      "pledgeText": "초대형 데이터센터 중심의 AI 기반 클라우드 밸리를 유치하고 글로벌 앵커기업·IT 스타트업을 육성합니다. (관리카드 2-04)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-04",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 80%)입니다. 2025년 투자유치 협력 MOU 체결, 산업에너지 자립 협의체 운영, 유치기업 적기 착공 지원이 추진됐고 2025년 목표 이행률은 100%로 기록됐습니다.",
+      "timeline": [
+        {
+          "date": "2023-02-10",
+          "kind": "행정",
+          "title": "투자제안설명회 개최",
+          "desc": "데이터센터 등 첨단 복합개발 투자자 대상(관리카드 2-04)"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "투자유치 협력 MOU 체결·산업에너지 자립 협의체 운영",
+          "desc": "유치기업 적기 착공을 위한 행정지원"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 80%"
+        }
       ],
-      sources: [
-        { type: '법안', label: '노동관계법 일부개정법률안 (샘플)', url: 'https://example.org/assembly/bill/PRC_S2026_0331', note: '2026-05-20 대표발의' },
-        { type: '보도자료', label: '공청회 개최 안내 (샘플)', url: 'https://example.org/press/2026-12-01-01', note: '2026-12-01 공청회' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-04 · 투자유치 MOU · 산업에너지 자립 협의체"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-04 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p13', position: 'assembly', positionLabel: '국회의원(샘플)', actor: '대한구 국회의원(샘플)',
-      field: '교육', status: 'done', method: '예산', updated: '2026-10-22',
-      title: '지역 공공도서관 디지털 학습실 설치 지원',
-      summary: '지역 공공도서관 20곳에 디지털 학습실을 설치하도록 1관당 5천만 원의 보조금을 지원하겠다는 공약입니다.',
-      pledgeText: '지역 공공도서관 20개관에 디지털 학습실 구축을 지원하고, 1관당 5천만 원의 보조금을 교부하겠습니다.',
-      reason: '예산 반영 후 20개관 전체 개소가 확인되어 공약이 완료되었습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '총선 공약서에 공약 등록', desc: '20개관 디지털 학습실 구축 지원 명시' },
-        { date: '2025-12-01', kind: '예산', title: '보조금 예산 확정', desc: '20개관분 보조금 예산 반영' },
-        { date: '2026-06-30', kind: '행정', title: '1차 설치 완료', desc: '12개관 개소' },
-        { date: '2026-10-20', kind: '판정', title: '2차 설치 완료', desc: '20개관 전체 개소 확인 → 이행 완료 판정' }
+      "id": "m13",
+      "field": "경제·노동",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 60%)",
+      "title": "중소기업 크라우드펀딩 시스템 구축",
+      "summary": "중소기업·스타트업이 크라우드펀딩으로 자금을 조달할 수 있도록 지원 시스템을 구축하는 공약입니다.",
+      "pledgeText": "중소기업 크라우드펀딩 시스템을 구축합니다. (관리카드 2-16)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-16",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 60%)입니다. 2023년 벤처·스타트업 허브&펀드 타당성 검토 용역을 마쳤지만, 2025년 계획(센트럴N49 착공·분양)은 실적 없이 2026년 상반기 공공분양 협의로 미뤄졌습니다.",
+      "timeline": [
+        {
+          "date": "2023-06-08",
+          "kind": "행정",
+          "title": "NYJ 벤처·스타트업 허브&펀드 타당성 검토 용역 착수",
+          "desc": "경기대진TP 위탁"
+        },
+        {
+          "date": "2023-11-08",
+          "kind": "행정",
+          "title": "타당성 검토 용역 최종 보고회",
+          "desc": "관리카드 2-16"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "2025년 목표 실적 없음",
+          "desc": "계획(센트럴N49 착공·분양) 대비 실적 없음 · 이행률 60%"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 60%"
+        }
       ],
-      sources: [
-        { type: '예산서', label: '2026년 도서관 지원 예산서 (샘플)', url: 'https://example.org/budget/2026/SAMPLE-33', note: '20개관 보조금 반영' },
-        { type: '보도자료', label: '디지털 학습실 개소 완료 (샘플)', url: 'https://example.org/press/2026-10-20-03', note: '20개관 전체 개소' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-16 · 타당성 검토 용역 완료 · 2025년 실적 없음"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-16 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p14', position: 'assembly', positionLabel: '국회의원(샘플)', actor: '대한구 국회의원(샘플)',
-      field: '주거·복지', status: 'unverified', method: '입법', updated: '2026-12-12',
-      title: '장기 미임대 공공주택 임대료 상한제',
-      summary: '1년 이상 미임대 공공주택의 임대료 인상률을 3% 이내로 제한하는 공공주택특별법 개정안을 대표발의하겠다는 공약입니다.',
-      pledgeText: '1년 이상 미임대 상태인 공공주택의 임대료 인상률을 직전 임대료의 3% 이내로 제한하는 공공주택특별법 개정안을 대표발의하겠습니다.',
-      reason: '공약은 등록됐지만 현재까지 법안 발의 등 공식 추진 기록을 확인하지 못했습니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '총선 공약서에 공약 등록', desc: '미임대 공공주택 임대료 상한 신설 명시' },
-        { date: '2026-12-12', kind: '판정', title: '공식 근거 미확인', desc: '법안 발의 기록 등이 확인되지 않아 진전 근거 확인 전 상태로 표시' }
+      "id": "m14",
+      "field": "주거·복지",
+      "status": "done",
+      "method": "행정",
+      "official": "이행완료 (2025. 12. 기준 · 이행률 100%)",
+      "title": "미래형 복합의료타운 조성 — ② 대형종합병원 유치(백봉지구)",
+      "summary": "백봉지구에 경기동북부 공공의료원(대형 종합병원)을 유치해 남양주 의료 공백을 해소하는 공약입니다.",
+      "pledgeText": "미래형 복합의료타운 조성(대형종합병원 유치, 백봉지구)을 추진합니다. (관리카드 2-01②)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-01②",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 관리카드에 2024년 9월 11일 경기도 공공의료원 유치 확정이 기록돼 있고, 2025년에는 도 사전 타당성 조사 용역이 진행 중입니다.",
+      "timeline": [
+        {
+          "date": "2024-07-12",
+          "kind": "행정",
+          "title": "경기동북부 공공의료원 후보지 공모서 제출",
+          "desc": "백봉지구"
+        },
+        {
+          "date": "2024-09-11",
+          "kind": "시행",
+          "title": "경기도 공공의료원 유치 확정",
+          "desc": "관리카드 2-01② 실적"
+        },
+        {
+          "date": "2025-03-26",
+          "kind": "행정",
+          "title": "道 사전 타당성 조사용역 계약 체결",
+          "desc": "한국보건산업진흥원 · 기간 2025-03-28~2026-02-20"
+        },
+        {
+          "date": "2025-11-18",
+          "kind": "행정",
+          "title": "타당성 조사 용역 중간보고회 참석",
+          "desc": "경기동북부 공공의료원 설립 타당성 조사"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
       ],
-      sources: [
-        { type: '공약서', label: '대한구 국회의원 선거공약서 (샘플)', url: 'https://example.org/election/sample-2025-06', note: '공약 등록 원문' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-01② · 2024-09-11 경기도 공공의료원 유치 확정"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-01② 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
     },
     {
-      id: 'p15', position: 'assembly', positionLabel: '국회의원(샘플)', actor: '대한구 국회의원(샘플)',
-      field: '환경·에너지', status: 'ongoing', method: '입법', updated: '2026-11-06',
-      title: '공공임대주택 태양광 의무 설치 확대',
-      summary: '신축 공공임대주택의 태양광 설비 설치 의무 비율을 30%에서 60%로 높이는 법안을 추진하겠다는 공약입니다.',
-      pledgeText: '신축 공공임대주택의 태양광 발전설비 설치 의무를 현행 30%에서 60%로 확대하는 신재생에너지법 개정안을 발의하겠습니다.',
-      reason: '법안이 발의되어 상임위 소위에서 심사 중이며, 아직 본회의 의결 전입니다.',
-      timeline: [
-        { date: '2025-06-02', kind: '공약 등록', title: '총선 공약서에 공약 등록', desc: '태양광 의무 비율 60% 상향 명시' },
-        { date: '2026-04-14', kind: '입법', title: '법안 대표발의', desc: '신재생에너지법 개정안 발의 · 태양광 의무 비율 60% 상향' },
-        { date: '2026-07-08', kind: '입법', title: '소위 회부', desc: '법안심사소위 회부' },
-        { date: '2026-11-03', kind: '입법', title: '소위 계속 심사', desc: '산업계 의견 청취 후 계속 심사' }
+      "id": "m15",
+      "field": "주거·복지",
+      "status": "done",
+      "method": "행정",
+      "official": "이행 후 계속추진 (2025. 12. 기준 · 이행률 100%)",
+      "title": "지역사회보장협의체 활성화를 통한 사회보장 확대와 복지전달체계 간편화",
+      "summary": "지역사회보장협의체를 활성화하고 ‘우리동네 복지센터’와 돌봄 전달체계를 정비해 복지 사각지대를 줄이는 공약입니다.",
+      "pledgeText": "지역사회보장협의체 활성화를 통한 사회보장 확대와 복지전달체계 간편화 (관리카드 4-01)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 4-01",
+      "reason": "남양주시 공식 판정은 ‘이행 후 계속추진’(이행률 100%)입니다. 제5기(2023~2026) 지역사회보장계획 수립, 16개 읍면동 마을보장계획 수립, 남양주 돌봄플랫폼 구축 계획이 기록돼 있습니다.",
+      "timeline": [
+        {
+          "date": "2023-12-31",
+          "kind": "행정",
+          "title": "제5기(2023~2026) 지역사회보장계획 수립",
+          "desc": "관리카드 4-01 추진실적"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "읍면동 16개소 마을보장계획 수립 완료",
+          "desc": "돌봄안전망 강화 · 이행률 100%"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
       ],
-      sources: [
-        { type: '법안', label: '신재생에너지법 일부개정법률안 (샘플)', url: 'https://example.org/assembly/bill/PRC_S2026_0402', note: '2026-04-14 대표발의' },
-        { type: '보도자료', label: '소위 심사 일정 안내 (샘플)', url: 'https://example.org/press/2026-11-03-01', note: '2026-11-03 계속 심사' }
-      ]
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 4-01 · 제5기 지역사회보장계획 · 마을보장계획"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 4-01 이행 후 계속추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m16",
+      "field": "교육",
+      "status": "done",
+      "method": "예산",
+      "official": "이행 후 계속추진 (2025. 12. 기준 · 이행률 100%)",
+      "title": "휴먼북 라이브러리",
+      "summary": "지역 장인·활동가를 ‘휴먼북’으로 등록해 1대1 멘토-멘티 지식공유 프로그램을 운영하는 공약입니다.",
+      "pledgeText": "휴먼북 라이브러리를 운영해 1:1 멘토-멘티 지식공유시스템을 구축·운영합니다. (관리카드 3-01)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 3-01",
+      "reason": "남양주시 공식 판정은 ‘이행 후 계속추진’(이행률 100%)입니다. 2022년 12월 개관식 후 2025년까지 신규 휴먼북 64명을 등록하고 열람 264건/5,124명을 기록했습니다.",
+      "timeline": [
+        {
+          "date": "2022-10-31",
+          "kind": "행정",
+          "title": "홈페이지 온라인 시스템 구축 완료",
+          "desc": "관리카드 3-01 추진실적"
+        },
+        {
+          "date": "2022-12-16",
+          "kind": "시행",
+          "title": "휴먼북 라이브러리 개관식",
+          "desc": "관리카드 3-01 추진실적"
+        },
+        {
+          "date": "2023-05-24",
+          "kind": "행정",
+          "title": "경기도구리남양주교육지원청 업무협약",
+          "desc": "관리카드 3-01 추진실적"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "시행",
+          "title": "2025년 신규 휴먼북 64명 등록·열람 264건",
+          "desc": "열람 5,124명"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 3-01 · 2022-12-16 개관 · 2025년 운영 실적"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 3-01 이행 후 계속추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m17",
+      "field": "교육",
+      "status": "partial",
+      "method": "행정",
+      "official": "일부추진 (2025. 12. 기준 · 이행률 45%)",
+      "title": "남양주 인재육성재단 설립",
+      "summary": "지역 인재 육성을 위한 (재)남양주 인재육성재단을 설립하는 공약입니다.",
+      "pledgeText": "남양주 인재육성재단을 설립합니다. (관리카드 3-03)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 3-03",
+      "reason": "남양주시 공식 판정은 ‘일부추진’(이행률 45%)입니다. 2025년에는 타 시군 벤치마킹과 내부 계획 수립 단계에 머물렀고, 설립 방침 수립을 위한 현황조사·재원확보 방안 검토가 진행 중입니다.",
+      "timeline": [
+        {
+          "date": "2024-03-27",
+          "kind": "행정",
+          "title": "지방 출자·출연기관 설립기준 개정사항 반영",
+          "desc": "설립 방침 수립 진행(관리카드 3-03)"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "설립 방침 수립 중(현황조사·재원확보 검토)",
+          "desc": "2025년 목표 이행률 10% · 민선8기 이행률 45%"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 45%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 3-03 · 설립 방침 수립 중"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 3-03 일부추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m18",
+      "field": "문화·체육",
+      "status": "done",
+      "method": "행정",
+      "official": "이행 후 계속추진 (2025. 12. 기준 · 이행률 100%)",
+      "title": "남양주문화재단 설립으로 문화예술사업 활성화",
+      "summary": "재단법인 남양주문화재단을 설립해 문화예술 진흥 사업을 체계적으로 추진하는 공약입니다.",
+      "pledgeText": "남양주문화재단 설립으로 문화·예술 사업을 활성화합니다. (관리카드 5-08)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 5-08",
+      "reason": "남양주시 공식 판정은 ‘이행 후 계속추진’(이행률 100%)입니다. 2025년 4~7월 임원 채용·이사회 구성·설립 허가를 거쳐 9월 8일 남양주문화재단이 출범했습니다.",
+      "timeline": [
+        {
+          "date": "2025-05-31",
+          "kind": "행정",
+          "title": "임원 채용(대표이사·비상임감사)",
+          "desc": "2025. 4.~5."
+        },
+        {
+          "date": "2025-06-30",
+          "kind": "행정",
+          "title": "이사회 구성 및 창립총회",
+          "desc": "2025. 5.~6."
+        },
+        {
+          "date": "2025-07-31",
+          "kind": "행정",
+          "title": "설립 허가 및 등기",
+          "desc": "2025. 07."
+        },
+        {
+          "date": "2025-09-08",
+          "kind": "시행",
+          "title": "남양주문화재단 출범",
+          "desc": "출범식 개최"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 5-08 · 2025-09-08 남양주문화재단 출범"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 5-08 이행 후 계속추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m19",
+      "field": "문화·체육",
+      "status": "ongoing",
+      "method": "예산",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 60%)",
+      "title": "대형문화예술회관 건립",
+      "summary": "왕숙2지구 등에 대형문화예술회관을 건립하기 위한 타당성 검토와 기본계획 수립을 추진하는 공약입니다.",
+      "pledgeText": "대형문화예술회관을 건립합니다. (관리카드 5-07)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 5-07",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 60%)입니다. 2025년 LH 협의로 왕숙2지구 건립을 건의했고, 2026년 기본계획·타당성 검토 용역, 2027년 전문기관 타당성 조사를 계획하고 있습니다.",
+      "timeline": [
+        {
+          "date": "2025-03-31",
+          "kind": "행정",
+          "title": "LH 정책간담회에서 왕숙2지구 건립 건의",
+          "desc": "관리카드 5-07 추진실적"
+        },
+        {
+          "date": "2025-05-31",
+          "kind": "행정",
+          "title": "왕숙신도시 생활SOC 공급계획 협의",
+          "desc": "문화공원 내 대형문화예술회관 건립 건의"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "건립부지 사전검토·예산 명시이월",
+          "desc": "공연장 건립 종합계획 수립 검토"
+        },
+        {
+          "date": "2026-12-31",
+          "kind": "계획",
+          "title": "기본계획 수립 및 타당성 검토 용역 수행 예정",
+          "desc": "관리카드 5-07 향후계획"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 60%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 5-07 · 왕숙2지구 건립 건의 · 2026년 용역 예정"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 5-07 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m20",
+      "field": "행정·자치",
+      "status": "done",
+      "method": "행정",
+      "official": "이행완료 (2025. 12. 기준 · 이행률 100%)",
+      "title": "남양주시정연구원 설립",
+      "summary": "정책 연구 기능을 강화하기 위해 (재)남양주시정연구원을 설립하는 공약입니다.",
+      "pledgeText": "남양주시정연구원을 설립합니다. (관리카드 6-06)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 6-06",
+      "reason": "남양주시 공식 판정은 ‘이행완료’(이행률 100%)입니다. 2025년 3월 19일 행정안전부 설립 허가를 받아 7월 28일 개원식을 열었습니다.",
+      "timeline": [
+        {
+          "date": "2025-03-19",
+          "kind": "시행",
+          "title": "행정안전부 설립 허가 완료",
+          "desc": "관리카드 6-06 추진실적"
+        },
+        {
+          "date": "2025-07-28",
+          "kind": "시행",
+          "title": "남양주시정연구원 개원식",
+          "desc": "연구원 개원"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행완료",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 6-06 · 2025-03-19 설립 허가 · 2025-07-28 개원"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 6-06 이행완료"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m21",
+      "field": "행정·자치",
+      "status": "ongoing",
+      "method": "예산",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 85%)",
+      "title": "미래도시형 남양주시 신청사 건립 추진",
+      "summary": "다산지금지구에 미래도시형 신청사를 건립하기 위한 타당성 조사와 기본계획 수립을 추진하는 공약입니다.",
+      "pledgeText": "미래도시형 남양주시 신청사 건립을 추진합니다. (관리카드 6-08)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 6-08",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 85%)입니다. 2025년 신청사 건립 추진위원회·실무 TF를 운영하고 한국지방재정공제회(LOMAC) 타당성 조사를 의뢰했으며, 신청사 건립기금 200억 원(총 1,056억 원)을 확보했습니다.",
+      "timeline": [
+        {
+          "date": "2022-01-31",
+          "kind": "행정",
+          "title": "다산지금지구 청5부지 매입 완료",
+          "desc": "19,592.7㎡ · 316억 4,400만 원"
+        },
+        {
+          "date": "2024-01-31",
+          "kind": "행정",
+          "title": "2024년 신년 기자회견에서 신청사 건립 추진 발표",
+          "desc": "관리카드 6-08 추진실적"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "LOMAC 타당성 조사 의뢰·중간보고회, 건립기금 200억 원 확보",
+          "desc": "기금 총액 1,056억 원"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 85%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 6-08 · 타당성 조사 의뢰 · 기금 200억 원 확보"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 6-08 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m22",
+      "field": "환경·에너지",
+      "status": "done",
+      "method": "예산",
+      "official": "이행 후 계속추진 (2025. 12. 기준 · 이행률 100%)",
+      "title": "미세먼지 저감을 위한 도시숲 확충",
+      "summary": "미세먼지 저감을 위해 학교숲·생활환경숲·쌈지공원 등 도시숲 2만㎡를 조성하는 공약입니다.",
+      "pledgeText": "미세먼지 저감을 위한 도시숲(20,000㎡)을 조성합니다. (관리카드 2-07)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-07",
+      "reason": "남양주시 공식 판정은 ‘이행 후 계속추진’(이행률 100%)입니다. 2025년 학교숲·쌈지공원·생활환경숲 각 1개소를 준공했고 2026년에도 도시숲 조성을 이어 갑니다.",
+      "timeline": [
+        {
+          "date": "2025-04-14",
+          "kind": "시행",
+          "title": "생활환경숲 1개소 준공",
+          "desc": "관리카드 2-07 추진실적"
+        },
+        {
+          "date": "2025-06-05",
+          "kind": "시행",
+          "title": "쌈지공원 1개소 준공",
+          "desc": "관리카드 2-07 추진실적"
+        },
+        {
+          "date": "2025-06-11",
+          "kind": "시행",
+          "title": "학교숲 1개소 준공",
+          "desc": "정약용학교숲"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-07 · 2025년 도시숲 3개소 준공"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-07 이행 후 계속추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "m23",
+      "field": "환경·에너지",
+      "status": "ongoing",
+      "method": "예산",
+      "official": "정상추진 (2025. 12. 기준 · 이행률 70%)",
+      "title": "친환경 수소도시 조성 추진 (수소도시·자원순환종합단지)",
+      "summary": "수소 생산·공급 설비를 갖춘 친환경 수소도시를 조성하고 자원순환종합단지 조성을 함께 추진하는 공약입니다.",
+      "pledgeText": "친환경 수소도시와 자원순환종합단지 조성을 추진합니다. (관리카드 2-09①)",
+      "pledgeCite": "남양주시 민선 8기 공약사업 관리카드 2-09①",
+      "reason": "남양주시 공식 판정은 ‘정상추진’(이행률 70%)입니다. 2025년 제2차 지방재정 중앙투자심사를 통과했고 수소 생산시설 부지 조사·현황측량을 진행했으며, 2026년 기본계획 수립·공사 발주를 계획하고 있습니다.",
+      "timeline": [
+        {
+          "date": "2022-09-30",
+          "kind": "행정",
+          "title": "수소도시 조성 지원사업 선정(국토교통부)",
+          "desc": "관리카드 2-09① 추진실적"
+        },
+        {
+          "date": "2024-01-31",
+          "kind": "행정",
+          "title": "수소도시 조성사업 업무협약(MOU) 체결",
+          "desc": "남양주시 ↔ LH"
+        },
+        {
+          "date": "2024-10-31",
+          "kind": "행정",
+          "title": "수소생산 및 공급 설비공사 기본계획 용역 착수",
+          "desc": "관리카드 2-09①"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "예산",
+          "title": "제2차 지방재정 중앙투자심사 통과·부지 조사",
+          "desc": "행정안전부 중앙투자심사 · 부지 현황측량"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 70%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-09① · 중앙투자심사 통과 · 2026년 기본계획·발주"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-09① 정상추진"
+        }
+      ],
+      "updated": "2026-12-17",
+      "actor": "주광덕 남양주시장",
+      "positionLabel": "남양주시장(민선 8기)",
+      "position": "mayor"
+    },
+    {
+      "id": "g01",
+      "field": "교통·인프라",
+      "status": "done",
+      "method": "행정",
+      "official": "남양주시 공약 1-01과 동일 사업 · 시 판정: 이행 후 계속추진 (이행률 100%)",
+      "title": "GTX-B(송도~마석) 노선 조기 추진",
+      "summary": "GTX-B 노선(송도~마석)의 조기 추진을 약속한 공약입니다. 남양주시 민선 8기 공약 1-01과 같은 사업입니다.",
+      "pledgeText": "GTX-B(송도-마석)노선 조기 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "남양주시 공약관리카드 1-01은 2025년 8월 4일 GTX-B 민자구간 착공을 기록하며 시 판정을 ‘이행 후 계속추진’(이행률 100%)으로 제시합니다. 의원 개인의 기여를 별도로 확인한 공식 자료는 아닙니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-08-04",
+          "kind": "착공",
+          "title": "GTX-B 민자구간 착공",
+          "desc": "남양주시 관리카드 1-01"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 이행 후 계속추진",
+          "desc": "2025년 공약사업 자체평가 · 이행률 100%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        },
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-01 · GTX-B 민자구간 2025-08-04 착공"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-01 이행 후 계속추진"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g02",
+      "field": "교통·인프라",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "관련 사업: 남양주시 공약 1-03 정상추진 (이행률 85%)",
+      "title": "지하철 9호선 화도 연장·분선 추진",
+      "summary": "지하철 9호선을 화도 방면으로 연장·분선하겠다는 공약입니다. 남양주시 공약 1-03(9호선 강동하남남양주선 남양주 연장)이 관련 사업으로 추진 중입니다.",
+      "pledgeText": "지하철 9호선 화도 연장·분선 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "남양주시 공약관리카드 1-03은 2024년 12월 대광위 기본계획 승인, 2025년 턴키 입찰 진행을 기록하며 ‘정상추진’(이행률 85%)으로 판정했습니다. 선거공보의 ‘화도 연장·분선’과 시 공약 노선의 범위가 완전히 같은지는 공식 자료로 확인되지 않았습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2024-12-31",
+          "kind": "행정",
+          "title": "9호선(강동하남남양주선) 기본계획 승인",
+          "desc": "대도시권광역교통위원회 · 남양주시 관리카드 1-03"
+        },
+        {
+          "date": "2025-10-31",
+          "kind": "행정",
+          "title": "2~6공구 턴키 입찰 공고·재공고",
+          "desc": "남양주시 관리카드 1-03"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진(1-03)",
+          "desc": "이행률 85%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        },
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-03 · 9호선 강동하남남양주선 남양주 연장"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-03 정상추진"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g03",
+      "field": "법·제도",
+      "status": "partial",
+      "method": "입법",
+      "official": "방송법 개정안 2206787 대안반영폐기(2025-08-05) · 2217530 계류(본회의 불부의)",
+      "title": "방송장악금지를 위한 법안 추진",
+      "summary": "방송장악을 막기 위한 방송법 개정 법안을 추진하는 공약입니다.",
+      "pledgeText": "방송장악금지를 위한 법안 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "대표발의 방송법 일부개정법률안(2206787)이 2025년 8월 5일 대안반영폐기로 처리돼 위원회 대안에 반영됐고, 2026년 3월 17일 제출한 방송법 개정안(2217530)은 소관위 심사 후 본회의에 부의되지 않은 상태입니다. 공약 범위 전체가 반영됐는지는 확인되지 않아 부분 이행으로 분류했습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2024-12-20",
+          "kind": "입법",
+          "title": "방송법 일부개정법률안(2206787) 대표발의",
+          "desc": "최민희 의원 등 19인 · 과방위"
+        },
+        {
+          "date": "2025-08-05",
+          "kind": "입법",
+          "title": "방송법 개정안(2206787) 대안반영폐기(본회의)",
+          "desc": "국회 의안정보시스템 처리결과"
+        },
+        {
+          "date": "2026-03-17",
+          "kind": "입법",
+          "title": "방송법 일부개정법률안(2217530) 대표발의",
+          "desc": "최민희 의원 등 16인 · 과방위"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "2217530 계류 확인(본회의 불부의)",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "방송법 일부개정법률안(2206787)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_E2C4L1L2J1K8J1J4H1I8Y4W1X3V5W3",
+          "note": "2024-12-20 대표발의 · 2025-08-05 대안반영폐기"
+        },
+        {
+          "type": "법안",
+          "label": "방송법 일부개정법률안(2217530)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_P2K6L0J3K1I2J1H3P5Q9O1P1N8O8M9",
+          "note": "2026-03-17 대표발의 · 계류(본회의 불부의)"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g04",
+      "field": "법·제도",
+      "status": "partial",
+      "method": "입법",
+      "official": "방통위법 개정안 2210140 대안반영폐기(2025-09-27)",
+      "title": "방송통신위·심의위 정상화를 위한 법안 추진",
+      "summary": "방송통신위원회와 방송통신심의위원회의 정상화를 위한 법안을 추진하는 공약입니다.",
+      "pledgeText": "방송통신위·심의위 정상화를 위한 법안 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "대표발의 방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안(2210140)이 2025년 9월 27일 대안반영폐기로 처리됐습니다. 대안에 일부 내용이 반영된 것으로 공식 처리결과에 표시되나, 공약 전체 범위 충족 여부는 확인 전입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-04-25",
+          "kind": "입법",
+          "title": "방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안(2210140) 대표발의",
+          "desc": "최민희 의원 등 16인 · 과방위"
+        },
+        {
+          "date": "2025-09-27",
+          "kind": "입법",
+          "title": "2210140 대안반영폐기(본회의)",
+          "desc": "국회 의안정보시스템 처리결과"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "방송통신위원회의 설치 및 운영에 관한 법률 일부개정법률안(2210140)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_S2S5Q0R4Q2Q4Y1W4X0V4W1U1V6Q9P2",
+          "note": "2025-04-25 대표발의 · 2025-09-27 대안반영폐기"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g05",
+      "field": "법·제도",
+      "status": "ongoing",
+      "method": "입법",
+      "official": "언론중재법 개정안 2216077·2223177 계류",
+      "title": "언론피해구제 강화를 위한 법안 추진",
+      "summary": "언론 피해 구제를 강화하기 위한 언론중재법 개정 법안을 추진하는 공약입니다.",
+      "pledgeText": "언론피해구제 강화를 위한 법안 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "언론중재 및 피해구제 등에 관한 법률 일부개정법률안이 2026년 1월 15일(2216077)과 2026년 11월 24일(2223177) 대표발의됐으며, 2026년 12월 17일 기준 소관위 심사 단계(계류)입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2026-01-15",
+          "kind": "입법",
+          "title": "언론중재 및 피해구제 등에 관한 법률 일부개정법률안(2216077) 대표발의",
+          "desc": "문화체육관광위원회"
+        },
+        {
+          "date": "2026-11-24",
+          "kind": "입법",
+          "title": "언론중재 및 피해구제 등에 관한 법률 일부개정법률안(2223177) 대표발의",
+          "desc": "최민희 의원 등 10인 · 문화체육관광위원회"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "2223177 계류 확인(소관위접수)",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "언론중재 및 피해구제 등에 관한 법률 일부개정법률안(2223177)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_19357B21B48E468D82AEF200567C40",
+          "note": "2026-11-24 대표발의 · 계류"
+        },
+        {
+          "type": "법안",
+          "label": "언론중재 및 피해구제 등에 관한 법률 일부개정법률안(2216077)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_D2B6B0K1I1I4H1H2F3G4O4P1N5N4M7",
+          "note": "2026-01-15 대표발의 · 계류"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g06",
+      "field": "법·제도",
+      "status": "ongoing",
+      "method": "입법",
+      "official": "사면법 개정안 2205402 계류(소관위심사)",
+      "title": "대통령의 거부권·사면권 남용 방지법",
+      "summary": "대통령의 거부권·사면권 남용을 방지하기 위한 법안을 추진하는 공약입니다.",
+      "pledgeText": "대통령의 거부권·사면권 남용 방지법",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "대표발의 사면법 일부개정법률안(2205402)이 2024년 11월 8일 제출돼, 2026년 12월 17일 기준 법제사법위원회 심사(계류) 중입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2024-11-08",
+          "kind": "입법",
+          "title": "사면법 일부개정법률안(2205402) 대표발의",
+          "desc": "최민희 의원 등 24인 · 법제사법위원회"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "2205402 계류 확인(소관위심사)",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "사면법 일부개정법률안(2205402)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_R2R4P1Y1Y0W6X1W4W2U8Q3R3P9Q0O4",
+          "note": "2024-11-08 대표발의 · 계류(소관위심사)"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "g07",
+      "field": "법·제도",
+      "status": "ongoing",
+      "method": "입법",
+      "official": "공수처법 개정안 2210490 계류(소관위심사)",
+      "title": "공수처 역량강화를 위한 법안 추진",
+      "summary": "고위공직자범죄수사처(공수처)의 역량을 강화하기 위한 법안을 추진하는 공약입니다.",
+      "pledgeText": "공수처 역량강화를 위한 법안 추진",
+      "pledgeCite": "최민희 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "대표발의 고위공직자범죄수사처 설치 및 운영에 관한 법률 일부개정법률안(2210490)이 2025년 5월 13일 제출돼, 2026년 12월 17일 기준 소관위 심사(계류) 중입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-05-13",
+          "kind": "입법",
+          "title": "고위공직자범죄수사처 설치 및 운영에 관한 법률 일부개정법률안(2210490) 대표발의",
+          "desc": "최민희 의원 등 13인 · 법제사법위원회"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "2210490 계류 확인(소관위심사)",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "고위공직자범죄수사처 설치 및 운영에 관한 법률 일부개정법률안(2210490)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_W2U5U0C5B0B2Z1A6Z2Z8V3V2T6S9T2",
+          "note": "2025-05-13 대표발의 · 계류(소관위심사)"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 최민희 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EA%B0%91_%EC%B5%9C%EB%AF%BC%ED%9D%AC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151806_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시갑"
+        }
+      ],
+      "position": "gap",
+      "actor": "최민희 국회의원",
+      "positionLabel": "국회의원 남양주 갑",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e01",
+      "field": "교통·인프라",
+      "status": "done",
+      "method": "행정",
+      "official": "국토교통부: 2024-08-10 별내선 개통 (남양주시 보도자료 2024-08-09)",
+      "title": "8호선(별내선) 적기 개통",
+      "summary": "8호선 연장 별내선(암사~별내)의 적기 개통을 약속한 공약입니다.",
+      "pledgeText": "8호선(별내선) 적기 개통",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "국토교통부 보도자료(2024-08-08)와 남양주시 보도자료(2024-08-09)에 따라 별내선이 2024년 8월 10일 첫차부터 운행을 시작했습니다. 별내~잠실 이동시간은 27분으로 줄었습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2024-08-08",
+          "kind": "보도",
+          "title": "국토교통부, 별내선 8월 10일 개통 발표",
+          "desc": "국토교통부 보도자료(대한민국 정책브리핑)"
+        },
+        {
+          "date": "2024-08-09",
+          "kind": "행정",
+          "title": "별내선 개통식 개최(남양주시)",
+          "desc": "남양주시 보도자료"
+        },
+        {
+          "date": "2024-08-10",
+          "kind": "시행",
+          "title": "별내선 첫차 운행 개시",
+          "desc": "별내역~암사역 12.9km · 6개 역"
+        }
+      ],
+      "sources": [
+        {
+          "type": "보도자료",
+          "label": "국토교통부 보도자료 — 남양주~잠실 27분, 8월 10일 별내선 개통",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148932411",
+          "note": "2024-08-08 · 대한민국 정책브리핑 게재"
+        },
+        {
+          "type": "보도자료",
+          "label": "남양주시 보도자료 — 별내선 9일 개통식…10일 첫차부터 운행",
+          "url": "https://www.nyj.go.kr/www/selectBbsNttView.do?bbsNo=68&key=2498&nttNo=484697",
+          "note": "2024-08-09"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e02",
+      "field": "교통·인프라",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "관련 사업: 남양주시 공약 1-09 정상추진 (이행률 65%)",
+      "title": "4호선(진접선) 배차간격 단축 및 증차 추진",
+      "summary": "4호선 진접선의 배차간격을 줄이고 차량을 증차하는 공약입니다.",
+      "pledgeText": "4호선(진접선) 배차간격 단축 및 증차 추진",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "남양주시 공약관리카드 1-09(전철 배차간격 단축 및 증차 협의)는 ‘정상추진’(이행률 65%)입니다. 2025년 12월 12일 진접차량기지 영업정차 횟수 산정 연구용역이 준공돼 서울교통공사와 배차간격 개선 협상을 앞두고 있습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-04-25",
+          "kind": "행정",
+          "title": "진접차량기지 최적 영업정차 횟수 산정 연구용역 착수",
+          "desc": "남양주시 관리카드 1-09"
+        },
+        {
+          "date": "2025-12-12",
+          "kind": "행정",
+          "title": "연구용역 준공",
+          "desc": "서울교통공사와 배차간격 개선 협상 예정"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진(1-09)",
+          "desc": "이행률 65%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        },
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-09 · 전철 배차간격 단축 및 증차 협의"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-09 정상추진"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e03",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "관련 사업: 남양주시 공약 1-13 일부추진 (이행률 65%)",
+      "title": "벌안산 터널 개설로 교통불편 해소 추진",
+      "summary": "진접읍 부평IC~진접역 구간에 벌안산 터널을 개설해 교통 불편을 해소하는 공약입니다.",
+      "pledgeText": "벌안산 터널 개설 교통불편 해소 추진",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "남양주시 공약관리카드 1-13(벌안산 터널 개설 추진)은 ‘일부추진’(이행률 65%)입니다. 기존 노선에 대한 주민 반대로 대안 노선을 검토 중이며 2027년 하반기 착공 계획으로 조정됐습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "대안 노선 검토(연중)",
+          "desc": "지역주민 반대로 노선(안) 선정 중 · 남양주시 관리카드 1-13"
+        },
+        {
+          "date": "2027-12-31",
+          "kind": "계획",
+          "title": "공사 착공 예정",
+          "desc": "남양주시 관리카드 1-13 향후계획"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 일부추진(1-13)",
+          "desc": "이행률 65%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        },
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 1-13 · 벌안산 터널 개설 추진"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 1-13 일부추진"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e04",
+      "field": "법·제도",
+      "status": "ongoing",
+      "method": "입법",
+      "official": "주한미군 공여구역법 2213544(소관위 의결) · 군사기지법 2215179(소관위 심사) 계류",
+      "title": "합리적 규제개선을 통한 지역경제 활성화 (군사보호구역·그린벨트)",
+      "summary": "군사보호구역·그린벨트 등 규제를 개선해 기업투자와 도시개발을 촉진하고 지역 경제를 활성화하는 공약입니다.",
+      "pledgeText": "합리적 규제개선을 통한 지역경제 활성화 — 군사보호구역, 그린벨트 등의 규제 개선으로 기업투자와 도시개발을 촉진하고, 지역 경제를 활성화",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "대표발의 주한미군 공여구역주변지역 등 지원 특별법 일부개정법률안(2213544)은 2025년 10월 13일 제출돼 소관위 의결 단계, 군사기지 및 군사시설 보호법 일부개정법률안(2215179)은 2025년 12월 11일 제출돼 소관위 심사 중입니다(2026-12-17 기준 계류).",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-10-13",
+          "kind": "입법",
+          "title": "주한미군 공여구역주변지역 등 지원 특별법 일부개정법률안(2213544) 대표발의",
+          "desc": "김병주 의원 등 10인 · 행정안전위원회"
+        },
+        {
+          "date": "2025-12-11",
+          "kind": "입법",
+          "title": "군사기지 및 군사시설 보호법 일부개정법률안(2215179) 대표발의",
+          "desc": "김병주 의원 등 14인 · 국방위원회"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "두 법안 모두 계류 확인",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "주한미군 공여구역주변지역 등 지원 특별법 일부개정법률안(2213544)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_M2L5L1T0U0S2S1R6P2Q7Y4Y5W1X5W8",
+          "note": "2025-10-13 대표발의 · 계류(소관위 의결)"
+        },
+        {
+          "type": "법안",
+          "label": "군사기지 및 군사시설 보호법 일부개정법률안(2215179)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_Y2X5X1V2R0S9Q1R7P0Q6O4P5W0V1W3",
+          "note": "2025-12-11 대표발의 · 계류(소관위 심사)"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e05",
+      "field": "교육",
+      "status": "unverified",
+      "method": "입법",
+      "official": "공식 추진 기록 미확인 (2026-12-17 기준)",
+      "title": "아침 무상급식 법제화 추진",
+      "summary": "아침 무상급식을 법제화하겠다는 공약입니다.",
+      "pledgeText": "아침 무상급식 법제화 추진",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "선거공보에는 등록됐지만, 2026년 12월 17일까지 국회 의안정보시스템의 김병주 의원 대표발의 법안 목록에서 관련 법안(학교급식법 개정 등)을 확인하지 못해 ‘진전 근거 확인 전’으로 분류했습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "공식 추진 기록 미확인",
+          "desc": "국회 의안정보시스템 대표발의 법안 목록에서 관련 법안 미확인"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "e06",
+      "field": "경제·노동",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "관련 사업: 남양주시 공약 2-02 정상추진 (이행률 85%)",
+      "title": "남양주에 고부가가치 첨단산업 유치 (왕숙신도시 산업단지)",
+      "summary": "왕숙신도시 산업단지(약 120만㎡)에 바이오·신소재·반도체·IT·AI 등 첨단산업을 유치하는 공약입니다.",
+      "pledgeText": "남양주에 고부가가치, 첨단산업 유치 — 총 120만㎡에 달하는 왕숙신도시 산업단지에 바이오, 신소재, 반도체, 정보통신(IT), 인공지능(AI) 등 첨단산업을 유치",
+      "pledgeCite": "김병주 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "남양주시 공약관리카드 2-02(첨단산업단지 조성)는 ‘정상추진’(이행률 85%)입니다. 2025년 4월 4일 국토교통부 산업단지 지정계획 고시, 12월 산업단지 지정 및 개발계획 승인이 기록돼 있습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-04-04",
+          "kind": "행정",
+          "title": "산업단지 지정계획 반영 고시",
+          "desc": "국토교통부 · 왕숙 도시첨단산업단지"
+        },
+        {
+          "date": "2025-12-31",
+          "kind": "행정",
+          "title": "산업단지 지정 및 개발계획 승인",
+          "desc": "남양주시 관리카드 2-02"
+        },
+        {
+          "date": "2026-02-03",
+          "kind": "판정",
+          "title": "남양주시 자체평가: 정상추진(2-02)",
+          "desc": "이행률 85%"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김병주 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EC%9D%84_%EA%B9%80%EB%B3%91%EC%A3%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100151618_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시을"
+        },
+        {
+          "type": "공약관리카드",
+          "label": "남양주시 2025년 4분기 공약사업 관리카드",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770",
+          "note": "2025. 12. 31. 기준 · 관리번호 2-02 · 첨단산업단지 조성"
+        },
+        {
+          "type": "평가보고서",
+          "label": "2025년 공약사업 자체평가 결과 보고",
+          "url": "https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527817",
+          "note": "2026-02-03 공개 · 2025. 12. 기준 · 2-02 정상추진"
+        }
+      ],
+      "position": "eul",
+      "actor": "김병주 국회의원",
+      "positionLabel": "국회의원 남양주 을",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "y01",
+      "field": "교통·인프라",
+      "status": "partial",
+      "method": "행정",
+      "official": "코레일 2025-12-30 운행조정: 덕소역 주말 2회(상·하행 각 1회) 정차 · 평일 미정차",
+      "title": "KTX 중앙선 부산행 덕소역 정차 추진",
+      "summary": "청량리~부전(부산) 중앙선 KTX-이음의 덕소역 정차를 추진하는 공약입니다.",
+      "pledgeText": "KTX 중앙선 부산행 덕소역 정차 추진",
+      "pledgeCite": "김용민 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "코레일 보도자료(2025-12-15)는 2025년 12월 30일부터 KTX-이음 운행을 조정하며 덕소역에는 주말만 2회(상·하행 각 1회) 정차한다고 밝혔습니다. 남양주시는 2026년 1월 3일부터 주말 정차가 적용된다고 설명했습니다. 평일 정차는 확정되지 않아 부분 이행으로 분류했습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-10-29",
+          "kind": "행정",
+          "title": "김용민 의원, 코레일 사장 직무대행 면담",
+          "desc": "덕소역 정차·강릉선 KTX 증편 요청(연합뉴스)"
+        },
+        {
+          "date": "2025-12-15",
+          "kind": "보도",
+          "title": "코레일, 30일부터 KTX-이음·일반열차 운행 조정 발표",
+          "desc": "중앙선 KTX-이음 덕소역 주말 2회 정차"
+        },
+        {
+          "date": "2025-12-23",
+          "kind": "보도",
+          "title": "남양주시, 덕소역 주말 KTX-이음 정차 안내",
+          "desc": "2026년 1월 3일부터 주말 상·하행 각 1회 정차(연합뉴스)"
+        }
+      ],
+      "sources": [
+        {
+          "type": "보도자료",
+          "label": "한국철도공사 보도참고 — 코레일, 30일부터 KTX-이음·일반열차 운행 조정",
+          "url": "https://info.korail.com/info/selectBbsNttView.do?bbsNo=199&key=911&nttNo=25904",
+          "note": "2025-12-15 · 덕소역 주말 2회 정차"
+        },
+        {
+          "type": "언론보도",
+          "label": "연합뉴스 — 남양주 덕소역에 중앙선 KTX-이음 주말 4회 정차",
+          "url": "https://www.yna.co.kr/view/AKR20251223069951060",
+          "note": "2025-12-23"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김용민 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EB%B3%91_%EA%B9%80%EC%9A%A9%EB%AF%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100152983_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시병"
+        }
+      ],
+      "position": "byeong",
+      "actor": "김용민 국회의원",
+      "positionLabel": "국회의원 남양주 병",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "y02",
+      "field": "교통·인프라",
+      "status": "ongoing",
+      "method": "행정",
+      "official": "국토교통부 제5차 국가철도망 구축계획(안) 공청회에 반영 (2026-12-04) · 최종 확정 전",
+      "title": "지하철 6호선 신내-다산-와부 연장 추진",
+      "summary": "지하철 6호선을 신내~구리~다산~와부(남양주)로 연장하는 공약입니다.",
+      "pledgeText": "지하철 6호선 신내-다산-와부 연장 추진",
+      "pledgeCite": "김용민 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "국토교통부·한국교통연구원이 2026년 12월 4일 공청회에서 발표한 제5차 국가철도망 구축계획(2026~2035) 수립(안)에 ‘6호선 남양주 연장’이 신규사업으로 포함됐습니다. 최종 확정·고시 전 계획안 단계입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2026-12-04",
+          "kind": "행정",
+          "title": "제5차 국가철도망 구축계획(안) 공청회에 6호선 남양주 연장 반영",
+          "desc": "국토교통부·한국교통연구원"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "계획안 단계 · 국토교통부 최종 확정·고시 전",
+          "desc": "철도산업위원회 심의 등 후속 절차 예정"
+        }
+      ],
+      "sources": [
+        {
+          "type": "보도자료",
+          "label": "국토교통부 — 제5차 국가철도망 계획안 공개(GTX-D·E·F, 6호선 남양주 연장 등)",
+          "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148977224",
+          "note": "2026-12-04 · 대한민국 정책브리핑 게재"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김용민 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EB%B3%91_%EA%B9%80%EC%9A%A9%EB%AF%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100152983_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시병"
+        }
+      ],
+      "position": "byeong",
+      "actor": "김용민 국회의원",
+      "positionLabel": "국회의원 남양주 병",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "y03",
+      "field": "법·제도",
+      "status": "partial",
+      "method": "입법",
+      "official": "검찰청법 폐지법률안 2210730·공소청 설치법 2210728 대안반영폐기(2026-03-20) · 헌법 개정은 미확인",
+      "title": "수사·기소 분리(수사권 남용 금지) 헌법 명시",
+      "summary": "수사와 기소를 분리하고 수사권 남용을 막는 내용을 헌법에 명시하는 공약입니다.",
+      "pledgeText": "수사·기소 분리(수사권 남용 금지) 헌법 명시",
+      "pledgeCite": "김용민 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "김용민 의원이 대표발의한 검찰청법 폐지법률안(2210730)과 공소청 설치 및 운영에 관한 법률안(2210728)이 2026년 3월 20일 대안반영폐기로 처리됐습니다. 위원회 대안(공소청법안)이 본회의를 통과해 검찰청을 폐지하고 공소청을 설치하는 법률적 진전이 있었으나, 선거공보가 요구한 ‘헌법 명시’(헌법 개정)는 확인되지 않아 부분 이행으로 분류했습니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2025-06-11",
+          "kind": "입법",
+          "title": "검찰청법 폐지법률안(2210730)·공소청 설치 및 운영에 관한 법률안(2210728) 대표발의",
+          "desc": "김용민 의원 등 13인 · 법제사법위원회"
+        },
+        {
+          "date": "2026-03-18",
+          "kind": "입법",
+          "title": "법제사법위원회, 공소청법안(대안) 의결",
+          "desc": "검찰청 폐지·공소청 설치 내용"
+        },
+        {
+          "date": "2026-03-20",
+          "kind": "입법",
+          "title": "2210730·2210728 대안반영폐기(본회의)",
+          "desc": "국회 의안정보시스템 처리결과"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "검찰청법 폐지법률안(2210730)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_W2A5V0Z6Q1S1K1F6N2I6D4I1B3S7D9",
+          "note": "2025-06-11 대표발의 · 2026-03-20 대안반영폐기"
+        },
+        {
+          "type": "법안",
+          "label": "공소청 설치 및 운영에 관한 법률안(2210728)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_Z2J5S0V6P1V1W1M6C2K3S0S1V1P6I1",
+          "note": "2025-06-11 대표발의 · 2026-03-20 대안반영폐기"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김용민 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EB%B3%91_%EA%B9%80%EC%9A%A9%EB%AF%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100152983_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시병"
+        }
+      ],
+      "position": "byeong",
+      "actor": "김용민 국회의원",
+      "positionLabel": "국회의원 남양주 병",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "y04",
+      "field": "법·제도",
+      "status": "ongoing",
+      "method": "입법",
+      "official": "대통령의 재의요구 권한 행사에 관한 특별법안 2201640 계류(소관위심사)",
+      "title": "대통령의 거부권 남용(이해충돌) 방지",
+      "summary": "대통령의 거부권 남용(이해충돌)을 방지하는 법안을 추진하는 공약입니다.",
+      "pledgeText": "대통령 거부권 남용(이해충돌) 방지",
+      "pledgeCite": "김용민 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "김용민 의원이 대표발의한 대통령의 재의요구 권한 행사에 관한 특별법안(2201640)이 2024년 7월 11일 제출돼, 2026년 12월 17일 기준 국회운영위원회 심사(계류) 중입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2024-07-11",
+          "kind": "입법",
+          "title": "대통령의 재의요구 권한 행사에 관한 특별법안(2201640) 대표발의",
+          "desc": "김용민·황운하 의원 등 27인 · 국회운영위원회"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "2201640 계류 확인(소관위심사)",
+          "desc": "국회 의안정보시스템"
+        }
+      ],
+      "sources": [
+        {
+          "type": "법안",
+          "label": "대통령의 재의요구 권한 행사에 관한 특별법안(2201640)",
+          "url": "https://likms.assembly.go.kr/bill/billDetail.do?billId=PRC_V2G4D0B7K1R1D1A7Q4F7J2E7D5T0F9",
+          "note": "2024-07-11 대표발의 · 계류(소관위심사)"
+        },
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김용민 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EB%B3%91_%EA%B9%80%EC%9A%A9%EB%AF%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100152983_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시병"
+        }
+      ],
+      "position": "byeong",
+      "actor": "김용민 국회의원",
+      "positionLabel": "국회의원 남양주 병",
+      "updated": "2026-12-17"
+    },
+    {
+      "id": "y05",
+      "field": "환경·에너지",
+      "status": "unverified",
+      "method": "입법",
+      "official": "공식 추진 기록 미확인 (2026-12-17 기준)",
+      "title": "기후위기 헌법 명시",
+      "summary": "기후위기를 헌법에 명시하는 헌법 개정을 추진하는 공약입니다.",
+      "pledgeText": "기후위기 헌법 명시",
+      "pledgeCite": "김용민 후보 선거공보(2024, 중앙선거관리위원회 정책·공약마당)",
+      "reason": "선거공보에는 등록됐지만, 2026년 12월 17일까지 국회 의안정보시스템의 김용민 의원 대표발의 법안 목록에서 관련 헌법개정안·법률안을 확인하지 못해 ‘진전 근거 확인 전’으로 분류했습니다. 헌법개정안은 별도 절차로 발의될 수 있어 확인 전 단계입니다.",
+      "timeline": [
+        {
+          "date": "2024-04-10",
+          "kind": "공약 등록",
+          "title": "22대 총선 선거공보에 공약 등록",
+          "desc": "선관위 정책·공약마당 선거공보"
+        },
+        {
+          "date": "2026-12-17",
+          "kind": "판정",
+          "title": "공식 추진 기록 미확인",
+          "desc": "국회 의안정보시스템 대표발의 법안 목록에서 관련 법안 미확인"
+        }
+      ],
+      "sources": [
+        {
+          "type": "공약서",
+          "label": "중앙선거관리위원회 정책·공약마당 — 김용민 선거공보",
+          "url": "https://policy.nec.go.kr/plc/common/downloadFile.do?requestedFileName=20240410_%EB%82%A8%EC%96%91%EC%A3%BC%EC%8B%9C%EB%B3%91_%EA%B9%80%EC%9A%A9%EB%AF%BC_%EC%84%A0%EA%B1%B0%EA%B3%B5%EB%B3%B4.pdf&requestedFullPath=20240410/PDF/PBINFO_PUB/4126/003_100152983_20240402_2.pdf",
+          "note": "2024-04-10 제22대 총선 · 경기 남양주시병"
+        }
+      ],
+      "position": "byeong",
+      "actor": "김용민 국회의원",
+      "positionLabel": "국회의원 남양주 병",
+      "updated": "2026-12-17"
     }
   ];
 
@@ -1014,7 +3030,7 @@
   function statusOf(id){ return STATUS_MAP[id]; }
   function posLabel(id){ return POS_MAP[id] || id; }
   function srcClass(t){
-    return { '법안': 'src-bill', '조례': 'src-ord', '예산서': 'src-budget', '보도자료': 'src-press', '공약서': 'src-pledge' }[t] || 'src-pledge';
+    return { '법안': 'src-bill', '조례': 'src-ord', '예산서': 'src-budget', '보도자료': 'src-press', '공약서': 'src-pledge', '공약관리카드': 'src-report', '평가보고서': 'src-report', '언론보도': 'src-news' }[t] || 'src-pledge';
   }
 
   /* ==================== 로컬 데모 저장소 (제보 대기열) ==================== */
@@ -1133,7 +3149,7 @@
     }).join('');
 
     var visible = base.filter(function(p){ return state.status === 'all' || p.status === state.status; }).length;
-    $('#dashFoot').textContent = '기준일 ' + TODAY + ' · 선택 조건에 맞는 공약 ' + total + '건 중 ' + visible + '건 표시 — 모든 수치는 샘플 데이터입니다.';
+    $('#dashFoot').textContent = '기준일 ' + TODAY + ' · 선택 조건에 맞는 공약 ' + total + '건 중 ' + visible + '건 표시 — 남양주시 공식 공개 자료 기반 실데이터 파일럿(민선 8기 공약 133건 중 대표 23건 + 국회의원 18건).';
   }
 
   /* ==================== 달성률 KPI ==================== */
@@ -1288,9 +3304,12 @@
         '<span class="src-type src-ord">조례</span><span>자치법규정보시스템·지방의회 의결 기록</span>' +
         '<span class="src-type src-budget">예산서</span><span>정부·지자체 예산서·결산서·열린재정</span>' +
         '<span class="src-type src-press">보도자료</span><span>정부·지자체·공공기관 공식 보도자료</span>' +
-        '<span class="src-type src-pledge">공약서</span><span>중앙선거관리위원회 정책·공약마당 공약서</span>' +
+        '<span class="src-type src-pledge">공약서</span><span>중앙선거관리위원회 정책·공약마당 선거공보</span>' +
+        '<span class="src-type src-report">공약관리카드·평가보고서</span><span>남양주시 열린시장실 공약&amp;매니페스토 공개 자료</span>' +
+        '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면의 인물·공약·수치는 모두 <strong>가상의 샘플 데이터</strong>이며 실존 정치인·정당과 무관합니다. 실제 서비스 시 중앙선거관리위원회 정책·공약마당 및 열린국회정보 OpenAPI 연동을 전제로 설계된 프로토타입입니다.</p>';
+      '<p class="crit-foot">현재 화면은 <strong>남양주시 실데이터 파일럿</strong>입니다. 남양주시장(민선 8기) 공약은 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">남양주시 공약은 전체 133건 중 대표 23건을 수록했으며, 기준일은 2026-12-17입니다.</p>';
   }
 
   /* ==================== 모달 공통 ==================== */
@@ -1344,10 +3363,10 @@
         '<span class="src-type ' + srcClass(src.type) + '">' + esc(src.type) + '</span>' +
         '<div class="src-main">' +
           '<div class="src-label">' + esc(src.label) + '</div>' +
-          '<a href="' + esc(src.url) + '" class="src-url" data-sample-link="1">' + esc(src.url) + '</a>' +
+          '<a href="' + esc(src.url) + '" class="src-url" target="_blank" rel="noopener noreferrer" aria-label="' + esc(src.label) + ' (새 창에서 열림)">' + esc(src.url) + '</a>' +
           '<div class="src-note-line">' + esc(src.note) + '</div>' +
         '</div>' +
-        '<span class="src-sample">샘플</span>' +
+        '<span class="src-sample">공식</span>' +
       '</li>';
     }).join('');
 
@@ -1362,17 +3381,18 @@
         '<div><span class="meta-k">직위 분류</span><span class="meta-v">' + esc(p.positionLabel) + '</span></div>' +
         '<div><span class="meta-k">분야</span><span class="meta-v">' + esc(p.field) + '</span></div>' +
         '<div><span class="meta-k">확인 수단</span><span class="meta-v">' + esc(p.method) + '</span></div>' +
+        (p.official ? '<div><span class="meta-k">공식 판정</span><span class="meta-v">' + esc(p.official) + '</span></div>' : '') +
       '</div>' +
       '<div class="verdict-box ' + s.cls + '">' +
         '<div class="verdict-label">판정 요지 <span class="verdict-date">기준일 ' + TODAY + '</span></div>' +
         '<p>' + esc(p.reason) + '</p>' +
       '</div>' +
-      '<h3 class="detail-h">공약 원문 <small>선거공약서 예시 문구 · 샘플</small></h3>' +
-      '<blockquote class="quote">' + esc(p.pledgeText) + '<cite>— ' + esc(p.actor) + ' 선거공약서(샘플)</cite></blockquote>' +
+      '<h3 class="detail-h">공약 원문 <small>공식 선거공보·공약사업 자료</small></h3>' +
+      '<blockquote class="quote">' + esc(p.pledgeText) + '<cite>— ' + esc(p.pledgeCite || (p.actor + ' 선거공보')) + '</cite></blockquote>' +
       '<h3 class="detail-h">진행 타임라인 <small>' + p.timeline.length + '단계</small></h3>' +
       '<ol class="timeline">' + timelineHtml + '</ol>' +
-      '<h3 class="detail-h">공식 근거 출처 <small>' + p.sources.length + '건 · 링크 형식 예시</small></h3>' +
-      '<p class="src-note">아래 URL은 프로토타입용 샘플 링크입니다. 실제 서비스에서는 의안정보시스템·자치법규정보시스템·열린재정 등 공식 주소로 연결됩니다.</p>' +
+      '<h3 class="detail-h">공식 근거 출처 <small>' + p.sources.length + '건 · 공식 페이지 연결</small></h3>' +
+      '<p class="src-note">아래 링크는 남양주시·국회 의안정보시스템·중앙선거관리위원회 등 공식 페이지이며 새 창에서 열립니다. 확인 기준일 ' + TODAY + '.</p>' +
       '<ul class="source-list">' + sourcesHtml + '</ul>';
 
     $('#detailFoot').innerHTML =
@@ -1596,13 +3616,13 @@
     ctx.textAlign = 'left';
     ctx.fillStyle = C.ink2;
     ctx.font = cfont('700', 22);
-    ctx.fillText('“의견이 아닌 공식 기록과 출처로 추적합니다 · 샘플 프로토타입”', X, 1308);
+    ctx.fillText('“의견이 아닌 공식 기록과 출처로 추적합니다 · 남양주시 실데이터 파일럿”', X, 1308);
     ctx.fillStyle = C.muted;
     ctx.font = cfont('600', 19);
     ctx.fillText('기준일 ' + stamp.date, X, 1338);
     ctx.textAlign = 'right';
     ctx.font = cfont('600', 17);
-    ctx.fillText('공약체크 KR (프로토타입) · dct202020-bit.github.io/salary-lupin/pledge-tracker', X + W, 1338);
+    ctx.fillText('공약체크 KR · dct202020-bit.github.io/salary-lupin/pledge-tracker', X + W, 1338);
     ctx.textAlign = 'left';
   }
   function scopeMainLabel(base){
@@ -1639,7 +3659,7 @@
     ctx.font = cfont('800', 20);
     ctx.fillText('대상 · 필터', X, 352);
 
-    var pill = '샘플 프로토타입';
+    var pill = '실데이터 파일럿';
     ctx.font = cfont('800', 19);
     var pw = ctx.measureText(pill).width + 32;
     box(ctx, X + W - pw, 330, pw, 40, 20, '#fff4cf', '#ecd27f');
@@ -1898,7 +3918,7 @@
     var qbY = vbY + vbH + 26;
     ctx.fillStyle = C.muted;
     ctx.font = cfont('800', 20);
-    ctx.fillText('공약 원문 (샘플)', X, qbY);
+    ctx.fillText('공약 원문', X, qbY);
     ctx.font = cfont('600', 24);
     var quoteLines = wrapLines(ctx, p.pledgeText, W - 56, 5);
     var qH = 40 + quoteLines.length * 35;
@@ -1952,7 +3972,7 @@
     if(srcY + 96 < 1266){
       ctx.fillStyle = C.muted;
       ctx.font = cfont('800', 18);
-      ctx.fillText('공식 출처 ' + p.sources.length + '건 (샘플 링크)', X, srcY);
+      ctx.fillText('공식 출처 ' + p.sources.length + '건', X, srcY);
       p.sources.slice(0, 3).forEach(function(src, i){
         var line = '· ' + src.type + ' · ' + src.label;
         ctx.fillStyle = C.ink2;
@@ -2074,13 +4094,6 @@
       toast('종합 이행률 = (이행 완료×1 + 부분 이행×0.5) ÷ 전체 × 100 — 부분 이행은 절반만 인정해 합산합니다.');
     });
 
-    $('#detailBody').addEventListener('click', function(e){
-      var link = e.target.closest('[data-sample-link]');
-      if(link){
-        e.preventDefault();
-        toast('샘플 링크입니다 — 실제 연동 시 공식 출처 주소로 연결됩니다.');
-      }
-    });
     $('#detailFoot').addEventListener('click', function(e){
       var capBtn = e.target.closest('#btnCapturePledge');
       if(capBtn){ savePledgeImage(capBtn.dataset.pledge); return; }
