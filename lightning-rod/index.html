@@ -1285,7 +1285,6 @@ function startFever(){
     convertToGold(it); conv++;
   }
   floatText(G.player.x, groundY - S.ph - 18, '⚡ 과충전 피버타임!', '#ffe14d');
-  toast('⚡ 과충전 피버타임! 5초간 무적, 불행이 황금으로 변합니다', true);
   sfxFever(); buzz([30,50,30]);
   hudCache.gauge = -1; hudCache.fever = null;
 }
