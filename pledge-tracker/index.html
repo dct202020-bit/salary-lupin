@@ -1703,7 +1703,7 @@
     ctx.textAlign = 'left';
 
     /* 완전 이행률 · 정상 추진 이상 비율 */
-    var bxY = 700, bxH = 104, gap = 16, bxW = (W - gap) / 2;
+    var bxY = 692, bxH = 112, gap = 16, bxW = (W - gap) / 2;
     var boxes = [
       { label: '완전 이행률', num: k.total ? fmtPct(k.full) : '—', count: k.counts.done + ' / ' + k.total + '건', eq: '이행 완료 ÷ 전체 × 100', accent: C.done },
       { label: '정상 추진 이상 비율', num: k.total ? fmtPct(k.healthy) : '—', count: k.healthyCount + ' / ' + k.total + '건', eq: '(완료 + 부분 + 추진 중) ÷ 전체 × 100', accent: C.ongoing }
@@ -1714,34 +1714,34 @@
       box(ctx, bx, bxY, 6, bxH, 3, b.accent, null);
       ctx.fillStyle = C.muted;
       ctx.font = cfont('700', 19);
-      ctx.fillText(fitText(ctx, b.label, bxW - 44), bx + 22, bxY + 32);
+      ctx.fillText(fitText(ctx, b.label, bxW - 44), bx + 22, bxY + 30);
       ctx.fillStyle = C.ink;
       ctx.font = cfont('800', 44);
-      ctx.fillText(b.num, bx + 22, bxY + 82);
+      ctx.fillText(b.num, bx + 22, bxY + 78);
       var w2 = ctx.measureText(b.num).width;
       ctx.font = cfont('800', 22);
       ctx.fillStyle = C.muted;
-      ctx.fillText('%', bx + 24 + w2, bxY + 82);
+      ctx.fillText('%', bx + 24 + w2, bxY + 78);
       ctx.font = cfont('700', 19);
       ctx.fillStyle = C.ink2;
       ctx.textAlign = 'right';
-      ctx.fillText(b.count, bx + bxW - 20, bxY + 82);
+      ctx.fillText(b.count, bx + bxW - 20, bxY + 78);
       ctx.textAlign = 'left';
       ctx.font = cfont('600', 15);
       ctx.fillStyle = C.muted;
-      ctx.fillText(fitText(ctx, b.eq, bxW - 44), bx + 22, bxY + 100);
+      ctx.fillText(fitText(ctx, b.eq, bxW - 44), bx + 22, bxY + 104);
     });
 
     /* 6단계 스택 바 */
     ctx.fillStyle = C.muted;
     ctx.font = cfont('800', 19);
-    ctx.fillText('상태 분포 · 6단계', X, 828);
+    ctx.fillText('상태 분포 · 6단계', X, 834);
     ctx.textAlign = 'right';
     ctx.fillStyle = C.ink2;
     ctx.font = cfont('700', 19);
-    ctx.fillText('전체 ' + k.total + '건', X + W, 828);
+    ctx.fillText('전체 ' + k.total + '건', X + W, 834);
     ctx.textAlign = 'left';
-    var sby = 840, sbh = 38;
+    var sby = 846, sbh = 38;
     if(k.total > 0){
       ctx.save();
       rrPath(ctx, X, sby, W, sbh, 11);
@@ -1759,6 +1759,12 @@
           ctx.textAlign = 'center';
           ctx.fillText(s.short + ' ' + c, cursor + segW / 2, sby + 26);
           ctx.textAlign = 'left';
+        }else if(segW > 40){
+          ctx.fillStyle = '#ffffff';
+          ctx.font = cfont('800', 17);
+          ctx.textAlign = 'center';
+          ctx.fillText(String(c), cursor + segW / 2, sby + 26);
+          ctx.textAlign = 'left';
         }
         cursor += segW;
       });
@@ -1773,7 +1779,7 @@
     }
 
     /* 상태별 건수·비율 그리드 */
-    var gy = 900, cellH = 78, cgap = 10, cellW = (W - cgap * 2) / 3;
+    var gy = 904, cellH = 78, cgap = 10, cellW = (W - cgap * 2) / 3;
     STATUSES.forEach(function(s, i){
       var col = i % 3, row = Math.floor(i / 3);
       var cx = X + col * (cellW + cgap), cy = gy + row * (cellH + cgap);
@@ -1790,7 +1796,7 @@
       var cw = ctx.measureText(String(c)).width;
       ctx.font = cfont('700', 16);
       ctx.fillStyle = C.muted;
-      ctx.fillText('건', cx + 24 + cw, cy + 66);
+      ctx.fillText('건', cx + 20 + cw, cy + 66);
       ctx.textAlign = 'right';
       ctx.font = cfont('700', 18);
       ctx.fillStyle = C.ink2;
@@ -1802,12 +1808,12 @@
     var rows = list.slice(0, 4);
     ctx.fillStyle = C.muted;
     ctx.font = cfont('800', 19);
-    ctx.fillText('대표 공약 ' + rows.length + '건', X, 1096);
+    ctx.fillText('대표 공약 ' + rows.length + '건', X, 1098);
     if(state.status !== 'all'){
       ctx.textAlign = 'right';
       ctx.fillStyle = C.muted;
       ctx.font = cfont('600', 17);
-      ctx.fillText('상태 필터: ' + statusOf(state.status).label, X + W, 1096);
+      ctx.fillText('상태 필터: ' + statusOf(state.status).label, X + W, 1098);
       ctx.textAlign = 'left';
     }
     if(!rows.length){
