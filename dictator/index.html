@@ -676,6 +676,13 @@
   .copy-btn:active { transform: scale(0.98); }
   .share-fallback { display: none; margin-top: 8px; }
   .share-fallback.show { display: block; }
+  .share-fallback .fallback-hint {
+    font-size: 12px;
+    font-weight: 700;
+    color: #7a6220;
+    margin-bottom: 5px;
+    text-align: center;
+  }
   .share-fallback textarea {
     width: 100%;
     height: 104px;
@@ -793,6 +800,7 @@
       <button class="primary-btn" id="restartBtn">다시 집권 도전하기</button>
       <button class="copy-btn" id="copyBtn">📋 결과 공유 복사</button>
       <div class="share-fallback" id="shareFallback">
+        <div class="fallback-hint">↓ 아래 문구를 길게 눌러 복사하세요</div>
         <textarea id="shareText" readonly></textarea>
       </div>
       <button class="secondary-btn" id="openCollectionFromEnd">엔딩 도감 보기</button>
@@ -1462,28 +1470,15 @@
 
   $("copyBtn").addEventListener("click", async () => {
     const text = state.lastResultText || "";
-    let ok = false;
+    let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
-        ok = true;
+        copied = true;
       }
-    } catch (_) { ok = false; }
-    if (!ok) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.top = "-1000px";
-        ta.setAttribute("readonly", "");
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        ok = document.execCommand("copy");
-        ta.remove();
-      } catch (_) { ok = false; }
-    }
-    if (ok) {
+    } catch (_) { copied = false; }
+
+    if (copied) {
       $("shareFallback").classList.remove("show");
       $("copyBtn").textContent = "✅ 복사 완료! 붙여넣기 하세요";
       playTone(660, 0.1, "sine", 0.07);
@@ -1492,6 +1487,8 @@
     } else {
       $("shareText").value = text;
       $("shareFallback").classList.add("show");
+      $("copyBtn").textContent = "📋 결과 문구를 길게 눌러 복사하세요";
+      playTone(520, 0.08, "sine", 0.06);
       try { $("shareText").focus(); $("shareText").select(); } catch {}
     }
   });
