@@ -735,11 +735,17 @@
     return "🐣 수습 루팡";
   }
 
+  function resetHoldLabel() {
+    holdMain.textContent = "꾹 눌러서 월급루팡!";
+    holdSub.textContent = "손 떼면 즉시 엑셀 위장 모드";
+  }
+
   function endGame(caught) {
     running = false;
     holding = false;
     holdBtn.disabled = true;
     holdBtn.classList.remove("active");
+    resetHoldLabel();
     if (rafId) cancelAnimationFrame(rafId);
     renderMonitor();
 
@@ -828,6 +834,7 @@
     holding = false;
     running = true;
     floatAccum = 0;
+    resetHoldLabel();
     overlayEl.classList.add("hidden");
     holdBtn.disabled = false;
     setBossState("away");
@@ -854,8 +861,7 @@
     if (!holding) return;
     holding = false;
     holdBtn.classList.remove("active");
-    holdMain.textContent = "꾹 눌러서 월급루팡!";
-    holdSub.textContent = "손 떼면 즉시 엑셀 위장 모드";
+    resetHoldLabel();
     renderMonitor();
   }
 
