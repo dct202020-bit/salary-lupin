@@ -464,6 +464,19 @@
     text-decoration: underline;
     margin-top: 2px;
   }
+
+  /* Desktop: keep the game card compact instead of stretching to the full window height */
+  @media (min-width: 720px) {
+    .app {
+      min-height: 100vh;
+      padding-top: 24px;
+      padding-bottom: 24px;
+    }
+    .stage {
+      flex: none;
+      height: 500px;
+    }
+  }
 </style>
 </head>
 <body>
