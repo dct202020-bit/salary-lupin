@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3eb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171d" media="(prefers-color-scheme: dark)">
+<meta name="description" content="팀장님 눈치를 보며 30초 동안 월급을 훔치는 병맛 미니게임, 월급루팡 대작전">
+<title>월급루팡 대작전</title>
+<style>
+  :root {
+    --bg: #f6f3eb;
+    --surface: #ffffff;
+    --surface-2: #ede7da;
+    --ink: #1e2229;
+    --muted: #666c78;
+    --accent: #ff5a36;
+    --accent-dark: #d93f1e;
+    --gold: #f5a623;
+    --excel: #1d6f42;
+    --excel-soft: #e6f4ec;
+    --danger: #e11d48;
+    --safe: #16a34a;
+    --border: rgba(30, 34, 41, 0.12);
+    --shadow: 0 10px 28px rgba(30, 34, 41, 0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171d;
+      --surface: #1e232c;
+      --surface-2: #282e39;
+      --ink: #f3f4f6;
+      --muted: #9ca3af;
+      --excel: #2ca562;
+      --excel-soft: #173324;
+      --border: rgba(255, 255, 255, 0.10);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+
+  /* Top HUD */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 10px 14px;
+    box-shadow: var(--shadow);
+  }
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .money-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: -0.01em;
+  }
+  .money-val {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .pill {
+    background: var(--surface-2);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pill.combo {
+    background: #fff1cc;
+    color: #9a5b00;
+  }
+  @media (prefers-color-scheme: dark) {
+    .pill.combo { background: #3d2d0c; color: #ffd166; }
+  }
+  .sound-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Stage */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 330px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+  }
+  .stage.danger-bg {
+    box-shadow: 0 0 0 3px var(--danger), var(--shadow);
+  }
+  .stage.fever-bg {
+    box-shadow: 0 0 0 3px var(--gold), var(--shadow);
+  }
+
+  /* Office Header Bar */
+  .office-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    z-index: 2;
+  }
+  .time-badge {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--surface-2);
+    padding: 5px 10px;
+    border-radius: 10px;
+  }
+  .status-banner {
+    font-family: "Jua", sans-serif;
+    font-size: 15px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .status-banner.warn {
+    background: #fef08a;
+    color: #854d0e;
+    transform: scale(1.05);
+  }
+  .status-banner.alert {
+    background: var(--danger);
+    color: #fff;
+    transform: scale(1.08);
+    animation: shake 0.25s infinite;
+  }
+  .status-banner.safe {
+    background: var(--excel-soft);
+    color: var(--excel);
+  }
+
+  /* Characters Scene */
+  .scene {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 4px;
+  }
+
+  .boss-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 112px;
+  }
+  .boss-bubble {
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 14px;
+    max-width: 260px;
+    text-align: center;
+    min-height: 28px;
+  }
+  .boss-svg {
+    width: 84px;
+    height: 84px;
+    transition: transform 0.15s ease;
+  }
+  .boss-svg.watching {
+    transform: scale(1.12);
+  }
+
+  /* Desk & Monitor */
+  .desk-zone {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .monitor {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 14px;
+    border: 3px solid #2b303a;
+    background: #10141c;
+    color: #fff;
+    padding: 10px 12px;
+    min-height: 98px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.12s ease;
+  }
+  .monitor.work-mode {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #475569;
+  }
+  .monitor.lupin-mode {
+    background: linear-gradient(135deg, #2b1055, #ff5a36);
+    border-color: #ff9f43;
+  }
+  .monitor-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+  .monitor-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: "Jua", sans-serif;
+    font-size: 18px;
+    padding: 6px 0;
+  }
+  .excel-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+  }
+  .excel-cell {
+    background: #e2e8f0;
+    color: #334155;
+    padding: 3px 4px;
+    border-radius: 3px;
+    text-align: right;
+  }
+  .excel-cell.hdr {
+    background: var(--excel);
+    color: #fff;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  /* Floating Money Pop */
+  .float-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .float-coin {
+    position: absolute;
+    font-family: "JetBrains Mono", monospace;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--gold);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    animation: floatUp 0.75s ease-out forwards;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.9); }
+    100% { opacity: 0; transform: translateY(-54px) scale(1.15); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) scale(1.06); }
+    25% { transform: translateX(-3px) scale(1.06); }
+    75% { transform: translateX(3px) scale(1.06); }
+  }
+
+  /* Action Button */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hold-btn {
+    width: 100%;
+    height: 82px;
+    border: none;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #ff704d, var(--accent));
+    color: #fff;
+    font-family: "Jua", sans-serif;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 7px 0 var(--accent-dark), 0 12px 24px rgba(255, 90, 54, 0.30);
+    transition: transform 0.06s ease, box-shadow 0.06s ease;
+    touch-action: manipulation;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.15;
+  }
+  .hold-btn span.sub {
+    font-family: "Pretendard", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.92;
+  }
+  .hold-btn.active {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 var(--accent-dark), 0 4px 10px rgba(255, 90, 54, 0.25);
+    background: linear-gradient(180deg, #ff9f43, #ff5a36);
+  }
+  .hold-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .footer-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+
+  /* Overlay */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 23, 29, 0.78);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 340px;
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 22px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal h2 {
+    margin: 0;
+    font-family: "Jua", sans-serif;
+    font-size: 26px;
+  }
+  .modal p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .rank-badge {
+    display: inline-block;
+    margin: 0 auto;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #fff1cc;
+    color: #9a5b00;
+    font-family: "Jua", sans-serif;
+    font-size: 16px;
+  }
+  .result-box {
+    background: var(--surface-2);
+    border-radius: 14px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .result-box strong {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 17px;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  .primary-btn {
+    border: none;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #fff;
+    font-family: "Jua", sans-serif;
+    font-size: 19px;
+    padding: 13px 16px;
+    cursor: pointer;
+  }
+  .prompt-link {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: underline;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-left">
+      <div class="money-label">오늘 훔친 월급</div>
+      <div class="money-val" id="scoreEl">₩0</div>
+    </div>
+    <div class="hud-right">
+      <div class="pill combo" id="comboEl">x1.0</div>
+      <button class="sound-btn" id="soundBtn" type="button" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stageEl">
+    <div class="office-top">
+      <div class="time-badge" id="timerEl">⏰ 30.0s</div>
+      <div class="status-banner safe" id="statusEl">팀장님 자리 비움 · 안전!</div>
+    </div>
+
+    <div class="scene">
+      <div class="boss-zone">
+        <div class="boss-bubble" id="bossBubble">"오늘 보고서 다 됐지?"</div>
+        <svg class="boss-svg" id="bossSvg" viewBox="0 0 100 100" aria-hidden="true">
+          <!-- Body -->
+          <rect x="22" y="58" width="56" height="36" rx="14" fill="#334155"/>
+          <polygon points="50,62 43,94 57,94" fill="#e11d48"/>
+          <!-- Head -->
+          <circle cx="50" cy="36" r="24" fill="#ffd7b5"/>
+          <!-- Hair -->
+          <path d="M26 34 C26 14, 74 14, 74 34 C68 24, 32 24, 26 34 Z" fill="#1e293b"/>
+          <!-- Glasses + Eyes (back vs front) -->
+          <g id="bossEyesBack">
+            <path d="M32 32 Q50 20 68 32" stroke="#1e293b" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <text x="50" y="47" text-anchor="middle" font-size="11" fill="#64748b" font-weight="bold">등 돌림</text>
+          </g>
+          <g id="bossEyesFront" style="display:none;">
+            <rect x="31" y="29" width="15" height="11" rx="3" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>
+            <rect x="54" y="29" width="15" height="11" rx="3" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>
+            <line x1="46" y1="34" x2="54" y2="34" stroke="#1e293b" stroke-width="2.5"/>
+            <circle cx="38.5" cy="34.5" r="3" fill="#e11d48"/>
+            <circle cx="61.5" cy="34.5" r="3" fill="#e11d48"/>
+            <path d="M41 49 Q50 44 59 49" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="desk-zone">
+        <div class="monitor work-mode" id="monitorEl">
+          <div class="monitor-bar">
+            <span id="monitorTitle">📊 2026_Q4_실적보고.xlsx</span>
+            <span id="monitorTag">업무 중</span>
+          </div>
+          <div id="monitorContent">
+            <div class="excel-grid">
+              <div class="excel-cell hdr">구분</div>
+              <div class="excel-cell hdr">1분기</div>
+              <div class="excel-cell hdr">2분기</div>
+              <div class="excel-cell hdr">합계</div>
+              <div class="excel-cell">매출</div>
+              <div class="excel-cell">124,000</div>
+              <div class="excel-cell">158,200</div>
+              <div class="excel-cell">282,200</div>
+              <div class="excel-cell">비용</div>
+              <div class="excel-cell">41,500</div>
+              <div class="excel-cell">39,800</div>
+              <div class="excel-cell">81,300</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="float-layer" id="floatLayer"></div>
+
+    <div class="overlay" id="overlayEl">
+      <div class="modal" id="modalEl">
+        <h2 id="modalTitle">🕵️ 월급루팡 대작전</h2>
+        <div class="rank-badge hidden" id="rankBadge">전설의 루팡</div>
+        <p id="modalDesc">팀장님이 뒤돌아 있을 때 버튼을 <strong>꾹 누르면</strong> 월급이 쌓여요!<br><strong>⚠️ 낌새가 보이면</strong> 바로 손 떼서 엑셀 화면으로 위장하세요.</p>
+        <div class="result-box hidden" id="resultBox">
+          <div>이번 판 루팡<strong id="resScore">₩0</strong></div>
+          <div>최고 기록<strong id="resBest">₩0</strong></div>
+        </div>
+        <button class="primary-btn" id="startBtn" type="button">출근하기 (게임 시작)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="hold-btn" id="holdBtn" type="button" disabled>
+      <span id="holdMain">꾹 눌러서 월급루팡!</span>
+      <span class="sub" id="holdSub">손 떼면 즉시 엑셀 위장 모드</span>
+    </button>
+    <div class="footer-stats">
+      <span id="bestEl">최고 기록: ₩0</span>
+      <span id="totalEl">누적 루팡: ₩0</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = "lupin_best_v1";
+  const TOTAL_KEY = "lupin_total_v1";
+
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || "0");
+  let totalScore = Number(localStorage.getItem(TOTAL_KEY) || "0");
+  let soundOn = true;
+
+  let running = false;
+  let holding = false;
+  let score = 0;
+  let combo = 1.0;
+  let timeLeft = 30.0;
+  let bossState = "away"; // away | warning | watching
+  let stateTimer = 0;
+  let lastTick = 0;
+  let floatAccum = 0;
+  let rafId = null;
+
+  const LUPIN_ACTIVITIES = [
+    "🎮 몰래 모바일 게임 중...",
+    "🛍️ 쿠팡 장바구니 채우는 중...",
+    "📺 유튜브 쇼츠 정주행 중...",
+    "✈️ 다음 연차 여행지 검색 중...",
+    "💤 눈 뜨고 멍때리는 중..."
+  ];
+  let currentActivity = LUPIN_ACTIVITIES[0];
+
+  const scoreEl = document.getElementById("scoreEl");
+  const comboEl = document.getElementById("comboEl");
+  const timerEl = document.getElementById("timerEl");
+  const statusEl = document.getElementById("statusEl");
+  const stageEl = document.getElementById("stageEl");
+  const bossBubble = document.getElementById("bossBubble");
+  const bossSvg = document.getElementById("bossSvg");
+  const bossEyesBack = document.getElementById("bossEyesBack");
+  const bossEyesFront = document.getElementById("bossEyesFront");
+  const monitorEl = document.getElementById("monitorEl");
+  const monitorTitle = document.getElementById("monitorTitle");
+  const monitorTag = document.getElementById("monitorTag");
+  const monitorContent = document.getElementById("monitorContent");
+  const floatLayer = document.getElementById("floatLayer");
+  const holdBtn = document.getElementById("holdBtn");
+  const holdMain = document.getElementById("holdMain");
+  const holdSub = document.getElementById("holdSub");
+  const overlayEl = document.getElementById("overlayEl");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalDesc = document.getElementById("modalDesc");
+  const rankBadge = document.getElementById("rankBadge");
+  const resultBox = document.getElementById("resultBox");
+  const resScore = document.getElementById("resScore");
+  const resBest = document.getElementById("resBest");
+  const startBtn = document.getElementById("startBtn");
+  const bestEl = document.getElementById("bestEl");
+  const totalEl = document.getElementById("totalEl");
+  const soundBtn = document.getElementById("soundBtn");
+
+  let audioCtx = null;
+  function beep(freq, dur, type = "sine", vol = 0.08) {
+    if (!soundOn) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  function fmtWon(n) {
+    return "₩" + Math.floor(n).toLocaleString("ko-KR");
+  }
+
+  function updateFooter() {
+    bestEl.textContent = "최고 기록: " + fmtWon(bestScore);
+    totalEl.textContent = "누적 루팡: " + fmtWon(totalScore);
+  }
+  updateFooter();
+
+  function setBossState(next) {
+    bossState = next;
+    stageEl.classList.remove("danger-bg", "fever-bg");
+    statusEl.classList.remove("warn", "alert", "safe");
+    bossSvg.classList.remove("watching");
+
+    if (next === "away") {
+      bossEyesBack.style.display = "";
+      bossEyesFront.style.display = "none";
+      statusEl.textContent = "팀장님 다른 일 중 · 안전!";
+      statusEl.classList.add("safe");
+      bossBubble.textContent = "🎵 (커피 타러 가는 중...)";
+      stateTimer = 1.6 + Math.random() * 2.1;
+    } else if (next === "warning") {
+      bossEyesBack.style.display = "";
+      bossEyesFront.style.display = "none";
+      statusEl.textContent = "⚠️ 낌새! 뒤돌아보려 함!";
+      statusEl.classList.add("warn");
+      bossBubble.textContent = "\"어... 잠깐만 김대리?\"";
+      stateTimer = 0.65 + Math.random() * 0.45;
+      beep(520, 0.08, "triangle", 0.07);
+      if (navigator.vibrate) navigator.vibrate(30);
+    } else if (next === "watching") {
+      bossEyesBack.style.display = "none";
+      bossEyesFront.style.display = "";
+      bossSvg.classList.add("watching");
+      stageEl.classList.add("danger-bg");
+      statusEl.textContent = "🚨 팀장님 감시 중!!";
+      statusEl.classList.add("alert");
+      bossBubble.textContent = "👀 \"지금 뭐 하고 있나...\"";
+      stateTimer = 1.1 + Math.random() * 1.2;
+      beep(260, 0.12, "sawtooth", 0.07);
+    }
+  }
+
+  function renderMonitor() {
+    if (holding && running) {
+      monitorEl.classList.remove("work-mode");
+      monitorEl.classList.add("lupin-mode");
+      monitorTitle.textContent = "🔥 루팡 모드 가동 중";
+      monitorTag.textContent = "x" + combo.toFixed(1);
+      monitorContent.innerHTML = `<div class="monitor-body">${currentActivity}</div>`;
+    } else {
+      monitorEl.classList.remove("lupin-mode");
+      monitorEl.classList.add("work-mode");
+      monitorTitle.textContent = "📊 2026_Q4_실적보고.xlsx";
+      monitorTag.textContent = "열심히 일하는 중 😇";
+      monitorContent.innerHTML = `
+        <div class="excel-grid">
+          <div class="excel-cell hdr">구분</div>
+          <div class="excel-cell hdr">1분기</div>
+          <div class="excel-cell hdr">2분기</div>
+          <div class="excel-cell hdr">합계</div>
+          <div class="excel-cell">매출</div>
+          <div class="excel-cell">124,000</div>
+          <div class="excel-cell">158,200</div>
+          <div class="excel-cell">282,200</div>
+          <div class="excel-cell">비용</div>
+          <div class="excel-cell">41,500</div>
+          <div class="excel-cell">39,800</div>
+          <div class="excel-cell">81,300</div>
+        </div>`;
+    }
+  }
+
+  function spawnFloat(text) {
+    const el = document.createElement("div");
+    el.className = "float-coin";
+    el.textContent = text;
+    el.style.left = (25 + Math.random() * 50) + "%";
+    el.style.top = (52 + Math.random() * 14) + "%";
+    floatLayer.appendChild(el);
+    setTimeout(() => el.remove(), 750);
+  }
+
+  function getRank(s) {
+    if (s >= 180000) return "👑 전설의 임원급 루팡";
+    if (s >= 110000) return "🔥 프로 월급루팡";
+    if (s >= 55000) return "😎 눈치 백단 대리";
+    return "🐣 수습 루팡";
+  }
+
+  function endGame(caught) {
+    running = false;
+    holding = false;
+    holdBtn.disabled = true;
+    holdBtn.classList.remove("active");
+    if (rafId) cancelAnimationFrame(rafId);
+    renderMonitor();
+
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    totalScore += Math.floor(score);
+    localStorage.setItem(TOTAL_KEY, String(totalScore));
+    updateFooter();
+
+    rankBadge.classList.remove("hidden");
+    resultBox.classList.remove("hidden");
+    resScore.textContent = fmtWon(score);
+    resBest.textContent = fmtWon(bestScore);
+
+    if (caught) {
+      beep(140, 0.35, "sawtooth", 0.11);
+      if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+      modalTitle.textContent = "🚨 딱 걸렸다!!";
+      rankBadge.textContent = getRank(score);
+      modalDesc.innerHTML = "팀장님: <strong>\"김대리, 지금 모니터 그게 뭐야?!\"</strong><br>아쉽지만 여기까지 훔친 월급은 챙겼어요.";
+    } else {
+      beep(660, 0.12, "triangle", 0.09);
+      setTimeout(() => beep(880, 0.22, "triangle", 0.09), 110);
+      modalTitle.textContent = "🎉 칼퇴근 성공!!";
+      rankBadge.textContent = getRank(score);
+      modalDesc.textContent = "30초 동안 완벽하게 위장해서 무사히 퇴근했습니다!";
+    }
+
+    startBtn.textContent = "다시 출근하기";
+    overlayEl.classList.remove("hidden");
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - lastTick) / 1000);
+    lastTick = now;
+
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      timerEl.textContent = "⏰ 0.0s";
+      endGame(false);
+      return;
+    }
+    timerEl.textContent = "⏰ " + timeLeft.toFixed(1) + "s";
+
+    stateTimer -= dt;
+    if (stateTimer <= 0) {
+      if (bossState === "away") setBossState("warning");
+      else if (bossState === "warning") setBossState("watching");
+      else setBossState("away");
+    }
+
+    if (holding) {
+      if (bossState === "watching") {
+        endGame(true);
+        return;
+      }
+      const speedBonus = bossState === "warning" ? 2.2 : 1.0;
+      combo = Math.min(5.0, combo + dt * 0.45 * speedBonus);
+      const gain = 4200 * combo * dt * speedBonus;
+      score += gain;
+      floatAccum += gain;
+      if (floatAccum >= 2600) {
+        spawnFloat("+" + fmtWon(floatAccum));
+        beep(680 + combo * 70, 0.04, "sine", 0.04);
+        floatAccum = 0;
+      }
+      if (combo >= 3.0) stageEl.classList.add("fever-bg");
+    } else {
+      combo = Math.max(1.0, combo - dt * 0.6);
+      stageEl.classList.remove("fever-bg");
+    }
+
+    scoreEl.textContent = fmtWon(score);
+    comboEl.textContent = "x" + combo.toFixed(1);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    score = 0;
+    combo = 1.0;
+    timeLeft = 30.0;
+    holding = false;
+    running = true;
+    floatAccum = 0;
+    overlayEl.classList.add("hidden");
+    holdBtn.disabled = false;
+    setBossState("away");
+    renderMonitor();
+    lastTick = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function beginHold(e) {
+    if (!running || holding) return;
+    e.preventDefault();
+    holding = true;
+    currentActivity = LUPIN_ACTIVITIES[Math.floor(Math.random() * LUPIN_ACTIVITIES.length)];
+    holdBtn.classList.add("active");
+    holdMain.textContent = "🔥 월급 루팡 중!!";
+    holdSub.textContent = "팀장님 눈치 보이면 바로 손 떼세요!";
+    renderMonitor();
+    if (bossState === "watching") {
+      endGame(true);
+    }
+  }
+
+  function endHold() {
+    if (!holding) return;
+    holding = false;
+    holdBtn.classList.remove("active");
+    holdMain.textContent = "꾹 눌러서 월급루팡!";
+    holdSub.textContent = "손 떼면 즉시 엑셀 위장 모드";
+    renderMonitor();
+  }
+
+  startBtn.addEventListener("click", startGame);
+  holdBtn.addEventListener("pointerdown", beginHold);
+  window.addEventListener("pointerup", endHold);
+  window.addEventListener("pointercancel", endHold);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && !e.repeat && running) beginHold(e);
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "Space") endHold();
+  });
+
+  soundBtn.addEventListener("click", () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "🔊" : "🔇";
+  });
+})();
+</script>
+</body>
+</html>
