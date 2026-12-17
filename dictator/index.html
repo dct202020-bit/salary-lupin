@@ -991,6 +991,66 @@
       text: "반대파 정치인의 스캔들 제보가 들어왔습니다. 단독 보도할까요?",
       left: { label: "사실 확인 후 보류", eff: { law: +10, public: -6 } },
       right: { label: "대대적 특종 보도", eff: { public: +14, law: -10 } }
+    },
+    {
+      speaker: "국회의장", portrait: "tycoon",
+      text: "야당이 24시간 필리버스터로 예산안 처리를 막고 있습니다. 마이크를 끊을까요?",
+      left: { label: "마이크 강제 차단", eff: { congress: -18, public: -12, law: -10 } },
+      right: { label: "끝까지 경청", eff: { congress: +14, public: +12, military: -6 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "여야가 각하 측을 겨냥한 특별검사 법안을 통과시켰습니다. 거부권을 행사하시겠습니까?",
+      left: { label: "거부권 행사", eff: { congress: -18, law: -12, public: -8 } },
+      right: { label: "특별검사 수용", eff: { congress: +16, law: +14, military: -10 } }
+    },
+    {
+      speaker: "대법원장", portrait: "judge",
+      text: "각하 측 변호인단이 재판부 기피 신청을 하루 세 번씩 접수하고 있습니다. 법원이 곤혹스럽습니다.",
+      left: { label: "기피 신청 계속 접수", eff: { law: -18, public: -10, military: +6 } },
+      right: { label: "절차대로 맞대응", eff: { law: +16, public: +8, congress: +4 } }
+    },
+    {
+      speaker: "언론사주", portrait: "press",
+      text: "여론조작 댓글 조직이 있다는 제보가 들어왔습니다. 단독 보도 전에 각하 입장을 듣고 싶습니다.",
+      left: { label: "전면 부인·수사 의뢰", eff: { law: +10, public: -10, congress: -6 } },
+      right: { label: "실무자 꼬리 자르기", eff: { public: +12, law: -8, congress: -10 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "물가가 폭등해 장바구니가 텅텅 비었습니다. 전 부처에 '바나나 물가 TF'를 10개 신설할까요?",
+      left: { label: "TF 10개 신설", eff: { public: +10, congress: -10, military: -4 } },
+      right: { label: "실질 대책 내놓기", eff: { public: -6, congress: +12, law: +4 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "공공기관 지방 이전 법안을 두고 지역마다 반발이 거셉니다. 원안 그대로 밀어붙일까요?",
+      left: { label: "원안 강행", eff: { congress: -12, public: +10, law: -6 } },
+      right: { label: "백지화 선언", eff: { congress: +14, public: -12, military: -4 } }
+    },
+    {
+      speaker: "비서실장", portrait: "chief",
+      text: "지지율이 급락하고 있습니다. 다음 주 '깜짝 해외 순방' 일정을 잡을까요?",
+      left: { label: "깜짝 해외 순방", eff: { public: -6, military: +10, law: -4 } },
+      right: { label: "국내 민생 행보", eff: { public: +14, military: -6, law: +4 } }
+    },
+    {
+      speaker: "언론사주", portrait: "press",
+      text: "새벽 2시, 긴급 담화문이 완성됐습니다. 지금 생방송으로 내보낼까요?",
+      left: { label: "즉시 생방송", eff: { public: +12, law: -6, congress: -8 } },
+      right: { label: "보류하고 검토", eff: { public: -10, law: +8, military: +4 } }
+    },
+    {
+      speaker: "국회의장", portrait: "tycoon",
+      text: "야당이 버티는 쨁점 법안, 직권상정으로 본회의에 올릴까요?",
+      left: { label: "직권상정 강행", eff: { congress: -16, public: +8, law: -8 } },
+      right: { label: "협상 재개", eff: { congress: +14, public: -6, law: +6 } }
+    },
+    {
+      speaker: "사령관", portrait: "general",
+      text: "의회에서 해외 연합훈련 축소를 요구합니다. 훈련을 줄일까요?",
+      left: { label: "훈련 전면 축소", eff: { military: -16, public: +10, congress: +8 } },
+      right: { label: "예정대로 강행", eff: { military: +14, public: -8, law: -6 } }
     }
   ];
 
