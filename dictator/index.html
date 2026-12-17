@@ -442,14 +442,264 @@
   }
   .ending-item.locked { opacity: 0.5; }
   .ending-item strong { display: block; font-size: 14px; margin-bottom: 2px; }
+
+  /* ===== 중독성 업그레이드: 사면 배지 / 황금 카드 / 계급 / 연출 ===== */
+  .topbar { flex-wrap: wrap; row-gap: 6px; }
+  .top-actions { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .pardon-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 201, 76, 0.45);
+    background: rgba(242, 201, 76, 0.13);
+    color: var(--gold-bright);
+    white-space: nowrap;
+    transition: opacity 0.2s, filter 0.2s;
+  }
+  .pardon-badge.spent {
+    border-color: rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #8b8579;
+    text-decoration: line-through;
+  }
+  @media (max-width: 430px) {
+    .republic { display: none; }
+    .day-badge { font-size: 12px; padding: 4px 9px; }
+    .icon-btn { font-size: 11px; padding: 4px 8px; }
+    .pardon-badge { font-size: 10px; padding: 4px 7px; }
+  }
+
+  /* 황금 기밀 카드 */
+  .dossier-card.golden {
+    border-color: #e8bf4e;
+    box-shadow: 0 0 0 1px rgba(242, 201, 76, 0.55), 0 18px 46px rgba(212, 166, 58, 0.4);
+  }
+  .dossier-card.golden::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 240, 175, 0.4) 47%, transparent 62%);
+    background-size: 220% 100%;
+    animation: sheen 3.4s linear infinite;
+    z-index: 2;
+  }
+  @keyframes sheen {
+    0% { background-position: 140% 0; }
+    100% { background-position: -60% 0; }
+  }
+  .gold-badge {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    background: linear-gradient(135deg, #f2c94c, #d4a63a);
+    color: #3a2a06;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid #a97f18;
+    white-space: nowrap;
+  }
+  .dossier-card.golden .gold-badge { display: inline-flex; }
+  .dossier-card.golden .card-banner .classified-tag { display: none; }
+
+  /* 화면 흔들림 / 섬광 */
+  @keyframes shakeScreen {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    12% { transform: translate(-7px, 3px) rotate(-0.5deg); }
+    26% { transform: translate(6px, -5px) rotate(0.4deg); }
+    40% { transform: translate(-6px, -2px) rotate(-0.3deg); }
+    55% { transform: translate(5px, 4px) rotate(0.35deg); }
+    70% { transform: translate(-4px, 2px) rotate(-0.2deg); }
+    85% { transform: translate(3px, -1px) rotate(0.15deg); }
+  }
+  .app.shake { animation: shakeScreen 0.52s cubic-bezier(.36,.07,.19,.97); }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 45;
+    border-radius: 20px;
+    background: radial-gradient(circle at 50% 45%, rgba(255,245,200,0.95), rgba(242,201,76,0.6) 42%, transparent 74%);
+  }
+  .flash.red {
+    background: radial-gradient(circle at 50% 45%, rgba(255,120,120,0.92), rgba(198,40,40,0.55) 42%, transparent 74%);
+  }
+  .flash.on { animation: flashAnim 0.52s ease-out; }
+  @keyframes flashAnim {
+    0% { opacity: 0; }
+    10% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* 스탯 변화 칩 & 숫자 펄스 */
+  .delta-chip {
+    position: absolute;
+    top: 1px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    pointer-events: none;
+    animation: floatUp 1.05s ease-out forwards;
+    z-index: 3;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  }
+  .delta-chip.big { font-size: 15px; }
+  .delta-chip.up { color: #7be08a; }
+  .delta-chip.down { color: #ff7b7b; }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+    18% { opacity: 1; transform: translateY(0) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-20px) scale(1); }
+  }
+  .gauge-val { transition: color 0.3s; }
+  .gauge-val.pulse { animation: valBump 0.5s ease-out; color: #fff; }
+  @keyframes valBump {
+    0% { transform: scale(1); }
+    38% { transform: scale(1.55); }
+    100% { transform: scale(1); }
+  }
+
+  /* 위기(사면) 모달 */
+  .modal.crisis {
+    position: relative;
+    overflow: hidden;
+    border-color: var(--red);
+    padding-top: 26px;
+    animation: crisisIn 0.34s cubic-bezier(.2, 1.35, .4, 1);
+  }
+  @keyframes crisisIn {
+    0% { transform: scale(0.82); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .siren-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 7px;
+    background: repeating-linear-gradient(45deg, #c62828 0 10px, #2a1213 10px 20px);
+    background-size: 28px 28px;
+    animation: siren 0.85s linear infinite;
+  }
+  @keyframes siren {
+    from { background-position: 0 0; }
+    to { background-position: 28px 0; }
+  }
+  .crisis-kicker { color: var(--red); border-color: var(--red); }
+  .pardon-box {
+    border-color: rgba(198, 40, 40, 0.35);
+    background: rgba(198, 40, 40, 0.06);
+  }
+  .pardon-box .warn {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #8d2a2a;
+  }
+  .primary-btn.pardon {
+    background: linear-gradient(135deg, #f2c94c, #b8860b);
+    color: #2a1f05;
+    box-shadow: 0 6px 18px rgba(212, 166, 58, 0.45);
+  }
+
+  /* 계급 배지 & 결과 복사 */
+  .rank-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(135deg, #241d15, #3b2d1a);
+    border: 1px solid #a97f18;
+    border-radius: 12px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+    color: #f7e6b8;
+    text-align: left;
+  }
+  .rank-badge .rank-label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #bda87a;
+    margin-bottom: 2px;
+    font-weight: 800;
+  }
+  .rank-badge .rank-name {
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: -0.3px;
+  }
+  .rank-badge .rank-top {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    text-align: right;
+    white-space: nowrap;
+    line-height: 1.35;
+  }
+  .rank-badge.legend {
+    background: linear-gradient(135deg, #f2c94c, #b8860b);
+    border-color: #f7e6b8;
+    color: #2a1f05;
+  }
+  .rank-badge.legend .rank-label { color: #5c4508; }
+  .rank-badge.legend .rank-top { color: #3a2a06; }
+  .modal-kicker.hidden-tag {
+    color: #7b5a00;
+    border-color: #a97f18;
+    background: rgba(242, 201, 76, 0.22);
+  }
+  .copy-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: #fff8e4;
+    color: #4a3608;
+    border: 1.5px dashed #c9a02c;
+    border-radius: 12px;
+    padding: 11px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .copy-btn:active { transform: scale(0.98); }
+  .share-fallback { display: none; margin-top: 8px; }
+  .share-fallback.show { display: block; }
+  .share-fallback textarea {
+    width: 100%;
+    height: 104px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    border-radius: 10px;
+    border: 1px solid rgba(30,27,24,0.25);
+    background: #fffdf6;
+    color: var(--ink);
+    padding: 8px;
+    user-select: text;
+    -webkit-user-select: text;
+    resize: none;
+  }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="day-badge">🏛️ 바나나공화국 · <span class="mono" id="dayLabel">1 / 30일</span></div>
+    <div class="day-badge">🏛️<span class="republic"> 바나나공화국 ·</span> <span class="mono" id="dayLabel">1 / 30일</span></div>
     <div class="top-actions">
-      <button class="icon-btn" id="collectionBtn">📜 도감 (<span id="collectionCount">0</span>/9)</button>
+      <span class="pardon-badge" id="pardonBadge">🕊️ 사면 1회</span>
+      <button class="icon-btn" id="collectionBtn">📜 <span id="collectionCount">0</span>/10</button>
       <button class="icon-btn" id="soundBtn">🔊</button>
     </div>
   </div>
@@ -485,6 +735,7 @@
       <div class="card-banner">
         <span id="docNo">SECRET DOSSIER #001</span>
         <span class="classified-tag">대외비</span>
+        <span class="gold-badge">★ 긴급 기밀</span>
       </div>
       <div class="card-portrait-wrap">
         <div class="portrait-circle" id="portrait"></div>
@@ -515,8 +766,10 @@
       <p class="modal-desc">당신은 가상의 나라 <strong>바나나 공화국</strong>의 새 총통입니다.<br>30일 동안 삼권분립(사법부·의회)과 여론·군부 사이에서 줄타기하며 종신 집권에 도전하세요.</p>
       <div class="rule-box">
         • 카드를 <strong>좌우로 밀거나</strong> 아래 버튼을 눌러 결재하세요.<br>
-        • 4개 게이지 중 하나라도 <strong>0</strong>이 되거나 <strong>100</strong>으로 폭주하면 즉시 실각(탄핵·쿠데타·혁명)합니다.<br>
-        • <strong>30일</strong>을 버티면 영구 집권 성공! 총 9가지 엔딩을 모아 보세요.
+        • 4개 게이지 중 하나라도 <strong>0</strong>이 되거나 <strong>100</strong>으로 폭주하면 실각 위기!<br>
+        • 한 판에 <strong>1번</strong>, 🕊️ <strong>특별 사면</strong>으로 위기를 넘길 수 있습니다.<br>
+        • 급할 땐 금색 <strong>★ 긴급 기밀</strong> 카드가 터집니다.<br>
+        • <strong>30일</strong>을 버티면 영구 집권 성공! 총 10가지 엔딩(히든 1종)을 모아 보세요.
       </div>
       <button class="primary-btn" id="startBtn">집권 시작하기</button>
     </div>
@@ -529,9 +782,37 @@
       <div class="modal-kicker" id="endTag">임기 종료</div>
       <h2 class="modal-title" id="endTitle">탄핵 인용!</h2>
       <p class="modal-desc" id="endDesc">설명</p>
+      <div class="rank-badge" id="rankBadge">
+        <div>
+          <span class="rank-label">이번 판 계급</span>
+          <span class="rank-name" id="rankName">하루살이 총통</span>
+        </div>
+        <div class="rank-top" id="rankTop">상위 78%</div>
+      </div>
       <div class="rule-box" id="endStats"></div>
       <button class="primary-btn" id="restartBtn">다시 집권 도전하기</button>
+      <button class="copy-btn" id="copyBtn">📋 결과 공유 복사</button>
+      <div class="share-fallback" id="shareFallback">
+        <textarea id="shareText" readonly></textarea>
+      </div>
       <button class="secondary-btn" id="openCollectionFromEnd">엔딩 도감 보기</button>
+    </div>
+  </div>
+
+  <!-- Crisis / Pardon Modal -->
+  <div class="modal-backdrop hidden" id="crisisModal" style="z-index:35">
+    <div class="modal crisis">
+      <div class="siren-bar"></div>
+      <div class="modal-kicker crisis-kicker">긴급 상황 · IMMEDIATE</div>
+      <h2 class="modal-title">🚨 실각 위기!</h2>
+      <p class="modal-desc" id="crisisDesc">게이지가 한계에 도달했습니다.</p>
+      <div class="rule-box pardon-box">
+        <strong>한 번만 특별 사면(면죄부)으로 넘길까요?</strong><br>
+        <span id="crisisRestore"></span>
+        <span class="warn">⚠️ 사면은 <strong>한 판에 1회</strong>뿐입니다. 이미 썼다면 이번엔 그대로 호외로 갑니다.</span>
+      </div>
+      <button class="primary-btn pardon" id="usePardonBtn">🕊️ 특별 사면 쓰기</button>
+      <button class="secondary-btn" id="giveUpBtn">포기하고 호외 보기</button>
     </div>
   </div>
 
@@ -544,6 +825,8 @@
       <button class="secondary-btn" id="closeCollectionBtn">닫기</button>
     </div>
   </div>
+
+  <div class="flash" id="flash"></div>
 </div>
 
 <script>
@@ -551,6 +834,20 @@
   const TARGET_DAYS = 30;
   const STORAGE_KEY = "dictator_survival_endings_v1";
   const BEST_DAY_KEY = "dictator_survival_best_day_v1";
+  const GOLD_CHANCE = 0.18;
+  const PARDON_TURNS_WINDOW = 3;
+
+  const RANKS = [
+    { min: 30, name: "전설의 종신 총통", top: "상위 3%" },
+    { min: 25, name: "아슬아슬 끝판왕", top: "상위 8%" },
+    { min: 15, name: "노련한 줄타기 장인", top: "상위 22%" },
+    { min: 6, name: "눈치보는 실세", top: "상위 45%" },
+    { min: 1, name: "하루살이 총통", top: "상위 78%" }
+  ];
+
+  const STAT_LABELS = { law: "⚖️ 사법", public: "📰 여론", congress: "🏛️ 의회", military: "🪖 군부" };
+  const STAT_ORDER = ["law", "public", "congress", "military"];
+  const SHARE_URL = "https://dct202020-bit.github.io/salary-lupin/dictator/";
 
   const PORTRAITS = {
     chief: `<svg viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="30" r="15" fill="#d9b38c"/><path d="M25 26c2-11 28-11 30 0-5-5-25-5-30 0z" fill="#2c2c34"/><rect x="29" y="27" width="9" height="6" rx="2" fill="none" stroke="#1e1b18" stroke-width="2"/><rect x="42" y="27" width="9" height="6" rx="2" fill="none" stroke="#1e1b18" stroke-width="2"/><line x1="38" y1="30" x2="42" y2="30" stroke="#1e1b18" stroke-width="2"/><path d="M18 74c2-18 42-18 44 0z" fill="#2f3640"/><polygon points="40,52 36,68 44,68" fill="#c62828"/></svg>`,
@@ -570,7 +867,8 @@
     congress_100: { title: "의회 독재에 삼켜지다", tag: "의회 100 · 내각제 강제 전환", desc: "의회에 모든 권한을 넘겨주다 보니 어느새 총통 자리가 명예직으로 바뀌었습니다. 의장이 모든 결재를 대신합니다.", win: false },
     military_0: { title: "무방비 관저", tag: "군부 0 · 안보 붕괴", desc: "군 예산을 모조리 깎은 날, 국경 수비대원들이 전부 조기 퇴근하며 인접국에 정권을 통째로 넘겼습니다.", win: false },
     military_100: { title: "새벽 3시의 탱크", tag: "군부 100 · 군부 쿠데타", desc: "사령관에게 너무 큰 힘을 실어주었습니다. 새벽 3시, 관저 앞마당에 탱크가 주차되며 새 총통이 취임했습니다.", win: false },
-    win_30: { title: "종신 집권 대성공!", tag: "30일 생존 · 영구 집권", desc: "삼권분립의 틈새와 여론·군부를 기가 막히게 조율하며 30일 고비를 넘겼습니다! 개헌안이 통과되어 앞으로 50년 더 집권합니다.", win: true }
+    win_30: { title: "종신 집권 대성공!", tag: "30일 생존 · 영구 집권", desc: "삼권분립의 틈새와 여론·군부를 기가 막히게 조율하며 30일 고비를 넘겼습니다! 개헌안이 통과되어 앞으로 50년 더 집권합니다.", win: true },
+    pardon_regret: { title: "사면 잉크도 마르기 전에 재실각", tag: "히든 엔딩 · 사면 무효", desc: "특별 사면에 서명한 잉크가 채 마르기도 전에 또 실각했습니다. 사면은 한 번뿐이라는 헌정사의 뼈아픈 교훈을 남기고 관저를 떠납니다.", win: false, hidden: true }
   };
 
   const CARDS = [
@@ -702,7 +1000,11 @@
     deck: [],
     current: null,
     sound: true,
-    busy: false
+    busy: false,
+    pardonUsed: false,
+    turnsSincePardon: 0,
+    pendingCrisis: null,
+    lastResultText: ""
   };
 
   let audioCtx = null;
@@ -738,9 +1040,60 @@
       arr.push(key);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
     }
-    const best = Math.max(Number(localStorage.getItem(BEST_DAY_KEY) || 1), state.day);
-    try { localStorage.setItem(BEST_DAY_KEY, String(best)); } catch {}
+    const survived = Math.min(state.day, TARGET_DAYS);
+    const best = Math.max(Number(localStorage.getItem(BEST_DAY_KEY) || 1), survived);
+    try { localStorage.setItem(BEST_DAY_KEY, String(Math.min(best, TARGET_DAYS))); } catch {}
     $("collectionCount").textContent = arr.length;
+  }
+
+  function updatePardonBadge() {
+    const el = $("pardonBadge");
+    if (!el) return;
+    el.classList.toggle("spent", !!state.pardonUsed);
+    el.textContent = state.pardonUsed ? "🕊️ 사면 사용" : "🕊️ 사면 1회";
+    el.title = state.pardonUsed ? "이번 판 사면을 이미 썼습니다" : "실각 위기 한 번을 넘길 수 있습니다";
+  }
+
+  function flashScreen(color) {
+    const f = $("flash");
+    if (!f) return;
+    f.className = "flash";
+    void f.offsetWidth;
+    if (color === "red") f.classList.add("red");
+    f.classList.add("on");
+  }
+
+  function shakeScreen() {
+    const app = document.querySelector(".app");
+    if (!app) return;
+    app.classList.remove("shake");
+    void app.offsetWidth;
+    app.classList.add("shake");
+  }
+
+  function showDeltas(eff, golden) {
+    Object.keys(eff).forEach((k) => {
+      const v = eff[k];
+      if (!v) return;
+      const g = document.querySelector('.gauge[data-stat="' + k + '"]');
+      if (g) {
+        const chip = document.createElement("span");
+        chip.className = "delta-chip " + (v > 0 ? "up" : "down") + (golden ? " big" : "");
+        chip.textContent = (v > 0 ? "+" : "") + v;
+        g.appendChild(chip);
+        setTimeout(() => chip.remove(), 1150);
+      }
+      const valEl = $("val-" + k);
+      if (valEl) {
+        valEl.classList.remove("pulse");
+        void valEl.offsetWidth;
+        valEl.classList.add("pulse");
+      }
+    });
+  }
+
+  function getRank(days) {
+    return RANKS.find((r) => days >= r.min) || RANKS[RANKS.length - 1];
   }
 
   function shuffleDeck() {
@@ -774,8 +1127,13 @@
     if (state.deck.length === 0) shuffleDeck();
     const idx = state.deck.pop();
     state.current = CARDS[idx];
+    state.current.golden = Math.random() < GOLD_CHANCE;
+    const golden = state.current.golden;
+    cardEl.classList.toggle("golden", golden);
     $("dayLabel").textContent = `${state.day} / ${TARGET_DAYS}일`;
-    $("docNo").textContent = `SECRET DOSSIER #${String(state.day).padStart(3, "0")}`;
+    $("docNo").textContent = golden
+      ? `TOP SECRET #${String(state.day).padStart(3, "0")} ★`
+      : `SECRET DOSSIER #${String(state.day).padStart(3, "0")}`;
     $("portrait").innerHTML = PORTRAITS[state.current.portrait] || PORTRAITS.chief;
     $("speaker").textContent = state.current.speaker;
     $("cardText").textContent = state.current.text;
@@ -788,31 +1146,89 @@
     stampLeft.style.opacity = "0";
     stampRight.style.opacity = "0";
     renderGauges(null);
+    if (golden) {
+      playTone(588, 0.08, "sine", 0.05);
+      setTimeout(() => playTone(784, 0.12, "sine", 0.045), 90);
+    }
   }
 
-  function checkEnding() {
+  function detectCrisis() {
     const s = state.stats;
-    if (s.law <= 0) return "law_0";
-    if (s.law >= 100) return "law_100";
-    if (s.public <= 0) return "public_0";
-    if (s.public >= 100) return "public_100";
-    if (s.congress <= 0) return "congress_0";
-    if (s.congress >= 100) return "congress_100";
-    if (s.military <= 0) return "military_0";
-    if (s.military >= 100) return "military_100";
-    if (state.day > TARGET_DAYS) return "win_30";
+    for (const k of STAT_ORDER) {
+      if (s[k] <= 0) return { stat: k, edge: 0, key: k + "_0" };
+      if (s[k] >= 100) return { stat: k, edge: 100, key: k + "_100" };
+    }
     return null;
+  }
+
+  function openCrisis(crisis) {
+    state.pendingCrisis = crisis;
+    const low = crisis.edge === 0;
+    const target = low ? 25 : 75;
+    $("crisisDesc").innerHTML = low
+      ? `<strong>${STAT_LABELS[crisis.stat]}</strong> 게이지가 <strong>0</strong>까지 곤두박질쳤습니다.<br>이대로면 오늘 밤으로 임기가 끝납니다.`
+      : `<strong>${STAT_LABELS[crisis.stat]}</strong> 게이지가 <strong>100</strong>까지 폭주했습니다.<br>이대로면 통제 불능, 임기가 끝납니다.`;
+    $("crisisRestore").innerHTML = `🕊️ 사면을 쓰면 ${STAT_LABELS[crisis.stat]} 게이지가 <strong>${target}</strong>으로 복구되고 판이 이어집니다.`;
+    $("usePardonBtn").textContent = `🕊️ 특별 사면 쓰기 (${target}로 복구)`;
+    $("crisisModal").classList.remove("hidden");
+    flashScreen("red");
+    shakeScreen();
+    playTone(220, 0.18, "sawtooth", 0.09);
+    setTimeout(() => playTone(175, 0.3, "sawtooth", 0.09), 210);
+    if (navigator.vibrate) try { navigator.vibrate([40, 60, 40, 60, 90]); } catch {}
+  }
+
+  function resolveAfterChoice() {
+    const crisis = detectCrisis();
+    if (crisis) {
+      if (state.pardonUsed && state.turnsSincePardon <= PARDON_TURNS_WINDOW) {
+        state.busy = false;
+        showEnding("pardon_regret");
+        return;
+      }
+      if (!state.pardonUsed) {
+        openCrisis(crisis);
+        return;
+      }
+      state.busy = false;
+      showEnding(crisis.key);
+      return;
+    }
+    if (state.day > TARGET_DAYS) {
+      state.busy = false;
+      showEnding("win_30");
+      return;
+    }
+    drawCard();
+    state.busy = false;
   }
 
   function showEnding(key) {
     saveEnding(key);
     const e = ENDINGS[key];
-    $("endPaperHead").textContent = e.win ? "바나나 일보 · 경축 호외" : "바나나 일보 · 긴급 호외";
+    const survived = Math.min(state.day, TARGET_DAYS);
+    const rank = getRank(survived);
+    $("endPaperHead").textContent = e.win ? "바나나 일보 · 경축 호외" : (e.hidden ? "바나나 일보 · 특종 호외" : "바나나 일보 · 긴급 호외");
     $("endTag").textContent = e.tag;
+    $("endTag").classList.toggle("hidden-tag", !!e.hidden);
     $("endTitle").textContent = e.title;
     $("endDesc").textContent = e.desc;
-    const survived = Math.min(state.day, TARGET_DAYS);
-    $("endStats").innerHTML = `버틴 기간: <strong>${survived}일</strong> / ${TARGET_DAYS}일<br>최종 상태 — ⚖️ ${state.stats.law} · 📰 ${state.stats.public} · 🏛️ ${state.stats.congress} · 🪖 ${state.stats.military}`;
+    $("rankName").textContent = rank.name;
+    $("rankTop").innerHTML = `${rank.top}<br>${survived}일 생존`;
+    $("rankBadge").classList.toggle("legend", survived >= TARGET_DAYS);
+    const bestDay = Math.min(Number(localStorage.getItem(BEST_DAY_KEY) || 1), TARGET_DAYS);
+    $("endStats").innerHTML = `버틴 기간: <strong>${survived}일</strong> / ${TARGET_DAYS}일 · 최고 기록: <strong>${bestDay}일</strong><br>최종 상태 — ⚖️ ${state.stats.law} · 📰 ${state.stats.public} · 🏛️ ${state.stats.congress} · 🪖 ${state.stats.military}`;
+    const mark = e.win ? "👑" : (e.hidden ? "🕵️" : "📰");
+    state.lastResultText =
+      `🏛️ 독재자의 하루: 집권이냐 탄핵이냐\n` +
+      `${mark} ${e.title}\n` +
+      `버틴 기간: ${survived}일 / ${TARGET_DAYS}일\n` +
+      `계급: ${rank.name} · ${rank.top}\n` +
+      `최종 상태 — ⚖️${state.stats.law} 📰${state.stats.public} 🏛️${state.stats.congress} 🪖${state.stats.military}\n` +
+      SHARE_URL;
+    $("shareFallback").classList.remove("show");
+    $("copyBtn").textContent = "📋 결과 공유 복사";
+    cardEl.classList.remove("golden");
     $("restartBtn").classList.toggle("win", !!e.win);
     $("endModal").classList.remove("hidden");
     playTone(e.win ? 523 : 140, 0.35, e.win ? "sine" : "sawtooth", 0.1);
@@ -821,27 +1237,33 @@
   function choose(side) {
     if (state.busy || !state.current) return;
     state.busy = true;
+    const golden = !!state.current.golden;
     const eff = state.current[side].eff || {};
     Object.keys(eff).forEach((k) => {
       state.stats[k] = Math.max(0, Math.min(100, state.stats[k] + eff[k]));
     });
-    playTone(side === "right" ? 420 : 280, 0.08, "triangle", 0.08);
-    if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+    renderGauges(null);
+    showDeltas(eff, golden);
+
+    if (golden) {
+      shakeScreen();
+      flashScreen("gold");
+      playTone(660, 0.09, "square", 0.055);
+      setTimeout(() => playTone(880, 0.16, "square", 0.05), 95);
+      if (navigator.vibrate) try { navigator.vibrate([12, 30, 22]); } catch {}
+    } else {
+      playTone(side === "right" ? 420 : 280, 0.08, "triangle", 0.08);
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+    }
 
     cardEl.style.transform = `translateX(${side === "right" ? 130 : -130}%) rotate(${side === "right" ? 14 : -14}deg)`;
     cardEl.style.opacity = "0";
 
     setTimeout(() => {
       state.day += 1;
+      if (state.pardonUsed) state.turnsSincePardon += 1;
       renderGauges(null);
-      const endKey = checkEnding();
-      if (endKey) {
-        state.busy = false;
-        showEnding(endKey);
-      } else {
-        drawCard();
-        state.busy = false;
-      }
+      resolveAfterChoice();
     }, 220);
   }
 
@@ -849,9 +1271,17 @@
     state.day = 1;
     state.stats = { law: 50, public: 50, congress: 50, military: 50 };
     state.busy = false;
+    state.pardonUsed = false;
+    state.turnsSincePardon = 0;
+    state.pendingCrisis = null;
+    state.lastResultText = "";
     shuffleDeck();
+    cardEl.classList.remove("golden");
     $("startModal").classList.add("hidden");
     $("endModal").classList.add("hidden");
+    $("crisisModal").classList.add("hidden");
+    $("shareFallback").classList.remove("show");
+    updatePardonBadge();
     drawCard();
     playTone(360, 0.1, "sine", 0.07);
   }
@@ -862,9 +1292,14 @@
     const list = $("endingList");
     list.innerHTML = Object.entries(ENDINGS).map(([k, v]) => {
       const ok = unlocked.includes(k);
+      const lockDesc = v.hidden
+        ? "아주 특별한 조건에서만 열리는 히든 엔딩입니다."
+        : "특정 게이지가 0 또는 100이 되거나 30일을 버티면 해금됩니다.";
+      const lockedTitle = v.hidden ? "🔒 ??? (히든 엔딩)" : "🔒 미해금 엔딩 (" + v.tag + ")";
+      const icon = v.win ? "👑 " : (v.hidden ? "🕵️ " : "📰 ");
       return `<div class="ending-item ${ok ? "" : "locked"}">
-        <strong>${ok ? (v.win ? "👑 " : "📰 ") + v.title : "🔒 미해금 엔딩 (" + v.tag + ")"}</strong>
-        <span>${ok ? v.desc : "특정 게이지가 0 또는 100이 되거나 30일을 버티면 해금됩니다."}</span>
+        <strong>${ok ? icon + v.title : lockedTitle}</strong>
+        <span>${ok ? v.desc : lockDesc}</span>
       </div>`;
     }).join("");
   }
@@ -938,7 +1373,71 @@
     $("soundBtn").textContent = state.sound ? "🔊" : "🔇";
   });
 
+  $("usePardonBtn").addEventListener("click", () => {
+    const c = state.pendingCrisis;
+    if (!c) return;
+    state.stats[c.stat] = c.edge === 0 ? 25 : 75;
+    state.pardonUsed = true;
+    state.turnsSincePardon = 0;
+    state.pendingCrisis = null;
+    $("crisisModal").classList.add("hidden");
+    updatePardonBadge();
+    renderGauges(null);
+    flashScreen("gold");
+    playTone(523, 0.12, "sine", 0.09);
+    setTimeout(() => playTone(784, 0.22, "sine", 0.08), 130);
+    setTimeout(() => playTone(1046, 0.26, "sine", 0.06), 260);
+    if (navigator.vibrate) try { navigator.vibrate([10, 40, 10]); } catch {}
+    drawCard();
+    state.busy = false;
+  });
+
+  $("giveUpBtn").addEventListener("click", () => {
+    const c = state.pendingCrisis;
+    state.pendingCrisis = null;
+    $("crisisModal").classList.add("hidden");
+    state.busy = false;
+    if (c) showEnding(c.key);
+  });
+
+  $("copyBtn").addEventListener("click", async () => {
+    const text = state.lastResultText || "";
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (_) { ok = false; }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.setAttribute("readonly", "");
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (_) { ok = false; }
+    }
+    if (ok) {
+      $("shareFallback").classList.remove("show");
+      $("copyBtn").textContent = "✅ 복사 완료! 붙여넣기 하세요";
+      playTone(660, 0.1, "sine", 0.07);
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+      setTimeout(() => { $("copyBtn").textContent = "📋 결과 공유 복사"; }, 2300);
+    } else {
+      $("shareText").value = text;
+      $("shareFallback").classList.add("show");
+      try { $("shareText").focus(); $("shareText").select(); } catch {}
+    }
+  });
+
   $("collectionCount").textContent = loadEndings().length;
+  updatePardonBadge();
   renderGauges(null);
 })();
 </script>
