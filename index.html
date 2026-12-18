@@ -333,7 +333,7 @@
   }
   .taunt-badge {
     position: absolute;
-    top: 48px;
+    top: 78px;
     left: 10px;
     z-index: 6;
     font-family: "Jua", sans-serif;
@@ -3263,28 +3263,28 @@
     ctx.beginPath(); ctx.arc(0, 0, 88, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = stampColor;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = "700 22px " + KR;
-    ctx.fillText("월급루팡 주식회사", 0, -54);
+    ctx.font = "700 18px " + KR;
+    ctx.fillText("월급루팡 주식회사", 0, -56);
     if (r.caught) {
-      ctx.font = "700 44px " + JUA;
-      ctx.fillText("시말서 각", 0, 2);
+      ctx.font = "700 40px " + JUA;
+      ctx.fillText("시말서 각", 0, 4);
     } else {
-      ctx.font = "700 42px " + JUA;
-      ctx.fillText("월급루팡", 0, -8);
-      ctx.fillText("공식 인증", 0, 40);
+      ctx.font = "700 38px " + JUA;
+      ctx.fillText("월급루팡", 0, -10);
+      ctx.fillText("공식 인증", 0, 34);
     }
-    ctx.font = "700 19px " + MONO;
-    ctx.fillText(r.stampDate || "", 0, 70);
+    ctx.font = "700 17px " + MONO;
+    ctx.fillText(r.stampDate || "", 0, 64);
     ctx.restore();
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
     // Footer
     ctx.strokeStyle = "#d8cbb0"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(76, 1238); ctx.lineTo(W - 76, 1238); ctx.stroke();
-    ctx.fillStyle = "#8a8172"; ctx.font = "600 21px " + KR;
-    ctx.fillText("본 명세서는 재미로 발급된 가상의 문서이며 실제 급여와 무관합니다.", 76, 1276);
+    ctx.fillStyle = "#8a8172"; ctx.font = "600 20px " + KR;
+    ctx.fillText("재미로 보는 가상 명세서 · 실제 급여와 무관", 76, 1276);
     ctx.textAlign = "right";
-    ctx.fillStyle = "#1d6f42"; ctx.font = "800 21px " + MONO;
+    ctx.fillStyle = "#1d6f42"; ctx.font = "800 19px " + MONO;
     ctx.fillText("dct202020-bit.github.io/salary-lupin", W - 76, 1276);
     ctx.textAlign = "left";
     return cv;
