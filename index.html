@@ -3199,7 +3199,7 @@
       lastPressureTier = tierNow;
       pressurePill.textContent = pressureLabel();
       pressurePill.className = "pressure-pill tier-" + tierNow;
-      if (prevTier !== 0 && feverTimer <= 0 && running) {
+      if (prevTier !== 0 && tierNow > prevTier && feverTimer <= 0 && running) {
         showToast(tierNow === 2 ? "⚠️ 압박 2단계!! 발소리 경고가 눈에 띄게 짧아집니다!" : "🚨 압박 3단계!! 발소리 경고가 최소입니다!", 1600);
       }
     }
