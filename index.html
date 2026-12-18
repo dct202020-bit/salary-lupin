@@ -2591,7 +2591,7 @@
   }
   function doTaunt() {
     if (!canTaunt()) return;
-    tauntCooldown = 5.5;
+    tauntCooldown = 5.0;
     tauntTimer = 4.0;
     tauntCount += 1;
     spawnTauntLine(pick(TAUNT_LINES));
@@ -2608,7 +2608,7 @@
     tauntBadge.classList.remove("hidden");
     tauntTimerEl.textContent = "4.0s";
     updateTauntBtn();
-    addSoda(28);
+    addSoda(30);
   }
 
   // ================= Messenger =================
@@ -3084,7 +3084,7 @@
         maxCombo = Math.max(maxCombo, combo);
 
         if (feverTimer <= 0) {
-          addSoda(dt * (tauntTimer > 0 ? 14 : 2.6));
+          addSoda(dt * (tauntTimer > 0 ? 14 : 3.0));
         }
         if (game.kb) {
           kbClickTimer -= dt;
