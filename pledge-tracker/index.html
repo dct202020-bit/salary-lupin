@@ -2707,7 +2707,7 @@
       '<h3 class="detail-h">공식 출처 모음 <small>' + srcItems.length + '건 (선관위·지자체·국회 등)</small></h3>' +
       '<p class="src-note">선관위 정책·공약마당, 지자체 공식 홈페이지, 국회 의안정보시스템 등 공개 공식 자료 링크만 모았습니다.</p>' + srcHtml;
 
-    $('#politicianTitle').textContent = titleTxt;
+    $('#politicianTitle').textContent = '👤 정치인별 누적 성적표 · 이력 꼬리표';
     $('#politicianBody').innerHTML = html;
     openModal('politicianModal');
   }
@@ -3557,6 +3557,7 @@
         if(fl){
           var name = fl.getAttribute('data-pol-filter');
           closeModal('politicianModal');
+          closeModal('detailModal');
           state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.status = 'all'; state.origin = 'all'; state.q = name; state.limit = PAGE_SIZE;
           var fs = $('#fieldSelect'); if(fs) fs.value = 'all';
           var si = $('#searchInput'); if(si) si.value = name;
