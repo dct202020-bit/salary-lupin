@@ -261,6 +261,22 @@
   @media (prefers-color-scheme: dark) {
     .shield-pill { background: #0c2c44; color: #7dd3fc; }
   }
+  .pressure-pill {
+    font-size: 11px;
+    font-weight: 800;
+    background: #dcfce7;
+    color: #166534;
+    padding: 4px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pressure-pill.tier-2 { background: #fef3c7; color: #92400e; }
+  .pressure-pill.tier-3 { background: #fee2e2; color: #991b1b; animation: footCue 0.5s infinite; }
+  @media (prefers-color-scheme: dark) {
+    .pressure-pill { background: #14532d; color: #86efac; }
+    .pressure-pill.tier-2 { background: #422006; color: #fcd34d; }
+    .pressure-pill.tier-3 { background: #450a0a; color: #fca5a5; }
+  }
   .status-banner {
     font-family: "Jua", sans-serif;
     font-size: 13px;
@@ -1477,12 +1493,13 @@
     <div class="office-top">
       <div class="time-wrap">
         <div class="time-badge" id="timerEl">⏰ 30.0s</div>
+        <div class="pressure-pill tier-1" id="pressurePill" title="압박 단계: 오를수록 발소리 경고가 짧아집니다">🔥1단계</div>
         <div class="shield-pill hidden" id="shieldPill">☕ x0</div>
       </div>
       <div class="status-banner safe" id="statusEl">팀장님 자리 비움 · 안전!</div>
     </div>
 
-    <div class="taunt-badge hidden" id="tauntBadge">😏 도발 수당 x2 · <span id="tauntTimerEl">4.0s</span></div>
+    <div class="taunt-badge hidden" id="tauntBadge">😏 수당 x2 · 걸리면 즉시 퇴장! · <span id="tauntTimerEl">4.0s</span></div>
     <div class="footstep-cue hidden" id="footstepCue"><span class="fp">👣</span> <span id="footstepText">타닥... 타닥...</span></div>
 
     <div class="scene" id="sceneEl">
@@ -1546,7 +1563,7 @@
     <div class="messenger hidden" id="messengerEl">
       <div class="msg-head">
         <span class="msg-app">💬 사내 메신저 · 새 메시지</span>
-        <span class="msg-timer" id="msgTimerText">3.5s</span>
+        <span class="msg-timer" id="msgTimerText">2.5s</span>
       </div>
       <div class="msg-bar"><div class="msg-bar-fill" id="msgBarFill"></div></div>
       <div class="msg-body">
@@ -1615,7 +1632,7 @@
       <div class="revive-info" id="reviveInfo">이번 판 수익 ₩0 · 콤보 x1.0</div>
       <button class="primary-btn" id="useTicketBtn" type="button">🎫 긴급 연차권으로 시말서 찢기 (부활)</button>
       <button class="secondary-btn" id="giveUpBtn" type="button">그만두기 (결과 보기)</button>
-      <div class="mini-note" id="reviveNote">판당 1회 부활 · 콤보와 이번 판 수익은 그대로 유지!<br>출시 예정: 광고 시청 또는 인앱결제로 연차권 충전</div>
+      <div class="mini-note" id="reviveNote">판당 1회 부활 · 이번 판 수익은 유지 · 콤보는 절반으로 재시작!<br>단, 약올리기 중 발각되면 연차권도 무효! · 출시 예정: 광고 시청 또는 인앱결제로 연차권 충전</div>
     </div>
 
     <div id="shopView" class="shop-view hidden">
@@ -1643,7 +1660,7 @@
             <div class="vip-desc">들켰을 때 시말서를 찢고 콤보·수익을 유지한 채 이어하기! (판당 1회)</div>
             <div class="vip-desc strong">보유: <span id="ticketCountEl">1장</span></div>
           </div>
-          <button class="shop-buy-btn" id="buyTicketBtn" type="button"><span class="buy-top">충전</span><span class="buy-price">₩80,000</span></button>
+          <button class="shop-buy-btn" id="buyTicketBtn" type="button"><span class="buy-top">충전</span><span class="buy-price">₩150,000</span></button>
         </div>
         <div class="vip-note">출시 예정: 광고 시청·인앱결제로 충전하는 상품이에요. 지금은 루팡 자금으로 체험!</div>
 
@@ -1721,45 +1738,44 @@
     { name: "임원", emoji: "🏛️", min: 6000000, bonus: 1.55 }
   ];
 
+  // 난이도 상향 밸런스: 방어 거품 제거 — 텀블러는 게임당 1회·가격 상향, 나머지는 수당/사이다 배수 위주
   const SHOP_ITEMS = [
     {
       id: "tumbler", key: "lupin_item_tumbler_v1", icon: "☕", name: "텀블러 위장술",
       levels: [
-        { cost: 70000, label: "게임당 발각 1회 방어" },
-        { cost: 180000, label: "게임당 발각 2회 방어" },
-        { cost: 400000, label: "게임당 발각 3회 방어" }
+        { cost: 220000, label: "게임당 발각 1회 방어 (최대 1회 · 약올리기 중 무효)" }
       ]
     },
     {
       id: "bot", key: "lupin_item_bot_v1", icon: "🤖", name: "메신저 자동응답 봇",
       levels: [
-        { cost: 60000, label: "핑계 제한시간 +1.0초" },
-        { cost: 150000, label: "핑계 제한시간 +1.8초" },
-        { cost: 350000, label: "제한시간 +2.5초 + 게임당 1회 자동응답" }
+        { cost: 90000, label: "핑계 제한시간 +0.4초" },
+        { cost: 240000, label: "핑계 제한시간 +0.8초" },
+        { cost: 520000, label: "제한시간 +1.2초 + 게임당 1회 자동응답" }
       ]
     },
     {
       id: "nc", key: "lupin_item_nc_v1", icon: "🎧", name: "노이즈 캔슬링",
       levels: [
-        { cost: 70000, label: "발소리 전조 시간 +0.4초" },
-        { cost: 180000, label: "발소리 전조 시간 +0.8초" },
-        { cost: 420000, label: "발소리 전조 시간 +1.2초" }
+        { cost: 90000, label: "사이다 게이지 획득 +12%" },
+        { cost: 220000, label: "사이다 게이지 획득 +25%" },
+        { cost: 500000, label: "사이다 게이지 획득 +40%" }
       ]
     },
     {
       id: "raise", key: "lupin_item_raise_v1", icon: "📈", name: "시급 뻥튀기",
       levels: [
-        { cost: 100000, label: "루팡 수익 +10%" },
-        { cost: 240000, label: "루팡 수익 +22%" },
-        { cost: 520000, label: "루팡 수익 +36%" }
+        { cost: 120000, label: "루팡 수익 +10%" },
+        { cost: 300000, label: "루팡 수익 +22%" },
+        { cost: 640000, label: "루팡 수익 +36%" }
       ]
     },
     {
       id: "chair", key: "lupin_item_chair_v1", icon: "🪑", name: "인체공학 게이밍 의자",
       levels: [
-        { cost: 80000, label: "콤보 상승 속도 +20%" },
-        { cost: 200000, label: "콤보 상승 속도 +40%" },
-        { cost: 460000, label: "콤보 상승 속도 +65%" }
+        { cost: 100000, label: "콤보 상승 속도 +15% (콤보가 빨리 올라 압박도 빨라짐!)" },
+        { cost: 260000, label: "콤보 상승 속도 +30%" },
+        { cost: 560000, label: "콤보 상승 속도 +50%" }
       ]
     }
   ];
@@ -1768,12 +1784,12 @@
     { id: "kb", key: "lupin_vip_kb_v1", icon: "⌨️", name: "황금 기계식 키보드", price: 1200000, tag: "스킨 + 패시브",
       desc: "타자 칠 때마다 황금 키캡 이펙트와 타건음이 터집니다. 루팡 수익 +15%." },
     { id: "parachute", key: "lupin_vip_parachute_v1", icon: "🪂", name: "금수저 낙하산 패스", price: 2000000, tag: "프리미엄 패스",
-      desc: "판 시작 보너스 +₩30,000, 첫 3초 순찰 없음, 순찰 텀 15% 여유." },
+      desc: "판 시작 보너스 +₩20,000, 첫 2초 순찰 없음, 순찰 텀 8% 여유." },
     { id: "goldcard", key: "lupin_vip_goldcard_v1", icon: "👑", name: "VIP 황금 명함", price: 3500000, tag: "최상위 패시브",
       desc: "루팡 수익 +10%, 승진 필요 누적 수익 20% 할인, HUD 황금 명함 표시." }
   ];
 
-  const TICKET_COST = 80000;
+  const TICKET_COST = 150000;
   const GACHA_COST_1 = 60000;
   const GACHA_COST_10 = 540000;
 
@@ -1786,18 +1802,18 @@
   const GRADE_ORDER = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
   const GACHA_ITEMS = [
-    { id: "tumbler", grade: "common", icon: "☕", name: "전설의 빈 텀블러", title: "빈 텀블러 장인", desc: "핑계 제한시간 +0.5초" },
-    { id: "toilet", grade: "common", icon: "🧻", name: "화장실 30분 명상", title: "탕비실 명상가", desc: "판 시작 후 첫 순찰까지 +2초 여유" },
+    { id: "tumbler", grade: "common", icon: "☕", name: "전설의 빈 텀블러", title: "빈 텀블러 장인", desc: "핑계 제한시간 +0.3초" },
+    { id: "toilet", grade: "common", icon: "🧻", name: "화장실 30분 명상", title: "탕비실 명상가", desc: "판 시작 후 첫 순찰까지 +1.2초 여유" },
     { id: "biscuit", grade: "common", icon: "🍪", name: "사무실 비스킷", title: "비스킷 수호자", desc: "판 시작 보너스 수당 +₩5,000" },
     { id: "drink", grade: "common", icon: "🥤", name: "창고 음료수", title: "창고지기", desc: "핑계 보너스 +10%" },
-    { id: "outside", grade: "rare", icon: "🚶", name: "부장님 갑작스런 외근", title: "외근 기원자", desc: "발소리 전조 시간 +0.3초" },
+    { id: "outside", grade: "rare", icon: "🚶", name: "부장님 갑작스런 외근", title: "외근 기원자", desc: "판 시작 보너스 수당 +₩10,000 + 사이다 게이지 획득 +10%" },
     { id: "receipt", grade: "rare", icon: "🧾", name: "법인카드 영수증", title: "법카 마스터", desc: "루팡 수익 +5%" },
-    { id: "chicken", grade: "rare", icon: "🍗", name: "팀 회식 치킨 쿠폰", title: "치킨 인싸", desc: "판 시작 보너스 수당 +₩15,000" },
-    { id: "film", grade: "epic", icon: "📱", name: "모니터 보안 필름", title: "보안 요원", desc: "콤보 감소 속도 30% 완화" },
-    { id: "sunglass", grade: "epic", icon: "🕶️", name: "선글라스 낀 김대리", title: "쿨가이 루팡", desc: "게임당 발각 1회 추가 방어" },
-    { id: "calendar", grade: "epic", icon: "🏖️", name: "몰래 본 연차 달력", title: "연차 요정", desc: "메신저 팝업 빈도 25% 감소" },
+    { id: "chicken", grade: "rare", icon: "🍗", name: "팀 회식 치킨 쿠폰", title: "치킨 인싸", desc: "판 시작 보너스 수당 +₩10,000" },
+    { id: "film", grade: "epic", icon: "📱", name: "모니터 보안 필름", title: "보안 요원", desc: "콤보 감소 속도 20% 완화" },
+    { id: "sunglass", grade: "epic", icon: "🕶️", name: "선글라스 낀 김대리", title: "쿨가이 루팡", desc: "루팡 수익 +9%" },
+    { id: "calendar", grade: "epic", icon: "🏖️", name: "몰래 본 연차 달력", title: "연차 요정", desc: "메신저 팝업 빈도 20% 감소" },
     { id: "sofa", grade: "legendary", icon: "🛋️", name: "사장님 소파 독점권", title: "사장님 소파 주인", desc: "루팡 수익 +12%" },
-    { id: "trophy", grade: "legendary", icon: "🏆", name: "이달의 사원 트로피", title: "이달의 사원", desc: "루팡 수익 +10% + 시작 보너스 수당 +₩30,000" }
+    { id: "trophy", grade: "legendary", icon: "🏆", name: "이달의 사원 트로피", title: "이달의 사원", desc: "루팡 수익 +10% + 시작 보너스 수당 +₩20,000" }
   ];
 
   const LUPIN_ACTIVITIES = [
@@ -1943,6 +1959,7 @@
   const messengerEl = $("messengerEl"), msgSender = $("msgSender"), msgText = $("msgText"), msgAvatar = $("msgAvatar");
   const msgOptions = $("msgOptions"), msgTimerText = $("msgTimerText"), msgBarFill = $("msgBarFill");
   const sodaBar = $("sodaBar"), sodaLabel = $("sodaLabel"), sodaFill = $("sodaFill"), sodaPct = $("sodaPct");
+  const pressurePill = $("pressurePill");
 
   // ================= State =================
   let running = false;
@@ -1989,8 +2006,16 @@
   let msgActive = false;
   let currentMsg = null;
   let msgTimer = 0;
-  let msgTimerMax = 3.5;
+  let msgTimerMax = 2.5;
   let msgElapsed = 0;
+  // 난이도 패치: 사이다 피버 필요 게이지 상향 + 후폭풍/2연속 기습 상태
+  const SODA_MAX = 160;
+  let ragePatrol = false;      // 피버 종료 직후 분노의 초고속 순찰
+  let doublePending = false;   // 훼이크 직후 2연속 기습 예약
+  let revisitCueShown = false;
+  let tauntCaught = false;
+  let warnTotal = 1.0;         // 발소리 경고 → 문 열림까지 남은 총 유예
+  let lastPressureTier = 0;
   let msgAutoPending = false;
   let lastSodaTapAt = -999;
   let toastTimeout = null;
@@ -2153,31 +2178,67 @@
     if (own("receipt")) raise += 0.05;
     if (own("sofa")) raise += 0.12;
     if (own("trophy")) raise += 0.10;
+    if (own("sunglass")) raise += 0.09;
+    // 사이다 게이지 획득 배수 (노이즈 캔슬링 = 꼰대 잔소리 차단)
+    let sodaMult = 1 + [0, 0.12, 0.25, 0.40][lv.nc];
+    if (own("outside")) sodaMult += 0.10;
     let startBonus = 0;
-    if (para) startBonus += 30000;
+    if (para) startBonus += 20000;
     if (own("biscuit")) startBonus += 5000;
-    if (own("chicken")) startBonus += 15000;
-    if (own("trophy")) startBonus += 30000;
+    if (own("chicken")) startBonus += 10000;
+    if (own("trophy")) startBonus += 20000;
+    if (own("outside")) startBonus += 10000;
     return {
       rankIdx: rankIdx,
       rankBonus: JOB_RANKS[rankIdx].bonus,
       raiseMult: raise,
-      comboRise: 1 + [0, 0.2, 0.4, 0.65][lv.chair],
-      comboDecay: own("film") ? 0.7 : 1.0,
-      shields: lv.tumbler + (own("sunglass") ? 1 : 0),
-      ncBonus: [0, 0.4, 0.8, 1.2][lv.nc] + (own("outside") ? 0.3 : 0),
-      botTimer: [0, 1.0, 1.8, 2.5][lv.bot] + (own("tumbler") ? 0.5 : 0),
+      sodaMult: sodaMult,
+      comboRise: 1 + [0, 0.15, 0.30, 0.50][lv.chair],
+      comboDecay: own("film") ? 0.8 : 1.0,
+      shields: lv.tumbler > 0 ? 1 : 0,
+      botTimer: [0, 0.4, 0.8, 1.2][lv.bot],
       botAuto: lv.bot >= 3 ? 1 : 0,
       startBonus: startBonus,
-      firstGrace: (para ? 3 : 0) + (own("toilet") ? 2 : 0),
-      patrolFactor: para ? 1.15 : 1.0,
-      messengerTime: 3.5 + [0, 1.0, 1.8, 2.5][lv.bot] + (own("tumbler") ? 0.5 : 0),
+      firstGrace: (para ? 2 : 0) + (own("toilet") ? 1.2 : 0),
+      patrolFactor: para ? 1.08 : 1.0,
+      messengerTime: 2.5 + [0, 0.4, 0.8, 1.2][lv.bot] + (own("tumbler") ? 0.3 : 0),
       messengerBonusMult: 1 + (own("drink") ? 0.10 : 0),
-      messengerFreq: own("calendar") ? 0.75 : 1.0,
+      messengerFreq: own("calendar") ? 0.8 : 1.0,
       kb: kb,
       vipParachute: para,
       vipGold: gold
     };
+  }
+
+  // ================= Difficulty pressure =================
+  function pressureHeat() {
+    const elapsed = Math.max(0, 30 - timeLeft);
+    const comboHeat = Math.max(0, Math.min(1, (combo - 1) / 4)) * 9;
+    return Math.min(30, elapsed + comboHeat);
+  }
+  function pressureTier() {
+    const e = pressureHeat();
+    return e < 10 ? 1 : e < 20 ? 2 : 3;
+  }
+  function pressureWarn() {
+    // 발소리 경고 → 문 열림까지 총 유예: 초반 1.15초 → 중반 0.85~0.60초 → 후반 0.50초
+    const e = pressureHeat();
+    let w;
+    if (e < 10) w = 1.15 - (e / 10) * 0.30;
+    else if (e < 20) w = 0.85 - ((e - 10) / 10) * 0.25;
+    else w = 0.60 - ((e - 20) / 10) * 0.10;
+    return Math.max(0.50, w);
+  }
+  function pressurePatrolFactor() {
+    // 순찰 간격도 시간/콤보에 따라 좁혀진다
+    const e = pressureHeat();
+    if (e < 10) return 1.0 - (e / 10) * 0.15;
+    if (e < 20) return 0.85 - ((e - 10) / 10) * 0.20;
+    return 0.65 - ((e - 20) / 10) * 0.12;
+  }
+  function pressureLabel() {
+    const t = pressureTier();
+    return t === 1 ? "🔥1단계" : t === 2 ? "🔥2단계" : "🔥3단계";
   }
 
   // ================= Boss state machine =================
@@ -2192,14 +2253,17 @@
 
   function setAway(short) {
     bossState = "away";
+    doublePending = false;
+    ragePatrol = false;
+    revisitCueShown = false;
     stageEl.classList.remove("danger-bg", "foot-1", "foot-2");
     footstepCue.classList.add("hidden");
     setBossEyes(false);
     bossSvg.classList.remove("watching");
-    let t = (1.9 + Math.random() * 1.7) * (game ? game.patrolFactor : 1);
+    let t = (1.9 + Math.random() * 1.7) * pressurePatrolFactor() * (game ? game.patrolFactor : 1);
     if (hasteCycles > 0) { t *= 0.5; hasteCycles--; }
     if (short) t = Math.min(t, 1.2);
-    stateTimer = t;
+    stateTimer = Math.max(0.55, t);
     updateStatus("팀장님 다른 일 중 · 안전!", "safe");
     bossBubble.textContent = pick(AWAY_LINES);
     updateTauntBtn();
@@ -2209,49 +2273,81 @@
     pendingReal = forcedReal === true ? true : Math.random() < 0.58;
     bossState = "foot1";
     fakeRevealed = false;
-    stateTimer = (quick ? 0.5 : (0.8 + Math.random() * 0.3)) + (game ? game.ncBonus / 2 : 0);
+    // 난이도 곡선: 경고→문 열림 총 유예 시간이 시간/콤보에 따라 짧아진다
+    let total = pressureWarn() * (0.94 + Math.random() * 0.12);
+    if (quick) total = Math.min(total, 0.55);
+    if (ragePatrol) total = Math.min(total, 0.72);
+    total = Math.max(0.38, total);
+    warnTotal = total;
+    stateTimer = total * 0.55;
     stepSoundTimer = 0;
     stageEl.classList.remove("danger-bg", "fever-bg");
     stageEl.classList.add("foot-1");
     stageEl.classList.remove("foot-2");
-    updateStatus("👂 어디선가 발소리... 타닥... 타닥...", "warn");
-    bossBubble.textContent = "👂 (어디선가 발소리가... 타닥... 타닥...)";
+    if (ragePatrol) {
+      updateStatus("😡 분노의 초고속 순찰!! 쾅! 쾅!", "alert");
+      bossBubble.textContent = "😡 \"칼퇴? 어림도 없지! 당장 잡으러 간다!\"";
+      footstepCue.classList.remove("hidden");
+      footstepCue.className = "footstep-cue foot-1 foot-2";
+      footstepText.textContent = "쾅! 쾅! 쾅!";
+      beep(120, 0.12, "sawtooth", 0.1);
+    } else {
+      updateStatus("👂 어디선가 발소리... 타닥... 타닥...", "warn");
+      bossBubble.textContent = "👂 (어디선가 발소리가... 타닥... 타닥...)";
+      footstepCue.classList.remove("hidden");
+      footstepCue.className = "footstep-cue foot-1";
+      footstepText.textContent = "타닥... 타닥...";
+      playFootstep(1);
+    }
     setBossEyes(false);
     bossSvg.classList.remove("watching");
-    footstepCue.classList.remove("hidden");
-    footstepCue.className = "footstep-cue foot-1";
-    footstepText.textContent = "타닥... 타닥...";
-    playFootstep(1);
     if (navigator.vibrate) navigator.vibrate(15);
     updateTauntBtn();
   }
 
   function enterFoot2() {
     bossState = "foot2";
-    stateTimer = (0.5 + Math.random() * 0.25) + (game ? game.ncBonus / 2 : 0);
+    stateTimer = Math.max(0.16, warnTotal * 0.45);
     stepSoundTimer = 0;
     stageEl.classList.remove("foot-1");
     stageEl.classList.add("foot-2");
-    updateStatus("⚠️ 발소리 가까워짐! 타닥! 타닥!", "warn");
-    bossBubble.textContent = "👂 (점점 가까워진다... 문 앞이다!)";
-    footstepCue.className = "footstep-cue foot-2";
-    footstepText.textContent = "타닥! 타닥!";
-    playFootstep(2);
+    if (ragePatrol) {
+      updateStatus("😡 분노의 초고속 순찰! 문 앞이다!!", "alert");
+      bossBubble.textContent = "😡 \"어디 보자... 역시 딴짓이었던 모양이군.\"";
+      footstepText.textContent = "쾅! 쾅!!";
+      beep(150, 0.12, "sawtooth", 0.1);
+    } else {
+      updateStatus("⚠️ 발소리 가까워짐! 타닥! 타닥!", "warn");
+      bossBubble.textContent = "👂 (점점 가까워진다... 문 앞이다!)";
+      footstepText.textContent = "타닥! 타닥!";
+      playFootstep(2);
+    }
     if (navigator.vibrate) navigator.vibrate(25);
     updateTauntBtn();
   }
 
-  function enterWatch() {
+  function enterWatch(kind) {
     bossState = "watch";
-    stateTimer = 1.0 + Math.random() * 0.5;
+    const isRage = kind === "rage";
+    const isDouble = kind === "double";
+    stateTimer = isRage ? 1.1 + Math.random() * 0.3 : 0.95 + Math.random() * 0.45;
     stageEl.classList.remove("foot-1", "foot-2", "fever-bg");
     stageEl.classList.add("danger-bg");
     footstepCue.classList.add("hidden");
     setBossEyes(true);
     bossSvg.classList.add("watching");
-    updateStatus("🚨 팀장님 감시 중!!", "alert");
-    bossBubble.textContent = "👀 \"지금 뭐 하고 있나...\"";
-    beep(260, 0.12, "sawtooth", 0.07);
+    if (isRage) {
+      updateStatus("😡 분노의 고속 감시 중!!", "alert");
+      bossBubble.textContent = "😡 \"칼퇴라니... 어이가 없군!\"";
+    } else if (isDouble) {
+      updateStatus("😱 2연속 기습!! 다시 문을 열었다!", "alert");
+      bossBubble.textContent = "😱 \"역시 뒤에서 딴짓 중이었군! 김대리!\"";
+      spawnFloat("😱 2연속 기습!!");
+    } else {
+      updateStatus("🚨 팀장님 감시 중!!", "alert");
+      bossBubble.textContent = "👀 \"지금 뭐 하고 있나...\"";
+    }
+    beep(isRage ? 220 : 260, 0.12, "sawtooth", 0.07);
     updateTauntBtn();
   }
 
@@ -2280,6 +2376,24 @@
     updateStatus("😅 훼이크였음! 돌아감", "warn");
     beep(520, 0.08, "sine", 0.07);
     setTimeout(() => beep(700, 0.1, "sine", 0.06), 90);
+    // 2연속 기습(더블 페이크): 일정 확률로 0.6~1.0초 뒤 다시 문을 연다
+    const chance = [0.26, 0.36, 0.46][pressureTier() - 1];
+    doublePending = Math.random() < chance;
+    updateTauntBtn();
+  }
+
+  function enterRevisit() {
+    doublePending = false;
+    bossState = "revisit";
+    revisitCueShown = false;
+    stateTimer = 0.6 + Math.random() * 0.4; // 문 닫힌 뒤 0.6~1.0초 후 다시 엶
+    stageEl.classList.remove("danger-bg", "foot-2", "fever-bg");
+    stageEl.classList.add("foot-1");
+    footstepCue.classList.add("hidden");
+    setBossEyes(false);
+    bossSvg.classList.remove("watching");
+    updateStatus("😅 훼이크였음! 돌아감", "warn");
+    bossBubble.textContent = pick(FAKE_LINES);
     updateTauntBtn();
   }
 
@@ -2289,22 +2403,33 @@
     } else if (bossState === "foot1") {
       enterFoot2();
     } else if (bossState === "foot2") {
-      if (pendingReal) enterWatch(); else enterFake();
-    } else if (bossState === "watch" || bossState === "fake") {
+      if (pendingReal) enterWatch(ragePatrol ? "rage" : "real"); else enterFake();
+    } else if (bossState === "watch") {
       setAway();
+    } else if (bossState === "fake") {
+      if (doublePending) enterRevisit(); else setAway();
+    } else if (bossState === "revisit") {
+      enterWatch("double");
     } else {
       setAway();
     }
   }
 
-  function forceSuspicion() {
+  function forceSuspicion(urgent) {
     if (!running || feverTimer > 0) return;
     if (bossState === "watch") return;
+    doublePending = false;
+    ragePatrol = false;
     if (bossState === "away" || bossState === "fake") {
       startFootstep(true, true);
+    } else if (bossState === "revisit") {
+      revisitCueShown = true;
+      enterWatch("double");
     } else if (bossState === "foot1" || bossState === "foot2") {
       pendingReal = true;
-      stateTimer = Math.min(stateTimer, 0.55);
+      const cap = urgent ? 0.22 : 0.30;
+      warnTotal = Math.min(warnTotal, 0.35);
+      stateTimer = Math.min(stateTimer, cap);
     }
   }
 
@@ -2454,25 +2579,30 @@
       sodaBar.classList.remove("hot");
       sodaLabel.textContent = "⚡ 사이다 피버!!";
     } else {
-      sodaFill.style.width = soda.toFixed(1) + "%";
-      sodaPct.textContent = Math.floor(soda) + "%";
-      sodaBar.classList.toggle("hot", soda >= 70);
+      const pct = Math.max(0, Math.min(100, (soda / SODA_MAX) * 100));
+      sodaFill.style.width = pct.toFixed(1) + "%";
+      sodaPct.textContent = Math.floor(pct) + "%";
+      sodaBar.classList.toggle("hot", pct >= 65);
       sodaBar.classList.remove("fever");
-      sodaLabel.textContent = "⚡ 사이다 게이지";
+      sodaLabel.textContent = "⚡ 사이다 게이지 (160)";
     }
   }
   function addSoda(v) {
     if (!running || feverTimer > 0 || paused) return;
-    soda = Math.max(0, Math.min(100, soda + v));
+    const mult = game ? (game.sodaMult || 1) : 1;
+    soda = Math.max(0, Math.min(SODA_MAX, soda + v * mult));
     updateSodaUI();
-    if (soda >= 100) startFever();
+    if (soda >= SODA_MAX) startFever();
   }
   function startFever() {
-    soda = 100;
+    soda = SODA_MAX;
     feverTimer = 5.0;
     feverMax = 5.0;
     feverCount += 1;
     bossState = "away";
+    ragePatrol = false;
+    doublePending = false;
+    revisitCueShown = false;
     tauntTimer = 0;
     tauntBadge.classList.add("hidden");
     if (msgActive) { msgActive = false; messengerEl.classList.add("hidden"); }
@@ -2489,12 +2619,22 @@
     refreshHoldLabel();
     renderMonitor();
     updateSodaUI();
-    showToast("⚡ 칼퇴·사이다 피버타임!! 꼰대 잔소리 말풍선을 마구 터치해서 박살내세요!", 2400);
+    showToast("⚡ 칼퇴·사이다 피버타임!! 잔소리 말풍선을 박살내세요! (종료 직후 분노의 초고속 순찰 주의!)", 2400);
     beep(660, 0.1, "triangle", 0.09);
     setTimeout(() => beep(880, 0.1, "triangle", 0.09), 100);
     setTimeout(() => beep(1100, 0.22, "triangle", 0.09), 200);
     if (navigator.vibrate) navigator.vibrate([50, 30, 80]);
     updateTauntBtn();
+  }
+  // 피버 후폭풍: 피버가 끝나자마자 팀장님 분노의 초고속 순찰이 즉시 1회 들어온다
+  function startRagePatrol() {
+    ragePatrol = true;
+    doublePending = false;
+    showToast("😡 사이다 피버 종료! 팀장님 분노의 초고속 순찰이 몰려옵니다!!", 2300);
+    beep(180, 0.2, "sawtooth", 0.09);
+    setTimeout(() => beep(130, 0.2, "sawtooth", 0.08), 120);
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+    startFootstep(true, false);
   }
   function endFever() {
     feverTimer = 0;
@@ -2502,12 +2642,10 @@
     nagLayer.innerHTML = "";
     stageEl.classList.remove("soda-fever");
     bossSvg.classList.remove("dizzy");
-    setAway(true);
-    stateTimer = 2.2;
     renderMonitor();
     refreshHoldLabel();
     updateSodaUI();
-    updateTauntBtn();
+    startRagePatrol();
   }
 
   function spawnNagBubble() {
@@ -2594,8 +2732,8 @@
     else if (feverTimer > 0) sub = "피버 중!";
     else if (tauntCooldown > 0) sub = "쿨 " + Math.ceil(tauntCooldown) + "s";
     else if (bossState === "foot1" || bossState === "foot2") sub = "발소리!";
-    else if (bossState === "watch" || (bossState === "fake" && !fakeRevealed)) sub = "감시 중!";
-    else sub = "수당 x2";
+    else if (bossState === "watch" || bossState === "revisit" || (bossState === "fake" && !fakeRevealed)) sub = "감시 중!";
+    else sub = "수당 x2 · 도박";
     const sig = ok + "|" + sub;
     if (sig !== lastTauntBtnSignature) {
       lastTauntBtnSignature = sig;
@@ -2604,24 +2742,27 @@
   }
   function doTaunt() {
     if (!canTaunt()) return;
-    tauntCooldown = 5.0;
+    tauntCooldown = 6.0;
     tauntTimer = 4.0;
     tauntCount += 1;
     spawnTauntLine(pick(TAUNT_LINES));
     bossBubble.textContent = pick(TAUNT_REACTIONS);
     bossSvg.classList.add("twitch");
     setTimeout(() => bossSvg.classList.remove("twitch"), 460);
-    showToast("😏 약올리기 성공! 4초간 수당 x2 + 사이다 게이지 급상승! (다음 순찰이 빨라져요)", 2200);
+    showToast("😏 약올리기! 4초간 수당 x2 + 사이다 급상승! 단, 진짜 순찰이 즉시 몰려오고 걸리면 실드·연차권 무효로 즉시 퇴장!", 2800);
     beep(520, 0.07, "square", 0.06);
     setTimeout(() => beep(700, 0.07, "square", 0.05), 80);
     setTimeout(() => beep(940, 0.1, "square", 0.05), 160);
     if (navigator.vibrate) navigator.vibrate(20);
-    if (bossState === "away") stateTimer = Math.min(stateTimer, 0.75);
+    // 수당 2배의 대가: 약올린 즉시 진짜 순찰이 몰려오고, 이후 두 번의 순찰 텀이 절반으로 줄어든다
+    doublePending = false;
+    ragePatrol = false;
+    startFootstep(true, false);
     hasteCycles = 2;
     tauntBadge.classList.remove("hidden");
     tauntTimerEl.textContent = "4.0s";
     updateTauntBtn();
-    addSoda(30);
+    addSoda(24);
   }
 
   // ================= Messenger =================
@@ -2676,10 +2817,12 @@
       comboEl.textContent = "x" + combo.toFixed(1);
       addSoda(10);
     } else {
-      showToast("😱 엉뚱한 핑계! 팀장님이 의심하기 시작했다...", 1900);
+      combo = Math.max(1.0, combo * 0.7);
+      comboEl.textContent = "x" + combo.toFixed(1);
+      showToast("😱 엉뚱한 핑계! 의심도 MAX · 콤보 -30% · 팀장님이 급히 오십니다!", 1900);
       beep(200, 0.15, "sawtooth", 0.08);
       if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
-      forceSuspicion();
+      forceSuspicion(true);
     }
   }
 
@@ -2706,15 +2849,28 @@
 
   function handleCaught() {
     if (invincibleTimer > 0) return;
+    // 하이리스크 약올리기: 도발 지속 중 발각되면 실드·연차권 무효, 즉시 퇴장 + 콤보 초기화
+    if (tauntTimer > 0) {
+      tauntCaught = true;
+      combo = 1.0;
+      maxCombo = Math.max(maxCombo, 1.0);
+      stopHoldingUI();
+      spawnFloat("😱 약올리다 발각!!");
+      showToast("😱 약올리기 중 발각! 텀블러·연차권 모두 무효 — 즉시 퇴장!", 2000);
+      endGame(true);
+      return;
+    }
     if (shieldsLeft > 0) {
       shieldsLeft -= 1;
-      invincibleTimer = 1.2;
+      invincibleTimer = 1.0;
+      combo = Math.max(1.0, combo * 0.5); // 방어해도 콤보는 반토막
+      comboEl.textContent = "x" + combo.toFixed(1);
       stopHoldingUI();
       updateShieldUI();
       setAway(true);
-      stateTimer = Math.max(stateTimer, 1.6);
-      spawnFloat("☕ 텀블러 방어!");
-      showToast("☕ 텀블러 위장술 발동! 위기 모면 (" + shieldsLeft + "회 남음)", 1900);
+      stateTimer = Math.max(stateTimer, 1.4);
+      spawnFloat("☕ 텀블러 방어! 콤보 반토막");
+      showToast("☕ 텀블러 위장술 발동! 위기 모면 · 콤보 반토막 (" + shieldsLeft + "회 남음)", 1900);
       beep(520, 0.1, "triangle", 0.08);
       setTimeout(() => beep(760, 0.16, "triangle", 0.08), 100);
       if (navigator.vibrate) navigator.vibrate(30);
@@ -2737,7 +2893,7 @@
     shopView.classList.add("hidden");
     reviveView.classList.remove("hidden");
     reviveInfo.textContent = "이번 판 수익 " + fmtWon(score) + " · 콤보 x" + combo.toFixed(1) + " · 긴급 연차권 " + tickets + "장 보유";
-    reviveNote.innerHTML = "판당 1회 부활 · 콤보와 이번 판 수익은 그대로 유지!<br>출시 예정: 광고 시청 또는 인앱결제로 연차권 충전";
+    reviveNote.innerHTML = "판당 1회 부활 · 이번 판 수익은 유지 · 콤보는 절반으로 재시작!<br>단, 약올리기 중 발각되면 연차권도 무효! · 출시 예정: 광고 시청 또는 인앱결제로 연차권 충전";
     overlayEl.classList.remove("hidden");
   }
 
@@ -2750,11 +2906,15 @@
     overlayEl.classList.add("hidden");
     holdBtn.disabled = false;
     invincibleTimer = 1.5;
+    tauntTimer = 0;
+    tauntBadge.classList.add("hidden");
+    combo = Math.max(1.0, combo * 0.5);
+    comboEl.textContent = "x" + combo.toFixed(1);
     setAway(true);
     stateTimer = 2.4;
     updateRankUI();
-    spawnFloat("🎫 부활!");
-    showToast("🎫 긴급 연차권 사용! 시말서를 찢고 부활했습니다!", 2100);
+    spawnFloat("🎫 부활! 콤보 절반");
+    showToast("🎫 긴급 연차권 사용! 부활했습니다 (콤보 절반으로 재시작)", 2100);
     beep(660, 0.1, "triangle", 0.09);
     setTimeout(() => beep(990, 0.2, "triangle", 0.09), 110);
     lastTick = performance.now();
@@ -2785,6 +2945,9 @@
     feverTimer = 0;
     soda = 0;
     tauntTimer = 0;
+    ragePatrol = false;
+    doublePending = false;
+    revisitCueShown = false;
     stopHoldingUI();
     holdBtn.disabled = true;
     if (rafId) cancelAnimationFrame(rafId);
@@ -2828,6 +2991,7 @@
       feverCount: feverCount,
       feverSmashCount: feverSmashCount,
       tauntCount: tauntCount,
+      tauntCaught: tauntCaught,
       bestScore: bestScore
     };
 
@@ -2857,8 +3021,13 @@
     if (caught) {
       beep(140, 0.35, "sawtooth", 0.11);
       if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
-      modalTitle.textContent = "🚨 딱 걸렸다!!";
-      modalDesc.innerHTML = "팀장님: <strong>\"김대리, 지금 모니터 그게 뭐야?!\"</strong><br>아쉽지만 여기까지 훔친 월급은 챙겼어요.";
+      if (tauntCaught) {
+        modalTitle.textContent = "😱 약올리다 대참사!!";
+        modalDesc.innerHTML = "팀장님: <strong>\"약 올리더니 뒤에서 딴짓이었어?!\"</strong><br>약올리기 중에는 텀블러도 연차권도 소용없어요. 콤보 x1.0 강제 초기화!";
+      } else {
+        modalTitle.textContent = "🚨 딱 걸렸다!!";
+        modalDesc.innerHTML = "팀장님: <strong>\"김대리, 지금 모니터 그게 뭐야?!\"</strong><br>아쉽지만 여기까지 훔친 월급은 챙겼어요.";
+      }
     } else {
       beep(660, 0.12, "triangle", 0.09);
       setTimeout(() => beep(880, 0.22, "triangle", 0.09), 110);
@@ -2895,12 +3064,18 @@
     feverCount = 0;
     feverSmashCount = 0;
     tauntCount = 0;
+    tauntCaught = false;
     soda = 0;
     feverTimer = 0;
     tauntTimer = 0;
     tauntCooldown = 0;
     invincibleTimer = 0;
     hasteCycles = 0;
+    ragePatrol = false;
+    doublePending = false;
+    revisitCueShown = false;
+    warnTotal = 1.0;
+    lastPressureTier = 0;
     msgActive = false;
     lastSodaTapAt = -999;
     nextMessengerIn = (5.5 + Math.random() * 3.0) * game.messengerFreq;
@@ -3018,6 +3193,17 @@
     if (tauntCooldown > 0) tauntCooldown = Math.max(0, tauntCooldown - dt);
     if (invincibleTimer > 0) invincibleTimer = Math.max(0, invincibleTimer - dt);
 
+    const tierNow = pressureTier();
+    if (tierNow !== lastPressureTier) {
+      const prevTier = lastPressureTier;
+      lastPressureTier = tierNow;
+      pressurePill.textContent = pressureLabel();
+      pressurePill.className = "pressure-pill tier-" + tierNow;
+      if (prevTier !== 0 && feverTimer <= 0 && running) {
+        showToast(tierNow === 2 ? "⚠️ 압박 2단계!! 발소리 경고가 눈에 띄게 짧아집니다!" : "🚨 압박 3단계!! 발소리 경고가 최소입니다!", 1600);
+      }
+    }
+
     if (feverTimer > 0) {
       feverTimer = Math.max(0, feverTimer - dt);
       nagSpawnTimer -= dt;
@@ -3035,6 +3221,16 @@
     } else {
       // boss state machine
       stateTimer -= dt;
+      if (bossState === "revisit" && !revisitCueShown && stateTimer <= 0.32) {
+        revisitCueShown = true;
+        footstepCue.classList.remove("hidden");
+        footstepCue.className = "footstep-cue foot-2";
+        footstepText.textContent = "👣 ...다시 오는 소리?!";
+        updateStatus("😳 ...되돌아오는 발소리?!", "warn");
+        bossBubble.textContent = "🤨 \"어... 방금 뭐 소리 났는데.\"";
+        playFootstep(2);
+        if (navigator.vibrate) navigator.vibrate(30);
+      }
       if (bossState === "fake" && !fakeRevealed && (fakeTotal - stateTimer) >= 0.45) revealFake();
       if (stateTimer <= 0) advanceBoss();
 
@@ -3066,12 +3262,14 @@
         } else if (msgTimer <= 0) {
           msgActive = false;
           messengerEl.classList.add("hidden");
-          showToast("⏰ 답장을 못 했어요! 팀장님이 의심하기 시작했다...", 1900);
+          combo = Math.max(1.0, combo * 0.7);
+          comboEl.textContent = "x" + combo.toFixed(1);
+          showToast("⏰ 시간 초과! 의심도 MAX · 콤보 -30% · 팀장님이 급히 옵니다!", 1900);
           beep(200, 0.15, "sawtooth", 0.08);
           if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
-          forceSuspicion();
+          forceSuspicion(true);
         }
-      } else if (bossState !== "watch" && bossState !== "fake" && feverTimer <= 0 && timeLeft > 2.5) {
+      } else if (bossState !== "watch" && bossState !== "fake" && bossState !== "revisit" && feverTimer <= 0 && timeLeft > 2.5) {
         nextMessengerIn -= dt;
         if (nextMessengerIn <= 0) {
           showMessenger();
@@ -3118,7 +3316,8 @@
         }
       }
     } else {
-      combo = Math.max(1.0, combo - dt * 0.6 * game.comboDecay);
+      // 손을 떼면 콤보가 빠르게 식는다 (콤보 끊김 패널티 강화)
+      combo = Math.max(1.0, combo - dt * 0.95 * game.comboDecay);
       if (!stageEl.classList.contains("soda-fever")) stageEl.classList.remove("fever-bg");
     }
 
@@ -3595,7 +3794,7 @@
     shopView.classList.add("hidden");
     mainView.classList.remove("hidden");
     modalTitle.textContent = "🕵️ 월급루팡 대작전";
-    modalDesc.innerHTML = "팀장님이 뒤돌아 있을 때 버튼을 <strong>꾹 누르면</strong> 월급이 쌓여요!<br>발소리·훼이크 순찰을 읽고, <strong>😏 약올리기</strong>로 사이다 게이지를 채워 <strong>⚡ 칼퇴 피버</strong>를 터뜨리세요!";
+    modalDesc.innerHTML = "팀장님이 뒤돌아 있을 때 버튼을 <strong>꾹 누르면</strong> 월급이 쌓여요!<br>시간이 흐를수록 <strong>발소리 경고가 짧아지고</strong>, 훼이크 직후 <strong>2연속 기습</strong>이 온답니다!<br><strong>😏 약올리기</strong>는 수당 x2지만 순찰이 즉시 몰려오고 걸리면 실드·연차권 무효로 즉시 퇴장!<br><strong>⚡ 사이다 피버</strong>가 끝나면 <strong>분노의 초고속 순찰</strong>이 바로 쏟아져요!";
     rankBadge.classList.add("hidden");
     resultBox.classList.add("hidden");
     promoteBox.classList.add("hidden");
