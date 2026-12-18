@@ -1163,6 +1163,7 @@
     var fs = $('#fieldSelect'); if(fs) fs.value = 'all';
     var si = $('#searchInput'); if(si) si.value = '';
     var ss = $('#sortSelect'); if(ss) ss.value = 'local';
+    if(squareState && !squareState.residentId){ ensureResidentId(); }
     updateLocalAuthUI();
     closeModal('localAuthModal');
     render();
@@ -1249,7 +1250,7 @@
   var SQUARE_LINK_RE = /(https?:\/\/|www\.|bit\.ly|t\.me|open\.kakao|band\.us|\b[a-z0-9-]+\.(com|net|org|kr|io|me|co)\b)/i;
   var SQUARE_DEFAULT_POSTS = [
     { id: 'sq-seed-1', regionId: 'namyangju', authorId: 'KR-0412', authorRegion: 'namyangju', body: '별내선 8호선 연장은 예비타당성조사 재신청을 기다리고 있는데, 올 상반기 일정대로 진행되고 있는지 공식 자료로 확인해 주세요.', pledgeId: 'm02', sourceUrl: 'https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770', date: '2026-12-16', reports: 1, blind: false },
-    { id: 'sq-seed-2', regionId: 'seoul', authorId: 'KR-0731', authorRegion: 'seoul', body: '출근 시간대 도시철도 배차 간격이 여전히 길어요. 신규 노선뿐 아니라 기존 노선 배차·증차 현황도 함께 봐 주세요.', pledgeId: 's8-20', sourceUrl: '', date: '2026-12-17', reports: 0, blind: false },
+    { id: 'sq-seed-2', regionId: 'seoul', authorId: 'KR-0731', authorRegion: 'seoul', body: '출근 시간대 도시철도 배차 간격이 여전히 길어요. 신규 노선뿐 아니라 기존 노선 배차·증차 현황도 함께 봐 주세요.', pledgeId: 's8-18', sourceUrl: '', date: '2026-12-17', reports: 0, blind: false },
     { id: 'sq-seed-3', regionId: 'guri', authorId: 'KR-1188', authorRegion: 'guri', body: '갈매IC 조기 개설 추진이 공약총괄현황에 있던데, 올해 어디까지 진행됐는지 궁금합니다.', pledgeId: 'gu100', sourceUrl: 'https://www.guri.go.kr/mayor/contents.do?key=8979', date: '2026-12-15', reports: 2, blind: false },
     { id: 'sq-seed-4', regionId: 'gyeonggi', authorId: 'KR-0209', authorRegion: 'gyeonggi', body: '지방노동감독관 170명 충원 계획이 2027년 상반기까지라고 들었는데, 지금까지 임명 현황을 알려 주세요.', pledgeId: 'gg14', sourceUrl: 'https://www.gg.go.kr/governor/user/promises/pledges.view', date: '2026-12-14', reports: 0, blind: false },
     { id: 'sq-seed-5', regionId: 'namyangju', authorId: 'KR-0399', authorRegion: 'namyangju', body: 'GTX-B 조기 착공과 8호선 별내선 연장, 체감 우선순위가 어떻게 되나요?', pledgeId: 'm01', sourceUrl: '', date: '2026-12-17', reports: 0, blind: false },
@@ -1504,7 +1505,7 @@
     var post = {
       id: 'sq-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       regionId: rid,
-      authorId: squareState.residentId,
+      authorId: 'KR-' + squareState.residentId,
       authorRegion: localRegion ? localRegion.id : rid,
       body: body,
       pledgeId: pledgeId,
@@ -1931,7 +1932,7 @@
       '<h3 class="detail-h">진행 타임라인 <small>' + p.timeline.length + '단계</small></h3>' +
       '<ol class="timeline">' + timelineHtml + '</ol>' +
       '<h3 class="detail-h">공식 근거 출처 <small>' + p.sources.length + '건 · 공식 페이지 연결</small></h3>' +
-      '<p class="src-note">아래 링크는 정부·경기도·남양주시·구리시·국회 의안정보시스템·중앙선거관리위원회 등 공식 페이지이며 새 창에서 열립니다. 확인 기준일 ' + TODAY + '.</p>' +
+      '<p class="src-note">아래 링크는 정부·경기도·서울시·남양주시·구리시·국회 의안정보시스템·중앙선거관리위원회 등 공식 페이지이며 새 창에서 열립니다. 확인 기준일 ' + TODAY + '.</p>' +
       '<ul class="source-list">' + sourcesHtml + '</ul>';
 
     $('#detailFoot').innerHTML =
