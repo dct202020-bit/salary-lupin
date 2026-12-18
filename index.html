@@ -3682,21 +3682,6 @@
     overlayEl.classList.remove("hidden");
   }
   initUI();
-
-  // Small debug/test hook (read-only helpers for verification)
-  window.__lupinDebug = {
-    state: () => ({
-      running, paused, holding, bossState, score, combo, maxCombo, timeLeft,
-      soda, feverTimer, tauntTimer, msgActive, wallet, totalScore, bestScore, tickets,
-      shieldsLeft, feverCount, feverSmashCount, tauntCount
-    }),
-    lastResult: () => lastResult,
-    buildStatement: () => {
-      if (!lastResult) return null;
-      const cv = drawStatementCanvas();
-      return { width: cv.width, height: cv.height, dataUrlLength: cv.toDataURL("image/png").length };
-    }
-  };
 })();
 </script>
 </body>
