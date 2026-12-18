@@ -436,6 +436,59 @@
   @media (prefers-color-scheme: dark){.toast{background:#e8eef5;color:#10171f}}
 
 
+
+  /* ===== 💬 우리 동네 광장 (프로토타입) ===== */
+  .square-panel{margin-top:22px}
+  .square-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+  @media (max-width:860px){.square-grid{grid-template-columns:1fr}}
+  .square-card{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
+  .square-card h3{font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .square-card h3 small{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .square-idchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
+  .square-idchip.is-active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .clean-rules-card{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:13px 15px;margin-bottom:14px}
+  .clean-rules-card > strong{display:block;font-size:13.5px;font-weight:800;margin-bottom:8px}
+  .clean-rules-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+  .clean-rules-chips span{font-size:11.5px;font-weight:700;background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;padding:4px 9px;color:var(--ink-2);line-height:1.35}
+  .vote-q{font-size:15px;font-weight:800;line-height:1.5;margin:4px 0 12px;word-break:keep-all}
+  .vote-options{display:flex;flex-direction:column;gap:8px}
+  .vote-opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--border-strong);background:var(--surface-3);border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink)}
+  .vote-opt:hover{border-color:var(--navy-2)}
+  .vote-opt .vote-bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--navy-soft);z-index:0;transition:width .35s ease}
+  .vote-opt.is-mine{border-color:var(--navy);box-shadow:0 0 0 2px rgba(22,57,92,.12)}
+  .vote-opt .vote-label,.vote-opt .vote-pct{position:relative;z-index:1}
+  .vote-opt .vote-pct{font-variant-numeric:tabular-nums;font-weight:800;color:var(--navy-2);white-space:nowrap}
+  .vote-meta{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.55}
+  .square-post{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .square-post.is-blind{background:var(--surface-2);opacity:.9}
+  .square-post-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .square-id{font-size:11.5px;font-weight:800;color:var(--navy-2);font-variant-numeric:tabular-nums}
+  .square-region{font-size:11.5px;font-weight:700;color:var(--ink-2)}
+  .square-date{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .square-report{margin-left:auto;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:700;color:var(--ink-2);line-height:1.3}
+  .square-report:hover{border-color:var(--notdone);color:var(--notdone)}
+  .square-body{font-size:13.5px;line-height:1.65;color:var(--ink);word-break:keep-all;margin:0 0 8px}
+  .square-blind-msg{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px;background:var(--surface);border:1px dashed var(--border-strong);border-radius:10px;padding:9px 11px}
+  .square-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .square-tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:4px 9px;color:var(--navy-2);line-height:1.35;text-align:left}
+  .square-tag:hover{border-color:var(--navy-2)}
+  .square-source{font-size:11px;font-family:var(--mono);color:var(--navy-2);word-break:break-all;text-decoration:underline}
+  .square-lock{border:1px dashed var(--border-strong);background:var(--surface-3);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.6;color:var(--ink-2);margin-bottom:10px}
+  .square-lock .btn{margin:8px 8px 0 0}
+  .square-lock[hidden]{display:none}
+  .square-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:600px){.square-field-row{grid-template-columns:1fr}}
+  .square-author-preview{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .square-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .square-msg{font-size:12.5px;font-weight:600;line-height:1.55;border-radius:10px;padding:9px 11px;margin-top:10px;word-break:keep-all}
+  .square-msg[hidden]{display:none}
+  .square-msg.is-error{background:var(--notdone-soft);color:var(--notdone);border:1px solid var(--notdone)}
+  .square-msg.is-ok{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-border)}
+  .square-empty{font-size:12.5px;color:var(--muted);padding:10px 2px;line-height:1.6}
+  .rule-list{display:grid;gap:10px}
+  .rule-item{border:1px solid var(--border);background:var(--surface-3);border-radius:12px;padding:11px 13px}
+  .rule-item strong{display:block;font-size:13.5px;margin-bottom:3px}
+  .rule-item p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0;word-break:keep-all}
   /* 내 지역 인증 (프로토타입) */
   .btn-local-auth.is-verified{background:var(--gold);border-color:var(--gold-dark);color:#2c2200;font-weight:800}
   .auth-step{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:14px 15px;margin-bottom:12px}
@@ -607,6 +660,79 @@
     <noscript><p class="noscript">이 화면을 보려면 브라우저에서 JavaScript를 허용해 주세요.</p></noscript>
   </section>
 
+  <section class="panel square-panel" id="squareSection" aria-labelledby="squareTitle">
+    <div class="section-head">
+      <div>
+        <div class="kicker">주민 참여 · 프로토타입</div>
+        <h2 id="squareTitle">💬 우리 동네 광장</h2>
+      </div>
+      <div class="dash-head-right">
+        <span class="square-idchip" id="squareIdChip">🪪 고유ID 미발급</span>
+      </div>
+    </div>
+
+    <div class="clean-rules-card" aria-label="클린 커뮤니티 운영 원칙 요약">
+      <strong>🛡️ 클린 커뮤니티 운영 원칙</strong>
+      <div class="clean-rules-chips">
+        <span>🪪 1인 1고유 ID(CI)</span>
+        <span>🌐 해외/VPN 글쓰기 차단(WAF)</span>
+        <span>📍 30일 GPS 동네 인증 갱신</span>
+        <span>⛔ 종교/포교/정당 홍보 금지</span>
+      </div>
+      <p class="form-hint">현재는 프로토타입으로 이 브라우저(localStorage)에만 저장되며, 정식 오픈 시 PASS 본인인증(CI)·Cloudflare WAF와 연동됩니다. <button type="button" class="link-btn" id="btnCleanRules2">원칙 자세히 보기 →</button></p>
+    </div>
+
+    <div class="square-grid">
+      <div class="square-card" aria-labelledby="voteTitle">
+        <h3 id="voteTitle">🗳️ 오늘의 동네 정책 투표 <small id="voteRegionLabel">전체</small></h3>
+        <div id="voteCard"></div>
+      </div>
+
+      <div class="square-card" aria-labelledby="feedTitle">
+        <h3 id="feedTitle">📌 동네 생활 현안 ↔ 공약 연결 피드 <small id="feedCount"></small></h3>
+        <div id="squareFeed" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="square-card" style="margin-top:14px" id="squareCompose" aria-labelledby="squareComposeTitle">
+      <h3 id="squareComposeTitle">✍️ 생활 현안 남기기 <span class="square-author-preview" id="squareAuthorPreview"></span></h3>
+      <div class="square-lock" id="squareLock" hidden></div>
+      <form id="squareForm" novalidate>
+        <div class="square-field-row">
+          <div class="field">
+            <label for="sqRegion">지역</label>
+            <select id="sqRegion">
+              <option value="seoul">서울특별시</option>
+              <option value="namyangju">남양주시</option>
+              <option value="guri">구리시</option>
+              <option value="gyeonggi">경기도</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sqPledge">관련 공약 연결 (선택)</label>
+            <select id="sqPledge"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sqBody">생활 현안 · 의견 <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="sqBody" rows="3" maxlength="200" placeholder="예: 별내선 8호선 연장은 예타 재신청이 언제 되나요? 공식 자료로 확인해 주세요."></textarea>
+          <p class="form-hint"><span id="sqBodyCount">0</span>/200 · 종교 포교·정당 홍보·집회 모집·오픈채팅 유도·외부 링크 유도 글은 자동 차단됩니다.</p>
+        </div>
+        <div class="field">
+          <label for="sqSource">근거 출처 URL (선택)</label>
+          <input id="sqSource" type="url" inputmode="url" placeholder="https://... (공식 자료·기사 주소)" autocomplete="off">
+          <p class="form-hint">본문에는 링크를 쓰지 말고, 근거는 이 입력란에만 남겨 주세요.</p>
+        </div>
+        <div class="square-actions">
+          <button type="submit" class="btn btn-primary" id="btnSquareSubmit">광장에 올리기</button>
+          <button type="button" class="btn" id="btnSquareId">🪪 주민 고유 ID 발급</button>
+        </div>
+        <p class="form-note">프로토타입: 글·투표·신고는 외부로 전송되지 않고 이 브라우저(localStorage)에만 저장됩니다.</p>
+      </form>
+      <div class="square-msg" id="squareFormMsg" role="status" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
 </main>
 
 <footer class="site-footer">
@@ -754,6 +880,53 @@
     </div>
     <div class="modal-foot">
       <button class="btn" type="button" data-close="localAuthModal">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 클린 커뮤니티 운영 원칙 모달 -->
+<div class="modal-backdrop" id="cleanRulesModal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="cleanRulesTitle">
+    <div class="modal-head">
+      <div>
+        <div class="kicker">우리 동네 광장 운영 원칙</div>
+        <h2 id="cleanRulesTitle">🛡️ 클린 커뮤니티 운영 원칙</h2>
+      </div>
+      <button class="icon-close" type="button" data-close="cleanRulesModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="crit-lead">우리 동네 광장은 선동·포교·외부 유도를 차단하고, 공식 기록과 출처로 이야기하는 주민 공간입니다.</p>
+      <div class="rule-list">
+        <div class="rule-item"><strong>🪪 1인 1고유 ID(CI)</strong><p>정식 서비스에서는 PASS 등 본인확인(CI)으로 1인 1계정·1고유 ID를 발급합니다. 프로토타입에서는 이 브라우저에서 발급한 고유 ID(#KR-0000)로 표시됩니다.</p></div>
+        <div class="rule-item"><strong>🌐 해외/VPN 글쓰기 차단(WAF)</strong><p>해외 IP·VPN·데이터센터 접속을 Cloudflare WAF로 차단하고, 글쓰기에는 자동화 방지(Turnstile)를 적용합니다. 프로토타입에서는 클라이언트 검증만 동작합니다.</p></div>
+        <div class="rule-item"><strong>📍 30일 GPS 동네 인증 갱신</strong><p>현재 위치(GPS) 또는 직접 선택으로 동네를 인증하고, 정식 서비스에서는 30일마다 GPS 동네 인증을 갱신하도록 안내합니다.</p></div>
+        <div class="rule-item"><strong>⛔ 종교·포교·정당 홍보 금지</strong><p>종교 포교·전도, 정당·후보 홍보, 집회·모집, 오픈채팅·외부 링크 유도 글은 1차 필터에서 등록이 차단됩니다. 부적절한 글은 주민 신고 3회 누적으로 즉시 블라인드 처리됩니다.</p></div>
+        <div class="rule-item"><strong>📎 근거 출처 URL 입력</strong><p>공약과 연결된 생활 현안은 근거가 되는 공식 자료·기사 주소를 ‘근거 출처 URL’ 입력란에 남겨 주세요. 본문 내 외부 링크는 차단됩니다.</p></div>
+      </div>
+      <div class="auth-demo-note" role="note" style="margin-top:12px">현재 프로토타입은 브라우저 저장 방식이며, 정식 오픈 시 PASS 본인인증(CI)·Cloudflare WAF·해외/VPN 차단과 연동됩니다.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" type="button" data-close="cleanRulesModal">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 게시 차단 안내 모달 -->
+<div class="modal-backdrop" id="filterBlockModal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="filterBlockTitle">
+    <div class="modal-head">
+      <div>
+        <div class="kicker">1차 필터 · 게시 차단</div>
+        <h2 id="filterBlockTitle">🚫 등록이 차단되었습니다</h2>
+      </div>
+      <button class="icon-close" type="button" data-close="filterBlockModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="crit-lead" id="filterBlockBody"></p>
+      <div class="auth-demo-note" role="note">근거는 본문이 아니라 ‘근거 출처 URL’ 입력란에 공식 자료·기사 주소만 남겨 주세요. 종교 포교·정당 홍보·집회 모집·오픈채팅 유도는 ‘우리 동네 광장’에서 금지됩니다.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" type="button" data-close="filterBlockModal">확인</button>
     </div>
   </div>
 </div>
@@ -947,7 +1120,15 @@
     var cur = $('#localAuthCurrent');
     if(cur){
       if(localRegion){
-        cur.innerHTML = '현재 인증 지역: <b>' + esc(localRegion.label) + '</b> · 확인 방법: ' + (localRegion.method === 'gps' ? '현재 위치(GPS)' : '직접 선택') + ' · 이 브라우저(localStorage)에 저장됨';
+        var ageTxt = '';
+        if(localRegion.at){
+          var t0 = Date.parse(localRegion.at);
+          if(!isNaN(t0)){
+            var days = Math.floor((Date.now() - t0) / 86400000);
+            ageTxt = days >= 30 ? ' · ⏰ 인증 후 ' + days + '일 경과 — 30일 GPS 동네 인증 갱신이 필요합니다' : ' · 30일마다 GPS 동네 인증 갱신 안내';
+          }
+        }
+        cur.innerHTML = '현재 인증 지역: <b>' + esc(localRegion.label) + '</b> · 확인 방법: ' + (localRegion.method === 'gps' ? '현재 위치(GPS)' : '직접 선택') + ' · 이 브라우저(localStorage)에 저장됨' + ageTxt;
       }else{
         cur.textContent = '아직 인증된 지역이 없습니다.';
       }
@@ -1033,6 +1214,334 @@
       return;
     }
     applyLocalRegion(id, 'manual');
+  }
+
+  /* ==================== 💬 우리 동네 광장 (프로토타입) ==================== */
+  var SQUARE_KEY = 'pledge-check-kr:square:v1';
+  var SQUARE_REGIONS = ['seoul', 'namyangju', 'guri', 'gyeonggi'];
+  var SQUARE_VOTE_QUESTIONS = {
+    all: [
+      { id: 'all-1', q: '이번 겨울, 가장 먼저 챙겨야 할 전국 과제는?', options: ['주택 공급 안정', '교통망 확충', '돌봄·의료', '기후·에너지 전환'], base: [38, 24, 22, 16], pledgeId: 'p10' },
+      { id: 'all-2', q: '국가 공약 이행을 확인할 때 가장 중요한 기준은?', options: ['공식 출처·근거', '이행 속도', '예산 집행', '분야별 형평성'], base: [41, 20, 17, 22], pledgeId: 'p01' }
+    ],
+    seoul: [
+      { id: 'seoul-1', q: '서울에서 내년 가장 시급한 정책은?', options: ['주택 공급(신속통합기획 2.0)', '도시철도망 확충', '그늘보행권·녹지 확대', '청년 AI 사다리·일자리'], base: [33, 25, 19, 23], pledgeId: 's9-04' },
+      { id: 'seoul-2', q: '내 집 앞에서 가장 바라는 변화는?', options: ['10분 안에 운동·체육시설', '걸어서 끊김 없는 그늘', '10분 안에 전철역', '안심 귀갓길 CCTV'], base: [22, 21, 36, 21], pledgeId: 's9-05' }
+    ],
+    namyangju: [
+      { id: 'namyangju-1', q: '남양주에서 가장 먼저 해결할 것은?', options: ['GTX-B 조기착공', '8호선(별내선) 연장', '9호선 연장', '광역버스 확충'], base: [36, 27, 21, 16], pledgeId: 'm01' },
+      { id: 'namyangju-2', q: '별내·다산 생활권에서 더 필요한 것은?', options: ['전철역 연계 버스', '학교 주변 안전', '공원·녹지', '청년 주거'], base: [30, 20, 28, 22], pledgeId: 'm02' }
+    ],
+    guri: [
+      { id: 'guri-1', q: '구리시가 가장 먼저 추진해야 할 것은?', options: ['GTX-B 갈매역 정차', '6호선 구리 연장', '8호선 사노역 신설', '갈매IC 조기 개설'], base: [34, 26, 21, 19], pledgeId: 'gu094' },
+      { id: 'guri-2', q: '구리에서 하루 빨리 체감하고 싶은 정책은?', options: ['스마트 교통신호', '골목길 안전망 CCTV', '생활공원·맨발길', '구리형 통합돌봄'], base: [24, 26, 22, 28], pledgeId: 'gu107' }
+    ],
+    gyeonggi: [
+      { id: 'gyeonggi-1', q: '경기도의 내년 우선 과제는?', options: ['지방노동감독관 정착', '똑버스 확대', '기회소득 확대', '출퇴근 버스 확충'], base: [28, 25, 24, 23], pledgeId: 'gg14' },
+      { id: 'gyeonggi-2', q: '경기도에서 가장 체감하고 싶은 변화는?', options: ['대중교통비 절감', '공공산후조리원', '노후계획도시 정비', '동북부 공공의료원'], base: [30, 20, 26, 24], pledgeId: 'gg10' }
+    ]
+  };
+  var SQUARE_FILTERS = [
+    { cat: '종교·포교 금지', words: ['교회', '성당', '예배', '미사', '전도', '포교', '선교', '성경', '십자가', '예수', '부처', '불교', '사찰', '스님', '목사', '신부', '알라', '기도', '신앙', '구원', '개종', '전도지', '전도회'] },
+    { cat: '정당 홍보·지지 호소 금지', words: ['입당', '당원', '당비', '정당', '후보', '선거운동', '지지해', '지지합시다', '찍어', '뽑아', '투표해', '대표님', '당대표', '국회의원', '후원회', '탄핵', '촛불', '집권', '정권'] },
+    { cat: '집회·모집·오픈채팅 유도 금지', words: ['오픈채팅', '오픈카톡', '오픈톡', '카톡방', '단톡', '텔레그램', '디스코드', '링크 들어', '링크로', '디엠', 'dm 주세요', '쪽지', '연락주세요', '연락 주세요', '모집합니다', '모집해요', '집회', '시위', '서명운동', '가입해', '들어오세요', '초대합니다', '토론방'] }
+  ];
+  var SQUARE_LINK_RE = /(https?:\/\/|www\.|bit\.ly|t\.me|open\.kakao|band\.us|\b[a-z0-9-]+\.(com|net|org|kr|io|me|co)\b)/i;
+  var SQUARE_DEFAULT_POSTS = [
+    { id: 'sq-seed-1', regionId: 'namyangju', authorId: 'KR-0412', authorRegion: 'namyangju', body: '별내선 8호선 연장은 예비타당성조사 재신청을 기다리고 있는데, 올 상반기 일정대로 진행되고 있는지 공식 자료로 확인해 주세요.', pledgeId: 'm02', sourceUrl: 'https://nyj.go.kr/mayor/selectBbsNttView.do?key=1627&bbsNo=121&nttNo=527770', date: '2026-12-16', reports: 1, blind: false },
+    { id: 'sq-seed-2', regionId: 'seoul', authorId: 'KR-0731', authorRegion: 'seoul', body: '출근 시간대 도시철도 배차 간격이 여전히 길어요. 신규 노선뿐 아니라 기존 노선 배차·증차 현황도 함께 봐 주세요.', pledgeId: 's8-20', sourceUrl: '', date: '2026-12-17', reports: 0, blind: false },
+    { id: 'sq-seed-3', regionId: 'guri', authorId: 'KR-1188', authorRegion: 'guri', body: '갈매IC 조기 개설 추진이 공약총괄현황에 있던데, 올해 어디까지 진행됐는지 궁금합니다.', pledgeId: 'gu100', sourceUrl: 'https://www.guri.go.kr/mayor/contents.do?key=8979', date: '2026-12-15', reports: 2, blind: false },
+    { id: 'sq-seed-4', regionId: 'gyeonggi', authorId: 'KR-0209', authorRegion: 'gyeonggi', body: '지방노동감독관 170명 충원 계획이 2027년 상반기까지라고 들었는데, 지금까지 임명 현황을 알려 주세요.', pledgeId: 'gg14', sourceUrl: 'https://www.gg.go.kr/governor/user/promises/pledges.view', date: '2026-12-14', reports: 0, blind: false },
+    { id: 'sq-seed-5', regionId: 'namyangju', authorId: 'KR-0399', authorRegion: 'namyangju', body: 'GTX-B 조기 착공과 8호선 별내선 연장, 체감 우선순위가 어떻게 되나요?', pledgeId: 'm01', sourceUrl: '', date: '2026-12-17', reports: 0, blind: false },
+    { id: 'sq-seed-6', regionId: 'gyeonggi', authorId: 'KR-0654', authorRegion: 'gyeonggi', body: '똑버스가 300대까지 늘어난다고 들었는데, 남양주·구리 운행 지역도 늘어나는지 궁금해요.', pledgeId: 'gg09', sourceUrl: '', date: '2026-12-16', reports: 0, blind: false }
+  ];
+  var squareState = null;
+
+  function buildDefaultSquareState(){
+    return {
+      residentId: null,
+      votes: {},
+      myReports: [],
+      posts: SQUARE_DEFAULT_POSTS.map(function(p){ return JSON.parse(JSON.stringify(p)); })
+    };
+  }
+  function loadSquareState(){
+    try{
+      var raw = window.localStorage.getItem(SQUARE_KEY);
+      if(raw){
+        var st = JSON.parse(raw);
+        if(st && Array.isArray(st.posts)){
+          if(!Array.isArray(st.myReports)) st.myReports = [];
+          if(!st.votes || typeof st.votes !== 'object') st.votes = {};
+          if(typeof st.residentId === 'undefined') st.residentId = null;
+          return st;
+        }
+      }
+    }catch(err){}
+    return buildDefaultSquareState();
+  }
+  function saveSquareState(){
+    try{ window.localStorage.setItem(SQUARE_KEY, JSON.stringify(squareState)); }catch(err){}
+  }
+  function ensureResidentId(){
+    if(squareState.residentId) return squareState.residentId;
+    var n = 1 + Math.floor(Math.random() * 9999);
+    squareState.residentId = ('000' + n).slice(-4);
+    saveSquareState();
+    return squareState.residentId;
+  }
+  function squareRegionLabel(id){ return regionLabel(id); }
+  function residentLabel(){
+    if(!squareState || !squareState.residentId) return '';
+    var txt = '고유ID #KR-' + squareState.residentId;
+    if(localRegion) txt += ' · 📍' + localRegion.label + ' 인증';
+    return txt;
+  }
+  function renderSquareIdentity(){
+    var chip = $('#squareIdChip');
+    var prev = $('#squareAuthorPreview');
+    var lock = $('#squareLock');
+    var id = squareState ? squareState.residentId : null;
+    if(chip){
+      if(id && localRegion){ chip.textContent = '🪪 고유ID #KR-' + id + ' · 📍' + localRegion.label + ' 인증'; chip.classList.add('is-active'); }
+      else if(id){ chip.textContent = '🪪 고유ID #KR-' + id + ' · 지역 미인증'; chip.classList.add('is-active'); }
+      else { chip.textContent = '🪪 고유ID 미발급'; chip.classList.remove('is-active'); }
+    }
+    if(prev) prev.textContent = residentLabel() ? ('작성자: ' + residentLabel()) : '';
+    var canWrite = !!(localRegion || id);
+    if(lock){
+      if(canWrite){
+        lock.hidden = true;
+        lock.innerHTML = '';
+      }else{
+        lock.hidden = false;
+        lock.innerHTML = '🔒 글쓰기는 <b>내 지역 인증 완료자</b> 또는 <b>주민 고유 ID 발급자</b>만 가능합니다. 선동·포교·정당 홍보를 막기 위한 최소한의 조건입니다.' +
+          '<div><button type="button" class="btn btn-primary" id="btnSquareGoAuth">📍 내 지역 인증하고 글쓰기</button>' +
+          '<button type="button" class="btn" id="btnSquareGoId">🪪 고유 ID만 먼저 발급받기</button></div>';
+        var b1 = $('#btnSquareGoAuth'), b2 = $('#btnSquareGoId');
+        if(b1) b1.addEventListener('click', function(){ openLocalAuthModal(); });
+        if(b2) b2.addEventListener('click', function(){ ensureResidentId(); renderSquareIdentity(); toast('주민 고유 ID #KR-' + squareState.residentId + '를 발급했습니다.'); });
+      }
+    }
+    var form = $('#squareForm');
+    var submit = $('#btnSquareSubmit');
+    var bodyInput = $('#sqBody');
+    [form, bodyInput, submit].forEach(function(el){
+      if(!el) return;
+      if(canWrite){ el.disabled = false; el.removeAttribute('aria-disabled'); }
+      else { if(el === submit) el.disabled = true; }
+    });
+  }
+  function squareDayKey(){
+    var d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function squareActiveRegion(){
+    return SQUARE_REGIONS.indexOf(state.region) >= 0 ? state.region : 'all';
+  }
+  function todayVoteQuestion(regionId){
+    var key = (regionId && SQUARE_VOTE_QUESTIONS[regionId]) ? regionId : 'all';
+    var list = SQUARE_VOTE_QUESTIONS[key];
+    var idx = (squareDayKey() + key.length * 7) % list.length;
+    return { regionKey: key, question: list[idx] };
+  }
+  function renderSquareVote(){
+    var card = $('#voteCard');
+    if(!card) return;
+    var rk = squareActiveRegion();
+    var info = todayVoteQuestion(rk);
+    var q = info.question;
+    var lbl = $('#voteRegionLabel');
+    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-18 오늘의 1문';
+    var v = squareState.votes[q.id];
+    var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
+    var my = v && typeof v.my === 'number' ? v.my : -1;
+    var total = counts.reduce(function(a, c){ return a + c; }, 0) || 1;
+    var pl = q.pledgeId ? PLEDGES.filter(function(p){ return p.id === q.pledgeId; })[0] : null;
+    var html = '<div class="vote-q">' + esc(q.q) + '</div><div class="vote-options" role="group" aria-label="' + esc(q.q) + '">';
+    q.options.forEach(function(opt, i){
+      var pct = Math.round(counts[i] / total * 1000) / 10;
+      html += '<button type="button" class="vote-opt' + (my === i ? ' is-mine' : '') + '" data-vote="' + i + '" aria-pressed="' + (my === i) + '">' +
+        '<span class="vote-bar" style="width:' + pct + '%"></span>' +
+        '<span class="vote-label">' + (my === i ? '✔ ' : '') + esc(opt) + '</span>' +
+        '<span class="vote-pct">' + pct.toFixed(1) + '% <small>(' + counts[i] + ')</small></span>' +
+        '</button>';
+    });
+    html += '</div>';
+    html += '<p class="vote-meta">총 ' + total + '표 · 클릭하면 바로 비율에 반영되고 이 브라우저에 저장됩니다. 다른 항목을 누르면 투표를 바꿀 수 있습니다. (프로토타입: 초기 표는 예시값)';
+    if(pl) html += ' · <button type="button" class="link-btn" data-open-pledge="' + pl.id + '">관련 공약 보기: ' + esc(pl.title) + ' →</button>';
+    html += '</p>';
+    card.innerHTML = html;
+  }
+  function castVote(optIdx){
+    var rk = squareActiveRegion();
+    var q = todayVoteQuestion(rk).question;
+    if(!q.options[optIdx]) return;
+    var v = squareState.votes[q.id];
+    if(!v || !Array.isArray(v.counts) || v.counts.length !== q.options.length){
+      v = { my: -1, counts: q.base.slice() };
+      squareState.votes[q.id] = v;
+    }
+    if(v.my === optIdx){ toast('이미 이 항목에 투표했습니다. 다른 항목을 누르면 변경됩니다.'); return; }
+    if(v.my >= 0 && v.counts[v.my] > 0) v.counts[v.my]--;
+    v.counts[optIdx]++;
+    v.my = optIdx;
+    v.date = TODAY;
+    saveSquareState();
+    renderSquareVote();
+    toast('투표가 반영되었습니다.');
+  }
+  function squareSanitizeCheck(text){
+    var body = String(text || '');
+    for(var i = 0; i < SQUARE_FILTERS.length; i++){
+      var f = SQUARE_FILTERS[i];
+      for(var j = 0; j < f.words.length; j++){
+        var w = f.words[j];
+        if(w && body.toLowerCase().indexOf(w.toLowerCase()) !== -1){
+          return { cat: f.cat, word: w };
+        }
+      }
+    }
+    if(SQUARE_LINK_RE.test(body)){
+      return { cat: '본문 외부 링크·주소 유도 금지', word: '본문 내 링크/도메인' };
+    }
+    return null;
+  }
+  function renderSquareFeed(){
+    var box = $('#squareFeed');
+    if(!box) return;
+    var rk = squareActiveRegion();
+    var list = squareState.posts.filter(function(p){
+      if(rk === 'all') return true;
+      return p.regionId === rk;
+    }).slice().sort(function(a, b){
+      if(!!a.blind !== !!b.blind) return a.blind ? 1 : -1;
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    });
+    var fc = $('#feedCount');
+    if(fc) fc.textContent = (rk === 'all' ? '전체' : regionLabel(rk)) + ' · ' + list.length + '건';
+    if(!list.length){
+      box.innerHTML = '<p class="square-empty">이 지역에는 아직 올라온 생활 현안이 없습니다. 첫 글을 남겨 보세요.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function(p){
+      var pl = p.pledgeId ? PLEDGES.filter(function(x){ return x.id === p.pledgeId; })[0] : null;
+      var reportTxt = '🚨 신고 (' + (p.reports || 0) + '/3)';
+      var srcSafe = /^https?:\/\//i.test(p.sourceUrl || '') ? p.sourceUrl : '';
+      return '<article class="square-post' + (p.blind ? ' is-blind' : '') + '" data-post="' + esc(p.id) + '">' +
+        '<div class="square-post-head">' +
+          '<span class="square-id">고유ID #' + esc(p.authorId || 'KR-0000') + '</span>' +
+          '<span class="square-region">📍' + esc(squareRegionLabel(p.authorRegion)) + ' 인증</span>' +
+          '<span class="square-date">' + esc(p.date || '') + '</span>' +
+          (p.blind ? '' : '<button type="button" class="square-report" data-report="' + esc(p.id) + '">' + reportTxt + '</button>') +
+        '</div>' +
+        (p.blind
+          ? '<p class="square-blind-msg">🚨 주민 신고 누적으로 블라인드 처리되었습니다</p>'
+          : '<p class="square-body">' + esc(p.body || '') + '</p>') +
+        '<div class="square-links">' +
+          (pl ? '<button type="button" class="square-tag" data-open-pledge="' + esc(pl.id) + '">📌 관련 공약: ' + esc(pl.title) + '</button>' : '') +
+          (srcSafe ? '<a class="square-source" href="' + esc(srcSafe) + '" target="_blank" rel="noopener noreferrer">근거 출처 ↗</a>' : '') +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+  function reportSquarePost(id){
+    var post = null;
+    for(var i = 0; i < squareState.posts.length; i++){ if(squareState.posts[i].id === id){ post = squareState.posts[i]; break; } }
+    if(!post) return;
+    if(post.blind){ toast('이미 블라인드 처리된 글입니다.'); return; }
+    if(squareState.myReports.indexOf(id) !== -1){ toast('이미 신고한 글입니다.'); return; }
+    squareState.myReports.push(id);
+    post.reports = (post.reports || 0) + 1;
+    if(post.reports >= 3) post.blind = true;
+    saveSquareState();
+    renderSquareFeed();
+    if(post.blind) toast('🚨 주민 신고 3회 누적 — 글이 블라인드 처리되었습니다.');
+    else toast('신고가 접수되었습니다. (' + post.reports + '/3)');
+  }
+  function fillSquarePledgeSelect(){
+    var rsel = $('#sqRegion');
+    var psel = $('#sqPledge');
+    if(!rsel || !psel) return;
+    var rid = rsel.value;
+    var list = PLEDGES.filter(function(p){ return p.region === rid; });
+    psel.innerHTML = '<option value="">관련 공약 없음</option>' + list.map(function(p){
+      return '<option value="' + esc(p.id) + '">[' + esc(p.positionLabel) + '] ' + esc(p.title) + '</option>';
+    }).join('');
+  }
+  function showSquareMsg(msg, ok){
+    var el = $('#squareFormMsg');
+    if(!el) return;
+    el.hidden = false;
+    el.textContent = msg;
+    el.classList.toggle('is-ok', !!ok);
+    el.classList.toggle('is-error', !ok);
+  }
+  function handleSquareSubmit(e){
+    if(e && e.preventDefault) e.preventDefault();
+    var canWrite = !!(localRegion || (squareState && squareState.residentId));
+    if(!canWrite){
+      showSquareMsg('글쓰기는 내 지역 인증 완료자 또는 주민 고유 ID 발급자만 가능합니다.', false);
+      return;
+    }
+    var rid = $('#sqRegion').value;
+    var pledgeId = $('#sqPledge').value;
+    var body = ($('#sqBody').value || '').trim();
+    var sourceUrl = ($('#sqSource').value || '').trim();
+    if(!body){ showSquareMsg('생활 현안·의견을 입력해 주세요.', false); $('#sqBody').focus(); return; }
+    if(body.length > 200){ showSquareMsg('200자 이내로 입력해 주세요.', false); return; }
+    if(sourceUrl && !isValidHttpUrl(sourceUrl)){ showSquareMsg('근거 출처 URL은 http:// 또는 https://로 시작하는 올바른 주소를 입력해 주세요.', false); $('#sqSource').focus(); return; }
+    var hit = squareSanitizeCheck(body);
+    if(hit){
+      var why = '1차 필터에 걸렸습니다. 사유: 【' + hit.cat + '】 해당 표현(' + hit.word + ')이(가) 포함되어 있습니다.';
+      showSquareMsg('🚫 ' + why, false);
+      var fb = $('#filterBlockBody');
+      if(fb) fb.innerHTML = '<b>' + esc(hit.cat) + '</b>에 해당하는 표현이 감지되어 등록을 차단했습니다.<br>감지된 표현: <b>' + esc(hit.word) + '</b><br><br>우리 동네 광장은 종교 포교·정당 홍보·집회 모집·오픈채팅 및 외부 링크 유도 글을 허용하지 않습니다.';
+      openModal('filterBlockModal');
+      return;
+    }
+    ensureResidentId();
+    var post = {
+      id: 'sq-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      regionId: rid,
+      authorId: squareState.residentId,
+      authorRegion: localRegion ? localRegion.id : rid,
+      body: body,
+      pledgeId: pledgeId,
+      sourceUrl: sourceUrl,
+      date: TODAY,
+      reports: 0,
+      blind: false
+    };
+    squareState.posts.unshift(post);
+    saveSquareState();
+    $('#sqBody').value = ''; $('#sqSource').value = ''; $('#sqPledge').value = ''; $('#sqBodyCount').textContent = '0';
+    showSquareMsg('광장에 올렸습니다. 고유ID #KR-' + squareState.residentId + ' · 📍' + squareRegionLabel(post.authorRegion) + ' 인증', true);
+    renderSquareFeed();
+    renderSquareIdentity();
+  }
+  function renderSquare(){
+    if(!squareState) return;
+    renderSquareVote();
+    renderSquareFeed();
+    renderSquareIdentity();
+    var rsel = $('#sqRegion');
+    if(rsel){
+      var rk = squareActiveRegion();
+      if(rk !== 'all' && rsel.value !== rk){ rsel.value = rk; fillSquarePledgeSelect(); }
+      else if(!rsel.options.length){ fillSquarePledgeSelect(); }
+    }
+  }
+  function initSquare(){
+    squareState = loadSquareState();
+    if(localRegion && !squareState.residentId){ ensureResidentId(); }
+    var rsel = $('#sqRegion');
+    if(rsel){
+      var rk = squareActiveRegion();
+      if(rk !== 'all') rsel.value = rk;
+      fillSquarePledgeSelect();
+    }
+    renderSquare();
   }
 
   function fmtDateTime(iso){
@@ -1284,6 +1793,7 @@
     renderChips();
     updateResetButton();
     updateQueueCounts();
+    renderSquare();
   }
 
   function toggleStatus(id){
@@ -2128,6 +2638,34 @@
       toast('내 지역 인증을 해제했습니다.');
     });
 
+    /* 우리 동네 광장 */
+    $('#btnCleanRules2').addEventListener('click', function(){ openModal('cleanRulesModal'); });
+    var vc = $('#voteCard');
+    if(vc) vc.addEventListener('click', function(e){
+      var vb = e.target.closest('[data-vote]');
+      if(vb){ castVote(parseInt(vb.getAttribute('data-vote'), 10)); return; }
+      var pb = e.target.closest('[data-open-pledge]');
+      if(pb) openDetail(pb.getAttribute('data-open-pledge'));
+    });
+    var sf = $('#squareFeed');
+    if(sf) sf.addEventListener('click', function(e){
+      var rb = e.target.closest('[data-report]');
+      if(rb){ reportSquarePost(rb.getAttribute('data-report')); return; }
+      var pb = e.target.closest('[data-open-pledge]');
+      if(pb) openDetail(pb.getAttribute('data-open-pledge'));
+    });
+    $('#sqRegion').addEventListener('change', fillSquarePledgeSelect);
+    $('#sqBody').addEventListener('input', function(e){ $('#sqBodyCount').textContent = String(e.target.value.length); });
+    $('#squareForm').addEventListener('submit', handleSquareSubmit);
+    $('#btnSquareId').addEventListener('click', function(){
+      if(!localRegion && !squareState.residentId){
+        ensureResidentId(); renderSquareIdentity();
+        toast('주민 고유 ID #KR-' + squareState.residentId + '를 발급했습니다.');
+      }else{
+        toast('이미 고유 ID #KR-' + squareState.residentId + '가 발급되어 있습니다.');
+      }
+    });
+
     $('#statusGrid').addEventListener('click', function(e){
       var btn = e.target.closest('[data-status]');
       if(btn) toggleStatus(btn.dataset.status);
@@ -2298,6 +2836,7 @@
     buildLocalAuthSelectLabel();
     bindEvents();
     updateLocalAuthUI();
+    initSquare();
     renderQueue();
     render();
   }
