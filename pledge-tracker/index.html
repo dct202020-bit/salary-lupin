@@ -524,26 +524,59 @@
   .dir-toggle:hover{border-color:var(--navy-2)}
   .dir-toggle.is-open{border-color:var(--navy);background:var(--navy-soft)}
   .dir-toggle-hint{font-size:11.5px;font-weight:600;color:var(--muted)}
-  .region-directory{margin-top:10px;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
-  .dir-head{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
-  .dir-head h2{font-size:16px;font-weight:800;letter-spacing:-.01em}
-  .dir-sub{font-size:12px;color:var(--muted);line-height:1.5}
-  .dir-block{margin-top:12px}
-  .dir-block:first-of-type{margin-top:0}
-  .dir-block-title{font-size:12.5px;font-weight:800;color:var(--navy-2);margin-bottom:6px;display:flex;align-items:center;gap:6px}
-  .dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:6px}
-  .dir-grid.is-admins{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
-  .dir-item{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--ink);text-align:left;line-height:1.3;min-width:0}
+  .region-directory{margin-top:8px;border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px 14px;box-shadow:var(--shadow-sm)}
+  .dir-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+  .dir-head h2{font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
+  .dir-sub{font-size:11.5px;color:var(--muted);line-height:1.45;word-break:keep-all}
+  .dir-acc{border:1px solid var(--border);border-radius:12px;background:var(--surface-3);overflow:hidden;transition:border-color .15s ease,background-color .15s ease}
+  .dir-acc + .dir-acc{margin-top:6px}
+  .dir-acc.is-open{border-color:var(--navy-2);background:var(--surface);box-shadow:var(--shadow-sm)}
+  .dir-acc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:9px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;text-align:left;cursor:pointer;line-height:1.25}
+  .dir-acc-head:hover{background:var(--surface-2)}
+  .dir-acc.is-open > .dir-acc-head{background:var(--navy-soft)}
+  .dir-acc-head:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
+  .dir-acc-name{display:flex;align-items:center;gap:6px;min-width:0;word-break:keep-all}
+  .dir-acc-icon{flex:none;font-size:15px;line-height:1}
+  .dir-acc-sum{flex:none;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dir-acc-sum .dir-count{font-size:11px}
+  .dir-acc-chev{flex:none;width:14px;height:14px;color:var(--muted);transition:transform .18s ease,color .18s ease}
+  .dir-acc-head[aria-expanded="true"] .dir-acc-chev{transform:rotate(180deg);color:var(--navy)}
+  .dir-acc-panel{padding:8px 8px 9px;border-top:1px solid var(--border);background:var(--surface)}
+  .dir-acc-panel[hidden]{display:none}
+  .dir-acc-panel:not([hidden]){animation:dirReveal .16s ease-out}
+  @keyframes dirReveal{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}
+  .dir-acc-note{margin:0 2px 6px;font-size:11px;color:var(--muted);line-height:1.4;word-break:keep-all}
+  .dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:5px}
+  .dir-grid.is-admins{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .dir-item{display:flex;align-items:center;justify-content:space-between;gap:4px 6px;flex-wrap:wrap;border:1px solid var(--border);background:var(--surface-3);border-radius:9px;padding:7px 9px;font-size:12px;font-weight:700;color:var(--ink);text-align:left;line-height:1.25;min-width:0;cursor:pointer}
   .dir-item:hover{border-color:var(--navy-2);background:var(--surface)}
   .dir-item.is-active{border-color:var(--navy);background:var(--navy);color:#fff}
   .dir-item.is-active .dir-count,.dir-item.is-active .dir-rate{color:#dbe8f5}
-  .dir-item .dir-name{white-space:normal;word-break:keep-all;line-height:1.3}
+  .dir-item .dir-name{white-space:normal;word-break:keep-all;line-height:1.25}
   .dir-item .dir-meta{flex:none;display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
   .dir-count{font-size:11px;font-weight:700;color:var(--muted)}
-  .dir-rate{font-size:11px;font-weight:800;border-radius:999px;padding:2px 6px;background:var(--surface-2);color:var(--navy-2)}
+  .dir-rate{font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px;background:var(--surface-2);color:var(--navy-2);white-space:nowrap}
   .dir-item.is-active .dir-rate{background:rgba(255,255,255,.18);color:#fff}
   .dir-loading{font-size:12.5px;color:var(--muted);padding:8px 2px}
-  @media (max-width:520px){.dir-grid,.dir-grid.is-admins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:520px){
+    .region-directory{padding:10px 10px 11px;border-radius:13px}
+    .dir-head{margin-bottom:6px}
+    .dir-head h2{font-size:14px}
+    .dir-sub{font-size:10.5px;line-height:1.4}
+    .dir-acc + .dir-acc{margin-top:5px}
+    .dir-acc-head{min-height:40px;padding:8px 10px;font-size:12.5px;gap:6px}
+    .dir-acc-icon{font-size:14px}
+    .dir-acc-sum{gap:5px}
+    .dir-acc-panel{padding:6px 6px 7px}
+    .dir-acc-note{font-size:10.5px;margin:0 2px 5px}
+    .dir-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+    .dir-grid.is-admins{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+    .dir-item{padding:6px 7px;font-size:11.5px;gap:2px 4px;border-radius:8px}
+    .dir-grid.is-admins .dir-item{flex-direction:column;align-items:stretch;gap:2px;padding:5px 6px}
+    .dir-grid.is-admins .dir-item .dir-meta{width:100%;justify-content:space-between;gap:3px}
+    .dir-count{font-size:10.5px}
+    .dir-rate{font-size:10px;padding:1px 4px}
+  }
   .data-status{margin:8px 0 4px;font-size:12.5px;font-weight:600;padding:9px 12px;border-radius:10px;line-height:1.5;border:1px solid var(--border);background:var(--surface-3);color:var(--ink-2)}
   .data-status.is-loading{background:var(--navy-soft);border-color:#b9cde0}
   .data-status.is-done{background:var(--success-bg);border-color:var(--success-border);color:var(--success-ink)}
@@ -707,7 +740,7 @@
     <div class="region-directory" id="regionDirectory" hidden>
       <div class="dir-head">
         <h2 id="regionDirTitle">🗂️ 한눈에 보는 지역·지역구 목차</h2>
-        <p class="dir-sub">지역·자치구·읍면동을 누르면 해당 필터가 바로 적용되고 공약 목록으로 이동합니다 · 배지 = 공약 건수 · 종합 이행률</p>
+        <p class="dir-sub">대분류를 눌러 펼친 뒤 지역을 선택하면 필터가 적용되고 공약 목록으로 이동합니다 · 배지 = 공약 건수 · 종합 이행률</p>
       </div>
       <div id="directoryBody"></div>
     </div>
@@ -2947,9 +2980,35 @@
     });
     $('#btnReset').addEventListener('click', resetFilters);
     var dirToggle = $('#btnRegionDirectory');
-    if(dirToggle){ dirToggle.addEventListener('click', function(){ var panel = $('#regionDirectory'); if(!panel) return; var open = panel.hidden; panel.hidden = !open; dirToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); dirToggle.classList.toggle('is-open', open); if(open) renderDirectory(); }); }
+    if(dirToggle){ dirToggle.addEventListener('click', function(){
+      var panel = $('#regionDirectory'); if(!panel) return;
+      var open = panel.hidden;
+      dirOpenGroup = null;
+      panel.hidden = !open;
+      dirToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      dirToggle.classList.toggle('is-open', open);
+      if(open) renderDirectory();
+    }); }
     var dirBody = $('#directoryBody');
-    if(dirBody){ dirBody.addEventListener('click', function(e){ var btn = e.target.closest('[data-dir-region]'); if(!btn) return; state.region = btn.getAttribute('data-dir-region'); state.subRegion = btn.getAttribute('data-dir-sub') || 'all'; state.position = 'all'; state.limit = PAGE_SIZE; render(); var target = document.getElementById('listTitle') || document.getElementById('pledgeGrid'); if(target && target.scrollIntoView){ try{ target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(err){ target.scrollIntoView(); } } }); }
+    if(dirBody){ dirBody.addEventListener('click', function(e){
+      var tg = e.target.closest('[data-dir-toggle]');
+      if(tg){
+        var key = tg.getAttribute('data-dir-toggle');
+        dirOpenGroup = (dirOpenGroup === key) ? null : key;
+        syncDirectoryAccordion();
+        return;
+      }
+      var btn = e.target.closest('[data-dir-region]');
+      if(!btn) return;
+      state.region = btn.getAttribute('data-dir-region');
+      state.subRegion = btn.getAttribute('data-dir-sub') || 'all';
+      state.position = 'all';
+      state.limit = PAGE_SIZE;
+      closeDirectoryPanel();
+      render();
+      var target = document.getElementById('listTitle') || document.getElementById('pledgeGrid');
+      if(target && target.scrollIntoView){ try{ target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(err){ target.scrollIntoView(); } }
+    }); }
     $('#btnEmptyReset').addEventListener('click', resetFilters);
 
     $('#btnLocalAuth').addEventListener('click', openLocalAuthModal);
@@ -3158,50 +3217,88 @@
     var k = calcKpis(arr);
     return { n: arr.length, pct: k.total ? k.composite : null };
   }
+  /* 아코디언: 한 번에 하나의 대분류만 펼침 (null이면 모두 접힘) */
+  var dirOpenGroup = null;
+  function dirPct(st){ return st.pct === null ? '—' : st.pct.toFixed(1) + '%'; }
   function dirItemHtml(region, sub, icon, name, st){
-    var active = state.region === region && (sub ? state.subRegion === sub : (state.subRegion === 'all' || (region === 'seoul' && sub === 'common' && state.subRegion === 'common') || false));
-    if(region === 'seoul' && sub === 'common') active = (state.region === 'seoul' && state.subRegion === 'common');
-    else if(sub) active = (state.region === region && state.subRegion === sub);
-    else active = (state.region === region && state.subRegion === 'all');
-    return '<button type="button" class="dir-item' + (active ? ' is-active' : '') + '" data-dir-region="' + region + '" data-dir-sub="' + (sub || 'all') + '" aria-pressed="' + active + '">' +
+    var sr = sub || 'all';
+    var active = state.region === region && state.subRegion === sr;
+    return '<button type="button" class="dir-item' + (active ? ' is-active' : '') + '" data-dir-region="' + region + '" data-dir-sub="' + sr + '" aria-pressed="' + active + '">' +
       '<span class="dir-name">' + (icon ? icon + ' ' : '') + esc(name) + '</span>' +
-      '<span class="dir-meta"><span class="dir-count">' + st.n + '</span><span class="dir-rate">' + (st.pct === null ? '—' : st.pct.toFixed(1) + '%') + '</span></span>' +
+      '<span class="dir-meta"><span class="dir-count">' + st.n + '</span><span class="dir-rate">' + dirPct(st) + '</span></span>' +
     '</button>';
+  }
+  function dirAccHtml(id, icon, title, st, note, gridCls, items){
+    var open = dirOpenGroup === id;
+    return '<div class="dir-acc' + (open ? ' is-open' : '') + '" data-dir-group="' + id + '">' +
+      '<button type="button" class="dir-acc-head" id="dirAccHead-' + id + '" data-dir-toggle="' + id + '" aria-expanded="' + open + '" aria-controls="dirAccPanel-' + id + '">' +
+        '<span class="dir-acc-name"><span class="dir-acc-icon" aria-hidden="true">' + icon + '</span><span class="dir-acc-label">' + title + '</span></span>' +
+        '<span class="dir-acc-sum"><span class="dir-count">' + st.n.toLocaleString() + '건</span><span class="dir-rate">' + dirPct(st) + '</span>' +
+          '<svg class="dir-acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</span>' +
+      '</button>' +
+      '<div class="dir-acc-panel" id="dirAccPanel-' + id + '" role="region" aria-labelledby="dirAccHead-' + id + '"' + (open ? '' : ' hidden') + '>' +
+        (note ? '<p class="dir-acc-note">' + note + '</p>' : '') +
+        '<div class="dir-grid' + (gridCls ? ' ' + gridCls : '') + '">' + items.join('') + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function syncDirectoryAccordion(){
+    $$('#directoryBody .dir-acc').forEach(function(acc){
+      var open = acc.getAttribute('data-dir-group') === dirOpenGroup;
+      acc.classList.toggle('is-open', open);
+      var head = acc.querySelector('[data-dir-toggle]');
+      var panel = acc.querySelector('.dir-acc-panel');
+      if(head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(panel) panel.hidden = !open;
+    });
+  }
+  function closeDirectoryPanel(){
+    var panel = $('#regionDirectory');
+    var btn = $('#btnRegionDirectory');
+    dirOpenGroup = null;
+    if(panel) panel.hidden = true;
+    if(btn){ btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-open'); }
   }
   function renderDirectory(){
     var body = $('#directoryBody');
     if(!body) return;
     if(!PLEDGES.length){ body.innerHTML = '<p class="dir-loading">⏳ 공약 데이터를 불러오는 중입니다…</p>'; return; }
-    var html = '';
-    /* 🇰🇷 국가 */
-    html += '<div class="dir-block"><div class="dir-block-title">🇰🇷 국가</div><div class="dir-grid">' +
-      dirItemHtml('president', 'all', '🏛️', '대통령 (이재명 정부)', dirStats(function(p){ return p.region === 'president'; })) +
-      '</div></div>';
-    /* 🌆 광역 */
-    html += '<div class="dir-block"><div class="dir-block-title">🌆 광역</div><div class="dir-grid">' +
-      dirItemHtml('seoul', 'all', '🏙️', '서울특별시 전체', dirStats(function(p){ return p.region === 'seoul'; })) +
-      dirItemHtml('seoul', 'common', '🏛️', '서울시장 공약', dirStats(function(p){ return p.region === 'seoul' && p.subRegion === 'common'; })) +
-      dirItemHtml('gyeonggi', 'all', '🌆', '경기도', dirStats(function(p){ return p.region === 'gyeonggi'; })) +
-      '</div></div>';
-    /* 🏙️ 서울 25개 자치구 (가나다순) */
     var sList = (SUBREGIONS.seoul || []).filter(function(s){ return s.id !== 'all' && s.id !== 'common'; }).slice().sort(function(a, b){ return a.label.localeCompare(b.label, 'ko'); });
-    html += '<div class="dir-block"><div class="dir-block-title">🏙️ 서울 25개 자치구 <span class="dir-sub">(가나다순 · 구청장 공약 + 지역구 국회의원 공약)</span></div><div class="dir-grid is-admins">' +
+    var njList = (SUBREGIONS.namyangju || []).filter(function(s){ return s.id !== 'all'; });
+    var fNational = function(p){ return p.region === 'president'; };
+    var fMetro = function(p){ return p.region === 'seoul' || p.region === 'gyeonggi'; };
+    var fSeoulGu = function(p){ return p.region === 'seoul' && sList.some(function(s){ return hasSub(p, s.id); }); };
+    var fNamyangju = function(p){ return p.region === 'namyangju'; };
+    var fGuri = function(p){ return p.region === 'guri'; };
+    var html = '';
+    /* 🇰🇷 국가(대통령) */
+    html += dirAccHtml('national', '🇰🇷', '국가(대통령)', dirStats(fNational), '', '', [
+      dirItemHtml('president', 'all', '🏛️', '대통령 (이재명 정부)', dirStats(fNational))
+    ]);
+    /* 🌆 광역(서울시·경기도) */
+    html += dirAccHtml('metro', '🌆', '광역(서울시·경기도)', dirStats(fMetro), '서울특별시 전체에는 서울 25개 자치구 공약도 포함됩니다.', '', [
+      dirItemHtml('seoul', 'all', '🏙️', '서울특별시 전체', dirStats(function(p){ return p.region === 'seoul'; })),
+      dirItemHtml('seoul', 'common', '🏛️', '서울시장 공약', dirStats(function(p){ return p.region === 'seoul' && p.subRegion === 'common'; })),
+      dirItemHtml('gyeonggi', 'all', '🌆', '경기도', dirStats(function(p){ return p.region === 'gyeonggi'; }))
+    ]);
+    /* 🏙️ 서울 25개 자치구 (가나다순) */
+    html += dirAccHtml('seoul', '🏙️', '서울 25개 자치구', dirStats(fSeoulGu), '가나다순 · 구청장 공약 + 지역구 국회의원 공약', 'is-admins',
       sList.map(function(s){
         var st = dirStats(function(p){ return p.region === 'seoul' && hasSub(p, s.id); });
         return dirItemHtml('seoul', s.id, '', s.label, st);
-      }).join('') + '</div></div>';
+      }));
     /* 📍 남양주 읍·면·동 */
-    var njList = (SUBREGIONS.namyangju || []).filter(function(s){ return s.id !== 'all'; });
-    html += '<div class="dir-block"><div class="dir-block-title">📍 남양주시 읍·면·동</div><div class="dir-grid is-admins">' +
-      dirItemHtml('namyangju', 'all', '📍', '남양주시 전체', dirStats(function(p){ return p.region === 'namyangju'; })) +
-      njList.map(function(s){
-        var st = dirStats(function(p){ return p.region === 'namyangju' && hasSub(p, s.id); });
-        return dirItemHtml('namyangju', s.id, '', s.label, st);
-      }).join('') + '</div></div>';
+    html += dirAccHtml('namyangju', '📍', '남양주 읍·면·동', dirStats(fNamyangju), '', 'is-admins',
+      [dirItemHtml('namyangju', 'all', '📍', '남양주시 전체', dirStats(fNamyangju))].concat(
+        njList.map(function(s){
+          var st = dirStats(function(p){ return p.region === 'namyangju' && hasSub(p, s.id); });
+          return dirItemHtml('namyangju', s.id, '', s.label, st);
+        })));
     /* 📍 구리시 */
-    html += '<div class="dir-block"><div class="dir-block-title">📍 구리시</div><div class="dir-grid is-admins">' +
-      dirItemHtml('guri', 'all', '📍', '구리시 전체', dirStats(function(p){ return p.region === 'guri'; })) +
-      '</div></div>';
+    html += dirAccHtml('guri', '📍', '구리시', dirStats(fGuri), '', 'is-admins', [
+      dirItemHtml('guri', 'all', '📍', '구리시 전체', dirStats(fGuri))
+    ]);
     body.innerHTML = html;
   }
 
