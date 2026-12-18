@@ -3036,6 +3036,7 @@
         tauntTimer = Math.max(0, tauntTimer - dt);
         tauntTimerEl.textContent = tauntTimer.toFixed(1) + "s";
         if (tauntTimer <= 0) tauntBadge.classList.add("hidden");
+        addSoda(dt * 8);
       }
       // messenger schedule
       if (msgActive) {
@@ -3057,7 +3058,7 @@
           if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
           forceSuspicion();
         }
-      } else if (bossState !== "watch" && bossState !== "fake" && timeLeft > 2.5) {
+      } else if (bossState !== "watch" && bossState !== "fake" && feverTimer <= 0 && timeLeft > 2.5) {
         nextMessengerIn -= dt;
         if (nextMessengerIn <= 0) {
           showMessenger();
@@ -3084,7 +3085,7 @@
         maxCombo = Math.max(maxCombo, combo);
 
         if (feverTimer <= 0) {
-          addSoda(dt * (tauntTimer > 0 ? 14 : 3.0));
+          addSoda(dt * 3.0);
         }
         if (game.kb) {
           kbClickTimer -= dt;
