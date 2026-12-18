@@ -639,14 +639,14 @@
     background: #ffffff;
     color: #1e293b;
     font-family: "Jua", sans-serif;
-    font-size: clamp(12px, 3.6vw, 15px);
+    font-size: clamp(11px, 3.2vw, 14px);
     font-weight: 700;
-    padding: 7px 12px;
+    padding: 6px 10px;
     border-radius: 16px;
     box-shadow: 0 4px 0 #1e293b, 0 8px 18px rgba(0, 0, 0, 0.2);
     cursor: pointer;
     white-space: nowrap;
-    max-width: 66%;
+    max-width: 52%;
     overflow: hidden;
     text-overflow: ellipsis;
     touch-action: manipulation;
@@ -2513,12 +2513,25 @@
   function spawnNagBubble() {
     if (!running || feverTimer <= 0) return;
     if (nagLayer.children.length >= 5) return;
+    // Pick a free slot so bubbles scatter neatly without covering each other
+    const slots = [
+      { l: 4, t: 25 }, { l: 46, t: 27 },
+      { l: 6, t: 42 }, { l: 44, t: 44 },
+      { l: 8, t: 59 }, { l: 46, t: 61 }
+    ];
+    const used = {};
+    Array.from(nagLayer.children).forEach(c => { used[c.dataset.slot] = true; });
+    const free = slots.map((s, i) => i).filter(i => !used[i]);
+    if (!free.length) return;
+    const slotIdx = free[Math.floor(Math.random() * free.length)];
+    const slot = slots[slotIdx];
     const b = document.createElement("button");
     b.type = "button";
     b.className = "nag-bubble";
+    b.dataset.slot = String(slotIdx);
     b.textContent = pick(NAG_LINES);
-    b.style.left = (4 + Math.random() * 34) + "%";
-    b.style.top = (24 + Math.random() * 46) + "%";
+    b.style.left = (slot.l + Math.random() * 4) + "%";
+    b.style.top = (slot.t + Math.random() * 4) + "%";
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -2528,7 +2541,7 @@
     beep(260, 0.04, "square", 0.03);
     setTimeout(() => {
       if (b.isConnected && !b.classList.contains("smashed")) b.remove();
-    }, 2300);
+    }, 3400);
   }
   function smashNag(el) {
     if (!running || feverTimer <= 0 || el.classList.contains("smashed")) return;
