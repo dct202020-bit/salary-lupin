@@ -242,15 +242,6 @@
   @media (prefers-color-scheme: dark){
     .tab[aria-pressed="true"]{background:#2c6ea8;border-color:#2c6ea8}
   }
-  .toolbar-row{display:grid;grid-template-columns:200px minmax(180px,1fr) 170px auto;gap:10px;margin-top:12px;align-items:center}
-  @media (max-width:860px){
-    .toolbar-row{grid-template-columns:1fr 1fr}
-    .search-wrap{grid-column:1 / -1;order:-1}
-  }
-  @media (max-width:520px){
-    .toolbar-row{grid-template-columns:1fr}
-    .btn-reset{width:100%}
-  }
   select,input[type="search"],input[type="url"],input[type="text"]{width:100%;border:1px solid var(--border-strong);background:var(--surface);border-radius:11px;padding:10px 12px;font-size:14px;transition:border-color .15s,box-shadow .15s;line-height:1.4}
   select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2366717f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
   select:focus,input:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(45,125,210,.22);outline:none}
@@ -2878,6 +2869,7 @@
     var sel = $('#regionSelect');
     if(!sel) return;
     var allLoaded = DATA_FILES.every(function(f){ return !!DATA_STATE.loadedKeys[f.key]; });
+    var anyPending = DATA_FILES.some(function(f){ return !DATA_STATE.loadedKeys[f.key] && !!DATA_STATE.pending[f.key]; });
     sel.innerHTML = REGION_ORDER.map(function(regId){
       var info = regionLoadInfo(regId);
       var n = 0;
@@ -2886,7 +2878,7 @@
       }
       var name = regId === 'gyeonggi' ? '경기도(남양주시·구리시 포함)' : (REGION_FULL[regId] || regionLabel(regId));
       var suffix = countSuffix(info, n);
-      if(regId === 'all' && !allLoaded) suffix = ' · ' + n.toLocaleString() + '건' + (DATA_STATE.loading ? ' (불러오는 중…)' : ' (일부만 로드)');
+      if(regId === 'all' && !allLoaded) suffix = ' · ' + n.toLocaleString() + '건' + (anyPending ? ' (불러오는 중…)' : ' (일부만 로드)');
       return optionHtml(regId, name + suffix);
     }).join('');
     var val = REGION_PARENT[state.region] || state.region;
