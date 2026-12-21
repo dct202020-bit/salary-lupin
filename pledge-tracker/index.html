@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#102a44">
-<meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 대통령(이재명 정부 국정과제)과 전국 17개 시·도(광역단체장 민선 9기 5대 공약·기초자치단체장·제22대 지역구 국회의원 공약) · 서울 25개 자치구 · 남양주시 읍·면·동별 공약 · 구리시 공약을 공식 공개 기록 기반으로 수록했습니다. 시·도 탭을 선택하면 해당 지역 데이터를 자동으로 불러옵니다. 내 지역 인증(프로토타입)으로 인증 지역 공약을 우선 노출합니다.">
+<meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 대통령(이재명 정부 국정과제)과 전국 17개 시·도(광역단체장 민선 9기 5대 공약·기초자치단체장·제22대 지역구 국회의원 공약) · 서울 25개 자치구 · 남양주시 읍·면·동별 공약 · 구리시 공약을 공식 공개 기록 기반으로 수록했습니다. 지역 드롭다운에서 시·도를 선택하면 해당 지역 데이터를 자동으로 불러옵니다. 내 지역 인증(프로토타입)으로 인증 지역 공약을 우선 노출합니다.">
 <title>공약체크 KR — 전국 17개 시·도 · 대통령 · 기초자치단체장 · 지역구 국회의원 공약 이행 추적</title>
 <style>
   *{box-sizing:border-box}
@@ -505,13 +505,6 @@
 
   /* ---------- v3: 지역 목차 · 중요도 가중치 · 로딩 스켈레톤 ---------- */
   .tabs{scrollbar-width:thin}
-  #subRegionTabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-  #subRegionTabs .tab{flex:0 0 auto;scroll-snap-align:start}
-  @media (max-width:760px){
-    #regionTabs,#posTabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
-    #regionTabs .tab,#posTabs .tab{flex:0 0 auto}
-    #subRegionTabs{max-height:none}
-  }
   .tag-weight{font-weight:800;border:1px solid transparent}
   .tag-weight.w3{background:#fff4cf;color:#6a4d00;border-color:#ecd27f}
   .tag-weight.w2{background:#e3ebfd;color:#1d4ed8;border-color:#b6c8f7}
@@ -655,6 +648,38 @@
   .pol-src details summary{cursor:pointer;font-weight:700;color:var(--navy-2);padding:4px 0}
   .pol-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
 
+  /* ===== 🔽 지역·필터 드롭다운 개편 ===== */
+  .filter-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end}
+  .fgroup{min-width:0;display:flex;flex-direction:column}
+  .fgroup > .filter-label{margin:0 0 5px 2px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.02em;line-height:1.25}
+  .fgroup-region{grid-column:span 4}
+  .fgroup-sub{grid-column:span 4}
+  .fgroup-pos{grid-column:span 4}
+  .fgroup-status,.fgroup-origin,.fgroup-field,.fgroup-sort{grid-column:span 3}
+  .fgroup-search{grid-column:span 9}
+  .fgroup-reset{grid-column:span 3;justify-content:flex-end}
+  .fgroup-reset .btn-reset{width:100%;min-height:42px}
+  .filter-bar select{min-height:42px;font-weight:700;font-size:14px;text-overflow:ellipsis;padding-top:9px;padding-bottom:9px}
+  .filter-bar select:disabled{opacity:.62;background-color:var(--surface-2);cursor:not-allowed}
+  .filter-bar .search-wrap input{min-height:42px}
+  .fgroup-region select,.fgroup-sub select{font-weight:800}
+  @media (max-width:980px){
+    .fgroup-region,.fgroup-sub{grid-column:span 6}
+    .fgroup-pos{grid-column:span 12}
+    .fgroup-status,.fgroup-origin,.fgroup-field,.fgroup-sort{grid-column:span 6}
+    .fgroup-search{grid-column:span 12}
+    .fgroup-reset{grid-column:span 12}
+  }
+  @media (max-width:560px){
+    .filter-bar{gap:9px}
+    .fgroup-region,.fgroup-sub,.fgroup-pos{grid-column:span 12}
+    .fgroup-status,.fgroup-origin,.fgroup-field,.fgroup-sort{grid-column:span 6}
+    .fgroup-search{grid-column:span 12}
+    .fgroup-reset{grid-column:span 12}
+    .filter-bar select,.filter-bar .search-wrap input{font-size:13.5px;min-height:40px;padding-top:8px;padding-bottom:8px}
+    .filter-bar select{padding-right:30px;background-position:right 10px center}
+    .fgroup > .filter-label{font-size:11px;margin-bottom:4px}
+  }
   @media (prefers-reduced-motion: reduce){
     *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   }
@@ -779,34 +804,33 @@
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
-    <div class="filter-group">
-      <div class="filter-label">지역 · 단위</div>
-      <div class="tabs" id="regionTabs" role="group" aria-label="지역·단위 필터"></div>
-    </div>
-    <div class="filter-group" id="subRegionGroup" hidden>
-      <div class="filter-label" id="subRegionLabel">읍·면·동</div>
-      <div class="tabs" id="subRegionTabs" role="group" aria-label="세부 지역(읍·면·동·자치구) 필터"></div>
-    </div>
-    <div class="filter-group">
-      <div class="filter-label">인물 · 직책</div>
-      <div class="tabs" id="posTabs" role="group" aria-label="인물·직책 필터"></div>
-    </div>
-    <div class="filter-group" id="originGroup">
-      <div class="filter-label">공약 성격 <span class="filter-sub">기존 사업·국책 연계를 뺀 ‘신규 공약만’ 떼어 보기</span></div>
-      <div class="tabs" id="originTabs" role="group" aria-label="공약 성격(신규·기존·국책 연계) 필터"></div>
-    </div>
-    <div class="toolbar-row">
-      <div class="control">
-        <label for="fieldSelect" class="sr-only">분야 선택</label>
+    <div class="filter-bar">
+      <div class="fgroup fgroup-region">
+        <label for="regionSelect" class="filter-label">지역 · 대분류</label>
+        <select id="regionSelect" aria-label="지역·대분류 선택"></select>
+      </div>
+      <div class="fgroup fgroup-sub">
+        <label for="subRegionSelect" class="filter-label" id="subRegionLabel">세부 지역</label>
+        <select id="subRegionSelect" aria-label="세부 지역(자치구·시군·읍면동) 선택"></select>
+      </div>
+      <div class="fgroup fgroup-pos">
+        <label for="posSelect" class="filter-label">인물 · 직책</label>
+        <select id="posSelect" aria-label="인물·직책 선택"></select>
+      </div>
+      <div class="fgroup fgroup-status">
+        <label for="statusSelect" class="filter-label">이행 상태</label>
+        <select id="statusSelect" aria-label="이행 상태 선택"></select>
+      </div>
+      <div class="fgroup fgroup-origin">
+        <label for="originSelect" class="filter-label">공약 성격</label>
+        <select id="originSelect" aria-label="공약 성격(신규·기존·국책 연계) 선택"></select>
+      </div>
+      <div class="fgroup fgroup-field">
+        <label for="fieldSelect" class="filter-label">분야</label>
         <select id="fieldSelect"></select>
       </div>
-      <div class="search-wrap">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <label for="searchInput" class="sr-only">키워드 검색</label>
-        <input id="searchInput" type="search" placeholder="공약 제목·내용·대상 검색 (예: 주거, 버스, 청년, GTX)" autocomplete="off">
-      </div>
-      <div class="control">
-        <label for="sortSelect" class="sr-only">정렬</label>
+      <div class="fgroup fgroup-sort">
+        <label for="sortSelect" class="filter-label">정렬</label>
         <select id="sortSelect">
           <option value="local">📍 인증 지역 우선</option>
           <option value="recent">최근 업데이트순</option>
@@ -814,18 +838,16 @@
           <option value="title">제목 가나다순</option>
         </select>
       </div>
-      <button type="button" class="btn btn-reset" id="btnReset" disabled>필터 초기화</button>
-    </div>
-  </section>
-
-  <section class="directory-section" aria-labelledby="regionDirTitle" id="regionDirectorySection">
-    <button type="button" class="btn dir-toggle" id="btnRegionDirectory" aria-expanded="false" aria-controls="regionDirectory">🗂️ 지역·지역구 목차 보기 <span class="dir-toggle-hint">전국 17개 시·도 · 시·군·구 · 지역구 국회의원 한눈에</span></button>
-    <div class="region-directory" id="regionDirectory" hidden>
-      <div class="dir-head">
-        <h2 id="regionDirTitle">🗂️ 한눈에 보는 지역·지역구 목차</h2>
-        <p class="dir-sub">시·도를 눌러 펼친 뒤 지역을 선택하면 필터가 적용되고 공약 목록으로 이동합니다 · 시·도를 처음 선택하면 해당 지역 JSON을 불러옵니다 · 배지 = 공약 건수 · 종합 이행률</p>
+      <div class="fgroup fgroup-search">
+        <label for="searchInput" class="filter-label">키워드 검색</label>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchInput" type="search" placeholder="공약 제목·내용·대상 검색 (예: 주거, 버스, 청년, GTX)" autocomplete="off">
+        </div>
       </div>
-      <div id="directoryBody"></div>
+      <div class="fgroup fgroup-reset">
+        <button type="button" class="btn btn-reset" id="btnReset" disabled>필터 초기화</button>
+      </div>
     </div>
   </section>
 
@@ -1076,7 +1098,7 @@
       <button class="icon-close" type="button" data-close="localAuthModal" aria-label="닫기">✕</button>
     </div>
     <div class="modal-body">
-      <p class="report-lead">인증한 지역의 공약을 최우선으로 보여 드립니다. 인증하면 첫 화면이 해당 지역 탭으로 자동 열리고, <b>전체</b> 탭에서도 <b>내 지역 → 대통령 → 광역 → 타 기초자치단체</b> 순으로 우선 정렬됩니다.</p>
+      <p class="report-lead">인증한 지역의 공약을 최우선으로 보여 드립니다. 인증하면 첫 화면의 지역 드롭다운이 해당 지역으로 자동 선택되고, <b>전체</b>에서도 <b>내 지역 → 대통령 → 광역 → 타 기초자치단체</b> 순으로 우선 정렬됩니다.</p>
       <div class="auth-current" id="localAuthCurrent">아직 인증된 지역이 없습니다.</div>
       <div class="auth-step">
         <h3>① 현재 위치(GPS)로 지역 확인</h3>
@@ -1239,8 +1261,17 @@
   var REG_MAP = {};
   REGIONS.forEach(function(r){ REG_MAP[r.id] = r.label; });
   REG_MAP.namyangju = '남양주시'; REG_MAP.guri = '구리시';
-  /* 기존 남양주시·구리시 데이터는 경기도 탭 산하에서 함께 탐색 */
+  /* 기존 남양주시·구리시 데이터는 경기도 선택 시 하위 그룹에서 함께 탐색 */
   var REGION_PARENT = { namyangju: 'gyeonggi', guri: 'gyeonggi' };
+  /* 1단 지역 드롭다운 순서: 전체 · 국가·국정과제 · 서울 · 경기도(남양주·구리 포함) · 나머지 15개 시·도 */
+  var REGION_ORDER = ['all','president','seoul','gyeonggi','incheon','busan','daegu','gwangju','daejeon','ulsan','sejong','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'];
+  var REGION_FULL = {
+    all:'전체', president:'국가·국정과제', seoul:'서울특별시', gyeonggi:'경기도', incheon:'인천광역시',
+    busan:'부산광역시', daegu:'대구광역시', gwangju:'광주광역시', daejeon:'대전광역시', ulsan:'울산광역시',
+    sejong:'세종특별자치시', gangwon:'강원특별자치도', chungbuk:'충청북도', chungnam:'충청남도',
+    jeonbuk:'전북특별자치도', jeonnam:'전라남도', gyeongbuk:'경상북도', gyeongnam:'경상남도',
+    jeju:'제주특별자치도', namyangju:'남양주시', guri:'구리시'
+  };
   function effectiveRegion(id){ return REGION_PARENT[id] || id; }
   function regionMatch(p, region){
     if(!region || region === 'all') return true;
@@ -1576,6 +1607,12 @@
     if(!sr || sr === 'all') return true;
     if(p.subRegion === sr) return true;
     return !!(p.subRegions && p.subRegions.indexOf(sr) !== -1);
+  }
+  /* 세부 지역 매칭: 경기도 'common'은 경기도지사 공약만(남양주·구리 시장 공약의 common 태그 혼입 방지) */
+  function subMatch(p, region, sr){
+    if(!sr || sr === 'all') return true;
+    if(region === 'gyeonggi' && sr === 'common') return p.region === 'gyeonggi' && hasSub(p, sr);
+    return hasSub(p, sr);
   }
 
   var POSITIONS = [
@@ -2079,7 +2116,7 @@
     var allowed = null;
     if(sr !== 'all'){
       allowed = {};
-      PLEDGES.forEach(function(p){ if(regionMatch(p, region) && hasSub(p, sr)) allowed[p.position] = true; });
+      PLEDGES.forEach(function(p){ if(regionMatch(p, region) && subMatch(p, region, sr)) allowed[p.position] = true; });
     }
     return POSITIONS.filter(function(p){
       if(p.id === 'all') return true;
@@ -2773,7 +2810,7 @@
   }
   function matchesBase(p, ignoreOrigin){
     if(state.region !== 'all' && !regionMatch(p, state.region)) return false;
-    if(state.subRegion !== 'all' && !hasSub(p, state.subRegion)) return false;
+    if(state.subRegion !== 'all' && !subMatch(p, state.region, state.subRegion)) return false;
     if(state.position !== 'all' && p.position !== state.position) return false;
     if(state.field !== 'all' && p.field !== state.field) return false;
     if(!ignoreOrigin && !matchesOrigin(p)) return false;
@@ -2795,99 +2832,175 @@
   };
 
   /* ==================== 렌더링 ==================== */
-  function renderSubRegionTabs(){
-    var grp = $('#subRegionGroup');
-    var el = $('#subRegionTabs');
-    if(!grp || !el) return;
-    var list = subRegionsFor(state.region);
-    if(!list || state.region === 'all' || state.region === 'president'){ grp.hidden = true; el.innerHTML = ''; return; }
-    grp.hidden = false;
-    var lbl = $('#subRegionLabel');
-    if(lbl) lbl.textContent = state.region === 'namyangju' ? '읍·면·동' : (state.region === 'seoul' ? '자치구' : '시·군·구');
-    var counts = {};
-    list.forEach(function(sr){
-      var target = sr.jump || state.region;
-      counts[sr.id] = PLEDGES.filter(function(p){
-        if(!regionMatch(p, target)) return false;
-        if(sr.jump){ /* 구리시·남양주시 전체 */ }
-        else if(sr.id !== 'all' && !hasSub(p, sr.id)) return false;
-        if(state.position !== 'all' && p.position !== state.position) return false;
-        if(state.field !== 'all' && p.field !== state.field) return false;
-        if(state.status !== 'all' && p.status !== state.status) return false;
-        if(!matchesOrigin(p)) return false;
-        return matchesQuery(p);
-      }).length;
-    });
-    el.innerHTML = list.map(function(sr){
-      return '<button type="button" class="tab" data-subregion="' + sr.id + '"' + (sr.jump ? ' data-jump="' + sr.jump + '"' : '') + ' aria-pressed="' + (state.subRegion === sr.id) + '">' +
-        esc(sr.label) + '<span class="tab-count">' + counts[sr.id] + '</span></button>';
-    }).join('');
+  /* ==================== 🔽 드롭다운 필터 렌더링 ==================== */
+  /* 지정한 축(skip)을 제외한 현재 필터 조건과 맞는지 판단 */
+  function filterMatchExcept(p, skip){
+    if(skip.indexOf('region') < 0 && state.region !== 'all' && !regionMatch(p, state.region)) return false;
+    if(skip.indexOf('sub') < 0 && state.subRegion !== 'all' && !subMatch(p, state.region, state.subRegion)) return false;
+    if(skip.indexOf('position') < 0 && state.position !== 'all' && p.position !== state.position) return false;
+    if(skip.indexOf('field') < 0 && state.field !== 'all' && p.field !== state.field) return false;
+    if(skip.indexOf('status') < 0 && state.status !== 'all' && p.status !== state.status) return false;
+    if(skip.indexOf('origin') < 0 && !matchesOrigin(p)) return false;
+    if(skip.indexOf('q') < 0 && !matchesQuery(p)) return false;
+    return true;
   }
-
-  function renderTabs(){
-    var rcounts = {};
-    var er = effectiveRegion(state.region);
-    REGIONS.forEach(function(reg){
-      rcounts[reg.id] = PLEDGES.filter(function(p){
-        if(reg.id !== 'all' && !regionMatch(p, reg.id)) return false;
-        if(REGION_PARENT[state.region] && reg.id === er && p.region !== state.region) return false;
-        if(state.subRegion !== 'all' && reg.id === er && !hasSub(p, state.subRegion)) return false;
-        if(state.field !== 'all' && p.field !== state.field) return false;
-        if(state.status !== 'all' && p.status !== state.status) return false;
-        if(!matchesOrigin(p)) return false;
-        return matchesQuery(p);
-      }).length;
-    });
-    var rt = $('#regionTabs');
-    if(rt){
-      rt.innerHTML = REGIONS.map(function(reg){
-        return '<button type="button" class="tab" data-region="' + reg.id + '" aria-pressed="' + (er === reg.id) + '">' +
-          esc(reg.label) + '<span class="tab-count">' + rcounts[reg.id] + '</span></button>';
+  function countMatching(pred, skip){
+    var n = 0;
+    for(var i = 0; i < PLEDGES.length; i++){
+      var p = PLEDGES[i];
+      if(pred && !pred(p)) continue;
+      if(filterMatchExcept(p, skip)) n++;
+    }
+    return n;
+  }
+  function loadInfoFromKeys(keys){
+    if(!keys || !keys.length) return { loaded: true, pending: false };
+    var loaded = true, pending = false;
+    for(var i = 0; i < keys.length; i++){
+      if(!DATA_STATE.loadedKeys[keys[i]]) loaded = false;
+      if(DATA_STATE.pending[keys[i]]) pending = true;
+    }
+    return { loaded: loaded, pending: !loaded && pending };
+  }
+  function regionLoadInfo(region){
+    if(!region || region === 'all' || region === 'president') return { loaded: true, pending: false };
+    if(region === 'gyeonggi') return loadInfoFromKeys(regionDataKeys('gyeonggi').concat(regionDataKeys('namyangju'), regionDataKeys('guri')));
+    return loadInfoFromKeys(regionDataKeys(region));
+  }
+  function countSuffix(info, n){
+    if(!info.loaded) return info.pending ? ' · 불러오는 중…' : ' · 선택 시 로드';
+    return ' · ' + n.toLocaleString() + '건';
+  }
+  function optionHtml(value, label){
+    return '<option value="' + esc(value) + '">' + esc(label) + '</option>';
+  }
+  function renderRegionSelect(){
+    var sel = $('#regionSelect');
+    if(!sel) return;
+    var allLoaded = DATA_FILES.every(function(f){ return !!DATA_STATE.loadedKeys[f.key]; });
+    sel.innerHTML = REGION_ORDER.map(function(regId){
+      var info = regionLoadInfo(regId);
+      var n = 0;
+      if(info.loaded || regId === 'all'){
+        n = countMatching(function(p){ return regId === 'all' || regionMatch(p, regId); }, ['region','sub','position']);
+      }
+      var name = regId === 'gyeonggi' ? '경기도(남양주시·구리시 포함)' : (REGION_FULL[regId] || regionLabel(regId));
+      var suffix = countSuffix(info, n);
+      if(regId === 'all' && !allLoaded) suffix = ' · ' + n.toLocaleString() + '건' + (DATA_STATE.loading ? ' (불러오는 중…)' : ' (일부만 로드)');
+      return optionHtml(regId, name + suffix);
+    }).join('');
+    var val = REGION_PARENT[state.region] || state.region;
+    sel.value = val;
+    if(sel.value !== val) sel.value = 'all';
+  }
+  function subOptionLabel(region, sr){
+    var regFull = REGION_FULL[region] || regionLabel(region);
+    if(sr.id === 'all') return regFull + ' 전체';
+    if(sr.id === 'common') return sr.full || sr.label;
+    if(sr.full && sr.full !== sr.label) return sr.label + ' (' + sr.full + ')';
+    return sr.label;
+  }
+  function renderSubRegionSelect(){
+    var sel = $('#subRegionSelect');
+    var lbl = $('#subRegionLabel');
+    if(!sel) return;
+    var base = REGION_PARENT[state.region] || state.region;
+    var skip = ['region','sub','position'];
+    if(base === 'all' || base === 'president'){
+      sel.disabled = true;
+      if(lbl) lbl.textContent = '세부 지역';
+      var onlyVal = base + '|all';
+      sel.innerHTML = optionHtml(onlyVal, base === 'all' ? '전체 (모든 시·도)' : '국가·국정과제 전체');
+      sel.value = onlyVal;
+      return;
+    }
+    sel.disabled = false;
+    var html = '';
+    if(base === 'gyeonggi'){
+      if(lbl) lbl.textContent = '세부 지역 (시·군·자치구·읍면동)';
+      /* 1) 경기도 (지사 공약 + 31개 시·군) */
+      var ggInfo = regionLoadInfo('gyeonggi');
+      var ggItems = [];
+      ggItems.push(optionHtml('gyeonggi|all', '경기도 전체(남양주·구리 포함)' + countSuffix(ggInfo, countMatching(function(p){ return regionMatch(p, 'gyeonggi'); }, skip))));
+      ggItems.push(optionHtml('gyeonggi|common', '경기도지사 공약' + countSuffix(ggInfo, countMatching(function(p){ return p.region === 'gyeonggi' && hasSub(p, 'common'); }, skip))));
+      (SUBREGIONS.gyeonggi || []).forEach(function(sr){
+        if(sr.id === 'all' || sr.id === 'common' || sr.jump) return;
+        ggItems.push(optionHtml('gyeonggi|' + sr.id, subOptionLabel('gyeonggi', sr) + countSuffix(ggInfo, countMatching(function(p){ return p.region === 'gyeonggi' && hasSub(p, sr.id); }, skip))));
+      });
+      html += '<optgroup label="경기도">' + ggItems.join('') + '</optgroup>';
+      /* 2) 남양주시 (전체 + 읍·면·동) */
+      var njInfo = regionLoadInfo('namyangju');
+      var njItems = [];
+      njItems.push(optionHtml('namyangju|all', '남양주시 전체' + countSuffix(njInfo, countMatching(function(p){ return p.region === 'namyangju'; }, skip))));
+      (SUBREGIONS.namyangju || []).forEach(function(sr){
+        if(sr.id === 'all') return;
+        njItems.push(optionHtml('namyangju|' + sr.id, subOptionLabel('namyangju', sr) + countSuffix(njInfo, countMatching(function(p){ return p.region === 'namyangju' && hasSub(p, sr.id); }, skip))));
+      });
+      html += '<optgroup label="남양주시">' + njItems.join('') + '</optgroup>';
+      /* 3) 구리시 */
+      var guInfo = regionLoadInfo('guri');
+      html += '<optgroup label="구리시">' + optionHtml('guri|all', '구리시 전체' + countSuffix(guInfo, countMatching(function(p){ return p.region === 'guri'; }, skip))) + '</optgroup>';
+    }else{
+      var list = SUBREGIONS[base] || [];
+      var info = regionLoadInfo(base);
+      if(lbl) lbl.textContent = base === 'seoul' ? '자치구' : '시·군·구';
+      html = list.map(function(sr){
+        var n = countMatching(function(p){
+          if(!regionMatch(p, base)) return false;
+          if(sr.id !== 'all' && !subMatch(p, base, sr.id)) return false;
+          return true;
+        }, skip);
+        return optionHtml(base + '|' + sr.id, subOptionLabel(base, sr) + countSuffix(info, n));
       }).join('');
     }
-    renderSubRegionTabs();
+    sel.innerHTML = html;
+    var want = state.region + '|' + state.subRegion;
+    sel.value = want;
+    if(sel.value !== want) sel.value = base + '|all';
+  }
+  function renderPosSelect(){
+    var sel = $('#posSelect');
+    if(!sel) return;
     var posList = positionsForRegion(state.region, state.subRegion);
     if(state.position !== 'all' && !posList.some(function(p){ return p.id === state.position; })){
       state.position = 'all';
     }
-    var counts = {};
-    posList.forEach(function(pos){
-      counts[pos.id] = PLEDGES.filter(function(p){
-        if(state.region !== 'all' && !regionMatch(p, state.region)) return false;
-        if(state.subRegion !== 'all' && !hasSub(p, state.subRegion)) return false;
-        if(pos.id !== 'all' && p.position !== pos.id) return false;
-        if(state.field !== 'all' && p.field !== state.field) return false;
-        if(state.status !== 'all' && p.status !== state.status) return false;
-        if(!matchesOrigin(p)) return false;
-        return matchesQuery(p);
-      }).length;
-    });
-    $('#posTabs').innerHTML = posList.map(function(pos){
-      return '<button type="button" class="tab" data-pos="' + pos.id + '" aria-pressed="' + (state.position === pos.id) + '">' +
-        esc(pos.label) + '<span class="tab-count">' + counts[pos.id] + '</span></button>';
+    sel.innerHTML = posList.map(function(pos){
+      var n = pos.id === 'all' ? countMatching(null, ['position']) : countMatching(function(p){ return p.position === pos.id; }, ['position']);
+      return optionHtml(pos.id, pos.label + ' · ' + n.toLocaleString() + '건');
     }).join('');
+    sel.value = state.position;
+    if(sel.value !== state.position) sel.value = 'all';
   }
-
-  function renderOriginTabs(){
-    var el = $('#originTabs');
-    if(!el) return;
-    var counts = {};
-    ORIGIN_FILTERS.forEach(function(o){
-      counts[o.id] = PLEDGES.filter(function(p){
-        if(state.region !== 'all' && !regionMatch(p, state.region)) return false;
-        if(state.subRegion !== 'all' && !hasSub(p, state.subRegion)) return false;
-        if(state.position !== 'all' && p.position !== state.position) return false;
-        if(state.field !== 'all' && p.field !== state.field) return false;
-        if(state.status !== 'all' && p.status !== state.status) return false;
-        if(!matchesQuery(p)) return false;
-        if(o.id !== 'all' && originOf(p) !== o.id) return false;
-        return true;
-      }).length;
-    });
-    el.innerHTML = ORIGIN_FILTERS.map(function(o){
-      return '<button type="button" class="tab tab-origin tab-origin-' + o.id + '" data-origin="' + o.id + '" aria-pressed="' + (state.origin === o.id) + '">' +
-        o.label + '<span class="tab-count">' + counts[o.id] + '</span></button>';
+  function renderStatusSelect(){
+    var sel = $('#statusSelect');
+    if(!sel) return;
+    var total = countMatching(null, ['status']);
+    var html = optionHtml('all', '전체 상태 · ' + total.toLocaleString() + '건');
+    html += STATUSES.map(function(s){
+      var n = countMatching(function(p){ return p.status === s.id; }, ['status']);
+      return optionHtml(s.id, s.label + ' · ' + n.toLocaleString() + '건');
     }).join('');
+    sel.innerHTML = html;
+    sel.value = state.status;
+    if(sel.value !== state.status) sel.value = 'all';
+  }
+  function renderOriginSelect(){
+    var sel = $('#originSelect');
+    if(!sel) return;
+    sel.innerHTML = ORIGIN_FILTERS.map(function(o){
+      var n = o.id === 'all' ? countMatching(null, ['origin']) : countMatching(function(p){ return originOf(p) === o.id; }, ['origin']);
+      return optionHtml(o.id, o.label + ' · ' + n.toLocaleString() + '건');
+    }).join('');
+    sel.value = state.origin;
+    if(sel.value !== state.origin) sel.value = 'all';
+  }
+  function renderFilterControls(){
+    renderRegionSelect();
+    renderSubRegionSelect();
+    renderPosSelect();
+    renderStatusSelect();
+    renderOriginSelect();
   }
 
   function renderDashboard(base){
@@ -2897,7 +3010,7 @@
     var total = base.length;
     $('#dashTotalPill').textContent = total + '건';
 
-    var parts = ['지역·단위: ' + regionLabel(state.region)];
+    var parts = ['지역·단위: ' + (REGION_FULL[state.region] || regionLabel(state.region))];
     if(state.subRegion !== 'all') parts.push('세부지역: ' + subRegionLabel(state.region, state.subRegion));
     parts.push('인물·직책: ' + posLabel(state.position));
     parts.push('분야: ' + (state.field === 'all' ? '전체' : state.field));
@@ -2952,7 +3065,7 @@
     var visible = base.filter(function(p){ return state.status === 'all' || p.status === state.status; }).length;
     var loadedFiles = Object.keys(DATA_STATE.loadedKeys).length;
     var footTxt = '기준일 ' + TODAY + ' · 선택 조건에 맞는 공약 ' + total + '건 중 ' + visible + '건 표시 — 대통령·전국 17개 시·도 공식 공개 자료 기반(현재 ' + PLEDGES.length.toLocaleString() + '건 로드 · 지역별 JSON ' + loadedFiles + '/' + DATA_STATE.total + '개 파일).';
-    if(loadedFiles < DATA_STATE.total) footTxt += ' 나머지 시·도는 탭을 선택하거나 전체 탭에서 자동으로 불러옵니다.';
+    if(loadedFiles < DATA_STATE.total) footTxt += ' 나머지 시·도는 지역 드롭다운에서 선택하거나 전체를 선택하면 자동으로 불러옵니다.';
     if(localRegion && state.sort === 'local') footTxt += ' 📍 인증 지역 우선 정렬: ' + localRegion.label + ' → 대통령 → 광역 → 타 기초자치단체.';
     $('#dashFoot').textContent = footTxt;
   }
@@ -3087,7 +3200,7 @@
 
   function renderChips(){
     var chips = [];
-    if(state.region !== 'all') chips.push(['region', '지역·단위: ' + regionLabel(state.region)]);
+    if(state.region !== 'all') chips.push(['region', '지역·단위: ' + (REGION_FULL[state.region] || regionLabel(state.region))]);
     if(state.subRegion !== 'all') chips.push(['subRegion', '세부지역: ' + subRegionLabel(state.region, state.subRegion)]);
     if(state.position !== 'all') chips.push(['position', '인물·직책: ' + posLabel(state.position)]);
     if(state.field !== 'all') chips.push(['field', '분야: ' + state.field]);
@@ -3111,9 +3224,7 @@
     var ht = $('#headerTotal'); if(ht) ht.textContent = PLEDGES.length.toLocaleString();
     var regionLoading = (state.region !== 'all' && state.region !== 'president' && !isRegionLoaded(state.region));
     if(regionLoading) ensureRegionLoaded(state.region);
-    renderDirectory();
-    renderTabs();
-    renderOriginTabs();
+    renderFilterControls();
     var baseAll = PLEDGES.filter(function(p){ return matchesBase(p, true); });
     var base = baseAll.filter(matchesOrigin);
     renderDashboard(base);
@@ -3138,7 +3249,7 @@
     render();
   }
   function clearFilter(k){
-    if(k === 'region'){ state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; }
+    if(k === 'region'){ state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; loadAllInBackground(); }
     else if(k === 'subRegion'){ state.subRegion = 'all'; state.position = 'all'; }
     else if(k === 'position') state.position = 'all';
     else if(k === 'field'){ state.field = 'all'; $('#fieldSelect').value = 'all'; }
@@ -4150,10 +4261,9 @@
 
   /* ==================== 이벤트 연결 ==================== */
   function bindEvents(){
-    $('#regionTabs').addEventListener('click', function(e){
-      var btn = e.target.closest('[data-region]');
-      if(!btn) return;
-      var reg = btn.dataset.region;
+    var regionSel = $('#regionSelect');
+    if(regionSel) regionSel.addEventListener('change', function(e){
+      var reg = e.target.value;
       state.region = reg;
       state.subRegion = 'all';
       state.position = 'all';
@@ -4161,32 +4271,34 @@
       if(reg === 'all') loadAllInBackground(); else ensureRegionLoaded(reg);
       render();
     });
-    $('#subRegionTabs').addEventListener('click', function(e){
-      var btn = e.target.closest('[data-subregion]');
-      if(!btn) return;
-      if(btn.dataset.jump){
-        state.region = btn.dataset.jump;
-        state.subRegion = 'all';
-      }else{
-        state.subRegion = btn.dataset.subregion;
-      }
+    var subRegionSel = $('#subRegionSelect');
+    if(subRegionSel) subRegionSel.addEventListener('change', function(e){
+      var val = String(e.target.value || '');
+      var sep = val.indexOf('|');
+      if(sep < 1) return;
+      var reg = val.slice(0, sep), sub = val.slice(sep + 1) || 'all';
+      state.region = reg;
+      state.subRegion = sub;
       state.position = 'all';
       state.limit = PAGE_SIZE;
-      ensureRegionLoaded(state.region);
+      ensureRegionLoaded(reg);
       render();
     });
-    $('#posTabs').addEventListener('click', function(e){
-      var btn = e.target.closest('[data-pos]');
-      if(!btn) return;
-      state.position = btn.dataset.pos;
+    var posSel = $('#posSelect');
+    if(posSel) posSel.addEventListener('change', function(e){
+      state.position = e.target.value;
       state.limit = PAGE_SIZE;
       render();
     });
-    var originTabsEl = $('#originTabs');
-    if(originTabsEl) originTabsEl.addEventListener('click', function(e){
-      var btn = e.target.closest('[data-origin]');
-      if(!btn) return;
-      state.origin = btn.getAttribute('data-origin');
+    var statusSel = $('#statusSelect');
+    if(statusSel) statusSel.addEventListener('change', function(e){
+      state.status = e.target.value;
+      state.limit = PAGE_SIZE;
+      render();
+    });
+    var originSel = $('#originSelect');
+    if(originSel) originSel.addEventListener('change', function(e){
+      state.origin = e.target.value;
       state.limit = PAGE_SIZE;
       render();
     });
@@ -4209,37 +4321,6 @@
       render();
     });
     $('#btnReset').addEventListener('click', resetFilters);
-    var dirToggle = $('#btnRegionDirectory');
-    if(dirToggle){ dirToggle.addEventListener('click', function(){
-      var panel = $('#regionDirectory'); if(!panel) return;
-      var open = panel.hidden;
-      dirOpenGroup = null;
-      panel.hidden = !open;
-      dirToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      dirToggle.classList.toggle('is-open', open);
-      if(open) renderDirectory();
-    }); }
-    var dirBody = $('#directoryBody');
-    if(dirBody){ dirBody.addEventListener('click', function(e){
-      var tg = e.target.closest('[data-dir-toggle]');
-      if(tg){
-        var key = tg.getAttribute('data-dir-toggle');
-        dirOpenGroup = (dirOpenGroup === key) ? null : key;
-        syncDirectoryAccordion();
-        return;
-      }
-      var btn = e.target.closest('[data-dir-region]');
-      if(!btn) return;
-      state.region = btn.getAttribute('data-dir-region');
-      state.subRegion = btn.getAttribute('data-dir-sub') || 'all';
-      state.position = 'all';
-      state.limit = PAGE_SIZE;
-      if(state.region === 'all') loadAllInBackground(); else ensureRegionLoaded(state.region);
-      closeDirectoryPanel();
-      render();
-      var target = document.getElementById('listTitle') || document.getElementById('pledgeGrid');
-      if(target && target.scrollIntoView){ try{ target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(err){ target.scrollIntoView(); } }
-    }); }
     $('#btnEmptyReset').addEventListener('click', resetFilters);
 
     $('#btnLocalAuth').addEventListener('click', openLocalAuthModal);
@@ -4496,96 +4577,6 @@
   }
 
 
-  /* ==================== 🗂️ 지역·지역구 한눈에 목차 ==================== */
-  function dirStats(filterFn){
-    var arr = PLEDGES.filter(filterFn);
-    var k = calcKpis(arr);
-    return { n: arr.length, pct: k.total ? k.composite : null };
-  }
-  /* 아코디언: 한 번에 하나의 대분류만 펼침 (null이면 모두 접힘) */
-  var dirOpenGroup = null;
-  function dirPct(st){ return st.pct === null ? '—' : st.pct.toFixed(1) + '%'; }
-  function dirItemHtml(region, sub, icon, name, st){
-    var sr = sub || 'all';
-    var active = state.region === region && state.subRegion === sr;
-    return '<button type="button" class="dir-item' + (active ? ' is-active' : '') + '" data-dir-region="' + region + '" data-dir-sub="' + sr + '" aria-pressed="' + active + '">' +
-      '<span class="dir-name">' + (icon ? icon + ' ' : '') + esc(name) + '</span>' +
-      '<span class="dir-meta"><span class="dir-count">' + st.n + '</span><span class="dir-rate">' + dirPct(st) + '</span></span>' +
-    '</button>';
-  }
-  function dirAccHtml(id, icon, title, st, note, gridCls, items){
-    var open = dirOpenGroup === id;
-    return '<div class="dir-acc' + (open ? ' is-open' : '') + '" data-dir-group="' + id + '">' +
-      '<button type="button" class="dir-acc-head" id="dirAccHead-' + id + '" data-dir-toggle="' + id + '" aria-expanded="' + open + '" aria-controls="dirAccPanel-' + id + '">' +
-        '<span class="dir-acc-name"><span class="dir-acc-icon" aria-hidden="true">' + icon + '</span><span class="dir-acc-label">' + title + '</span></span>' +
-        '<span class="dir-acc-sum"><span class="dir-count">' + st.n.toLocaleString() + '건</span><span class="dir-rate">' + dirPct(st) + '</span>' +
-          '<svg class="dir-acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-        '</span>' +
-      '</button>' +
-      '<div class="dir-acc-panel" id="dirAccPanel-' + id + '" role="region" aria-labelledby="dirAccHead-' + id + '"' + (open ? '' : ' hidden') + '>' +
-        (note ? '<p class="dir-acc-note">' + note + '</p>' : '') +
-        '<div class="dir-grid' + (gridCls ? ' ' + gridCls : '') + '">' + items.join('') + '</div>' +
-      '</div>' +
-    '</div>';
-  }
-  function syncDirectoryAccordion(){
-    $$('#directoryBody .dir-acc').forEach(function(acc){
-      var open = acc.getAttribute('data-dir-group') === dirOpenGroup;
-      acc.classList.toggle('is-open', open);
-      var head = acc.querySelector('[data-dir-toggle]');
-      var panel = acc.querySelector('.dir-acc-panel');
-      if(head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if(panel) panel.hidden = !open;
-    });
-  }
-  function closeDirectoryPanel(){
-    var panel = $('#regionDirectory');
-    var btn = $('#btnRegionDirectory');
-    dirOpenGroup = null;
-    if(panel) panel.hidden = true;
-    if(btn){ btn.setAttribute('aria-expanded', 'false'); btn.classList.remove('is-open'); }
-  }
-  function renderDirectory(){
-    var body = $('#directoryBody');
-    if(!body) return;
-    if(!PLEDGES.length){ body.innerHTML = '<p class="dir-loading">⏳ 공약 데이터를 불러오는 중입니다…</p>'; return; }
-    var fNational = function(p){ return p.region === 'president'; };
-    var REG_FULL = { seoul:'서울특별시', gyeonggi:'경기도', incheon:'인천광역시', busan:'부산광역시', daegu:'대구광역시', gwangju:'광주광역시', daejeon:'대전광역시', ulsan:'울산광역시', sejong:'세종특별자치시', gangwon:'강원특별자치도', chungbuk:'충청북도', chungnam:'충청남도', jeonbuk:'전북특별자치도', jeonnam:'전라남도', gyeongbuk:'경상북도', gyeongnam:'경상남도', jeju:'제주특별자치도' };
-    var REG_ICON = { seoul:'🏙️', gyeonggi:'🌆', incheon:'🌉', busan:'⚓', daegu:'🏙️', gwangju:'🏛️', daejeon:'🔬', ulsan:'🐋', sejong:'🏛️', gangwon:'🏔️', chungbuk:'🌳', chungnam:'🌾', jeonbuk:'🌾', jeonnam:'🌾', gyeongbuk:'🏯', gyeongnam:'⚓', jeju:'🍊' };
-    var html = '';
-    /* 🇰🇷 국가(대통령) */
-    html += dirAccHtml('national', '🇰🇷', '국가(대통령)', dirStats(fNational), '', '', [
-      dirItemHtml('president', 'all', '🏛️', '대통령 (이재명 정부)', dirStats(fNational))
-    ]);
-    /* 전국 17개 시·도 */
-    REGIONS.forEach(function(reg){
-      if(reg.id === 'all' || reg.id === 'president') return;
-      var list = subRegionsFor(reg.id) || [];
-      var items = [];
-      items.push(dirItemHtml(reg.id, 'all', '📍', reg.label + ' 전체', dirStats(function(p){ return regionMatch(p, reg.id); })));
-      list.forEach(function(sr){
-        if(sr.id === 'all') return;
-        if(sr.id === 'common'){
-          items.push(dirItemHtml(reg.id, 'common', '🏛️', sr.label, dirStats(function(p){ return p.region === reg.id && p.subRegion === 'common'; })));
-        }else if(sr.jump){
-          items.push(dirItemHtml(sr.jump, 'all', '📍', sr.label + ' 전체', dirStats(function(p){ return p.region === sr.jump; })));
-        }else{
-          items.push(dirItemHtml(reg.id, sr.id, '', sr.label, dirStats(function(p){ return p.region === reg.id && hasSub(p, sr.id); })));
-        }
-      });
-      html += dirAccHtml('reg-' + reg.id, REG_ICON[reg.id] || '📍', REG_FULL[reg.id] || reg.label, dirStats(function(p){ return regionMatch(p, reg.id); }), '', 'is-admins', items);
-    });
-    /* 📍 남양주 읍·면·동 */
-    var njList = (SUBREGIONS.namyangju || []).filter(function(s){ return s.id !== 'all'; });
-    html += dirAccHtml('namyangju', '📍', '남양주시 읍·면·동', dirStats(function(p){ return p.region === 'namyangju'; }), '', 'is-admins',
-      [dirItemHtml('namyangju', 'all', '📍', '남양주시 전체', dirStats(function(p){ return p.region === 'namyangju'; }))].concat(
-        njList.map(function(s){
-          var st = dirStats(function(p){ return p.region === 'namyangju' && hasSub(p, s.id); });
-          return dirItemHtml('namyangju', s.id, '', s.label, st);
-        })));
-    body.innerHTML = html;
-  }
-
   /* ==================== 데이터 로딩 상태 / 스켈레톤 ==================== */
   function renderLoadingSkeleton(){
     var grid = $('#pledgeGrid');
@@ -4616,7 +4607,7 @@
     }else{
       el.className = 'data-status is-done' + (DATA_STATE.failed.length ? ' is-error' : '');
       el.innerHTML = (DATA_STATE.failed.length ? '⚠️ 일부 데이터 파일을 불러오지 못했습니다 (' + esc(DATA_STATE.failed.join(', ')) + ') — ' : '✅ ') +
-        '공약 <b>' + PLEDGES.length.toLocaleString() + '</b>건 로드 완료 (지역별 JSON ' + loadedCount + '/' + DATA_STATE.total + '개 파일' + (loadedCount < DATA_STATE.total ? ' — 나머지 시·도는 탭 선택 시 자동 로드' : '') + ')' +
+        '공약 <b>' + PLEDGES.length.toLocaleString() + '</b>건 로드 완료 (지역별 JSON ' + loadedCount + '/' + DATA_STATE.total + '개 파일' + (loadedCount < DATA_STATE.total ? ' — 나머지 시·도는 지역 선택 시 자동 로드' : '') + ')' +
         (DATA_STATE.failed.length ? ' <button type="button" class="link-btn" id="btnRetryLoad">다시 불러오기</button>' : '');
       var rb = $('#btnRetryLoad');
       if(rb) rb.addEventListener('click', function(){ window.location.reload(); });
@@ -4719,7 +4710,7 @@
     $('#fieldSelect').innerHTML = '<option value="all">전체 분야</option>' + FIELDS.map(function(f){
       return '<option value="' + esc(f) + '">' + esc(f) + '</option>';
     }).join('');
-    /* 인증 지역이 있으면 해당 지역 탭을 첫 화면으로 자동 활성화하고 '인증 지역 우선' 정렬을 기본값으로 사용 */
+    /* 인증 지역이 있으면 해당 지역을 첫 화면으로 자동 선택하고 '인증 지역 우선' 정렬을 기본값으로 사용 */
     if(localRegion){
       state.region = localRegion.id;
       state.sort = 'local';
