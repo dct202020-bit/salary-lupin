@@ -791,7 +791,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-22 · 대통령·경기도·서울시·남양주시·구리시 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-23 · 대통령·경기도·서울시·남양주시·구리시 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -978,7 +978,7 @@
         <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-22 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2026-12-23 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1189,7 +1189,7 @@
 (function(){
   'use strict';
 
-  var TODAY = '2026-12-22';
+  var TODAY = '2026-12-23';
   var STORE_KEY = 'pledge-check-kr:reports:v1';
 
   /* ==================== 판정 기준 (6단계) ==================== */
@@ -2620,7 +2620,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-22 오늘의 1문';
+    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-23 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
