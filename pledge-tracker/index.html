@@ -2275,6 +2275,8 @@
   function regionDataKeys(region){
     var out = [];
     DATA_FILES.forEach(function(f){ if(f.regions && f.regions.indexOf(region) >= 0) out.push(f.key); });
+    /* 전남광주통합특별시장 공약은 광주 파일에 한 번만 수록되어 있어, 전남 선택 시에도 함께 불러옵니다. */
+    if(region === 'jeonnam' && out.indexOf('gwangju') < 0) out.push('gwangju');
     return out;
   }
   function isRegionLoaded(region){
