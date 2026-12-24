@@ -4,8 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#102a44">
-<meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 대통령(이재명 정부 국정과제)과 전국 17개 시·도(광역단체장 민선 9기 5대 공약·기초자치단체장·제22대 지역구 국회의원 공약) · 서울 25개 자치구 · 남양주시 읍·면·동별 공약 · 구리시 공약을 공식 공개 기록 기반으로 수록했습니다. 지역 드롭다운에서 시·도를 선택하면 해당 지역 데이터를 자동으로 불러옵니다. 내 지역 인증(프로토타입)으로 인증 지역 공약을 우선 노출합니다.">
+<meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 대통령(이재명 정부 국정과제)과 전국 17개 시·도(광역단체장 민선 9기 5대 공약·기초자치단체장·제22대 지역구 국회의원 공약) · 서울 25개 자치구 · 남양주시 읍·면·동별 공약 · 구리시 공약을 공식 공개 기록 기반으로 수록했습니다. ‘진전 근거 확인 전’ 공약은 분모에서 분리해 ‘공식 확인 공약 기준’과 ‘전체 공약 대비’ 이행률을 확인율과 함께 보여 줍니다.">
 <title>공약체크 KR — 전국 17개 시·도 · 대통령 · 기초자치단체장 · 지역구 국회의원 공약 이행 추적</title>
+<link rel="canonical" href="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="공약체크 KR">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행 추적">
+<meta property="og:description" content="전국 17개 시·도·대통령·기초자치단체장·지역구 국회의원 공약 4,400여 건을 공식 기록과 출처로 추적합니다. 확인율과 공식 확인 기준 이행률을 함께 보여 주는 비당파 공익 공약 추적 사이트.">
+<meta property="og:url" content="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/">
+<meta property="og:image" content="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적합니다">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="공약체크 KR — 공약 이행 추적">
+<meta name="twitter:description" content="전국 17개 시·도·대통령·기초자치단체장·지역구 국회의원 공약 4,400여 건을 공식 기록과 출처로 추적합니다.">
+<meta name="twitter:image" content="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/og-image.png">
 <style>
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -671,6 +686,56 @@
     .filter-bar select{padding-right:30px;background-position:right 10px center}
     .fgroup > .filter-label{font-size:11px;margin-bottom:4px}
   }
+  /* ===== 3초 요약 · 확인율 · 수록 범위 · 공유 ===== */
+  .quick-summary{border:1.5px solid #a9d4bd;border-radius:16px;padding:14px 16px 13px;margin-top:16px;background:linear-gradient(135deg,#eefaf3 0%,var(--surface-3) 72%)}
+  @media (prefers-color-scheme:dark){.quick-summary{border-color:#2e5b47;background:linear-gradient(135deg,#12281f 0%,var(--surface-3) 72%)}}
+  .qs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .qs-badge{font-size:11.5px;font-weight:800;color:#0b5c3a;background:#d2f1e0;border:1px solid #8fd2b0;border-radius:999px;padding:3px 10px;line-height:1.35}
+  @media (prefers-color-scheme:dark){.qs-badge{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}}
+  .cov-badge{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;line-height:1.35;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);white-space:nowrap}
+  .cov-badge.is-full{color:#0b5c3a;background:#e2f6ea;border-color:#8fd2b0}
+  .cov-badge.is-five{color:#8a4b00;background:#fff3d9;border-color:#e6c173}
+  .cov-badge.is-mixed{color:#164b8a;background:#e6f0ff;border-color:#a9c6ee}
+  @media (prefers-color-scheme:dark){
+    .cov-badge.is-full{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}
+    .cov-badge.is-five{color:#ffd58a;background:#3b2c10;border-color:#7a5a1c}
+    .cov-badge.is-mixed{color:#a8c4ff;background:#14264d;border-color:#2e4b8c}
+  }
+  .qs-line{font-size:16px;font-weight:700;line-height:1.58;margin:9px 0 0;color:var(--ink);word-break:keep-all}
+  .qs-line b{font-weight:800;font-variant-numeric:tabular-nums}
+  .qs-line .qs-ok{color:#0b7a43}
+  .qs-line .qs-wait{color:var(--muted)}
+  @media (prefers-color-scheme:dark){.qs-line .qs-ok{color:#6fe0a0}}
+  .qs-split{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-2);margin-top:11px;gap:2px}
+  .qs-split span{display:block;height:100%;transition:width .3s}
+  .qs-verified{background:linear-gradient(90deg,#15803d,#22a05a)}
+  .qs-unverified{background:#9aa7b6}
+  .qs-legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:9px;font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.5}
+  .qs-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+  .qs-note{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.55;word-break:keep-all}
+  @media (max-width:560px){.qs-line{font-size:14.5px}}
+  .kpi-subline{font-size:11.5px;font-weight:700;color:var(--ink-2);margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums}
+  .kpi-subline .muted{color:var(--muted);font-weight:600}
+  .kpi-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);margin-left:auto;white-space:nowrap;line-height:1.5}
+  .kpi-chip.is-low{color:#8a4b00;background:#fff3d9;border-color:#e6c173}
+  .kpi-chip.is-ok{color:#0b5c3a;background:#e2f6ea;border-color:#8fd2b0}
+  @media (prefers-color-scheme:dark){
+    .kpi-chip.is-low{color:#ffd58a;background:#3b2c10;border-color:#7a5a1c}
+    .kpi-chip.is-ok{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}
+  }
+  .donut-sub{font-size:9.5px;font-weight:800;color:var(--muted);margin-top:3px;letter-spacing:-.01em}
+  .share-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .btn-share{background:#0e8a6e;border-color:#0e8a6e;color:#fff}
+  .btn-share:hover{background:#0b735d;border-color:#0b735d}
+  .btn-share-light{background:var(--surface);border-color:var(--border-strong);color:var(--ink-2)}
+  .btn-share-light:hover{border-color:#0e8a6e;color:#0b735d}
+  @media (prefers-color-scheme:dark){
+    .btn-share{background:#149d7e;border-color:#149d7e}
+    .btn-share:hover{background:#19b08e;border-color:#19b08e}
+    .btn-share-light:hover{color:#6fe0a0;border-color:#2f9b7c}
+  }
+  .pol-actions .btn-share-pol{background:#0e8a6e;border-color:#0e8a6e;color:#fff}
+  .pol-actions .btn-share-pol:hover{background:#0b735d}
   @media (prefers-reduced-motion: reduce){
     *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   }
@@ -703,7 +768,7 @@
       <div class="header-chips">
         <span class="hchip">비당파 · 공익</span>
         <span class="hchip">모든 판정에 출처·확인일 표기</span>
-        <span class="hchip">수록 공약 <b id="headerTotal">488</b>건</span>
+        <span class="hchip">수록 공약 <b id="headerTotal">…</b>건</span>
       </div>
     </div>
     <div class="header-actions">
@@ -721,15 +786,32 @@
     <div class="section-head">
       <div>
         <div class="kicker">지역·단위별 공약 이행 대시보드</div>
-        <h2 id="dashTitle">공약 이행 현황 <span class="count-pill" id="dashTotalPill">15건</span></h2>
+        <h2 id="dashTitle">공약 이행 현황 <span class="count-pill" id="dashTotalPill">…</span></h2>
       </div>
       <div class="dash-head-right">
         <div class="scope-note"><span class="live-dot" aria-hidden="true"></span><span id="scopeText">직위: 전체 · 분야: 전체</span></div>
+        <div class="share-bar" role="group" aria-label="현재 조건 공유하기">
+          <button type="button" class="btn btn-share" id="btnShare" aria-label="현재 보고 있는 지역·필터를 공유">📤 공유하기</button>
+          <button type="button" class="btn btn-share-light" id="btnCopyLink" aria-label="현재 조건 딥링크 주소 복사">🔗 링크 복사</button>
+          <button type="button" class="btn btn-share-light" id="btnCopySummary" aria-label="현재 조건 한 줄 요약 문구 복사">📝 한 줄 요약 복사</button>
+        </div>
         <button type="button" class="btn btn-capture" id="btnCaptureSummary" aria-label="지금 보고 있는 조건의 공약 이행 현황을 1장 요약 PNG 이미지로 저장">📸 1장 요약 이미지 저장</button>
       </div>
     </div>
 
-    <div class="kpi-row" id="kpiRow" role="group" aria-label="현재 조건 기준 핵심 달성률">
+    <div class="quick-summary" id="quickSummary" aria-live="polite">
+      <div class="qs-top">
+        <span class="qs-badge">⏱️ 3초 요약</span>
+        <span class="cov-badge" id="qsCoverage">수록 범위 확인 중…</span>
+        <span class="kpi-chip" id="kpiConfirmBadge">확인율 —</span>
+      </div>
+      <p class="qs-line" id="qsLine">공약 데이터를 불러오는 중…</p>
+      <div class="qs-split" aria-hidden="true"><span class="qs-verified" id="qsVerifiedBar" style="width:0%"></span><span class="qs-unverified" id="qsUnverifiedBar" style="width:100%"></span></div>
+      <div class="qs-legend" id="qsLegend"></div>
+      <p class="qs-note" id="qsNote"></p>
+    </div>
+
+    <div class="kpi-row" id="kpiRow" role="group" aria-label="현재 조건 기준 핵심 달성률 — 공식 확인 공약 기준">
       <div class="kpi-card kpi-hero">
         <div class="donut-wrap">
           <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -739,28 +821,31 @@
           <div class="donut-center">
             <span class="donut-num" id="kpiCompositeNum">0.0</span>
             <span class="donut-unit">%</span>
+            <span class="donut-sub">공식 확인 기준</span>
           </div>
         </div>
         <div class="kpi-hero-side">
-          <div class="kpi-label">종합 이행률
-            <button type="button" class="kpi-info" id="kpiInfoBtn" aria-label="종합 이행률 계산식 보기" title="(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 전체 × 100&#10;부분 이행은 절반(0.5)만 인정해 가중 합산합니다.">i</button>
+          <div class="kpi-label">공식 확인 공약 기준 종합 이행률
+            <button type="button" class="kpi-info" id="kpiInfoBtn" aria-label="공식 확인 공약 기준 종합 이행률 계산식 보기" title="(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약(진전 근거 확인 전 제외) × 100&#10;부분 이행은 절반(0.5)만 인정해 가중 합산합니다.">i</button>
           </div>
-          <div class="kpi-eq" id="kpiCompositeEq">(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 전체 × 100</div>
+          <div class="kpi-eq" id="kpiCompositeEq">(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약 × 100</div>
           <div class="kpi-count" id="kpiCompositeNote">이행 완료 0건 + 부분 이행 0건×0.5 = 0.0 / 0건</div>
+          <div class="kpi-subline" id="kpiOverallNote">전체 공약 대비 — · 확인율 —</div>
         </div>
       </div>
       <div class="kpi-card" id="kpiWeightedCard" style="--kpi-accent:var(--gold-dark)">
-        <div class="kpi-label">핵심·규모 가중 이행률
-          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 전체 가중치 합 × 100&#10;가중치: ⭐ 핵심 대표 공약 ×3 · 💰 중대형 사업 ×2 · 일반 공약 ×1&#10;(예: 선관위 5대 대표 공약·대규모 광역 교통망=3, 시설 건립·예산·법률 등=2)">i</button>
+        <div class="kpi-label">핵심·규모 가중 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span>
+          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치: ⭐ 핵심 대표 공약 ×3 · 💰 중대형 사업 ×2 · 일반 공약 ×1">i</button>
         </div>
         <div class="kpi-big"><span class="kpi-num" id="kpiWeightedNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiWeightedCount">0 / 0점</div>
-        <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 가중치 합 × 100 · ⭐ 대표 ×3 · 💰 중대형 ×2 · 일반 ×1</div>
+        <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 공식 확인 가중치 합 × 100 · ⭐ 대표 ×3 · 💰 중대형 ×2 · 일반 ×1</div>
+        <div class="kpi-subline" id="kpiWeightedSub">전체 기준 —</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiWeightedBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card kpi-newonly" id="kpiNewOnlyCard">
-        <div class="kpi-label">🆕 신규 공약 단독 이행률
-          <button type="button" class="kpi-info" id="kpiNewOnlyInfoBtn" aria-label="신규 공약 단독 이행률 계산식 보기" title="기존 진행 사업(🔄)·국책/상위기관 연계(🏛️) 공약을 제외하고 신규 공약만으로 계산한 종합 이행률 = (신규 공약 이행 완료 + 부분 이행×0.5) ÷ 신규 공약수 × 100">i</button>
+        <div class="kpi-label">🆕 신규 공약 단독 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span>
+          <button type="button" class="kpi-info" id="kpiNewOnlyInfoBtn" aria-label="신규 공약 단독 이행률 계산식 보기" title="기존 진행 사업(🔄)·국책/상위기관 연계(🏛️) 공약을 제외하고 신규 공약만으로 계산한 종합 이행률 = (신규 공약 이행 완료 + 부분 이행×0.5) ÷ 공식 확인 신규 공약 × 100">i</button>
         </div>
         <div class="kpi-big"><span class="kpi-num" id="kpiNewOnlyNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiNewOnlyCount">신규 0 / 전체 0건 (0.0%)</div>
@@ -768,21 +853,21 @@
         <div class="kpi-bar" aria-hidden="true"><span id="kpiNewOnlyBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card" style="--kpi-accent:var(--done)">
-        <div class="kpi-label">완전 이행률</div>
+        <div class="kpi-label">완전 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span></div>
         <div class="kpi-big"><span class="kpi-num" id="kpiFullNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiFullCount">0 / 0건</div>
-        <div class="kpi-eq">이행 완료 ÷ 전체 × 100</div>
+        <div class="kpi-eq" id="kpiFullEq">이행 완료 ÷ 공식 확인 공약 × 100</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiFullBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card" style="--kpi-accent:var(--ongoing)">
-        <div class="kpi-label">정상 추진 이상 비율</div>
+        <div class="kpi-label">정상 추진 이상 비율 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span></div>
         <div class="kpi-big"><span class="kpi-num" id="kpiHealthyNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiHealthyCount">0 / 0건</div>
-        <div class="kpi-eq">(이행 완료 + 부분 이행 + 추진 중) ÷ 전체 × 100</div>
+        <div class="kpi-eq" id="kpiHealthyEq">(이행 완료 + 부분 이행 + 추진 중) ÷ 공식 확인 공약 × 100</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiHealthyBar" style="width:0%"></span></div>
       </div>
     </div>
-    <p class="kpi-foot" id="kpiFoot">달성률 모수 = 지역·단위·인물·분야·검색 조건에 맞는 공약 전체(상태 필터 제외) · <b>종합 이행률</b>은 모든 공약을 1건으로 세는 단순 건수 기준, <b>핵심·규모 가중 이행률</b>은 ⭐ 대표 공약 ×3 · 💰 중대형 ×2 · 일반 ×1 가중치를 적용한 비율입니다 · 계산식은 ⓘ에 마우스를 올려 확인하세요.</p>
+    <p class="kpi-foot" id="kpiFoot">달성률 모수 = 지역·단위·인물·분야·검색 조건에 맞는 공약(상태 필터 제외) · <b>‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약</b>이므로 5개 지표 모두 <b>공식 확인 공약 기준</b>으로 계산하고, <b>전체 공약 대비</b> 수치와 <b>확인율</b>을 함께 표시합니다 · 계산식은 ⓘ에 마우스를 올려 확인하세요.</p>
     <div class="stack-wrap">
       <div class="stack" id="stackBar" role="group" aria-label="상태별 비율 막대 — 구간을 클릭해 해당 상태만 보기"></div>
       <div class="stack-caption">
@@ -791,7 +876,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-24 · 대통령·경기도·서울시·남양주시·구리시 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-24 · 전국 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -1267,6 +1352,8 @@
   function regionMatch(p, region){
     if(!region || region === 'all') return true;
     if(region === 'gyeonggi') return p.region === 'gyeonggi' || p.region === 'namyangju' || p.region === 'guri';
+    /* 전남광주통합특별시장 공약은 광주광역시에 한 번만 수록하고, 전남 선택 시에도 함께 보여 줍니다(중복 집계 방지) */
+    if(region === 'jeonnam' && p.position === 'gwangju_mayor9') return true;
     return p.region === region;
   }
 
@@ -1723,7 +1810,6 @@
     { id: 'gyeonggi_4413000_mayor9', region: 'gyeonggi', sub: '4413000', label: '군포시장 한대희 (민선 9기)' },
     { id: 'gyeonggi_4412700_mayor9', region: 'gyeonggi', sub: '4412700', label: '오산시장 조용호 (민선 9기)' },
     { id: 'gyeonggi_4413800_mayor9', region: 'gyeonggi', sub: '4413800', label: '안성시장 김보라 (민선 9기)' },
-    { id: 'gyeonggi_4412500_mayor9', region: 'gyeonggi', sub: '4412500', label: '구리시장 신동화 (민선 9기)' },
     { id: 'gyeonggi_4414100_mayor9', region: 'gyeonggi', sub: '4414100', label: '포천시장 백영현 (민선 9기)' },
     { id: 'gyeonggi_4412400_mayor9', region: 'gyeonggi', sub: '4412400', label: '의왕시장 김성제 (민선 9기)' },
     { id: 'gyeonggi_4414300_mayor9', region: 'gyeonggi', sub: '4414300', label: '양평군수 전진선 (민선 9기)' },
@@ -2015,7 +2101,6 @@
     { id: 'jeonbuk_2530701_congress', region: 'jeonbuk', sub: '4530700', label: '국회의원 윤준병 (정읍시고창군)' },
     { id: 'jeonbuk_2530801_congress', region: 'jeonbuk', sub: '4530800', label: '국회의원 박희승 (남원시장수군임실군순창군)' },
     { id: 'jeonbuk_2531001_congress', region: 'jeonbuk', sub: '4531000', label: '국회의원 안호영 (완주군진안군무주군)' },
-    { id: 'jeonnam_mayor9', region: 'jeonnam', sub: 'common', label: '전남광주통합특별시장 민형배 (민선 9기)' },
     { id: 'jeonnam_4460200_mayor9', region: 'jeonnam', sub: '4460200', label: '여수시장 서영학 (민선 9기)' },
     { id: 'jeonnam_4460400_mayor9', region: 'jeonnam', sub: '4460400', label: '순천시장 손훈모 (민선 9기)' },
     { id: 'jeonnam_4460700_mayor9', region: 'jeonnam', sub: '4460700', label: '광양시장 박성현 (민선 9기)' },
@@ -2197,7 +2282,7 @@
 
   /* ==================== 유틸 ==================== */
   var PAGE_SIZE = 12;
-  var state = { region: 'all', subRegion: 'all', position: 'all', field: 'all', q: '', status: 'all', origin: 'all', sort: 'recent', limit: PAGE_SIZE };
+  var state = { region: 'all', subRegion: 'all', position: 'all', field: 'all', q: '', status: 'all', origin: 'all', sort: 'recent', limit: PAGE_SIZE, person: '' };
   /* 내 지역 인증(프로토타입): localStorage에 저장되는 지역 id (seoul · namyangju · guri · gyeonggi) */
   var LOCAL_KEY = 'pledge-check-kr:local-region:v1';
   function $(sel, root){ return (root || document).querySelector(sel); }
@@ -2265,6 +2350,30 @@
   function politicianOf(p){
     var a = String(p.actor || '').trim();
     return a ? a.split(/\s+/)[0] : '';
+  }
+  /* 동명이인(예: 국회의원 이용우 · 부여군수 이용우, 국회의원 박지원 2명) 구분용 키 — 같은 이름이면서
+     직함이나 지역이 다르면 '이름 직함' 또는 '이름 (지역)'으로 분리해 누적 성적표가 섞이지 않게 합니다. */
+  var _polIndex = null, _polIndexLen = -1;
+  function ensurePolIndex(){
+    if(_polIndex && _polIndexLen === PLEDGES.length) return;
+    _polIndex = {}; _polIndexLen = PLEDGES.length;
+    PLEDGES.forEach(function(p){
+      var name = politicianOf(p);
+      if(!name) return;
+      if(!_polIndex[name]) _polIndex[name] = { actors: [], regions: [] };
+      if(_polIndex[name].actors.indexOf(p.actor) === -1) _polIndex[name].actors.push(p.actor);
+      if(_polIndex[name].regions.indexOf(p.region) === -1) _polIndex[name].regions.push(p.region);
+    });
+  }
+  function politicianKey(p){
+    var name = politicianOf(p);
+    if(!name) return '';
+    ensurePolIndex();
+    var idx = _polIndex[name];
+    if(!idx || (idx.actors.length <= 1 && idx.regions.length <= 1)) return name;
+    var rem = String(p.actor || '').trim().slice(name.length).trim();
+    if(idx.actors.length > 1 && rem) return name + ' ' + rem;
+    return name + ' (' + regionLabel(p.region) + ')';
   }
   function statusBadgeHtml(st){
     var s = statusOf(st);
@@ -2421,6 +2530,7 @@
     state.region = id;
     state.subRegion = 'all';
     state.position = 'all';
+    state.person = '';
     state.field = 'all';
     state.q = '';
     state.status = 'all';
@@ -2830,6 +2940,7 @@
     if(state.region !== 'all' && !regionMatch(p, state.region)) return false;
     if(state.subRegion !== 'all' && !subMatch(p, state.region, state.subRegion)) return false;
     if(state.position !== 'all' && p.position !== state.position) return false;
+    if(state.person && politicianKey(p) !== state.person) return false;
     if(state.field !== 'all' && p.field !== state.field) return false;
     if(!ignoreOrigin && !matchesOrigin(p)) return false;
     return matchesQuery(p);
@@ -2856,6 +2967,7 @@
     if(skip.indexOf('region') < 0 && state.region !== 'all' && !regionMatch(p, state.region)) return false;
     if(skip.indexOf('sub') < 0 && state.subRegion !== 'all' && !subMatch(p, state.region, state.subRegion)) return false;
     if(skip.indexOf('position') < 0 && state.position !== 'all' && p.position !== state.position) return false;
+    if(skip.indexOf('person') < 0 && state.person && politicianKey(p) !== state.person) return false;
     if(skip.indexOf('field') < 0 && state.field !== 'all' && p.field !== state.field) return false;
     if(skip.indexOf('status') < 0 && state.status !== 'all' && p.status !== state.status) return false;
     if(skip.indexOf('origin') < 0 && !matchesOrigin(p)) return false;
@@ -3032,6 +3144,7 @@
     var parts = ['지역·단위: ' + (REGION_FULL[state.region] || regionLabel(state.region))];
     if(state.subRegion !== 'all') parts.push('세부지역: ' + subRegionLabel(state.region, state.subRegion));
     parts.push('인물·직책: ' + posLabel(state.position));
+    if(state.person) parts.push('인물: ' + state.person);
     parts.push('분야: ' + (state.field === 'all' ? '전체' : state.field));
     if(state.origin !== 'all'){ for(var oi = 0; oi < ORIGIN_FILTERS.length; oi++){ if(ORIGIN_FILTERS[oi].id === state.origin){ parts.push('공약 성격: ' + ORIGIN_FILTERS[oi].label); break; } } }
     if(state.status !== 'all') parts.push('상태: ' + statusOf(state.status).label);
@@ -3099,80 +3212,303 @@
     STATUSES.forEach(function(s){ counts[s.id] = 0; });
     base.forEach(function(p){ counts[p.status] = (counts[p.status] || 0) + 1; });
     var total = base.length;
+    var verified = total - counts.unverified;
     var weighted = counts.done + counts.partial * 0.5;
-    var wTotal = 0, wWeighted = 0;
+    var wTotal = 0, wWeighted = 0, wVerifiedTotal = 0, wVerifiedWeighted = 0;
     base.forEach(function(p){
       var w = (p.weight === 3 || p.weight === 2 || p.weight === 1) ? p.weight : 1;
-      wTotal += w;
-      if(p.status === 'done') wWeighted += w;
-      else if(p.status === 'partial') wWeighted += w * 0.5;
+      var val = p.status === 'done' ? 1 : (p.status === 'partial' ? 0.5 : 0);
+      wTotal += w; wWeighted += w * val;
+      if(p.status !== 'unverified'){ wVerifiedTotal += w; wVerifiedWeighted += w * val; }
     });
-    function pctOf(v){ return total ? (v / total * 100) : 0; }
+    function pctOf(v, den){ return den ? (v / den * 100) : 0; }
+    var healthyCount = counts.done + counts.partial + counts.ongoing;
     return {
       total: total,
       counts: counts,
+      verified: verified,
+      confirmRate: pctOf(verified, total),
       weighted: weighted,
-      composite: pctOf(weighted),
-      full: pctOf(counts.done),
-      healthy: pctOf(counts.done + counts.partial + counts.ongoing),
-      healthyCount: counts.done + counts.partial + counts.ongoing,
+      composite: pctOf(weighted, total),
+      compositeConfirmed: verified ? (weighted / verified * 100) : null,
+      full: pctOf(counts.done, total),
+      fullConfirmed: verified ? (counts.done / verified * 100) : null,
+      healthy: pctOf(healthyCount, total),
+      healthyConfirmed: verified ? (healthyCount / verified * 100) : null,
+      healthyCount: healthyCount,
       wTotal: wTotal,
       wWeighted: wWeighted,
-      wComposite: wTotal ? (wWeighted / wTotal * 100) : 0
+      wComposite: pctOf(wWeighted, wTotal),
+      wVerifiedTotal: wVerifiedTotal,
+      wVerifiedWeighted: wVerifiedWeighted,
+      wCompositeConfirmed: wVerifiedTotal ? (wVerifiedWeighted / wVerifiedTotal * 100) : null
     };
   }
   function renderKpi(base, baseAll){
     var k = calcKpis(base);
-    var scope = baseAll || base;
-    var newList = scope.filter(function(p){ return originOf(p) === 'new'; });
+    var newList = base.filter(function(p){ return originOf(p) === 'new'; });
     var kn = calcKpis(newList);
-    var ks = calcKpis(scope);
+    var cc = k.compositeConfirmed;
     var arc = document.getElementById('kpiDonutArc');
     if(arc){
       arc.style.strokeDasharray = DONUT_C.toFixed(2) + ' ' + DONUT_C.toFixed(2);
-      arc.style.strokeDashoffset = (DONUT_C * (1 - Math.max(0, Math.min(100, k.composite)) / 100)).toFixed(2);
+      arc.style.strokeDashoffset = (DONUT_C * (1 - Math.max(0, Math.min(100, cc || 0)) / 100)).toFixed(2);
     }
     var wrap = document.querySelector('.donut-wrap');
-    if(wrap) wrap.setAttribute('aria-label', k.total ? ('종합 이행률 ' + fmtPct(k.composite) + '퍼센트 — 도넛 게이지') : '종합 이행률 — 조건에 맞는 공약이 없어 계산할 수 없음');
-    document.getElementById('kpiCompositeNum').textContent = k.total ? fmtPct(k.composite) : '—';
-    document.getElementById('kpiCompositeNote').textContent = k.total
-      ? '이행 완료 ' + k.counts.done + '건 + 부분 이행 ' + k.counts.partial + '건×0.5 = ' + fmtWeighted(k.weighted) + ' / ' + k.total + '건'
-      : '조건에 맞는 공약이 없어 계산할 수 없습니다';
+    if(wrap) wrap.setAttribute('aria-label', cc !== null ? ('공식 확인 공약 기준 종합 이행률 ' + fmtPct(cc) + '퍼센트 — 확인율 ' + fmtPct(k.confirmRate) + '퍼센트, 도넛 게이지') : '공식 확인 공약 기준 종합 이행률 — 공식 근거가 확인된 공약이 아직 없음');
+    document.getElementById('kpiCompositeNum').textContent = cc !== null ? fmtPct(cc) : '—';
+    document.getElementById('kpiCompositeEq').textContent = '(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약(' + k.verified + '건) × 100';
+    document.getElementById('kpiCompositeNote').textContent = !k.total
+      ? '조건에 맞는 공약이 없어 계산할 수 없습니다'
+      : (k.verified
+          ? '이행 완료 ' + k.counts.done + '건 + 부분 이행 ' + k.counts.partial + '건×0.5 = ' + fmtWeighted(k.weighted) + ' / 공식 확인 ' + k.verified + '건'
+          : '공식 근거가 확인된 공약이 아직 없습니다 (확인 전 ' + k.counts.unverified + '건)');
+    var ov = document.getElementById('kpiOverallNote');
+    if(ov) ov.innerHTML = k.total
+      ? '전체 ' + k.total + '건 대비 <b>' + fmtPct(k.composite) + '%</b> · 확인율 <b>' + fmtPct(k.confirmRate) + '%</b>' + (k.counts.unverified ? ' <span class="muted">(확인 전 ' + k.counts.unverified + '건 제외)</span>' : '')
+      : '전체 공약 대비 — · 확인율 —';
+    var badge = document.getElementById('kpiConfirmBadge');
+    if(badge){
+      badge.textContent = k.total ? ('확인율 ' + fmtPct(k.confirmRate) + '% · 공식 확인 ' + k.verified.toLocaleString() + ' / ' + k.total.toLocaleString() + '건') : '확인율 —';
+      badge.className = 'kpi-chip ' + (k.total && k.confirmRate >= 50 ? 'is-ok' : 'is-low');
+    }
 
-    document.getElementById('kpiFullNum').textContent = k.total ? fmtPct(k.full) : '—';
-    document.getElementById('kpiFullCount').textContent = k.counts.done + ' / ' + k.total + '건';
-    document.getElementById('kpiFullBar').style.width = (k.total ? Math.max(0, Math.min(100, k.full)) : 0).toFixed(1) + '%';
+    document.getElementById('kpiFullNum').textContent = k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—';
+    document.getElementById('kpiFullCount').textContent = k.counts.done + ' / 공식 확인 ' + k.verified + '건';
+    document.getElementById('kpiFullEq').textContent = '전체 ' + k.total + '건 대비 ' + fmtPct(k.full) + '% · 이행 완료 ÷ 공식 확인 공약 × 100';
+    document.getElementById('kpiFullBar').style.width = (k.fullConfirmed !== null ? Math.max(0, Math.min(100, k.fullConfirmed)) : 0).toFixed(1) + '%';
 
-    document.getElementById('kpiHealthyNum').textContent = k.total ? fmtPct(k.healthy) : '—';
-    document.getElementById('kpiHealthyCount').textContent = k.healthyCount + ' / ' + k.total + '건';
-    document.getElementById('kpiHealthyBar').style.width = (k.total ? Math.max(0, Math.min(100, k.healthy)) : 0).toFixed(1) + '%';
+    document.getElementById('kpiHealthyNum').textContent = k.healthyConfirmed !== null ? fmtPct(k.healthyConfirmed) : '—';
+    document.getElementById('kpiHealthyCount').textContent = k.healthyCount + ' / 공식 확인 ' + k.verified + '건';
+    document.getElementById('kpiHealthyEq').textContent = '전체 ' + k.total + '건 대비 ' + fmtPct(k.healthy) + '% · (완료+부분+추진 중) ÷ 공식 확인 공약 × 100';
+    document.getElementById('kpiHealthyBar').style.width = (k.healthyConfirmed !== null ? Math.max(0, Math.min(100, k.healthyConfirmed)) : 0).toFixed(1) + '%';
 
+    var wc2 = k.wCompositeConfirmed;
     var wn = document.getElementById('kpiWeightedNum');
-    if(wn) wn.textContent = k.wTotal ? fmtPct(k.wComposite) : '—';
+    if(wn) wn.textContent = wc2 !== null ? fmtPct(wc2) : '—';
     var wc = document.getElementById('kpiWeightedCount');
-    if(wc) wc.textContent = k.wTotal ? (fmtWeighted(k.wWeighted) + ' / ' + k.wTotal + '점') : '0 / 0점';
+    if(wc) wc.textContent = k.wVerifiedTotal ? (fmtWeighted(k.wVerifiedWeighted) + ' / 공식 확인 ' + k.wVerifiedTotal + '점') : '0 / 0점';
+    var wsub = document.getElementById('kpiWeightedSub');
+    if(wsub) wsub.innerHTML = '전체 공약 대비 <b>' + fmtPct(k.wComposite) + '%</b> · 확인율 <b>' + fmtPct(k.confirmRate) + '%</b>';
     var wb = document.getElementById('kpiWeightedBar');
-    if(wb) wb.style.width = (k.wTotal ? Math.max(0, Math.min(100, k.wComposite)) : 0).toFixed(1) + '%';
+    if(wb) wb.style.width = (wc2 !== null ? Math.max(0, Math.min(100, wc2)) : 0).toFixed(1) + '%';
     var wrapW = document.getElementById('kpiWeightedCard');
-    if(wrapW) wrapW.setAttribute('aria-label', k.wTotal ? ('핵심·규모 가중 이행률 ' + fmtPct(k.wComposite) + '퍼센트') : '핵심·규모 가중 이행률 — 조건에 맞는 공약이 없어 계산할 수 없음');
+    if(wrapW) wrapW.setAttribute('aria-label', wc2 !== null ? ('공식 확인 공약 기준 핵심·규모 가중 이행률 ' + fmtPct(wc2) + '퍼센트, 전체 기준 ' + fmtPct(k.wComposite) + '퍼센트') : '핵심·규모 가중 이행률 — 공식 근거가 확인된 공약이 아직 없음');
 
+    var nconf = kn.compositeConfirmed;
     var nn = document.getElementById('kpiNewOnlyNum');
-    if(nn) nn.textContent = kn.total ? fmtPct(kn.composite) : '—';
+    if(nn) nn.textContent = nconf !== null ? fmtPct(nconf) : '—';
     var nc = document.getElementById('kpiNewOnlyCount');
-    if(nc) nc.textContent = '신규 ' + kn.total + ' / 전체 ' + ks.total + '건 (' + (ks.total ? fmtPct(kn.total / ks.total * 100) : '0.0') + '%)';
+    if(nc) nc.textContent = '신규 ' + kn.total + ' / 전체 ' + k.total + '건 (' + (k.total ? fmtPct(kn.total / k.total * 100) : '0.0') + '%) · 공식 확인 ' + kn.verified + '건';
     var ne = document.getElementById('kpiNewOnlyEq');
     if(ne){
-      if(!ks.total) ne.textContent = '조건에 맞는 공약이 없습니다';
-      else if(!kn.total) ne.textContent = '신규 공약 없음 · 전체 이행률 ' + fmtPct(ks.composite) + '%';
+      if(!k.total) ne.textContent = '조건에 맞는 공약이 없습니다';
+      else if(!kn.total) ne.textContent = '신규 공약 없음 · 공식 확인 기준 전체 ' + (cc !== null ? fmtPct(cc) + '%' : '—');
+      else if(nconf === null) ne.innerHTML = '신규 공약 중 공식 근거 확인 <b>' + kn.verified + '건</b> — 아직 계산할 근거가 없습니다 (전체 기준 신규 ' + fmtPct(kn.composite) + '%)';
       else{
-        var diff = kn.composite - ks.composite;
-        ne.textContent = '전체 이행률 ' + fmtPct(ks.composite) + '% 대비 ' + (diff >= 0 ? '+' : '') + fmtPct(diff) + '%p · 기존·연계 ' + (ks.total - kn.total) + '건 제외';
+        var diff = cc !== null ? (nconf - cc) : 0;
+        ne.textContent = '공식 확인 기준 전체 ' + fmtPct(cc) + '% 대비 ' + (diff >= 0 ? '+' : '') + fmtPct(diff) + '%p · 전체 기준 신규 ' + fmtPct(kn.composite) + '% (기존·연계 ' + (k.total - kn.total) + '건 제외)';
       }
     }
     var nb = document.getElementById('kpiNewOnlyBar');
-    if(nb) nb.style.width = (kn.total ? Math.max(0, Math.min(100, kn.composite)) : 0).toFixed(1) + '%';
+    if(nb) nb.style.width = (nconf !== null ? Math.max(0, Math.min(100, nconf)) : 0).toFixed(1) + '%';
     var ncw = document.getElementById('kpiNewOnlyCard');
-    if(ncw) ncw.setAttribute('aria-label', kn.total ? ('신규 공약 단독 이행률 ' + fmtPct(kn.composite) + '퍼센트 — 신규 ' + kn.total + '건 / 전체 ' + ks.total + '건') : '신규 공약 단독 이행률 — 신규 공약이 없어 계산할 수 없음');
+    if(ncw) ncw.setAttribute('aria-label', nconf !== null ? ('공식 확인 공약 기준 신규 공약 단독 이행률 ' + fmtPct(nconf) + '퍼센트 — 공식 확인 신규 ' + kn.verified + '건 / 신규 ' + kn.total + '건') : '신규 공약 단독 이행률 — 공식 근거가 확인된 신규 공약이 아직 없음');
+    return k;
+  }
+
+  /* ==================== 수록 범위(전수·상세 vs 5대 대표공약) · 3초 요약 ==================== */
+  var FULL_POSITIONS = {
+    seoul_mayor8: '서울시장(민선 8기) 공약이행현황 241건',
+    seoul_mayor9: '서울시장(민선 9기) G3·당선인공약 83건',
+    nj_mayor: '남양주시장(민선 8기) 공약 133건 전수',
+    nj_mayor9: '남양주시장(민선 9기) 공약 119건',
+    guri_mayor: '구리시장(민선 9기) 공약총괄현황 113건 전수',
+    sd_mayor8: '성동구청장(민선 8기) 공약이행현황 262건'
+  };
+  function coverageInfo(base){
+    var total = base.length;
+    if(!total) return { mode:'none', label:'📚 수록 범위: 공약 없음', note:'', detailed:0, five:0 };
+    var byPos = {};
+    base.forEach(function(p){ byPos[p.position] = (byPos[p.position] || 0) + 1; });
+    var detailed = 0, five = 0;
+    Object.keys(byPos).forEach(function(id){ if(byPos[id] >= 6) detailed++; else five++; });
+    if(!five) return {
+      mode:'full', label:'📚 수록 범위: 전수·상세 수록', detailed:detailed, five:five,
+      note:'전수·상세 공개 자료(공약이행현황·공약총괄현황·전수 공약관리카드 등)를 바탕으로 한 조건입니다. 수록 범위가 다른 지역·직책과의 단순 비교는 지양하세요.'
+    };
+    if(!detailed) return {
+      mode:'five', label:'📚 수록 범위: 5대 대표공약 중심(전수 아님)', detailed:detailed, five:five,
+      note:'※ 이 조건의 공약은 중앙선거관리위원회 5대 대표공약 중심으로 수록되어 전수 공약이 아닙니다. 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과 건수·이행률을 단순 비교할 수 없습니다.'
+    };
+    return {
+      mode:'mixed', label:'📚 수록 범위: 혼합(전수·상세 ' + detailed + '개 직책 · 5대 공약 ' + five + '개 직책)', detailed:detailed, five:five,
+      note:'※ 전수·상세 수록 직책 ' + detailed + '개와 5대 대표공약만 수록된 직책 ' + five + '개가 섞여 있습니다. 수록 범위가 다른 지역·인물과 단순 비교에 주의하세요.'
+    };
+  }
+  function renderQuickSummary(base, k){
+    var cov = coverageInfo(base);
+    var covEl = $('#qsCoverage');
+    if(covEl){ covEl.textContent = cov.label; covEl.className = 'cov-badge is-' + cov.mode; }
+    var line = $('#qsLine'), legend = $('#qsLegend'), note = $('#qsNote');
+    var vb = $('#qsVerifiedBar'), ub = $('#qsUnverifiedBar');
+    if(!k.total){
+      if(line) line.textContent = '조건에 맞는 공약이 없습니다. 필터를 바꿔 보세요.';
+      if(legend) legend.innerHTML = '';
+      if(note) note.textContent = '';
+      if(vb) vb.style.width = '0%'; if(ub) ub.style.width = '100%';
+      return;
+    }
+    var notdoneAll = k.counts.stalled + k.counts.notdone;
+    var verifiedTxt = k.verified
+      ? ' 완료 <b>' + k.counts.done.toLocaleString() + '건</b> · 추진 중 <b>' + k.counts.ongoing.toLocaleString() + '건</b> · 부분 <b>' + k.counts.partial.toLocaleString() + '건</b> · 미이행·철회 <b>' + notdoneAll.toLocaleString() + '건</b>'
+      : ' 아직 공식 근거가 확인된 공약이 없어 이행률을 계산할 수 없습니다.';
+    if(line) line.innerHTML = '지금 추적 중인 공약 <b>' + k.total.toLocaleString() + '건</b>, 그중 <span class="qs-ok">공식 근거가 확인된 공약은 <b>' + k.verified.toLocaleString() + '건(' + fmtPct(k.confirmRate) + '%)</b></span>입니다.' + verifiedTxt + ' · <span class="qs-wait">확인 전 <b>' + k.counts.unverified.toLocaleString() + '건</b></span>';
+    if(legend){
+      legend.innerHTML = STATUSES.map(function(s){
+        var c = k.counts[s.id] || 0;
+        var pct = k.total ? (c / k.total * 100) : 0;
+        return '<span><i style="background:' + stColor(s.id) + '"></i>' + esc(s.short) + ' <b>' + c.toLocaleString() + '</b>건 (' + fmtPct(pct) + '%)</span>';
+      }).join('');
+    }
+    var vr = k.total ? (k.verified / k.total * 100) : 0;
+    if(vb) vb.style.width = vr.toFixed(1) + '%';
+    if(ub) ub.style.width = (100 - vr).toFixed(1) + '%';
+    if(note){
+      var msg = '';
+      if(!k.verified) msg += '아직 공식 근거가 확인된 공약이 없어 이행률을 계산할 수 없습니다. ';
+      msg += '‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 이행률은 공식 확인 공약 기준으로 계산하며, 전체 공약 대비 수치와 확인율을 함께 표시합니다.';
+      if(cov.note) msg += ' ' + cov.note;
+      note.textContent = msg;
+    }
+  }
+
+  /* ==================== 공유 · 딥링크 ==================== */
+  var activePoliticianKey = null;
+  var pendingPerson = null;
+  function buildQuery(){
+    var parts = [];
+    function add(k, v){ if(v !== undefined && v !== null && v !== '') parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); }
+    if(state.region && state.region !== 'all') add('region', state.region);
+    if(state.subRegion && state.subRegion !== 'all') add('sub', state.subRegion);
+    if(state.position !== 'all') add('pos', state.position);
+    if(state.person) add('who', state.person);
+    if(state.status !== 'all') add('status', state.status);
+    if(state.origin !== 'all') add('origin', state.origin);
+    if(state.field !== 'all') add('field', state.field);
+    if(state.q && state.q.trim()) add('q', state.q.trim());
+    if(state.sort && state.sort !== 'recent' && state.sort !== 'local') add('sort', state.sort);
+    return parts.join('&');
+  }
+  function baseUrlNoQuery(){ return location.href.split('#')[0].split('?')[0]; }
+  function buildShareUrl(includePerson){
+    var qs = buildQuery();
+    if(includePerson !== false && activePoliticianKey) qs += (qs ? '&' : '') + 'person=' + encodeURIComponent(activePoliticianKey);
+    var page = (location.protocol === 'http:' || location.protocol === 'https:') ? baseUrlNoQuery() : 'https://dct202020-bit.github.io/salary-lupin/pledge-tracker/';
+    return page + (qs ? '?' + qs : '');
+  }
+  function syncUrl(){
+    try{
+      if(!DATA_STATE.uiReady) return;
+      var u = buildShareUrl(true);
+      if(location.href.split('#')[0] !== u) history.replaceState(null, '', u);
+    }catch(err){}
+  }
+  function scopeShortLabel(){
+    var parts = [];
+    if(state.region !== 'all') parts.push(REGION_FULL[state.region] || regionLabel(state.region));
+    if(state.subRegion !== 'all') parts.push(subRegionLabel(state.region, state.subRegion));
+    if(state.position !== 'all') parts.push(posLabel(state.position));
+    if(state.person) parts.push(state.person);
+    if(state.status !== 'all') parts.push(statusOf(state.status).label);
+    if(state.origin !== 'all'){ for(var i = 0; i < ORIGIN_FILTERS.length; i++){ if(ORIGIN_FILTERS[i].id === state.origin){ parts.push(ORIGIN_FILTERS[i].label.replace(/^\S+\s+/, '')); break; } } }
+    if(state.field !== 'all') parts.push(state.field);
+    if(state.q.trim()) parts.push('‘' + state.q.trim() + '’ 검색');
+    return parts.length ? parts.join(' · ') : '전체';
+  }
+  function currentBase(){
+    var baseAll = PLEDGES.filter(function(p){ return matchesBase(p, true); });
+    return baseAll.filter(matchesOrigin);
+  }
+  function buildShareSummary(){
+    var base = currentBase();
+    var k = calcKpis(base);
+    var cov = coverageInfo(base);
+    var line = '[공약체크 KR] ' + scopeShortLabel() + ' — 공약 ' + k.total.toLocaleString() + '건';
+    if(k.total){
+      line += ' | 공식 근거 확인 ' + k.verified.toLocaleString() + '건(' + fmtPct(k.confirmRate) + '%)';
+      if(k.verified){
+        line += ' | 완료 ' + k.counts.done + ' · 추진 ' + k.counts.ongoing + ' · 부분 ' + k.counts.partial + ' · 미이행 ' + (k.counts.stalled + k.counts.notdone) + ' · 확인 전 ' + k.counts.unverified;
+        line += ' | 공식 확인 기준 이행률 ' + fmtPct(k.compositeConfirmed) + '% (전체 기준 ' + fmtPct(k.composite) + '%)';
+      }else{
+        line += ' | 확인 전 ' + k.counts.unverified + '건 (아직 공식 근거가 확인된 공약 없음)';
+      }
+    }
+    if(cov.mode === 'five') line += ' ※ 5대 대표공약 중심 수록(전수 아님)';
+    if(DATA_STATE.loading && state.region === 'all') line += ' ※ 데이터 불러오는 중';
+    line += ' ' + buildShareUrl(false);
+    return line;
+  }
+  function copyText(text, okMsg){
+    function fallback(){
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      }catch(err){ return false; }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ toast(okMsg); return true; }).catch(function(){
+        if(fallback()){ toast(okMsg); return true; }
+        toast('복사가 차단되었습니다. 주소창의 링크를 직접 복사해 주세요.'); return false;
+      });
+    }
+    if(fallback()){ toast(okMsg); return true; }
+    toast('복사가 차단되었습니다. 주소창의 링크를 직접 복사해 주세요.'); return false;
+  }
+  function handleShare(){
+    var url = buildShareUrl(true);
+    var text = buildShareSummary();
+    if(navigator.share){
+      navigator.share({ title: '공약체크 KR — ' + scopeShortLabel(), text: text, url: url }).then(function(){ toast('공유 창을 열었습니다.'); }).catch(function(err){
+        if(err && err.name === 'AbortError') return;
+        copyText(text, '한 줄 요약과 링크를 복사했습니다.');
+      });
+    }else{
+      copyText(text, '한 줄 요약과 링크를 복사했습니다. (이 브라우저는 공유 창을 지원하지 않습니다)');
+    }
+  }
+  function applyUrlState(){
+    var sp = null;
+    try{ sp = new URLSearchParams(location.search); }catch(err){ sp = null; }
+    var out = {};
+    if(!sp) return out;
+    var reg = sp.get('region');
+    if(reg && (REGION_PARENT[reg] || REGION_ORDER.indexOf(reg) >= 0)) out.region = reg;
+    var sub = sp.get('sub');
+    if(sub && out.region){
+      var r = out.region;
+      var list = SUBREGIONS[r] || SUBREGIONS[REGION_PARENT[r] || r] || [];
+      for(var i = 0; i < list.length; i++){ if(list[i].id === sub){ out.sub = sub; break; } }
+    }
+    var pos = sp.get('pos'); if(pos && posOf(pos)) out.pos = pos;
+    var who = sp.get('who'); if(who) out.who = who;
+    var st = sp.get('status'); if(st && STATUS_MAP[st]) out.status = st;
+    var og = sp.get('origin'); if(og && og !== 'all'){ for(var j = 0; j < ORIGIN_FILTERS.length; j++){ if(ORIGIN_FILTERS[j].id === og){ out.origin = og; break; } } }
+    var fd = sp.get('field'); if(fd && FIELDS.indexOf(fd) >= 0) out.field = fd;
+    var q = sp.get('q'); if(q) out.q = q;
+    var so = sp.get('sort'); if(so && ['local','recent','status','title'].indexOf(so) >= 0) out.sort = so;
+    var person = sp.get('person'); if(person) out.person = person;
+    return out;
+  }
+  function tryOpenPendingPerson(){
+    if(!pendingPerson) return;
+    var map = politicianGroups();
+    if(map[pendingPerson]){ var k = pendingPerson; pendingPerson = null; openPolitician(k); }
   }
 
   function renderList(list, baseCount){
@@ -3193,7 +3529,7 @@
       var s = statusOf(p.status);
       return '<article class="pledge-card ' + s.cls + '" data-id="' + p.id + '" role="button" tabindex="0" aria-label="' + esc(p.title) + ' — 상세 타임라인과 출처 보기">' +
         '<div class="card-top">' +
-          '<div class="tags"><span class="tag tag-actor tag-politician" data-politician="' + esc(politicianOf(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianOf(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span><span class="tag">' + esc(p.field) + '</span>' + weightTag(p) + originBadge(p) + '</div>' +
+          '<div class="tags"><span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span><span class="tag">' + esc(p.field) + '</span>' + weightTag(p) + originBadge(p) + '</div>' +
           '<span class="status-badge"><span class="status-dot" aria-hidden="true"></span>' + esc(s.label) + '</span>' +
         '</div>' +
         '<h3 class="card-title">' + esc(p.title) + '</h3>' +
@@ -3222,6 +3558,7 @@
     if(state.region !== 'all') chips.push(['region', '지역·단위: ' + (REGION_FULL[state.region] || regionLabel(state.region))]);
     if(state.subRegion !== 'all') chips.push(['subRegion', '세부지역: ' + subRegionLabel(state.region, state.subRegion)]);
     if(state.position !== 'all') chips.push(['position', '인물·직책: ' + posLabel(state.position)]);
+    if(state.person) chips.push(['person', '인물: ' + state.person]);
     if(state.field !== 'all') chips.push(['field', '분야: ' + state.field]);
     if(state.q.trim()) chips.push(['q', '검색: “' + state.q.trim() + '”']);
     if(state.status !== 'all') chips.push(['status', '상태: ' + statusOf(state.status).label]);
@@ -3235,7 +3572,7 @@
   }
 
   function updateResetButton(){
-    var active = state.region !== 'all' || state.subRegion !== 'all' || state.position !== 'all' || state.field !== 'all' || state.q.trim() !== '' || state.status !== 'all' || state.origin !== 'all';
+    var active = state.region !== 'all' || state.subRegion !== 'all' || state.position !== 'all' || !!state.person || state.field !== 'all' || state.q.trim() !== '' || state.status !== 'all' || state.origin !== 'all';
     $('#btnReset').disabled = !active;
   }
 
@@ -3247,7 +3584,8 @@
     var baseAll = PLEDGES.filter(function(p){ return matchesBase(p, true); });
     var base = baseAll.filter(matchesOrigin);
     renderDashboard(base);
-    renderKpi(base, baseAll);
+    var kpiNow = renderKpi(base, baseAll);
+    renderQuickSummary(base, kpiNow);
     var list = base.filter(function(p){ return state.status === 'all' || p.status === state.status; });
     list = list.slice().sort(SORTERS[state.sort] || SORTERS.recent);
     renderList(list, base.length);
@@ -3260,6 +3598,7 @@
     updateResetButton();
     updateQueueCounts();
     renderSquare();
+    syncUrl();
   }
 
   function toggleStatus(id){
@@ -3268,9 +3607,10 @@
     render();
   }
   function clearFilter(k){
-    if(k === 'region'){ state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; loadAllInBackground(); }
+    if(k === 'region'){ state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.person = ''; loadAllInBackground(); }
     else if(k === 'subRegion'){ state.subRegion = 'all'; state.position = 'all'; }
     else if(k === 'position') state.position = 'all';
+    else if(k === 'person') state.person = '';
     else if(k === 'field'){ state.field = 'all'; $('#fieldSelect').value = 'all'; }
     else if(k === 'q'){ state.q = ''; $('#searchInput').value = ''; }
     else if(k === 'status') state.status = 'all';
@@ -3279,7 +3619,7 @@
     render();
   }
   function resetFilters(){
-    state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.q = ''; state.status = 'all'; state.origin = 'all'; state.limit = PAGE_SIZE;
+    state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.person = ''; state.field = 'all'; state.q = ''; state.status = 'all'; state.origin = 'all'; state.limit = PAGE_SIZE;
     $('#fieldSelect').value = 'all';
     $('#searchInput').value = '';
     loadAllInBackground();
@@ -3316,9 +3656,10 @@
         '<span class="src-type src-report">공약관리카드·평가보고서</span><span>정부 국정과제·남양주시·경기도·구리시 공개 공약 자료</span>' +
         '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 15개 시·도지사(민선 9기)와 227개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-24 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-24 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
       '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-24입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
       '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
+      '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
       '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1)</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표 공약·대통령 국정과제 핵심·대규모 광역 교통망=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반·단기 행정 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. 가중치는 공약 제목·원문의 규칙 기반 자동 분류이며, 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다.</p>' +
       '<p class="crit-foot"><strong>공약 성격 구분(🆕 신규 · 🔄 기존 진행 사업 · 🏛️ 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘🔄 기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘🏛️ 국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘🆕 신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘📜 이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
   }
@@ -3340,6 +3681,7 @@
     var m = (typeof id === 'string') ? document.getElementById(id) : id;
     if(!m || m.hidden) return;
     m.hidden = true;
+    if(m.id === 'politicianModal' && activePoliticianKey){ activePoliticianKey = null; syncUrl(); }
     if(!$$('.modal-backdrop:not([hidden])').length) document.body.classList.remove('modal-open');
     if(lastFocusEl && document.contains(lastFocusEl)){
       try{ lastFocusEl.focus({ preventScroll: true }); }catch(err){}
@@ -3379,7 +3721,7 @@
   function renderDetail(p){
     var s = statusOf(p.status);
     $('#detailHeadTags').innerHTML =
-      '<span class="tag tag-actor tag-politician" data-politician="' + esc(politicianOf(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianOf(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span>' +
+      '<span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span>' +
       '<span class="tag">' + esc(p.field) + '</span>' +
       '<span class="tag">' + esc(p.positionLabel) + '</span>' +
       originBadge(p);
@@ -3456,7 +3798,7 @@
         '<button type="submit" class="btn btn-primary" id="btnOriginReportSubmit">📜 이전 추진 근거 등록</button>' +
         '<p class="form-note">※ 데모: 입력 내용은 외부 서버로 전송되지 않고 이 브라우저(localStorage)에만 저장됩니다.</p>' +
       '</form>' +
-      '<p class="src-note" style="margin-top:10px">이 공약의 대상 인물 이력: <button type="button" class="link-btn" data-politician="' + esc(politicianOf(p)) + '">👤 ' + esc(politicianOf(p)) + ' 개인별 누적 성적표 보기 →</button></p>';
+      '<p class="src-note" style="margin-top:10px">이 공약의 대상 인물 이력: <button type="button" class="link-btn" data-politician="' + esc(politicianKey(p)) + '">👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기 →</button></p>';
 
     $('#detailFoot').innerHTML =
       '<button type="button" class="btn" id="btnCapturePledge" data-pledge="' + p.id + '">📸 이 공약 요약 카드 저장</button>' +
@@ -3508,7 +3850,7 @@
   function politicianGroups(){
     var map = {};
     PLEDGES.forEach(function(p){
-      var name = politicianOf(p);
+      var name = politicianKey(p);
       if(!name) return;
       if(!map[name]) map[name] = { name: name, pledges: [], actors: [] };
       map[name].pledges.push(p);
@@ -3525,7 +3867,7 @@
   function openPoliticianDirectory(){
     var map = politicianGroups();
     var names = Object.keys(map).sort(function(a, b){ return map[b].pledges.length - map[a].pledges.length || a.localeCompare(b, 'ko'); });
-    var html = '<p class="report-lead">공식 수록 데이터(총 ' + PLEDGES.length.toLocaleString() + '건)의 <b>작성자(정치인)</b> 기준으로 직책·임기를 합산한 누적 성적표입니다. 이름을 누르면 개인별 이력 꼬리표가 열립니다. 별도 추측 데이터 없이 수록된 공약의 직책·인물 매핑에서 자동 집계합니다.</p>' +
+    var html = '<p class="report-lead">공식 수록 데이터(현재 ' + PLEDGES.length.toLocaleString() + '건 로드)의 <b>작성자(정치인)</b> 기준으로 직책·임기를 합산한 누적 성적표입니다. 이름을 누르면 개인별 이력 꼬리표가 열립니다. 별도 추측 데이터 없이 수록된 공약의 직책·인물 매핑에서 자동 집계합니다.</p>' +
       '<div class="field"><label for="polSearch" class="sr-only">정치인 검색</label><input id="polSearch" type="search" placeholder="이름 또는 직책 검색 (예: 오세훈, 구청장, 국회의원)" autocomplete="off"></div>' +
       '<div class="pol-dir-list" id="polList">' + names.map(function(n){
         var g = map[n]; var k = calcKpis(g.pledges);
@@ -3533,9 +3875,10 @@
         return '<button type="button" class="pol-dir-item" data-politician-name="' + esc(n) + '" data-pol-item data-search="' + esc((n + ' ' + actorsTxt).toLowerCase()) + '">' +
           '<span class="n">👤 ' + esc(n) + '</span>' +
           '<span class="m">' + esc(actorsTxt) + '</span>' +
-          '<span class="m">공약 ' + g.pledges.length + '건 · 이행률 ' + (k.total ? fmtPct(k.composite) + '%' : '—') + ' · 가중 ' + (k.wTotal ? fmtPct(k.wComposite) + '%' : '—') + '</span>' +
+          '<span class="m">공약 ' + g.pledges.length + '건 · 공식 확인 ' + k.verified + '건(' + fmtPct(k.confirmRate) + '%) · 공식 확인 기준 ' + (k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) + '%' : '—') + ' (전체 기준 ' + fmtPct(k.composite) + '%)</span>' +
         '</button>';
       }).join('') + '</div>';
+    activePoliticianKey = null; syncUrl();
     $('#politicianTitle').textContent = '👤 정치인별 누적 성적표 · 이력 꼬리표';
     $('#politicianBody').innerHTML = html;
     openModal('politicianModal', '#polSearch');
@@ -3544,6 +3887,8 @@
     var map = politicianGroups();
     var g = map[name];
     if(!g){ toast('‘' + name + '’의 수록 공약이 없습니다.'); return; }
+    activePoliticianKey = name;
+    syncUrl();
     var list = g.pledges;
     var k = calcKpis(list);
     var oc = { 'new': 0, 'continued': 0, 'national_linked': 0 };
@@ -3565,8 +3910,8 @@
       return '<tr>' +
         '<td><strong>' + esc(it.label) + '</strong><br><small style="color:var(--muted)">' + esc(it.list[0].actor) + '</small></td>' +
         '<td class="num">' + it.list.length + '건</td>' +
-        '<td class="num">' + (pk.total ? fmtPct(pk.composite) + '%' : '—') + '<br><small style="color:var(--muted)">완료 ' + pk.counts.done + ' · 부분 ' + pk.counts.partial + ' · 추진 ' + pk.counts.ongoing + '</small></td>' +
-        '<td class="num">' + (pk.wTotal ? fmtPct(pk.wComposite) + '%' : '—') + '</td>' +
+        '<td class="num">' + (pk.compositeConfirmed !== null ? fmtPct(pk.compositeConfirmed) + '%' : '—') + '<br><small style="color:var(--muted)">전체 ' + fmtPct(pk.composite) + '% · 완료 ' + pk.counts.done + ' · 추진 ' + pk.counts.ongoing + ' · 확인 전 ' + pk.counts.unverified + '</small></td>' +
+        '<td class="num">' + (pk.wCompositeConfirmed !== null ? fmtPct(pk.wCompositeConfirmed) + '%' : '—') + '</td>' +
         '<td class="num">신규 ' + pc['new'] + '<br>기존 ' + pc['continued'] + ' · 연계 ' + pc['national_linked'] + '</td>' +
       '</tr>';
     }).join('');
@@ -3588,6 +3933,11 @@
         return '<button type="button" class="pol-pledge-item" data-open-pledge="' + esc(p.id) + '">' +
           statusBadgeHtml(p.status) + '<span class="t">' + esc(p.title) + '</span><small>' + esc(p.positionLabel) + ' · ' + esc(p.field) + '</small></button>';
       }).join('') + '</div>' : '<p class="src-note">수록 공약 중 폐기·미이행·부분 이행·교착 상태로 판정된 공약이 없습니다.</p>';
+    var ongoingTop = list.filter(function(p){ return p.status === 'ongoing'; }).slice().sort(function(a, b){ return (b.weight || 1) - (a.weight || 1) || a.title.localeCompare(b.title, 'ko'); }).slice(0, 3);
+    var ongHtml = ongoingTop.length ? '<div class="pol-list">' + ongoingTop.map(function(p){
+        return '<button type="button" class="pol-pledge-item" data-open-pledge="' + esc(p.id) + '">' +
+          statusBadgeHtml(p.status) + '<span class="t">' + esc(p.title) + '</span><small>' + esc(p.positionLabel) + ' · ' + esc(p.field) + '</small></button>';
+      }).join('') + '</div>' : '<p class="src-note">추진 중으로 공식 확인된 공약이 없습니다.</p>';
 
     var srcMap = {}, srcOrder = [];
     list.forEach(function(p){
@@ -3613,15 +3963,23 @@
       '<h2 style="font-size:21px;letter-spacing:-.02em;margin:2px 0 4px">' + esc(titleTxt) + '</h2>' +
       '<p class="report-lead" style="margin-bottom:10px"><b>' + esc(actorTxt) + '</b> · 수록 직책·임기 ' + order.length + '개 · 공약 ' + list.length + '건 <small>(공식 수록 데이터의 직책·인물 매핑 기준 자동 집계)</small></p>' +
       '<div class="pol-head">' +
-        '<div class="pol-stat"><div class="k">누적 단순 이행률</div><div class="v">' + (k.total ? fmtPct(k.composite) : '—') + '<small>%</small></div><div class="s">완료 ' + k.counts.done + ' + 부분×0.5 ' + k.counts.partial + ' / ' + k.total + '건</div></div>' +
-        '<div class="pol-stat"><div class="k">누적 가중 이행률</div><div class="v">' + (k.wTotal ? fmtPct(k.wComposite) : '—') + '<small>%</small></div><div class="s">점수 ' + fmtWeighted(k.wWeighted) + ' / ' + k.wTotal + '점</div></div>' +
-        '<div class="pol-stat"><div class="k">신규 공약 단독 이행률</div><div class="v">' + (kn.total ? fmtPct(kn.composite) : '—') + '<small>%</small></div><div class="s">신규 ' + kn.total + '건' + (kn.total && k.total ? ' (전체의 ' + fmtPct(kn.total / k.total * 100) + '%)' : '') + '</div></div>' +
-        '<div class="pol-stat"><div class="k">폐기·미이행·부분 이행</div><div class="v">' + problems.length + '<small>건</small></div><div class="s">완료 ' + k.counts.done + ' · 추진 ' + k.counts.ongoing + ' · 확인 전 ' + k.counts.unverified + '</div></div>' +
+        '<div class="pol-stat"><div class="k">공식 확인 기준 이행률</div><div class="v">' + (k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—') + '<small>%</small></div><div class="s">완료 ' + k.counts.done + ' + 부분×0.5 ' + k.counts.partial + ' / 공식 확인 ' + k.verified + '건</div></div>' +
+        '<div class="pol-stat"><div class="k">전체 공약 대비 이행률</div><div class="v">' + (k.total ? fmtPct(k.composite) : '—') + '<small>%</small></div><div class="s">확인율 ' + fmtPct(k.confirmRate) + '% · 확인 전 ' + k.counts.unverified + '건</div></div>' +
+        '<div class="pol-stat"><div class="k">가중 이행률 (공식 확인)</div><div class="v">' + (k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) : '—') + '<small>%</small></div><div class="s">점수 ' + fmtWeighted(k.wVerifiedWeighted) + ' / ' + k.wVerifiedTotal + '점 · 전체 기준 ' + fmtPct(k.wComposite) + '%</div></div>' +
+        '<div class="pol-stat"><div class="k">신규 공약 단독 이행률</div><div class="v">' + (kn.compositeConfirmed !== null ? fmtPct(kn.compositeConfirmed) : '—') + '<small>%</small></div><div class="s">신규 ' + kn.total + '건 · 공식 확인 ' + kn.verified + '건</div></div>' +
+        '<div class="pol-stat"><div class="k">완료 · 추진 · 부분 · 미이행</div><div class="v">' + k.counts.done + '<small>건 완료</small></div><div class="s">추진 ' + k.counts.ongoing + ' · 부분 ' + k.counts.partial + ' · 미이행·교착 ' + (k.counts.notdone + k.counts.stalled) + ' · 확인 전 ' + k.counts.unverified + '</div></div>' +
       '</div>' +
-      '<div class="pol-actions"><button type="button" class="btn btn-primary" id="btnPolFilter" data-pol-filter="' + esc(name) + '">이 정치인의 공약만 목록에서 보기 →</button></div>' +
+      '<p class="crit-foot">이행률은 ‘진전 근거 확인 전’ 공약을 제외한 <b>공식 확인 공약 기준</b>이며, 전체 공약 대비 수치와 확인율을 함께 표시합니다. 5대 대표공약만 수록된 직책은 확인 전 공약이 많아 확인율이 낮을 수 있습니다.</p>' +
+      '<div class="pol-actions">' +
+        '<button type="button" class="btn btn-primary" id="btnPolFilter" data-pol-filter="' + esc(name) + '">이 정치인의 공약만 목록에서 보기 →</button>' +
+        '<button type="button" class="btn btn-share-pol" id="btnPolImage" data-pol-image="' + esc(name) + '">📸 성적표 이미지 저장</button>' +
+        '<button type="button" class="btn" id="btnPolLink" data-pol-link="' + esc(name) + '">🔗 성적표 링크 복사</button>' +
+        '<button type="button" class="btn" id="btnPolSummary" data-pol-summary="' + esc(name) + '">📝 요약 문구 복사</button>' +
+      '</div>' +
       '<h3 class="detail-h">역대 수록 직책·임기별 성적 <small>' + order.length + '개 직책</small></h3>' +
-      '<table class="pol-table"><thead><tr><th>직책·임기</th><th class="num">건수</th><th class="num">단순 이행률</th><th class="num">가중 이행률</th><th class="num">신규 / 기존 · 연계</th></tr></thead><tbody>' + posRows + '</tbody></table>' +
+      '<table class="pol-table"><thead><tr><th>직책·임기</th><th class="num">건수</th><th class="num">이행률(공식 확인)</th><th class="num">가중(공식 확인)</th><th class="num">신규 / 기존 · 연계</th></tr></thead><tbody>' + posRows + '</tbody></table>' +
       '<h3 class="detail-h">신규 공약 vs 기존·연계 사업 비율</h3>' + bar +
+      '<h3 class="detail-h">대표 추진 중 공약 <small>' + ongoingTop.length + '건 · 클릭 시 해당 공약 상세로 이동</small></h3>' + ongHtml +
       '<h3 class="detail-h">폐기·미이행·부분 이행 공약 목록 <small>' + problems.length + '건 · 클릭 시 해당 공약 상세로 이동</small></h3>' + probHtml +
       '<h3 class="detail-h">공식 출처 모음 <small>' + srcItems.length + '건 (선관위·지자체·국회 등)</small></h3>' +
       '<p class="src-note">선관위 정책·공약마당, 지자체 공식 홈페이지, 국회 의안정보시스템 등 공개 공식 자료 링크만 모았습니다.</p>' + srcHtml;
@@ -3854,8 +4212,8 @@
     ctx.textAlign = 'left';
   }
   function scopeMainLabel(base){
-    var who = state.position !== 'all' ? posLabel(state.position) : (state.region !== 'all' ? regionLabel(state.region) : '전체');
-    if(state.position === 'all' && state.subRegion !== 'all') who = who + ' · ' + subRegionLabel(state.region, state.subRegion);
+    var who = state.person ? state.person : (state.position !== 'all' ? posLabel(state.position) : (state.region !== 'all' ? regionLabel(state.region) : '전체'));
+    if(!state.person && state.position === 'all' && state.subRegion !== 'all') who = who + ' · ' + subRegionLabel(state.region, state.subRegion);
     return who + ' (' + base.length + '건)';
   }
   function scopeDetailLabel(){
@@ -3863,6 +4221,7 @@
     parts.push('지역·단위 ' + regionLabel(state.region));
     if(state.subRegion !== 'all') parts.push('세부지역 ' + subRegionLabel(state.region, state.subRegion));
     parts.push('인물·직책 ' + (state.position === 'all' ? '전체' : posLabel(state.position)));
+    if(state.person) parts.push('인물 ' + state.person);
     parts.push('분야 ' + (state.field === 'all' ? '전체' : state.field));
     parts.push('상태 ' + (state.status === 'all' ? '전체' : statusOf(state.status).label));
     parts.push('정렬 ' + ({ local: '인증 지역 우선', recent: '최근 업데이트순', status: '상태별 묶음', title: '제목 가나다순' }[state.sort] || '최근 업데이트순'));
@@ -3872,10 +4231,11 @@
   }
 
   function buildSummaryCanvas(stamp){
-    var base = PLEDGES.filter(matchesBase);
+    var base = currentBase();
     var list = base.filter(function(p){ return state.status === 'all' || p.status === state.status; })
       .slice().sort(SORTERS[state.sort] || SORTERS.recent);
     var k = calcKpis(base);
+    var cov = coverageInfo(base);
     var canvas = newCanvas();
     var ctx = canvas.getContext('2d');
     if(!ctx) return null;
@@ -3896,53 +4256,65 @@
     var pill = '공식 데이터';
     ctx.font = cfont('800', 19);
     var pw = ctx.measureText(pill).width + 32;
-    box(ctx, X + W - pw, 330, pw, 40, 20, '#fff4cf', '#ecd27f');
+    var pill2 = '확인율 ' + fmtPct(k.confirmRate) + '%';
+    var pw2 = ctx.measureText(pill2).width + 32;
+    box(ctx, X + W - pw2, 330, pw2, 40, 20, k.confirmRate >= 50 ? '#e2f6ea' : '#fff3d9', k.confirmRate >= 50 ? '#8fd2b0' : '#e6c173');
+    ctx.fillStyle = k.confirmRate >= 50 ? '#0b5c3a' : '#8a4b00';
+    ctx.textAlign = 'center';
+    ctx.fillText(pill2, X + W - pw2 / 2, 357);
+    ctx.textAlign = 'left';
+    box(ctx, X + W - pw2 - 10 - pw, 330, pw, 40, 20, '#fff4cf', '#ecd27f');
     ctx.fillStyle = '#5a4500';
     ctx.textAlign = 'center';
-    ctx.fillText(pill, X + W - pw / 2, 357);
+    ctx.fillText(pill, X + W - pw2 - 10 - pw / 2, 357);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = C.ink;
     ctx.font = cfont('800', 40);
-    ctx.fillText(fitText(ctx, scopeMainLabel(base), W - pw - 20), X, 406);
+    ctx.fillText(fitText(ctx, scopeMainLabel(base), W - pw - pw2 - 40), X, 406);
     ctx.fillStyle = C.muted;
     ctx.font = cfont('600', 21);
     ctx.fillText(fitText(ctx, scopeDetailLabel(), W), X, 444);
+    ctx.fillStyle = C.muted;
+    ctx.font = cfont('600', 17);
+    ctx.fillText(fitText(ctx, '※ ' + cov.label + (cov.mode === 'five' ? ' — 전수·상세 수록 지역과 단순 비교 주의' : ''), W), X, 472);
 
-    /* 종합 이행률 */
+    /* 공식 확인 공약 기준 종합 이행률 */
     ctx.fillStyle = C.muted;
     ctx.font = cfont('700', 22);
-    ctx.fillText('종합 이행률', X, 502);
-    var numStr = k.total ? fmtPct(k.composite) : '—';
-    ctx.font = cfont('800', k.total ? 94 : 66);
-    ctx.fillStyle = k.total ? C.navy : C.muted;
-    ctx.fillText(numStr, X, 596);
+    ctx.fillText('공식 확인 공약 기준 종합 이행률', X, 508);
+    var numStr = k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—';
+    ctx.font = cfont('800', k.compositeConfirmed !== null ? 94 : 66);
+    ctx.fillStyle = k.compositeConfirmed !== null ? C.navy : C.muted;
+    ctx.fillText(numStr, X, 600);
     var nw = ctx.measureText(numStr).width;
     ctx.font = cfont('800', 38);
     ctx.fillStyle = C.muted;
-    ctx.fillText('%', X + nw + 6, 596);
+    ctx.fillText('%', X + nw + 6, 600);
 
     ctx.fillStyle = C.muted;
     ctx.font = cfont('600', 21);
-    ctx.fillText('(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 전체 × 100', X, 638);
+    ctx.fillText('(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약 × 100', X, 640);
     ctx.fillStyle = C.ink2;
     ctx.font = cfont('700', 21);
-    var note = k.total
-      ? '= 완료 ' + k.counts.done + '건 + 부분 ' + k.counts.partial + '건×0.5 = ' + fmtWeighted(k.weighted) + ' / ' + k.total + '건'
-      : '= 조건에 맞는 공약이 없어 계산할 수 없습니다';
-    ctx.fillText(fitText(ctx, note, W - 260), X, 668);
-    ctx.font = cfont('800', 21);
+    var note = !k.total
+      ? '= 조건에 맞는 공약이 없어 계산할 수 없습니다'
+      : (k.verified
+          ? '= 완료 ' + k.counts.done + ' + 부분 ' + k.counts.partial + '×0.5 = ' + fmtWeighted(k.weighted) + ' / 공식 확인 ' + k.verified + '건'
+          : '= 공식 근거가 확인된 공약이 아직 없습니다 (확인 전 ' + k.counts.unverified + '건)');
+    ctx.fillText(fitText(ctx, note, W - 260), X, 670);
+    ctx.font = cfont('800', 20);
     ctx.fillStyle = C.navy;
-    ctx.fillText(fitText(ctx, '⭐ 핵심·규모 가중 이행률 ' + (k.wTotal ? fmtPct(k.wComposite) + '%' : '—') + '  (대표 ×3 · 중대형 ×2 · 일반 ×1)', W - 260), X, 694);
+    ctx.fillText(fitText(ctx, '전체 ' + k.total + '건 대비 ' + fmtPct(k.composite) + '% 이행 · 확인율 ' + fmtPct(k.confirmRate) + '%  (확인 전 ' + k.counts.unverified + '건은 분모 제외)', W - 260), X, 696);
 
     /* 도넛 */
-    var dcx = IMG_W - 158, dcy = 556, dr = 84, dlw = 26;
+    var dcx = IMG_W - 158, dcy = 562, dr = 84, dlw = 26;
     ctx.lineWidth = dlw;
     ctx.strokeStyle = '#e6eae7';
     ctx.beginPath();
     ctx.arc(dcx, dcy, dr, 0, Math.PI * 2);
     ctx.stroke();
-    var frac = Math.max(0, Math.min(1, k.composite / 100));
+    var frac = Math.max(0, Math.min(1, (k.compositeConfirmed || 0) / 100));
     if(frac > 0){
       ctx.strokeStyle = C.navy;
       ctx.lineCap = 'round';
@@ -3954,20 +4326,20 @@
     ctx.fillStyle = C.ink;
     ctx.font = cfont('800', 27);
     ctx.textAlign = 'center';
-    ctx.fillText(k.total ? fmtPct(k.composite) + '%' : '—', dcx, dcy - 4);
+    ctx.fillText(k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) + '%' : '—', dcx, dcy - 4);
     ctx.font = cfont('700', 14);
     ctx.fillStyle = C.muted;
-    ctx.fillText('단순 이행률', dcx, dcy + 16);
+    ctx.fillText('공식 확인 기준', dcx, dcy + 16);
     ctx.font = cfont('800', 17);
     ctx.fillStyle = C.navy;
-    ctx.fillText('핵심가중 ' + (k.wTotal ? fmtPct(k.wComposite) + '%' : '—'), dcx, dcy + 40);
+    ctx.fillText('가중 ' + (k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) + '%' : '—'), dcx, dcy + 40);
     ctx.textAlign = 'left';
 
     /* 완전 이행률 · 정상 추진 이상 비율 */
-    var bxY = 708, bxH = 100, gap = 16, bxW = (W - gap) / 2;
+    var bxY = 716, bxH = 98, gap = 16, bxW = (W - gap) / 2;
     var boxes = [
-      { label: '완전 이행률', num: k.total ? fmtPct(k.full) : '—', count: k.counts.done + ' / ' + k.total + '건', eq: '이행 완료 ÷ 전체 × 100', accent: C.done },
-      { label: '정상 추진 이상 비율', num: k.total ? fmtPct(k.healthy) : '—', count: k.healthyCount + ' / ' + k.total + '건', eq: '(완료 + 부분 + 추진 중) ÷ 전체 × 100', accent: C.ongoing }
+      { label: '완전 이행률 (공식 확인)', num: k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—', count: k.counts.done + ' / 공식 확인 ' + k.verified + '건', eq: '전체 ' + k.total + '건 대비 ' + fmtPct(k.full) + '% · 완료 ÷ 공식 확인 공약', accent: C.done },
+      { label: '정상 추진 이상 비율 (공식 확인)', num: k.healthyConfirmed !== null ? fmtPct(k.healthyConfirmed) : '—', count: k.healthyCount + ' / 공식 확인 ' + k.verified + '건', eq: '전체 ' + k.total + '건 대비 ' + fmtPct(k.healthy) + '% · (완료+부분+추진 중)', accent: C.ongoing }
     ];
     boxes.forEach(function(b, i){
       var bx = X + i * (bxW + gap);
@@ -4268,6 +4640,217 @@
     }
   }
 
+  /* ==================== 정치인 누적 성적표 공유 · PNG ==================== */
+  var SITE_URL = 'https://dct202020-bit.github.io/salary-lupin/pledge-tracker/';
+  function politicianSummary(name){
+    var map = politicianGroups();
+    var g = map[name];
+    if(!g) return null;
+    var list = g.pledges;
+    var k = calcKpis(list);
+    var order = [], pm = {};
+    list.forEach(function(p){
+      var key = p.position + '|' + p.positionLabel;
+      if(!pm[key]){ pm[key] = { key: key, position: p.position, label: p.positionLabel, list: [] }; order.push(key); }
+      pm[key].list.push(p);
+    });
+    function posIdx(pos){ for(var i = 0; i < POSITIONS.length; i++){ if(POSITIONS[i].id === pos) return i; } return 999; }
+    order.sort(function(a, b){ return posIdx(pm[a].position) - posIdx(pm[b].position); });
+    var problems = list.filter(function(p){ return p.status === 'notdone' || p.status === 'partial' || p.status === 'stalled'; })
+      .slice().sort(function(a, b){ return (b.weight || 1) - (a.weight || 1) || a.title.localeCompare(b.title, 'ko'); }).slice(0, 3);
+    var ongoingTop = list.filter(function(p){ return p.status === 'ongoing'; })
+      .slice().sort(function(a, b){ return (b.weight || 1) - (a.weight || 1) || a.title.localeCompare(b.title, 'ko'); }).slice(0, 3);
+    return { g: g, list: list, k: k, order: order, pm: pm, problems: problems, ongoingTop: ongoingTop };
+  }
+  function buildPolShareUrl(name){
+    var page = (location.protocol === 'http:' || location.protocol === 'https:') ? baseUrlNoQuery() : SITE_URL;
+    return page + '?person=' + encodeURIComponent(name);
+  }
+  function buildPolSummary(name){
+    var d = politicianSummary(name);
+    if(!d) return '';
+    var k = d.k;
+    var s = '[공약체크 KR] ' + name + ' 누적 성적표 — 공약 ' + k.total + '건 | 공식 근거 확인 ' + k.verified + '건(' + fmtPct(k.confirmRate) + '%)';
+    if(k.verified) s += ' | 완료 ' + k.counts.done + ' · 추진 ' + k.counts.ongoing + ' · 부분 ' + k.counts.partial + ' · 미이행 ' + (k.counts.stalled + k.counts.notdone) + ' · 확인 전 ' + k.counts.unverified + ' | 공식 확인 기준 이행률 ' + fmtPct(k.compositeConfirmed) + '% (전체 기준 ' + fmtPct(k.composite) + '%)';
+    else s += ' | 확인 전 ' + k.counts.unverified + '건 (아직 공식 근거가 확인된 공약 없음)';
+    s += ' ' + buildPolShareUrl(name);
+    return s;
+  }
+  function buildPoliticianCanvas(name, stamp){
+    var d = politicianSummary(name);
+    if(!d) return null;
+    var g = d.g, list = d.list, k = d.k, order = d.order, pm = d.pm;
+    var canvas = newCanvas();
+    var ctx = canvas.getContext('2d');
+    if(!ctx) return null;
+    var X = 64, W = IMG_W - 128;
+
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, IMG_W, IMG_H);
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 300, IMG_W, IMG_H - 300);
+    drawHeader(ctx, stamp, '· 정치인 누적 성적표');
+
+    /* 확인율 배지 */
+    ctx.font = cfont('800', 20);
+    var badge = '확인율 ' + fmtPct(k.confirmRate) + '%';
+    var bw = ctx.measureText(badge).width + 34;
+    box(ctx, X + W - bw, 330, bw, 42, 21, k.confirmRate >= 50 ? '#e2f6ea' : '#fff3d9', k.confirmRate >= 50 ? '#8fd2b0' : '#e6c173');
+    ctx.fillStyle = k.confirmRate >= 50 ? '#0b5c3a' : '#8a4b00';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(badge, X + W - bw / 2, 352);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+    ctx.fillStyle = C.ink;
+    ctx.font = cfont('800', 44);
+    ctx.fillText(fitText(ctx, name, W - bw - 26), X, 372);
+    ctx.fillStyle = C.ink2;
+    ctx.font = cfont('700', 21);
+    ctx.fillText(fitText(ctx, g.actors.join(' · ') + ' · 수록 직책·임기 ' + order.length + '개 · 공약 ' + list.length + '건', W), X, 408);
+    ctx.fillStyle = C.muted;
+    ctx.font = cfont('600', 17);
+    ctx.fillText('※ 이행률은 ‘진전 근거 확인 전’ 공약을 제외한 공식 확인 공약 기준 · 비당파 · 공식 출처 기반', W, 436);
+
+    /* 핵심 수치 4개 */
+    var sy = 458, sh = 110, sgap = 12, sw = (W - sgap * 3) / 4;
+    var stats = [
+      { k: '공식 확인 기준 이행률', v: k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' + 부분×0.5 ' + k.counts.partial + ' / 공식 확인 ' + k.verified + '건', c: C.navy },
+      { k: '전체 공약 대비 이행률', v: fmtPct(k.composite), u: '%', s: '전체 ' + k.total + '건 기준', c: C.muted },
+      { k: '완전 이행률 (공식 확인)', v: k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' / 공식 확인 ' + k.verified + '건', c: C.done },
+      { k: '가중 이행률 (공식 확인)', v: k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) : '—', u: '%', s: '⭐×3 · 💰×2 · 일반×1', c: '#b98900' }
+    ];
+    stats.forEach(function(st, i){
+      var sx = X + i * (sw + sgap);
+      box(ctx, sx, sy, sw, sh, 14, '#f7f8f6', '#dce1dd');
+      box(ctx, sx, sy, 6, sh, 3, st.c, null);
+      ctx.fillStyle = C.muted; ctx.font = cfont('700', 16);
+      ctx.fillText(fitText(ctx, st.k, sw - 30), sx + 18, sy + 27);
+      ctx.fillStyle = C.ink; ctx.font = cfont('800', 42);
+      ctx.fillText(st.v, sx + 18, sy + 72);
+      var vw = ctx.measureText(st.v).width;
+      ctx.font = cfont('800', 22); ctx.fillStyle = C.muted;
+      ctx.fillText(st.u, sx + 20 + vw, sy + 72);
+      ctx.font = cfont('600', 14); ctx.fillStyle = C.muted;
+      ctx.fillText(fitText(ctx, st.s, sw - 30), sx + 18, sy + 96);
+    });
+
+    /* 상태 분포 */
+    var by = 598;
+    ctx.fillStyle = C.muted; ctx.font = cfont('800', 19);
+    ctx.fillText('상태 분포 · 공식 확인 ' + k.verified + '건 / 전체 ' + k.total + '건', X, by);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.ink2; ctx.font = cfont('700', 17);
+    ctx.fillText('‘진전 근거 확인 전’은 미이행이 아님', X + W, by);
+    ctx.textAlign = 'left';
+    var sby = 610, sbh = 34;
+    if(k.total > 0){
+      ctx.save();
+      rrPath(ctx, X, sby, W, sbh, 10);
+      ctx.clip();
+      var cursor = X;
+      STATUSES.forEach(function(s){
+        var c = k.counts[s.id] || 0;
+        if(!c) return;
+        var segW = W * c / k.total;
+        ctx.fillStyle = stColor(s.id);
+        ctx.fillRect(cursor, sby, segW + 0.6, sbh);
+        if(segW > 78){
+          ctx.fillStyle = '#ffffff'; ctx.font = cfont('800', 17); ctx.textAlign = 'center';
+          ctx.fillText(s.short + ' ' + c, cursor + segW / 2, sby + 24);
+          ctx.textAlign = 'left';
+        }
+        cursor += segW;
+      });
+      ctx.restore();
+    }
+    var gy = 660, bh = 58, bgap = 8, bwd = (W - bgap * 5) / 6;
+    STATUSES.forEach(function(s, i){
+      var c = k.counts[s.id] || 0;
+      var cx = X + i * (bwd + bgap);
+      box(ctx, cx, gy, bwd, bh, 10, stSoft(s.id), null);
+      box(ctx, cx, gy, 4, bh, 2, stColor(s.id), null);
+      ctx.fillStyle = C.ink2; ctx.font = cfont('700', 14);
+      ctx.fillText(fitText(ctx, s.short, bwd - 20), cx + 12, gy + 21);
+      ctx.fillStyle = stColor(s.id); ctx.font = cfont('800', 24);
+      ctx.fillText(String(c), cx + 12, gy + 49);
+    });
+
+    /* 직책·임기별 */
+    var ty = 764;
+    ctx.fillStyle = C.muted; ctx.font = cfont('800', 19);
+    ctx.fillText('직책·임기별 성적', X, ty);
+    ctx.fillStyle = C.ink2; ctx.font = cfont('700', 15);
+    ctx.textAlign = 'right';
+    ctx.fillText('건수', X + 470, ty);
+    ctx.fillText('공식확인 이행률', X + 650, ty);
+    ctx.fillText('가중', X + 770, ty);
+    ctx.fillText('완료·추진·확인 전', X + W, ty);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X, ty + 10); ctx.lineTo(X + W, ty + 10); ctx.stroke();
+    var ry = ty + 38;
+    order.slice(0, 4).forEach(function(key){
+      var it = pm[key], pk = calcKpis(it.list);
+      ctx.fillStyle = C.ink; ctx.font = cfont('700', 18);
+      ctx.fillText(fitText(ctx, it.label, 380), X, ry);
+      ctx.fillStyle = C.ink2; ctx.font = cfont('700', 18); ctx.textAlign = 'right';
+      ctx.fillText(it.list.length + '건', X + 470, ry);
+      ctx.fillText(pk.compositeConfirmed !== null ? fmtPct(pk.compositeConfirmed) + '%' : '—', X + 650, ry);
+      ctx.fillText(pk.wCompositeConfirmed !== null ? fmtPct(pk.wCompositeConfirmed) + '%' : '—', X + 770, ry);
+      ctx.fillText(pk.counts.done + ' · ' + pk.counts.ongoing + ' · ' + pk.counts.unverified, X + W, ry);
+      ctx.textAlign = 'left';
+      ry += 35;
+    });
+    if(order.length > 4){
+      ctx.fillStyle = C.muted; ctx.font = cfont('600', 16);
+      ctx.fillText('외 ' + (order.length - 4) + '개 직책 — 사이트에서 전체 확인', X, ry);
+      ry += 26;
+    }
+
+    /* 대표 추진 · 미이행/부분 */
+    var ly = Math.min(ry + 24, 984);
+    ctx.fillStyle = C.muted; ctx.font = cfont('800', 18);
+    ctx.fillText('대표 추진 중 공약', X, ly);
+    if(!d.ongoingTop.length){
+      ctx.fillStyle = C.muted; ctx.font = cfont('600', 18);
+      ctx.fillText('추진 중으로 공식 확인된 공약이 없습니다.', X, ly + 30);
+    }else{
+      d.ongoingTop.forEach(function(p, i){
+        ctx.fillStyle = C.ink; ctx.font = cfont('600', 19);
+        ctx.fillText(fitText(ctx, '· ' + p.title + ' (' + p.positionLabel + ')', W), X, ly + 30 + i * 27);
+      });
+    }
+    var my = ly + 30 + Math.max(1, d.ongoingTop.length) * 27 + 16;
+    ctx.fillStyle = C.muted; ctx.font = cfont('800', 18);
+    ctx.fillText('대표 미이행·부분 이행·교착 공약', X, my);
+    if(!d.problems.length){
+      ctx.fillStyle = C.muted; ctx.font = cfont('600', 18);
+      ctx.fillText('해당 상태로 판정된 공약이 없습니다.', X, my + 28);
+    }else{
+      d.problems.forEach(function(p, i){
+        ctx.fillStyle = stColor(p.status); ctx.font = cfont('800', 18);
+        ctx.fillText(statusOf(p.status).short, X, my + 28 + i * 27);
+        ctx.fillStyle = C.ink; ctx.font = cfont('600', 19);
+        ctx.fillText(fitText(ctx, p.title + ' (' + p.positionLabel + ')', W - 110), X + 100, my + 28 + i * 27);
+      });
+    }
+
+    drawFooter(ctx, stamp);
+    return canvas;
+  }
+  function savePoliticianImage(name){
+    if(DATA_STATE.loading){ toast('데이터를 모두 불러온 뒤 다시 시도해 주세요.'); return; }
+    var stamp = nowStamp();
+    var canvas = null;
+    try{ canvas = buildPoliticianCanvas(name, stamp); }catch(err){ canvas = null; }
+    if(!canvas){ toast('성적표 이미지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
+    var safe = String(name).replace(/[\\/:*?"<>|\s]+/g, '_');
+    if(downloadCanvas(canvas, '공약체크KR_정치인성적표_' + safe + '_' + stamp.compact + '.png')){
+      toast('정치인 누적 성적표 이미지를 저장했습니다 (1080×1350 PNG).');
+    }else{
+      toast('이미지 저장이 차단되었습니다. 브라우저 다운로드 설정을 확인해 주세요.');
+    }
+  }
+
   /* ==================== 토스트 ==================== */
   var toastTimer = null;
   function toast(msg){
@@ -4286,6 +4869,7 @@
       state.region = reg;
       state.subRegion = 'all';
       state.position = 'all';
+      state.person = '';
       state.limit = PAGE_SIZE;
       if(reg === 'all') loadAllInBackground(); else ensureRegionLoaded(reg);
       render();
@@ -4299,6 +4883,7 @@
       state.region = reg;
       state.subRegion = sub;
       state.position = 'all';
+      state.person = '';
       state.limit = PAGE_SIZE;
       ensureRegionLoaded(reg);
       render();
@@ -4451,14 +5036,25 @@
         if(pn){ openPolitician(pn.getAttribute('data-politician-name')); return; }
         var op = e.target.closest('[data-open-pledge]');
         if(op){ var pid = op.getAttribute('data-open-pledge'); closeModal('politicianModal'); openDetail(pid); return; }
+        var pi = e.target.closest('[data-pol-image]');
+        if(pi){ savePoliticianImage(pi.getAttribute('data-pol-image')); return; }
+        var pl = e.target.closest('[data-pol-link]');
+        if(pl){
+          var lname = pl.getAttribute('data-pol-link');
+          copyText(buildPolShareUrl(lname), '성적표 링크를 복사했습니다.');
+          return;
+        }
+        var ps = e.target.closest('[data-pol-summary]');
+        if(ps){ copyText(buildPolSummary(ps.getAttribute('data-pol-summary')), '성적표 한 줄 요약을 복사했습니다.'); return; }
         var fl = e.target.closest('[data-pol-filter]');
         if(fl){
           var name = fl.getAttribute('data-pol-filter');
           closeModal('politicianModal');
           closeModal('detailModal');
-          state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.status = 'all'; state.origin = 'all'; state.q = name; state.limit = PAGE_SIZE;
+          state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.status = 'all'; state.origin = 'all'; state.q = ''; state.person = name; state.limit = PAGE_SIZE;
           var fs = $('#fieldSelect'); if(fs) fs.value = 'all';
-          var si = $('#searchInput'); if(si) si.value = name;
+          var si = $('#searchInput'); if(si) si.value = '';
+          loadAllInBackground();
           render();
           toast('‘' + name + '’의 공약만 표시합니다.');
           return;
@@ -4475,10 +5071,13 @@
     }
     $('#btnReportTop').addEventListener('click', function(){ openReport(); });
     $('#btnCaptureSummary').addEventListener('click', saveSummaryImage);
+    var shB = $('#btnShare'); if(shB) shB.addEventListener('click', handleShare);
+    var clB = $('#btnCopyLink'); if(clB) clB.addEventListener('click', function(){ copyText(buildShareUrl(true), '현재 조건의 공유 링크를 복사했습니다.'); });
+    var csB = $('#btnCopySummary'); if(csB) csB.addEventListener('click', function(){ copyText(buildShareSummary(), '한 줄 요약 문구를 복사했습니다.'); });
     var kwBtn = $('#kpiWeightedInfoBtn');
-    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 전체 가중치 합 × 100 — ⭐ 대표 공약 ×3 · 💰 중대형 ×2 · 일반 ×1.'); });
+    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 공식 확인 공약 가중치 합 × 100 — ⭐ 대표 공약 ×3 · 💰 중대형 ×2 · 일반 ×1. 확인 전 공약은 분모에서 제외합니다.'); });
     $('#kpiInfoBtn').addEventListener('click', function(){
-      toast('종합 이행률 = (이행 완료×1 + 부분 이행×0.5) ÷ 전체 × 100 — 부분 이행은 절반만 인정해 합산합니다.');
+      toast('공식 확인 공약 기준 종합 이행률 = (이행 완료×1 + 부분 이행×0.5) ÷ 공식 확인 공약(진전 근거 확인 전 제외) × 100 — 부분 이행은 절반만 인정해 합산합니다. 확인 전 공약은 미이행이 아닙니다.');
     });
 
     $('#detailFoot').addEventListener('click', function(e){
@@ -4654,6 +5253,7 @@
       for(var i = 0; i < list.length; i++) PLEDGES.push(list[i]);
       delete DATA_STATE.pending[f.key];
       try{ buildPledgeOptions(); }catch(err){}
+      if(DATA_STATE.uiReady) try{ tryOpenPendingPerson(); }catch(err){}
       if(onDone) onDone(true);
     }).catch(function(err){
       DATA_STATE.failed.push(f.label + ' ' + (err && err.message ? err.message : '오류'));
@@ -4684,7 +5284,7 @@
             if(DATA_STATE.uiReady){ render(); }
             updateLoadStatus();
             if(idx < keys.length && active < MAXP) next();
-            else if(active === 0 && idx >= keys.length){ DATA_STATE.loading = false; updateLoadStatus(); if(DATA_STATE.uiReady) render(); }
+            else if(active === 0 && idx >= keys.length){ DATA_STATE.loading = false; updateLoadStatus(); if(DATA_STATE.uiReady) render(); try{ tryOpenPendingPerson(); }catch(err){} }
           });
         })(k);
       }
@@ -4736,9 +5336,26 @@
     }else{
       state.sort = 'recent';
     }
+    /* 공유 딥링크(?region=&sub=&pos=&status=&origin=&field=&q=&who=&sort=&person=) 복원 */
+    var u0 = applyUrlState();
+    if(u0.region){
+      state.region = u0.region;
+      state.subRegion = u0.sub || 'all';
+      state.sort = 'recent';
+    }
+    if(u0.pos) state.position = u0.pos;
+    if(u0.who) state.person = u0.who;
+    if(u0.status) state.status = u0.status;
+    if(u0.origin) state.origin = u0.origin;
+    if(u0.field) state.field = u0.field;
+    if(u0.q){ state.q = u0.q; var si0 = $('#searchInput'); if(si0) si0.value = u0.q; }
+    if(u0.sort) state.sort = u0.sort;
+    if(u0.person) pendingPerson = u0.person;
     var sortSel = $('#sortSelect');
     if(sortSel) sortSel.value = state.sort;
     if(state.region === 'all'){ setTimeout(function(){ loadAllInBackground(); }, 30); }
+    else ensureRegionLoaded(state.region);
+    if(pendingPerson) setTimeout(function(){ loadAllInBackground(); }, 30);
     buildCriteria();
     buildPledgeOptions();
     buildStatusOptions();
@@ -4748,6 +5365,7 @@
     initSquare();
     renderQueue();
     render();
+    if(pendingPerson) setTimeout(function(){ loadAllInBackground(); tryOpenPendingPerson(); }, 60);
   }
   function buildLocalAuthSelectLabel(){
     var ss = $('#sortSelect');
