@@ -834,9 +834,10 @@
         </div>
       </div>
       <div class="kpi-card" id="kpiWeightedCard" style="--kpi-accent:var(--gold-dark)">
-        <div class="kpi-label">핵심·규모 가중 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span>
+        <div class="kpi-label">핵심·규모 가중 이행률
           <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치: ⭐ 핵심 대표 공약 ×3 · 💰 중대형 사업 ×2 · 일반 공약 ×1">i</button>
         </div>
+        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiWeightedNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiWeightedCount">0 / 0점</div>
         <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 공식 확인 가중치 합 × 100 · ⭐ 대표 ×3 · 💰 중대형 ×2 · 일반 ×1</div>
@@ -844,23 +845,26 @@
         <div class="kpi-bar" aria-hidden="true"><span id="kpiWeightedBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card kpi-newonly" id="kpiNewOnlyCard">
-        <div class="kpi-label">🆕 신규 공약 단독 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span>
+        <div class="kpi-label">🆕 신규 공약 단독 이행률
           <button type="button" class="kpi-info" id="kpiNewOnlyInfoBtn" aria-label="신규 공약 단독 이행률 계산식 보기" title="기존 진행 사업(🔄)·국책/상위기관 연계(🏛️) 공약을 제외하고 신규 공약만으로 계산한 종합 이행률 = (신규 공약 이행 완료 + 부분 이행×0.5) ÷ 공식 확인 신규 공약 × 100">i</button>
         </div>
+        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiNewOnlyNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiNewOnlyCount">신규 0 / 전체 0건 (0.0%)</div>
         <div class="kpi-eq" id="kpiNewOnlyEq">전체 이행률 대비 —</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiNewOnlyBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card" style="--kpi-accent:var(--done)">
-        <div class="kpi-label">완전 이행률 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span></div>
+        <div class="kpi-label">완전 이행률</div>
+        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiFullNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiFullCount">0 / 0건</div>
         <div class="kpi-eq" id="kpiFullEq">이행 완료 ÷ 공식 확인 공약 × 100</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiFullBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card" style="--kpi-accent:var(--ongoing)">
-        <div class="kpi-label">정상 추진 이상 비율 <span class="kpi-subline" style="margin:0">(공식 확인 기준)</span></div>
+        <div class="kpi-label">정상 추진 이상 비율</div>
+        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiHealthyNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiHealthyCount">0 / 0건</div>
         <div class="kpi-eq" id="kpiHealthyEq">(이행 완료 + 부분 이행 + 추진 중) ÷ 공식 확인 공약 × 100</div>
@@ -4709,14 +4713,14 @@
     ctx.fillText(fitText(ctx, g.actors.join(' · ') + ' · 수록 직책·임기 ' + order.length + '개 · 공약 ' + list.length + '건', W), X, 408);
     ctx.fillStyle = C.muted;
     ctx.font = cfont('600', 17);
-    ctx.fillText('※ 이행률은 ‘진전 근거 확인 전’ 공약을 제외한 공식 확인 공약 기준 · 비당파 · 공식 출처 기반', W, 436);
+    ctx.fillText(fitText(ctx, '※ 이행률은 ‘진전 근거 확인 전’ 공약을 제외한 공식 확인 공약 기준 · 비당파 · 공식 출처 기반', W), X, 436);
 
     /* 핵심 수치 4개 */
     var sy = 458, sh = 110, sgap = 12, sw = (W - sgap * 3) / 4;
     var stats = [
-      { k: '공식 확인 기준 이행률', v: k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' + 부분×0.5 ' + k.counts.partial + ' / 공식 확인 ' + k.verified + '건', c: C.navy },
+      { k: '공식 확인 기준 이행률', v: k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—', u: '%', s: '공식 확인 ' + k.verified + '건 기준', c: C.navy },
       { k: '전체 공약 대비 이행률', v: fmtPct(k.composite), u: '%', s: '전체 ' + k.total + '건 기준', c: C.muted },
-      { k: '완전 이행률 (공식 확인)', v: k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' / 공식 확인 ' + k.verified + '건', c: C.done },
+      { k: '완전 이행률 (공식 확인)', v: k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' / 확인 ' + k.verified + '건', c: C.done },
       { k: '가중 이행률 (공식 확인)', v: k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) : '—', u: '%', s: '⭐×3 · 💰×2 · 일반×1', c: '#b98900' }
     ];
     stats.forEach(function(st, i){
@@ -4731,7 +4735,7 @@
       ctx.font = cfont('800', 22); ctx.fillStyle = C.muted;
       ctx.fillText(st.u, sx + 20 + vw, sy + 72);
       ctx.font = cfont('600', 14); ctx.fillStyle = C.muted;
-      ctx.fillText(fitText(ctx, st.s, sw - 30), sx + 18, sy + 96);
+      ctx.fillText(fitText(ctx, st.s, sw - 34), sx + 18, sy + 96);
     });
 
     /* 상태 분포 */
