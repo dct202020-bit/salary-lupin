@@ -1171,7 +1171,13 @@ function apiHttpError(res, data, provider) {
   let msg;
   if (res.status === 401 || res.status === 403) msg = `${PROVIDER_LABEL[provider]} 키가 올바르지 않거나 권한이 없어요. API 설정에서 키를 다시 확인해 주세요.`;
   else if (res.status === 429) msg = `${PROVIDER_LABEL[provider]} 요청 한도(쿼터)를 초과했어요. 잠시 후 다시 시도하거나 다른 모델·무료 티어 설정을 확인해 주세요.`;
-  else if (res.status === 404 || res.status === 400) msg = `${PROVIDER_LABEL[provider]}가 요청을 거부했어요(HTTP ${res.status}). 계정에서 해당 모델명을 지원하지 않을 수 있으니 다른 모델을 선택해 보세요.${detail ? ' · ' + detail.slice(0, 180) : ''}`;
+  else if (res.status === 404 || res.status === 400) {
+    if (/api key not valid|API_KEY_INVALID|invalid[_ ]api[_ ]key|incorrect api key/i.test(detail)) {
+      msg = `${PROVIDER_LABEL[provider]} 키가 올바르지 않아요(HTTP ${res.status}). API 설정에서 키를 다시 확인해 주세요.`;
+    } else {
+      msg = `${PROVIDER_LABEL[provider]}가 요청을 거부했어요(HTTP ${res.status}). 계정에서 해당 모델명을 지원하지 않을 수 있으니 다른 모델을 선택해 보세요.${detail ? ' · ' + detail.slice(0, 180) : ''}`;
+    }
+  }
   else if (res.status >= 500) msg = `${PROVIDER_LABEL[provider]} 서버 오류(HTTP ${res.status})예요. 잠시 후 다시 시도해 주세요.`;
   else msg = `${PROVIDER_LABEL[provider]} 요청 실패(HTTP ${res.status})${detail ? ' · ' + detail.slice(0, 180) : ''}`;
   const e = new Error(msg); e.httpStatus = res.status; return e;
@@ -1180,7 +1186,10 @@ function wrapNetworkError(err, provider) {
   if (!err || err.name === 'AbortError' || err.httpStatus) return err;
   const label = PROVIDER_LABEL[provider];
   if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed|fetch/i.test(String(err.message || ''))) {
-    const e = new Error(`${label} API에 브라우저에서 직접 연결하지 못했어요. (CORS 또는 네트워크 차단) → API 설정에서 프록시 URL을 넣거나 [데모 모의 회의]로 체험해 보세요.`);
+    const extra = provider === 'openai'
+      ? ' OpenAI API는 브라우저 직접 호출을 CORS로 막는 경우가 많아요(테스트에서도 차단 확인).'
+      : '';
+    const e = new Error(`${label} API에 브라우저에서 직접 연결하지 못했어요. (CORS 또는 네트워크 차단)${extra} → API 설정에서 프록시 URL을 넣거나 [데모 모의 회의]로 체험해 보세요.`);
     e.isNetwork = true; return e;
   }
   return err;

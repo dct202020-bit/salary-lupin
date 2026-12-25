@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261225a">
+<link rel="stylesheet" href="styles.css?v=20261225b">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -174,8 +174,9 @@
         <label for="proxyInput">프록시 URL <span class="muted small">(선택)</span></label>
         <input type="text" id="proxyInput" placeholder="https://내-프록시.workers.dev/?url={url}">
         <p class="hint">
-          <b>CORS 안내</b> — Anthropic은 브라우저 직접 호출용 헤더(<code>anthropic-dangerous-direct-browser-access</code>)로 CORS를 허용해요.
-          OpenAI·Gemini도 대체로 브라우저 호출이 가능하지만 네트워크·보안 환경에 따라 CORS 오류가 날 수 있어요. 그때만 프록시 URL을 쓰세요.<br>
+          <b>CORS 안내 (실제 테스트 결과 반영)</b> — Anthropic은 브라우저 직접 호출용 헤더(<code>anthropic-dangerous-direct-browser-access</code>)로 CORS를 허용해서 브라우저에서 바로 호출돼요.
+          Gemini도 브라우저에서 직접 호출이 됐어요(테스트 확인). <b>OpenAI API는 브라우저에서 직접 부르면 CORS/네트워크로 차단되는 경우가 많아요</b>(이 시안 테스트에서도 차단 확인).
+          그럴 때는 프록시 URL을 넣거나, 먼저 Anthropic/Gemini 키로 테스트해 보세요.<br>
           프록시 주소에 <code>{url}</code>가 있으면 그 자리에 원본 API 주소를 넣고, 없으면 주소 뒤에 <code>?url=</code>로 붙여 보내요.
           프록시는 <code>Authorization</code> · <code>x-api-key</code> · <code>x-goog-api-key</code> 헤더를 그대로 전달해야 해요.
         </p>
@@ -238,6 +239,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261225a"></script>
+<script src="app.js?v=20261225b"></script>
 </body>
 </html>

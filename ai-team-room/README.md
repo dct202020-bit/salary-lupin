@@ -44,9 +44,13 @@ ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM/정리)가 한 
   - OpenAI: `POST https://api.openai.com/v1/chat/completions`
   - Anthropic: `POST https://api.anthropic.com/v1/messages` (`anthropic-dangerous-direct-browser-access: true` 헤더로 브라우저 CORS 허용)
   - Gemini: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
-- 네트워크·보안 환경에 따라 **CORS 오류**가 날 수 있습니다. 이때는 API 설정의 **프록시 URL(선택)** 을 입력하세요.
+- **CORS (실제 테스트 결과, 2026-12-25 · Chrome/Windows 브라우저에서 더미 키로 확인)**
+  - Anthropic: 브라우저 직접 호출 성공(더미 키 → 401 키 오류 응답 수신) — `anthropic-dangerous-direct-browser-access: true` 헤더로 CORS 허용.
+  - Gemini: 브라우저 직접 호출 성공(더미 키 → 400 "API key not valid" 응답 수신).
+  - **OpenAI: 브라우저 직접 호출이 CORS/네트워크로 차단됨** — 프록시 URL이 필요합니다.
+- 차단·CORS 오류가 날 때는 API 설정의 **프록시 URL(선택)** 을 입력하세요.
   - 프록시 주소에 `{url}`이 있으면 그 자리에 원본 URL을 넣고, 없으면 `?url=`로 붙여 보냅니다.
   - 프록시는 `Authorization` · `x-api-key` · `x-goog-api-key` 헤더를 그대로 전달해야 합니다.
-- 실패 시 친절한 에러 말풍선(401 키 오류 · 429 한도 초과 · 404 모델 미지원 · CORS/네트워크)이 뜨고, 모의 응답으로 대체해 속이지 않습니다.
+- 실패 시 친절한 에러 말풍선(401 키 오류 · 429 한도 초과 · 400/404 모델 미지원 또는 키 오류 · CORS/네트워크)이 뜨고, 모의 응답으로 대체해 속이지 않습니다.
 - Gemini 무료 티어는 입력 내용이 모델 개선에 사용될 수 있으므로 **대사관 업무·개인정보·민감 자료는 입력하지 마세요**.
 - 모델명·단가는 2026년 12월 기준 정리이며, 실제 계정에서 제공되지 않는 모델명이면 400/404 안내가 표시됩니다. 다른 모델을 선택해 보세요.
