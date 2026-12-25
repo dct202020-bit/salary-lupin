@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e17">
+<title>AI 팀 회의실 — ChatGPT · Claude · Gemini · 토리 (시안)</title>
+<meta name="description" content="ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM)가 한 방에서 토론하고 최종 결론·액션 아이템까지 정리하는 개인용 AI 팀 회의실 웹 시안. API 키 없이 모의 토론으로 체험하고, 키를 넣으면 실제 API로 회의합니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 팀 회의실 — 멀티 AI 팀 토론 시안">
+<meta property="og:description" content="기획(ChatGPT) → 설계(Claude) → 검수(Gemini) → 정리(토리 PM). API 키 없이 모의 토론으로 체험하는 개인용 AI 팀 회의실.">
+<meta property="og:url" content="https://dct202020-bit.github.io/salary-lupin/ai-team-room/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css?v=20261225a">
+</head>
+<body>
+<div class="bg-aurora" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="38" height="38" role="img">
+          <rect width="64" height="64" rx="16" fill="#12172a"/>
+          <circle cx="19" cy="31" r="7" fill="#10a37f"/>
+          <circle cx="32" cy="20" r="7" fill="#7c9cff"/>
+          <circle cx="45" cy="31" r="7" fill="#e08a5b"/>
+          <path d="M21 45h22" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>AI 팀 회의실 <span class="tag">시안 v0.1</span></h1>
+        <p>ChatGPT · Claude · Gemini · 토리(PM)가 한 방에서 토론하고 결론까지 정리해요</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="chip chip-status" id="keyStatusChip">🔑 저장된 키 0/3</span>
+      <button type="button" class="btn ghost" id="btnCost">🧮 비용 계산기</button>
+      <button type="button" class="btn ghost" id="btnApi">🔐 API 설정</button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ===== LEFT: 설정 + 팀원 ===== -->
+  <aside class="left">
+    <section class="card setup" aria-label="회의 설정">
+      <div class="card-title"><span class="step-no">1</span> 회의 주제 <span class="muted small">무엇을 토론할까요?</span></div>
+      <textarea id="topicInput" class="topic-input" rows="2" maxlength="240" placeholder="예: AI 숏폼 편집 앱 MVP 수익화 전략" aria-label="회의 주제">AI 숏폼 편집 앱 MVP 수익화 전략</textarea>
+      <div class="chips-row" id="exampleChips" aria-label="추천 예시 주제">
+        <button type="button" class="chip-btn" data-topic="AI 숏폼 편집 앱 MVP 수익화 전략">🎬 AI 숏폼 편집 앱 MVP 수익화 전략</button>
+        <button type="button" class="chip-btn" data-topic="유아 교육 PDF 신규 상품 아이디어">🧸 유아 교육 PDF 신규 상품 아이디어</button>
+        <button type="button" class="chip-btn" data-topic="개인 부업 시간 관리 루틴">⏰ 개인 부업 시간 관리 루틴</button>
+      </div>
+
+      <div class="card-title mt"><span class="step-no">2</span> 진행 방식</div>
+      <div class="mode-list" id="modeList" role="radiogroup" aria-label="토론 방식">
+        <label class="mode-card" data-mode="relay">
+          <input type="radio" name="mode" value="relay" checked>
+          <span class="mode-ico" aria-hidden="true">🔗</span>
+          <span class="mode-text"><b>순차 릴레이 토론</b><span>기획 → 설계 → 검수 → 최종 정리. 앞사람 말을 이어받아요.</span></span>
+        </label>
+        <label class="mode-card" data-mode="brainstorm">
+          <input type="radio" name="mode" value="brainstorm">
+          <span class="mode-ico" aria-hidden="true">⚡</span>
+          <span class="mode-text"><b>동시 브레인스토밍 + 비교</b><span>각자 독립적으로 아이디어를 내고 PM이 비교·정리해요.</span></span>
+        </label>
+        <label class="mode-card" data-mode="debate">
+          <input type="radio" name="mode" value="debate">
+          <span class="mode-ico" aria-hidden="true">🔥</span>
+          <span class="mode-text"><b>반박·보완 2라운드 토론</b><span>1라운드 의견 → 2라운드 반박·보완 → PM 최종 정리.</span></span>
+        </label>
+      </div>
+
+      <div class="run-note" id="demoNotice">
+        <b>데모 모의 회의</b>는 실제 AI 호출·과금 없이 미리 준비된 모의 응답으로 흐름을 체험해요.
+      </div>
+      <div class="run-btns">
+        <button type="button" class="btn primary big" id="btnDemo">▶ 데모 모의 회의 시작</button>
+        <button type="button" class="btn secondary big" id="btnReal" disabled>⚡ 실제 API 회의 시작</button>
+        <button type="button" class="btn danger big" id="btnStop" hidden>■ 회의 중단</button>
+      </div>
+      <p class="tiny" id="realHint">실제 회의는 API 키를 저장하면 활성화돼요. (없어도 데모 모의 회의는 언제든 가능)</p>
+    </section>
+
+    <section class="card team" aria-label="AI 팀원 설정">
+      <div class="card-title"><span class="step-no">3</span> AI 팀원 <span class="muted small">역할·모델·프롬프트 수정 · ON/OFF</span></div>
+      <div id="memberList" class="member-list"></div>
+    </section>
+  </aside>
+
+  <!-- ===== RIGHT: 회의실 ===== -->
+  <section class="right">
+    <section class="card room" id="roomCard" aria-label="팀 회의실">
+      <div class="room-head">
+        <div class="room-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>팀 회의실</span>
+          <span id="roomModeLabel" class="pill">순차 릴레이 토론</span>
+          <span id="roomStatusLabel" class="pill subtle">대기 중</span>
+        </div>
+        <div class="room-actions">
+          <button type="button" class="btn ghost sm" id="btnCopyMd" disabled>📋 마크다운 복사</button>
+          <button type="button" class="btn ghost sm" id="btnDownload" disabled>⬇ .md 저장</button>
+          <button type="button" class="btn ghost sm" id="btnReset" disabled>🗑 대화 초기화</button>
+        </div>
+      </div>
+      <div id="timeline" class="timeline" aria-live="polite">
+        <div class="empty-state">
+          <div class="empty-ico" aria-hidden="true">🛋️</div>
+          <div class="empty-title">아직 회의가 시작되지 않았어요</div>
+          <p>주제를 고르고 <b>데모 모의 회의 시작</b>을 누르면<br>기획 → 설계 → 검수 → 정리 흐름을 바로 체험할 수 있어요.</p>
+          <div class="empty-flow">
+            <span>ChatGPT 기획</span><i>→</i><span>Claude 설계</span><i>→</i><span>Gemini 검수</span><i>→</i><span>토리 정리</span>
+          </div>
+        </div>
+      </div>
+      <div id="conclusionWrap"></div>
+    </section>
+    <p class="foot-note">
+      🔒 API 키는 이 브라우저(<code>localStorage</code>)에만 저장되고 서버로 보내지 않아요 · 서버 없는 정적 시안(GitHub Pages) ·
+      실제 API 호출은 사용자의 브라우저에서 각 제공자 API로만 전송됩니다.
+    </p>
+  </section>
+</main>
+
+<!-- ===== API 설정 모달 ===== -->
+<div class="modal-backdrop" id="apiModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apiTitle">
+    <div class="modal-head">
+      <h2 id="apiTitle">🔐 API 키 설정 <span class="tag small">내 브라우저에만 저장</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="callout warn">
+        🔒 입력한 API 키는 이 브라우저의 <b>localStorage에만 저장</b>돼요. 서버로 보내지 않으며, <b>코드·GitHub에 절대 올리지 마세요</b>.
+        본인 기기 전용이며 <b>공용 PC에서는 저장하지 마세요</b>.
+      </div>
+      <div id="apiValidationMsg" class="callout danger" hidden></div>
+
+      <div class="key-row" data-provider="openai">
+        <div class="key-head"><span class="kdot" style="--k:#10a37f"></span><b>OpenAI</b><span class="hint">sk-… · GPT-6 Luna / Terra / Sol</span><span class="key-status"></span></div>
+        <div class="key-input-wrap">
+          <input type="password" class="key-input" placeholder="OpenAI API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="OpenAI API 키">
+          <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
+          <button type="button" class="btn ghost sm key-clear">삭제</button>
+        </div>
+      </div>
+
+      <div class="key-row" data-provider="anthropic">
+        <div class="key-head"><span class="kdot" style="--k:#e08a5b"></span><b>Anthropic Claude</b><span class="hint">sk-ant-… · Haiku / Sonnet / Opus</span><span class="key-status"></span></div>
+        <div class="key-input-wrap">
+          <input type="password" class="key-input" placeholder="Anthropic API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="Anthropic API 키">
+          <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
+          <button type="button" class="btn ghost sm key-clear">삭제</button>
+        </div>
+      </div>
+
+      <div class="key-row" data-provider="google">
+        <div class="key-head"><span class="kdot" style="--k:#4c8dff"></span><b>Google Gemini</b><span class="hint">AIza… · 무료 티어 / Hydrogen / Flash</span><span class="key-status"></span></div>
+        <div class="key-input-wrap">
+          <input type="password" class="key-input" placeholder="Gemini API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="Gemini API 키">
+          <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
+          <button type="button" class="btn ghost sm key-clear">삭제</button>
+        </div>
+      </div>
+      <p class="hint">키를 붙여넣고 아래 <b>설정 저장</b>을 눌러야 이 브라우저에 저장돼요. 저장 전까지는 어디에도 남지 않아요.</p>
+
+      <div class="divider-line"></div>
+
+      <div class="field-block">
+        <label for="proxyInput">프록시 URL <span class="muted small">(선택)</span></label>
+        <input type="text" id="proxyInput" placeholder="https://내-프록시.workers.dev/?url={url}">
+        <p class="hint">
+          <b>CORS 안내</b> — Anthropic은 브라우저 직접 호출용 헤더(<code>anthropic-dangerous-direct-browser-access</code>)로 CORS를 허용해요.
+          OpenAI·Gemini도 대체로 브라우저 호출이 가능하지만 네트워크·보안 환경에 따라 CORS 오류가 날 수 있어요. 그때만 프록시 URL을 쓰세요.<br>
+          프록시 주소에 <code>{url}</code>가 있으면 그 자리에 원본 API 주소를 넣고, 없으면 주소 뒤에 <code>?url=</code>로 붙여 보내요.
+          프록시는 <code>Authorization</code> · <code>x-api-key</code> · <code>x-goog-api-key</code> 헤더를 그대로 전달해야 해요.
+        </p>
+      </div>
+
+      <div class="toggle-row">
+        <div><b>Gemini 무료 티어 사용</b><div class="hint">무료 티어로 호출하면 비용 0원(계산기 기준)</div></div>
+        <label class="switch"><input type="checkbox" id="freeTierToggle" aria-label="Gemini 무료 티어 사용"><span class="slider"></span></label>
+      </div>
+      <div class="callout warn small">
+        ⚠️ Gemini 무료 티어는 <b>입력 내용이 모델 개선에 사용될 수 있어요</b>. 대사관 업무·개인정보·민감 자료는 입력하지 마세요.
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn primary" id="btnApiSave">설정 저장</button>
+        <button type="button" class="btn ghost modal-close">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 비용 계산기 모달 ===== -->
+<div class="modal-backdrop" id="costModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="costTitle">
+    <div class="modal-head">
+      <h2 id="costTitle">🧮 예상 비용 계산기 <span class="tag small">2026-12 기준 단가</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cost-controls">
+        <label class="ctl"><span>진행 방식</span>
+          <select id="costMode">
+            <option value="relay">순차 릴레이 토론</option>
+            <option value="brainstorm">동시 브레인스토밍 + 비교</option>
+            <option value="debate">반박·보완 2라운드 토론</option>
+          </select>
+        </label>
+        <label class="ctl"><span>하루 회의 횟수</span>
+          <input id="costPerDay" type="number" min="1" max="50" step="1" value="3" inputmode="numeric">
+        </label>
+        <label class="ctl"><span>환율 (원/$)</span>
+          <input id="costRate" type="number" min="500" max="3000" step="10" value="1340" inputmode="numeric">
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div><b>Gemini 무료 티어로 계산</b><div class="hint">켜면 Gemini 모델 호출 비용을 0원으로 계산해요</div></div>
+        <label class="switch"><input type="checkbox" id="costFreeTier" aria-label="Gemini 무료 티어로 계산"><span class="slider"></span></label>
+      </div>
+      <div class="callout warn small" id="costFreeWarn">
+        ⚠️ Gemini 무료 티어는 <b>입력 내용이 모델 개선에 사용될 수 있어요</b>. 민감한 업무·개인정보는 입력하지 마세요.
+      </div>
+      <div class="cost-summary" id="costSummary"></div>
+      <div class="cost-table-wrap" id="costTable"></div>
+      <p class="hint" id="costNote">
+        계산에는 <b>현재 켜져 있는 팀원과 선택한 모델</b>이 그대로 쓰여요. 단가는 100만 토큰당 USD(입력/출력) 기준이며, 실제 사용량과 다를 수 있어요.
+        발언 1회 출력 450토큰(PM 600토큰 · ≈700~1,000자), 입력은 기본 400토큰(PM 650토큰) + 앞선 발언당 320토큰(최대 6,000토큰)으로 가정했어요.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=20261225a"></script>
+</body>
+</html>

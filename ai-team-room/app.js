@@ -1,0 +1,1749 @@
+/* ============================================================
+   AI 팀 회의실 — app.js  (시안 v0.1)
+   ------------------------------------------------------------
+   · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
+   · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
+     [실제 API 회의 시작]을 누를 때만 각 제공자 API(또는 사용자가
+     입력한 프록시 URL)로 전송됩니다. 코드·서버·GitHub로 보내지 않습니다.
+   · API 키가 없을 때 쓰는 [데모 모의 회의]는 실제 AI 호출이 없는
+     미리 준비된 모의 응답이며, 모든 말풍선에 '데모/모의 응답' 배지가 붙습니다.
+   ============================================================ */
+'use strict';
+
+/* ---------------- 상수 ---------------- */
+const STORAGE_KEY = 'aiTeamRoom.v1';
+const USD_KRW = 1340;
+
+const PROVIDER_LABEL = { openai: 'OpenAI', anthropic: 'Anthropic Claude', google: 'Google Gemini' };
+const MODEL_PROVIDERS = { gpt: 'openai', claude: 'anthropic', gemini: 'google' };
+const AUTO_FALLBACK = { anthropic: 'claude-sonnet-5-6', openai: 'gpt-6.1-terra', google: 'gemini-3.8-flash' };
+const AUTO_PRIORITY = ['anthropic', 'openai', 'google'];
+
+/* 2026-12 기준 · 100만 토큰당 USD (입력 / 출력)
+   - 공식 정리 단가: Gemini 무료 티어 0원 · Hydrogen $1.50/$7.50 · GPT-6 Luna $0.10/$0.50 ·
+     GPT-6.2 Sol $2/$10 · Claude Haiku 5.5 $0.10/$0.50 · Sonnet 5.6 $2/$10
+   - est:true 모델은 유사 등급 기준 추정치입니다. */
+const MODELS = {
+  'gpt-6-luna':            { provider: 'openai',    name: 'GPT-6 Luna',             in: 0.10, out: 0.50,  est: false },
+  'gpt-6.1-terra':         { provider: 'openai',    name: 'GPT-6.1 Terra',          in: 0.50, out: 2.50,  est: true  },
+  'gpt-6.2-sol':           { provider: 'openai',    name: 'GPT-6.2 Sol',            in: 2.00, out: 10.00, est: false },
+  'claude-haiku-5-5':      { provider: 'anthropic', name: 'Claude Haiku 5.5',       in: 0.10, out: 0.50,  est: false },
+  'claude-sonnet-5-6':     { provider: 'anthropic', name: 'Claude Sonnet 5.6',      in: 2.00, out: 10.00, est: false },
+  'claude-opus-5-6':       { provider: 'anthropic', name: 'Claude Opus 5.6',        in: 5.00, out: 25.00, est: true  },
+  'gemini-3.8-flash':      { provider: 'google',    name: 'Gemini 3.8 Flash',       in: 0.30, out: 2.50,  est: true  },
+  'gemini-4-hydrogen':     { provider: 'google',    name: 'Gemini 4 Hydrogen',      in: 1.50, out: 7.50,  est: false },
+  'gemini-3.5-flash-lite': { provider: 'google',    name: 'Gemini 3.5 Flash-Lite',  in: 0.05, out: 0.40,  est: true  },
+};
+
+const MODES = {
+  relay:      { name: '순차 릴레이 토론',          desc: '기획 → 설계 → 검수 → 최종 정리' },
+  brainstorm: { name: '동시 브레인스토밍 + 비교',   desc: '각자 독립적으로 아이디어 → PM 비교·정리' },
+  debate:     { name: '반박·보완 2라운드 토론',     desc: '1라운드 의견 → 2라운드 반박·보완 → PM 최종 정리' },
+};
+
+const DEFAULT_MEMBERS = [
+  {
+    id: 'pm', name: '토리', avatar: '토', color: '#a78bfa',
+    role: '총괄 PM · 정리', model: 'auto', enabled: true,
+    system: '너는 팀의 총괄 PM이자 정리 담당(토리)이다. 팀원들의 발언을 빠짐없이 읽고 핵심만 추려 최종 합의 요약, 남은 쟁점, 바로 실행할 액션 아이템으로 정리한다. 과장 없이 사실과 의견을 구분하고, 실행 항목은 누가 봐도 바로 할 수 있을 만큼 구체적으로 쓴다.',
+    sub: '요약·할 일 정리 (토리 스타일) · 엔진 선택 가능',
+  },
+  {
+    id: 'gpt', name: 'ChatGPT', avatar: 'G', color: '#10a37f',
+    role: '기획·아이디어·사용자 관점', model: 'gpt-6-luna', enabled: true,
+    system: '너는 기획·아이디어 담당이다. 사용자 관점에서 문제와 기회를 찾고, 현실적인 아이디어와 우선순위를 제안한다. 추측은 추측이라고 밝힌다.',
+    sub: 'OpenAI API · 기획/아이디어',
+  },
+  {
+    id: 'claude', name: 'Claude', avatar: 'C', color: '#e08a5b',
+    role: '구조 설계·글쓰기·코드', model: 'claude-sonnet-5-6', enabled: true,
+    system: '너는 구조 설계·글쓰기·코드 담당이다. 앞선 발언을 구조화하고 구체적인 실행 단계, 아키텍처, 문안을 제안한다.',
+    sub: 'Anthropic API · 설계/코드/글',
+  },
+  {
+    id: 'gemini', name: 'Gemini', avatar: 'M', color: '#4c8dff',
+    role: '리서치·리스크·팩트 검수', model: 'gemini-3.8-flash', enabled: true,
+    system: '너는 리서치·리스크·팩트 검수 담당이다. 시장·경쟁·법적 리스크·비용을 점검하고 근거 없는 주장을 표시한다. 확인되지 않은 수치는 추정이라고 밝힌다.',
+    sub: 'Google Gemini API · 리서치/검수',
+  },
+];
+
+const DEFAULT_TOPIC = 'AI 숏폼 편집 앱 MVP 수익화 전략';
+
+/* ---------------- 상태 ---------------- */
+const state = {
+  keys: { openai: '', anthropic: '', google: '' },
+  proxy: '',
+  geminiFreeTier: true,
+  members: JSON.parse(JSON.stringify(DEFAULT_MEMBERS)),
+  mode: 'relay',
+  running: false,
+  abort: false,
+  status: 'idle',            // idle | running | done | stopped
+  messages: [],
+  conclusion: null,
+  checkedActions: new Set(),
+  run: null,                 // { topic, mode, kind: 'demo'|'real', startedAt }
+};
+
+let msgSeq = 0;
+let toastTimer = null;
+let saveTimer = null;
+
+/* ---------------- DOM ---------------- */
+const el = {};
+function cacheDom() {
+  ['topicInput', 'exampleChips', 'modeList', 'memberList', 'btnDemo', 'btnReal', 'btnStop', 'realHint',
+   'keyStatusChip', 'btnCost', 'btnApi', 'roomCard', 'roomModeLabel', 'roomStatusLabel', 'timeline',
+   'conclusionWrap', 'btnCopyMd', 'btnDownload', 'btnReset', 'apiModal', 'costModal', 'apiValidationMsg',
+   'proxyInput', 'freeTierToggle', 'btnApiSave', 'costMode', 'costPerDay', 'costRate', 'costFreeTier',
+   'costFreeWarn', 'costSummary', 'costTable', 'toast'
+  ].forEach(id => { el[id] = document.getElementById(id); });
+}
+
+/* ---------------- 유틸 ---------------- */
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+function fmtUsd(v) {
+  if (!v) return '$0';
+  if (v >= 1) return '$' + v.toFixed(2);
+  if (v >= 0.01) return '$' + v.toFixed(3);
+  return '$' + v.toFixed(4);
+}
+function fmtKrwWon(won) {
+  if (!(won > 0)) return '₩0';
+  if (won < 0.1) return '₩0.1 미만';
+  if (won < 10) return '₩' + (Math.round(won * 10) / 10).toFixed(1);
+  return '₩' + Math.round(won).toLocaleString('ko-KR');
+}
+function estimateTokens(text) {
+  // 한국어 위주 텍스트의 대략적 토큰 추정 (≈1.7자 / 토큰)
+  return Math.max(1, Math.ceil(String(text || '').length / 1.7));
+}
+function formatClock(d) {
+  const dt = d instanceof Date ? d : new Date(d || Date.now());
+  return String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+}
+function formatDateTime(d) {
+  const dt = d instanceof Date ? d : new Date(d || Date.now());
+  const p = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
+}
+function randomBetween(a, b) { return a + Math.random() * (b - a); }
+function abortError() { const e = new Error('aborted'); e.name = 'AbortError'; return e; }
+function sleep(ms) {
+  return new Promise((resolve, reject) => {
+    if (state.abort) { reject(abortError()); return; }
+    const t = setTimeout(() => { clearInterval(iv); resolve(); }, ms);
+    const iv = setInterval(() => {
+      if (state.abort) { clearTimeout(t); clearInterval(iv); reject(abortError()); }
+    }, 80);
+  });
+}
+function toast(msg, ms = 2800) {
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
+}
+function getMember(id) { return state.members.find(m => m.id === id); }
+function memberRole(m) { return (m && m.role ? m.role : '').trim() || '팀원'; }
+
+/* ---------------- 저장/불러오기 ---------------- */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && s.keys && typeof s.keys === 'object') {
+      Object.keys(state.keys).forEach(k => { if (typeof s.keys[k] === 'string') state.keys[k] = s.keys[k]; });
+    }
+    if (typeof s.proxy === 'string') state.proxy = s.proxy;
+    if (typeof s.geminiFreeTier === 'boolean') state.geminiFreeTier = s.geminiFreeTier;
+    if (s.mode && MODES[s.mode]) state.mode = s.mode;
+    if (Array.isArray(s.members)) {
+      s.members.forEach(sm => {
+        const m = getMember(sm && sm.id);
+        if (!m) return;
+        if (typeof sm.role === 'string') m.role = sm.role;
+        if (typeof sm.system === 'string') m.system = sm.system;
+        if (typeof sm.enabled === 'boolean') m.enabled = sm.enabled;
+        if (typeof sm.model === 'string' && (sm.model === 'auto' || MODELS[sm.model])) m.model = sm.model;
+      });
+    }
+  } catch (e) {
+    console.warn('설정을 불러오지 못했습니다.', e);
+  }
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      keys: state.keys,
+      proxy: state.proxy,
+      geminiFreeTier: state.geminiFreeTier,
+      mode: state.mode,
+      members: state.members.map(m => ({ id: m.id, role: m.role, system: m.system, enabled: m.enabled, model: m.model })),
+    }));
+  } catch (e) {
+    toast('브라우저 저장 공간을 쓸 수 없어 설정을 저장하지 못했어요.');
+  }
+}
+function debounceSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 350);
+}
+
+/* ---------------- 마크다운-lite 렌더러 ---------------- */
+function inlineMd(escaped) {
+  return escaped
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+function mdToHtml(text) {
+  const lines = escapeHtml(text || '').split(/\r?\n/);
+  let html = '';
+  let listType = null;
+  const closeList = () => { if (listType) { html += listType === 'ol' ? '</ol>' : '</ul>'; listType = null; } };
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (!line.trim()) { closeList(); continue; }
+    let m;
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+      closeList();
+      const cls = m[1].length <= 2 ? 'md-h md-h1' : 'md-h md-h2';
+      html += `<div class="${cls}">${inlineMd(m[2])}</div>`;
+      continue;
+    }
+    if ((m = line.match(/^\s*[-*•]\s+\[( |x|X)\]\s+(.*)$/))) {
+      if (listType !== 'ul-check') { closeList(); html += '<ul class="checklist">'; listType = 'ul-check'; }
+      const done = m[1].toLowerCase() === 'x';
+      html += `<li class="${done ? 'done' : ''}"><span class="cbx">${done ? '☑' : '☐'}</span><span>${inlineMd(m[2])}</span></li>`;
+      continue;
+    }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) {
+      if (listType !== 'ul') { closeList(); html += '<ul>'; listType = 'ul'; }
+      html += `<li>${inlineMd(m[1])}</li>`;
+      continue;
+    }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      if (listType !== 'ol') { closeList(); html += '<ol>'; listType = 'ol'; }
+      html += `<li>${inlineMd(m[1])}</li>`;
+      continue;
+    }
+    closeList();
+    html += `<p>${inlineMd(line)}</p>`;
+  }
+  closeList();
+  return html;
+}
+
+/* ---------------- 팀원 카드 렌더 ---------------- */
+function modelOptionsHtml(member) {
+  const opt = (id, info) => `<option value="${id}"${member.model === id ? ' selected' : ''}>${escapeHtml(info.name)}${info.est ? ' · 추정 단가' : ''}</option>`;
+  if (member.id === 'pm') {
+    let html = `<option value="auto"${member.model === 'auto' ? ' selected' : ''}>자동 — 저장된 API 키 우선</option>`;
+    ['openai', 'anthropic', 'google'].forEach(p => {
+      html += `<optgroup label="${PROVIDER_LABEL[p]}">`;
+      Object.entries(MODELS).forEach(([id, info]) => { if (info.provider === p) html += opt(id, info); });
+      html += '</optgroup>';
+    });
+    return html;
+  }
+  const prov = MODEL_PROVIDERS[member.id];
+  return Object.entries(MODELS).filter(([, info]) => info.provider === prov).map(([id, info]) => opt(id, info)).join('');
+}
+function renderMembers() {
+  el.memberList.innerHTML = state.members.map(m => `
+    <div class="member${m.enabled ? '' : ' is-off'}" data-id="${m.id}" style="--mc:${m.color}">
+      <div class="member-head">
+        <div class="avatar" style="--mc:${m.color}">${escapeHtml(m.avatar)}</div>
+        <div class="member-id">
+          <div class="member-name">${escapeHtml(m.name)} <span class="m-badge">${m.id === 'pm' ? 'PM' : 'AI'}</span></div>
+          <div class="member-sub">${escapeHtml(m.sub || '')}</div>
+        </div>
+        <label class="switch" title="ON/OFF">
+          <input type="checkbox" class="m-enable"${m.enabled ? ' checked' : ''} aria-label="${escapeHtml(m.name)} 사용">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <label class="field"><span>역할명</span>
+        <input type="text" class="m-role" value="${escapeHtml(m.role)}" maxlength="40" aria-label="${escapeHtml(m.name)} 역할명">
+      </label>
+      <label class="field"><span>모델</span>
+        <select class="m-model" aria-label="${escapeHtml(m.name)} 모델">${modelOptionsHtml(m)}</select>
+      </label>
+      <details class="m-prompt">
+        <summary>시스템 프롬프트 <span class="hint">수정</span></summary>
+        <textarea class="m-sys" rows="4" aria-label="${escapeHtml(m.name)} 시스템 프롬프트">${escapeHtml(m.system)}</textarea>
+      </details>
+    </div>`).join('');
+}
+function renderKeyStatus() {
+  const saved = Object.keys(state.keys).filter(p => state.keys[p] && state.keys[p].trim());
+  el.keyStatusChip.textContent = `🔑 저장된 키 ${saved.length}/3`;
+  el.keyStatusChip.classList.toggle('on', saved.length > 0);
+}
+
+/* ---------------- 모델 해석 · 비용 ---------------- */
+function resolveModel(member, freeTier = state.geminiFreeTier) {
+  if (member.id !== 'pm') return member.model;
+  if (member.model !== 'auto') return member.model;
+  for (const p of AUTO_PRIORITY) { if (state.keys[p] && state.keys[p].trim()) return AUTO_FALLBACK[p]; }
+  return freeTier ? 'gemini-3.8-flash' : 'claude-sonnet-5-6';
+}
+function costUsdFor(modelId, inTok, outTok, freeTier = state.geminiFreeTier) {
+  const info = MODELS[modelId];
+  if (!info) return 0;
+  if (info.provider === 'google' && freeTier) return 0;
+  return ((Number(inTok) || 0) * info.in + (Number(outTok) || 0) * info.out) / 1e6;
+}
+
+/* ---------------- 회의 실행 계획 (실행·계산기 공용) ---------------- */
+function planCalls(members, mode) {
+  const pm = members.find(m => m.id === 'pm');
+  const others = members.filter(m => m.id !== 'pm');
+  const calls = [];
+  if (mode === 'brainstorm') {
+    others.forEach(m => calls.push({ m, kind: 'brainstorm', prior: 0 }));
+    if (pm) calls.push({ m: pm, kind: 'pm', prior: others.length });
+  } else if (mode === 'debate') {
+    others.forEach((m, i) => calls.push({ m, kind: 'r1', prior: i }));
+    others.forEach((m, i) => calls.push({ m, kind: 'r2', prior: others.length + i }));
+    if (pm) calls.push({ m: pm, kind: 'pm', prior: others.length * 2 });
+  } else {
+    others.forEach((m, i) => calls.push({ m, kind: 'relay', prior: i }));
+    if (pm) calls.push({ m: pm, kind: 'pm', prior: others.length });
+  }
+  return calls;
+}
+function tokensForCall(kind, prior) {
+  const base = kind === 'pm' ? 650 : 400;
+  const inTok = Math.min(6000, base + (Number(prior) || 0) * 320);
+  const outTok = kind === 'pm' ? 600 : 450;
+  return { inTok, outTok };
+}
+
+/* ---------------- 타임라인 렌더 ---------------- */
+function renderTimeline() {
+  if (!state.messages.length) {
+    el.timeline.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-ico" aria-hidden="true">🛋️</div>
+        <div class="empty-title">아직 회의가 시작되지 않았어요</div>
+        <p>주제를 고르고 <b>데모 모의 회의 시작</b>을 누르면<br>기획 → 설계 → 검수 → 정리 흐름을 바로 체험할 수 있어요.</p>
+        <div class="empty-flow">
+          <span>ChatGPT 기획</span><i>→</i><span>Claude 설계</span><i>→</i><span>Gemini 검수</span><i>→</i><span>토리 정리</span>
+        </div>
+      </div>`;
+    return;
+  }
+  el.timeline.innerHTML = state.messages.map(msg => {
+    if (msg.type === 'topic') return topicBannerHtml(msg);
+    if (msg.type === 'divider') return `<div class="round-divider"><span>${escapeHtml(msg.label)}</span></div>`;
+    if (msg.type === 'notice') return `<div class="notice${msg.kind === 'error' ? ' error' : ''}"><span aria-hidden="true">${msg.kind === 'error' ? '⚠️' : (msg.icon || 'ℹ️')}</span><div class="md">${mdToHtml(msg.text)}</div></div>`;
+    return messageHtml(msg);
+  }).join('');
+  scrollTimelineToBottom();
+}
+function topicBannerHtml(msg) {
+  const demo = !!msg.demo;
+  return `<div class="topic-banner${demo ? ' is-demo' : ''}">
+    <div class="tb-top"><span aria-hidden="true">📌</span><b>회의 주제</b>
+      <span class="badge ${demo ? 'demo' : 'live'}">${demo ? '데모 모의 응답 · 실제 호출 없음' : '실제 API 회의 · 사용료 발생'}</span>
+    </div>
+    <div class="tb-topic">${escapeHtml(msg.topic)}</div>
+    <div class="tb-meta">${escapeHtml(msg.modeName)} · ${formatClock(msg.at)} 시작</div>
+  </div>`;
+}
+function messageHtml(msg) {
+  const m = getMember(msg.memberId) || { avatar: '?', color: '#7c9cff' };
+  const color = m.color || '#7c9cff';
+  if (msg.typing) {
+    return `<div class="msg typing" style="--mc:${color}">
+      <div class="avatar" style="--mc:${color}">${escapeHtml(m.avatar)}</div>
+      <div class="msg-body">
+        <div class="msg-meta">
+          <span class="msg-name">${escapeHtml(msg.name)}</span>
+          ${msg.role ? `<span class="badge role">${escapeHtml(msg.role)}</span>` : ''}
+          ${msg.demo ? '<span class="badge demo">데모/모의 응답</span>' : '<span class="badge live">실제 API</span>'}
+        </div>
+        <div class="bubble typing-bubble"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${escapeHtml(msg.label || '생각하는 중...')}</span></div>
+      </div>
+    </div>`;
+  }
+  const badges = [];
+  if (msg.role) badges.push(`<span class="badge role">${escapeHtml(msg.role)}</span>`);
+  if (msg.modelLabel) badges.push(`<span class="badge model">${escapeHtml(msg.modelLabel)}</span>`);
+  if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
+  else if (msg.modelLabel) badges.push('<span class="badge live">실제 API</span>');
+
+  const stats = [];
+  if (typeof msg.durationMs === 'number') stats.push(`⏱ ${(msg.durationMs / 1000).toFixed(1)}초`);
+  if (msg.demo) {
+    if (msg.outTok != null) stats.push(`~${fmtNum(msg.outTok)} tok(추정)`);
+    stats.push('데모 · 과금 없음');
+  } else {
+    if (msg.inTok != null || msg.outTok != null) stats.push(`in ${fmtNum(msg.inTok || 0)} · out ${fmtNum(msg.outTok || 0)} tok`);
+    if (typeof msg.costUsd === 'number') stats.push(`≈ ${fmtKrwWon(msg.costUsd * USD_KRW)} (${fmtUsd(msg.costUsd)})`);
+  }
+
+  let bubble;
+  if (msg.error) {
+    bubble = `<div class="bubble error-bubble"><div class="md"><p>⚠️ ${escapeHtml(msg.text || '호출에 실패했어요.')}</p></div></div>`;
+  } else {
+    bubble = `<div class="bubble"><div class="md">${mdToHtml(msg.text || '')}</div></div>`;
+  }
+  return `<div class="msg${msg.error ? ' is-error' : ''}" style="--mc:${color}">
+    <div class="avatar" style="--mc:${color}">${escapeHtml(m.avatar)}</div>
+    <div class="msg-body">
+      <div class="msg-meta"><span class="msg-name">${escapeHtml(msg.name)}</span>${badges.join('')}</div>
+      ${stats.length ? `<div class="msg-stats">${stats.join(' · ')}</div>` : ''}
+      ${msg.replyLabel ? `<div class="reply-to">${escapeHtml(msg.replyLabel)}</div>` : ''}
+      ${bubble}
+    </div>
+  </div>`;
+}
+function scrollTimelineToBottom() {
+  if (el.timeline.scrollHeight > el.timeline.clientHeight + 4 && getComputedStyle(el.timeline).overflowY === 'auto') {
+    el.timeline.scrollTo({ top: el.timeline.scrollHeight, behavior: 'smooth' });
+  } else {
+    const doc = document.documentElement;
+    if (window.innerHeight + window.scrollY >= doc.scrollHeight - 280) {
+      window.scrollTo({ top: doc.scrollHeight, behavior: 'smooth' });
+    }
+  }
+}
+
+/* ---------------- 최종 결론 카드 ---------------- */
+function renderConclusion() {
+  const c = state.conclusion;
+  if (!c) { el.conclusionWrap.innerHTML = ''; return; }
+  const li = txt => `<li>${inlineMd(escapeHtml(txt))}</li>`;
+  el.conclusionWrap.innerHTML = `<div class="conclusion${c.demo ? ' is-demo' : ''}">
+    <div class="conc-head">
+      <div class="conc-title">🧾 최종 결론 카드</div>
+      <div class="conc-badges">
+        <span class="badge ${c.demo ? 'demo' : 'live'}">${c.demo ? '데모/모의 응답' : '실제 API 응답'}</span>
+        ${c.modelLabel ? `<span class="badge model">${escapeHtml(c.modelLabel)}</span>` : ''}
+      </div>
+    </div>
+    <div class="conc-grid">
+      <div class="conc-block">
+        <h4>✅ 최종 합의 요약</h4>
+        ${c.summary.length ? `<ul>${c.summary.map(li).join('')}</ul>` : '<p class="muted small">내용 없음</p>'}
+      </div>
+      <div class="conc-block">
+        <h4>⚠️ 남은 쟁점</h4>
+        ${c.issues.length ? `<ul>${c.issues.map(li).join('')}</ul>` : '<p class="muted small">남은 쟁점 없음</p>'}
+      </div>
+      <div class="conc-block actions">
+        <h4>🚀 바로 실행할 액션 아이템</h4>
+        <div class="checklist">
+          ${c.actions.length ? c.actions.map((x, i) => `<button type="button" class="check-item${state.checkedActions.has(i) ? ' done' : ''}" data-ci="${i}">
+            <span class="box" aria-hidden="true">${state.checkedActions.has(i) ? '☑' : '☐'}</span>
+            <span class="txt">${inlineMd(escapeHtml(x))}</span>
+          </button>`).join('') : '<p class="muted small">액션 아이템 없음</p>'}
+        </div>
+      </div>
+    </div>
+    ${c.parseOk === false ? '<p class="hint">PM 응답에서 정해진 섹션 제목을 찾지 못해 전체 응답을 ‘최종 합의 요약’에 담았어요.</p>' : ''}
+  </div>`;
+  updateActionButtons();
+}
+
+/* ---------------- 데모 모의 응답 데이터 ---------------- */
+const GENERIC_PACK = {
+  id: 'generic',
+  replies: {
+    gpt: {
+      relay: `「{topic}」를 사용자 관점에서 먼저 정리해 볼게요.
+
+**누구의 어떤 불편을 푸는가**
+- 이 주제에 관심은 있지만 시간이 부족한 1인 사용자
+- 첫 경험에서 10초 안에 가치를 보여 주는 게 승부처예요
+
+**제안**
+- MVP는 기능 3개 이하로 줄이기
+- 무료로 맛보기 → 유료 전환 훅은 딱 1개만
+- 이름·한 줄 소개·가격을 먼저 정하면 다음 결정이 빨라집니다`,
+      brainstorm: `방향 3가지로 정리해요.
+- **A. 작게 시도**: 1주 안에 결과물 1개 만들기
+- **B. 조사 먼저**: 비슷한 사례 5개 비교하기
+- **C. 사람에게 묻기**: 지인 3명에게 반응 확인
+
+A와 C를 같이 하는 게 가장 빠릅니다.`,
+      r1: `「{topic}」의 출발점을 사용자 관점에서 정리해요.
+- 타깃을 한 문장으로 좁히기: "누가, 어떤 상황에서, 무엇을 얻는가"
+- 첫 경험의 '와' 포인트 1개를 정하기
+- 기능은 3개 이하, 가격·이름은 나중이 아니라 처음에 정하기`,
+      r2: `다른 의견 받아 보완할게요.
+- 조사(B)에 시간을 많이 쓰지 말고, 작게 시도(A)하면서 배우는 쪽이 빠릅니다
+- 지인 3명 반응(C)은 1주 안에 끝내기
+- 비용 상한은 월 3만 원 이내로 잡죠`,
+    },
+    claude: {
+      relay: `기획을 구조로 옮겨 볼게요.
+
+**실행 구조**
+1. 이번 주: 가장 작은 결과물 1개
+2. 다음 주: 확인할 지표 1개
+3. 2주 뒤: 계속/접기 판단 기준 1개
+
+**도구**
+- 지금 쓰는 캘린더·메모 그대로 시작
+- 자동화·서버는 필요해질 때만 붙이기`,
+      brainstorm: `구조 관점 3가지예요.
+- **A. 1페이지 기획서**: 목표·타깃·할 일 3개
+- **B. 체크리스트 운영**: 주간 3개 항목 체크
+- **C. 회고 노트**: 15분 회고로 다음 주 조정
+
+A로 시작해 B로 굴리고 C로 다듬는 순서를 추천합니다.`,
+      r1: `구조 관점에서 정리하면,
+- 목표를 한 문장으로, 할 일은 3개 이하로
+- '안 할 일'을 1줄 적어 범위가 커지는 걸 막기
+- 2주 뒤 판단 기준을 지금 미리 적어 두기`,
+      r2: `구조 관점 보완이에요.
+- 1페이지 기획서에 '안 할 일'을 1줄 넣으면 범위가 안 커져요
+- 체크리스트는 3개 이하, 주 1회만 점검
+- 2주 뒤 계속/접기 기준을 미리 적어 두면 미련이 줄어듭니다`,
+    },
+    gemini: {
+      relay: `리스크·팩트 체크입니다.
+- ⚠️ 비슷한 시도 사례 2~3개를 찾아 가격·기간을 비교해 보세요
+- ⚠️ 비용: 돈·시간 모두 '상한선'을 먼저 정하기 (예: 월 3만 원·주 4시간)
+- ⚠️ 법·약관: 저작권, 개인정보, 과장 표현 확인
+- 확인되지 않은 수치는 '추정'이라고 표시하기`,
+      brainstorm: `점검 항목이에요.
+- 시장·경쟁 사례 2~3개 조사
+- 비용 상한과 기간 정하기
+- 법적 리스크(저작권·개인정보·표현) 체크
+- 중단 기준도 미리 정해 두기`,
+      r1: `「{topic}」의 리스크부터 짚을게요.
+- ⚠️ 시장·경쟁 사례를 최소 2~3개 확인하고 가격·기간을 비교
+- ⚠️ 돈과 시간의 상한선을 먼저 정하기
+- ⚠️ 저작권·개인정보·과장 표현 점검`,
+      r2: `교차 검증했어요.
+- 비용·기간 상한과 중단 기준이 들어가서 리스크는 낮습니다
+- 수치는 출처를 함께 적고, 추정은 '추정'으로 표시하세요
+- 개인정보·민감 자료는 외부 도구에 올리지 않는 규칙을 추가하면 좋아요`,
+    },
+  },
+  pm: {
+    summary: [
+      '「{topic}」는 **작게 시도 → 1주 안에 결과물 1개**로 시작',
+      '1페이지 기획서에 목표·타깃·할 일 3개·안 할 일 1개 적기',
+      '비용은 월 3만 원·시간은 주 4시간 상한, 2주 뒤 계속/접기 기준 정하기',
+      '지인 3명 반응과 사례 조사 2~3개는 1주 안에 끝내기',
+    ],
+    issues: [
+      '2주 뒤 판단 기준을 무엇으로 할지(결과물 수? 반응 수?)',
+      '비용 상한을 월 3만 원으로 둘지 더 낮출지',
+    ],
+    actions: [
+      '1페이지 기획서(목표·타깃·할 일 3개·안 할 일 1개) 작성',
+      '비슷한 사례 2~3개 조사해 비교표 만들기',
+      '지인 3명에게 아이디어 반응 묻기',
+      '2주 뒤 점검 날짜 캘린더에 잡기',
+    ],
+  },
+};
+
+const DEMO_PACKS = [
+  {
+    id: 'shorts',
+    match: /숏폼|쇼츠|숏츠|편집|영상|컷플로우|cutflow/i,
+    replies: {
+      gpt: {
+        relay: `「{topic}」를 사용자 관점에서 먼저 정리해 볼게요.
+
+**누가 쓸까**
+- 스마트폰으로 매일 1개 이상 숏폼을 올리는 1인 셀러·소상공인·부업러
+- 편집 앱은 깔기 싫고 "올리면 얼추 나오는" 결과물을 원하는 사람
+
+**첫 경험의 승부처**
+- 샘플 1개 불러오기 → 30초 안에 9:16 영상 1개 완성되는 '와' 포인트
+- 가입·로그인 없이 브라우저에서 바로 체험 (지금 시안처럼)
+
+**수익화 훅 제안**
+- 무료: 워터마크 + 720p + 월 3개
+- 유료(월 6,900원 정가): 워터마크 제거 · 1080p · 자막 템플릿 · 월 30개
+- 첫 달 반값 체험으로 결제 전환을 유도`,
+        brainstorm: `아이디어 3개 던져 볼게요.
+1. **카드뉴스→숏폼**: 블로그 글 링크만 넣으면 문장을 컷으로 잘라 자막 영상으로
+2. **상품 사진 5장→리뷰 숏폼**: 스마트스토어 상품 링크로 15초 홍보 영상
+3. **월 구독 대신 크레딧**: 영상 1개당 300원, 10개 묶음 2,400원
+
+첫 경험이 제일 쉬운 건 2번(상품 사진→리뷰 숏폼)이라고 봐요. 셀러가 바로 쓸 수 있으니까요.`,
+        r1: `「{topic}」의 출발점을 사용자 관점에서 정리해요.
+- 타깃: 스마트폰으로 숏폼을 올리는 1인 셀러·소상공인
+- 가입·로그인 없이 샘플 1클릭 → 30초 안에 결과물 1개
+- 무료는 워터마크·720p·월 3개, 유료는 1080p·워터마크 제거·월 30개
+- 가격은 월 3,900원 베타로 시작해 인지도를 쌓기`,
+        r2: `Claude·Gemini 의견 받아 보완할게요.
+- Gemini가 짚은 서버 렌더 적자 리스크, 맞아요 → **브라우저 내보내기를 기본**으로 가고 서버는 유료 전용 옵션으로만
+- Claude의 '템플릿 팩 판매'는 좋은데 브랜드가 흩어질 수 있어요 → 공식 템플릿은 무료 3종, 프리미엄 팩은 구독 혜택으로 묶죠
+- Vrew·CapCut과 정면 비교 대신 '상품 사진 → 리뷰 숏폼'처럼 상황별 템플릿을 전면에`,
+      },
+      claude: {
+        relay: `기획을 구현 가능한 구조로 바꿔 볼게요.
+
+**MVP 범위 3개만**
+1. 업로드 → 자동 컷편집(비트·밝기 휴리스틱)
+2. 자막 템플릿 3종 + 브라우저 TTS
+3. 9:16 WebM 내보내기
+
+**아키텍처 (단계별)**
+- 1단계: 100% 브라우저(서버 0원) — 지금 시안 그대로
+- 2단계: 결제·계정만 서버 또는 결제 링크로 대체
+- 3단계: 서버 FFmpeg → MP4, Whisper 자막 고도화
+
+**개발 순서**
+- 이번 주: 시안 피드백 반영(내보내기 화질, 자막 위치)
+- 다음 주: 결제 붙이고 베타 10명 모집
+- 무리한 로그인·클라우드 저장은 MVP에서 빼요`,
+        brainstorm: `구조 관점에서 3가지 방향이에요.
+- **A. 브라우저 단독형**: 지금 시안 유지, 서버비 0원 · 수익은 결제 링크
+- **B. 하이브리드**: 렌더만 서버, 자막·보컬은 브라우저 → 화질↑ 비용 소량
+- **C. 템플릿 팩 판매**: 앱은 무료, 자막·BGM 템플릿 팩을 3,000~5,000원에 판매
+
+MVP에 제일 안전한 건 A이고, C는 현금흐름을 빨리 만드는 보조 수단이에요.`,
+        r1: `구조 관점에서 3가지만 추리면,
+1. 브라우저 단독 렌더(서버 0원) — 지금 시안 그대로
+2. 자막 템플릿 3종 + 브라우저 TTS + 9:16 WebM 내보내기
+3. 결제는 스마트스토어·네이버페이 링크로 최소 구현`,
+        r2: `GPT·Gemini 논점에 기술적으로 답할게요.
+- 60초 제한은 canvas 메모리 보호에도 맞습니다 → 59초 초과 시 자동 분할 대신 안내 문구로 처리
+- 워터마크·720p 제한은 브라우저 렌더 단계에서 캔버스 크기·오버레이로 쉽게 구현 가능해요
+- '상품 사진 → 리뷰 숏폼' 템플릿은 2단계로 넣고, MVP는 샘플 1클릭 시연 유지
+- 결제는 스마트스토어·네이버페이 링크로 먼저 열고 구독으로 확장을 권합니다`,
+      },
+      gemini: {
+        relay: `리서치·리스크 체크입니다.
+
+**시장**
+- CapCut·VLLO·Canva 등 강자가 이미 무료 기능을 많이 줍니다 → '브라우저에서 설치 없이'가 차별점이어야 해요
+- 국내 숏폼 편집 앱 광고는 '자막 템플릿'과 '저작권 안전 BGM'이 클릭을 만듭니다
+
+**리스크**
+- ⚠️ 저작권: 샘플 이미지·BGM은 직접 생성한 것만 사용 (지금 시안 방향 좋아요)
+- ⚠️ 브라우저 부담: 긴 영상은 메모리 초과 가능 → 60초 이하 제한 안내
+- ⚠️ 서버 FFmpeg를 무료로 열면 비용 발생 → 브라우저 렌더 유지가 안전
+
+**팩트 체크**
+- '설치 없이 · 무료 체험' 문구는 지금 시안과 일치합니다`,
+        brainstorm: `외부 자료 기준으로 정리해요.
+- 비슷한 도구: Canva·CapCut·Vrew(국내, 자막 특화)가 무료 티어를 크게 열어 둠
+- 차별점 후보: '설치 0 · 회원가입 0 · 무료 체험' / '한국어 자막 템플릿'
+- 주의: Vrew·CapCut과 직접 비교하지 말고 '가볍게 한 컷'으로 포지션 분리
+- 비용: 서버 렌더는 영상 1개당 수백 원대 추정 → 무료 사용자 남용 시 적자
+
+무료 사용자는 720p·워터마크 + 60초 이하만 허용하는 게 안전해요.`,
+        r1: `「{topic}」의 리스크부터 짚어요.
+- ⚠️ 강자(CapCut·VLLO·Vrew)가 무료 기능을 많이 제공 → '설치 0·가입 0' 차별점 필요
+- ⚠️ 서버 렌더는 무료로 열면 적자 → 브라우저 렌더 유지
+- ⚠️ 저작권: 샘플 이미지·BGM·폰트를 직접 생성/OFL만 사용
+- WebM은 일부 플랫폼 업로드 호환성이 낮을 수 있음`,
+        r2: `두 분 의견 교차 검증했어요.
+- 서버 렌더 기본(GPT)과 브라우저 기본(Gemini) 사이에서 **브라우저 기본 + 유료 옵션**이 비용·상황 모두 맞습니다
+- 다만 WebM은 일부 편집 앱·인스타그램 업로드와 호환성이 낮을 수 있어요 → 유료 전환 시 MP4 제공을 명확히 안내
+- '월 6,900원'은 국내 무료 경쟁을 감안하면 초기는 **월 3,900원 베타**가 전환율에 유리
+- 저작권: 합성 BGM은 안전, 폰트도 OFL만 사용 확인`,
+      },
+    },
+    pm: {
+      summary: [
+        'MVP는 **브라우저 단독(서버 0원)** 유지: 업로드 → 자동 컷편집 → 자막 3종 → 9:16 WebM 내보내기 3기능에 집중',
+        '수익화는 **무료 720p·워터마크 / 유료 1080p·워터마크 제거·월 30개**, 첫 달 베타가 월 3,900원',
+        "차별점은 '설치 0 · 가입 0 · 한국어 자막 템플릿', 첫 체험은 샘플 1클릭 → 30초 내 영상 1개",
+        '서버 렌더(MP4)는 유료 전용 옵션으로 후순위',
+      ],
+      issues: [
+        '가격: 월 3,900원(베타) vs 6,900원(정가) — 베타 기간을 얼마나 둘지 미정',
+        'WebM → MP4 변환을 언제 유료로 열지 (인스타 업로드 호환성 이슈)',
+        "'상품 사진 → 리뷰 숏폼' 템플릿을 MVP에 넣을지 2단계로 뺄지",
+      ],
+      actions: [
+        '시안(컷플로우)에 720p·워터마크 구분 문구 넣기',
+        '베타 모집용 랜딩 1페이지 만들고 지인 10명에게 테스트 링크 공유',
+        '유료 플랜(3,900원)과 결제 링크 초안 정하기',
+        '샘플 영상 3종(베이커리·카페·육아용품) 추가 제작',
+        '저작권 체크리스트(BGM·폰트·샘플 이미지) README에 기록',
+      ],
+    },
+  },
+  {
+    id: 'kids',
+    match: /유아|놀이북|학습지|pdf|아동|어린이|프린트\s*학습/i,
+    replies: {
+      gpt: {
+        relay: `유아 교육 PDF는 부모의 "짧은 시간에 뭔가 해 주고 싶다"는 마음을 공략해야 해요.
+
+**타깃**
+- 4~7세 자녀를 둔 맞벌이 부모, 태블릿·A4 프린트 둘 다 가능한 집
+
+**상품 아이디어 3개**
+1. **한글 낱말 자르고 붙이기 놀이북** (오리기+붙이기, 30장)
+2. **생활 습관 루틴 카드** (양치·정리·수면, 벽에 붙이는 포스터형)
+3. **숫자 1~20 색칠하며 세기** (색칠+세기+스티커 보상)
+
+**가격**
+- 개당 3,900~5,900원, 번들(3종) 12,900원
+- 미리보기 3장 무료 → 나머지는 구매 후 공개
+
+첫 상품은 1번이 제일 검색·구매가 쉬워 보여요.`,
+        brainstorm: `방향 3개 비교해요.
+- **A. 낱말 자르고 붙이기 놀이북** — 한글 관심 시기(5~6세) 직격, 준비물 가위·풀
+- **B. 생활 습관 루틴 카드** — 구매 결정이 빠르지만 대체재 많음
+- **C. 숫자 색칠북** — 만들기는 쉬우나 차별점 약함
+
+첫 상품은 A, 곁들이기로 B를 묶은 '한글+습관 번들'을 추천해요.`,
+        r1: `「{topic}」를 부모 관점에서 정리해요.
+- 타깃: 4~7세 자녀를 둔 맞벌이 부모
+- "오늘 10분 엄마표 놀이"처럼 시간 절약 메시지로 접근
+- 첫 상품은 한글 낱말 자르고 붙이기 놀이북(30장), 3,900원
+- 미리보기 3장 무료로 맛보기 → 본편은 구매 후`,
+        r2: `두 분 의견에 보완입니다.
+- Claude의 '단품 먼저'는 맞지만, Gemini가 말한 리뷰 사진이 없으면 초기 전환이 약해요 → 체험단 5명에게 무료 제공하고 후기 사진을 받는 걸 제안해요
+- '교육 효과' 표현은 빼고, **'오늘 10분 엄마표 놀이'**처럼 시간 절약 메시지로 가요
+- 가격은 3,900원 단품 + 9,900원 번들 2단 구성이 깔끔해요`,
+      },
+      claude: {
+        relay: `상품을 만드는 틀을 잡아 볼게요.
+
+**제작 파이프라인**
+- 원고(HTML) → A4 PDF 일괄 렌더 → 썸네일 5장 → 스마트스토어 등록
+- 폰트는 OFL 라이선스만 사용
+- 그림은 직접 생성(저작권 안전), 외부 사진은 넣지 않기
+
+**구성안 (놀이북 30장)**
+1. 표지·이용 안내(1p) 2. 낱말 카드 12장 3. 자르기·붙이기 8p 4. 색칠 5p 5. 보상 스티커 2p
+
+**배포**
+- PDF는 스마트스토어 '디지털 상품'으로 등록, 다운로드 링크·안내문 포함
+- 인쇄 팁(흑백 모드, A4 100%, 단면)을 첫 장에 꼭 넣기`,
+        brainstorm: `제작 관점 3가지예요.
+- **A. 단품 30장 (3,900원)**: 부담 없는 진입 상품
+- **B. 번들 3종 (9,900원)**: 객단가↑, 제작 시간은 2배
+- **C. 월 신상 1종 구독**: 단골 형성엔 좋지만 매달 제작 부담 큼
+
+처음엔 A 하나로 반응을 본 뒤, 잘 팔리면 B로 묶는 순서가 안전합니다.`,
+        r1: `제작 관점에서 정리하면,
+- HTML 원고 → A4 PDF 일괄 렌더로 30장을 반나절에
+- 폰트 OFL · 일러스트 직접 생성으로 저작권 리스크 제거
+- 인쇄 팁(흑백·A4 100%·단면)을 첫 장에 안내
+- 단품 3,900원으로 먼저, 잘 되면 번들 9,900원`,
+        r2: `기술적으로는 이렇게 정리돼요.
+- 30장 PDF는 HTML→PDF로 반나절, 번들은 1일이면 만들 수 있어요
+- 인쇄 잘림을 막으려고 여백 15mm·안내선 포함, 흑백 인쇄 테스트 이미지를 상세에 넣어요
+- 체험단 후기 사진은 초상권 동의를 받는 문구를 함께 보내야 해요
+- 단품과 번들의 겹치는 장은 재사용해서 제작 시간을 줄입니다`,
+      },
+      gemini: {
+        relay: `시장·정책 리스크를 점검했습니다.
+- 검색 키워드 수요: '한글 놀이책', '유아 워크시트', '프린트 학습지'는 꾸준한 검색이 있음
+- 경쟁: 무료 프린트 사이트·구독형 학습지가 많음 → **'한 번 사면 끝나는 저렴한 PDF'** 포지션이 틈새
+- ⚠️ 표시광고: '교육 효과' 과장 표현(예: '한 달이면 한글 완성') 금지
+- ⚠️ 저작권: 폰트 라이선스(OFL 상업 이용 OK), 외부 일러스트 사용 금지
+- 개인정보: 아이 이름·사진은 받지 않기 (주문 메모도 저장 안 함)
+
+가격은 **3,900원 심리 가격대**가 전환에 좋아요.`,
+        brainstorm: `외부 기준 정리해요.
+- 타깃: 4~7세 부모, 구매 채널은 네이버 검색·맘카페·인스타
+- 가격대: 유아 프린트 학습지는 3,000~10,000원이 무난
+- 주의: '무료 배포'로 시작하면 유료 전환이 어려움 → 미리보기만 무료로
+- 품질: 인쇄했을 때 잘 보이는 굵은 선·큰 글씨가 리뷰 만족도를 좌우
+
+구매 후기 사진을 받으면 상세 페이지 전환율이 크게 올라요(개인정보 동의 문구 필요).`,
+        r1: `「{topic}」의 리스크부터 짚어요.
+- ⚠️ '한글 떼기' 같은 과장·교육효과 표현은 표시광고 위험
+- ⚠️ 저작권: 폰트 OFL만, 외부 일러스트·사진 사용 금지
+- ⚠️ 개인정보: 아이 이름·사진 수집하지 않기
+- 시장: 무료 프린트 사이트와 구독형 학습지가 많아 '한 번 사면 끝'이 틈새`,
+        r2: `최종 점검입니다.
+- 3,900원·9,900원 가격대는 국내 유아 프린트 학습지 시장에서 무리 없어요
+- '한글 떼기' 같은 표현은 과장 광고 소지 → **'한글 낱말 놀이'**로만 표기하세요
+- 후기 사진은 동의받은 것만 사용, 아이 얼굴은 가리고 올리는 옵션을 안내하세요
+- PDF에 출처·저작권 표기(© 토리스튜디오랩)를 넣으면 무단 공유 예방에 도움이 돼요`,
+      },
+    },
+    pm: {
+      summary: [
+        '첫 상품은 **한글 낱말 자르고 붙이기 놀이북(30장)**, 단품 **3,900원** / 습관 카드 묶은 번들 **9,900원** 2단 구성',
+        "미리보기 3장 무료 + 본편 유료, 체험단 5명 후기 사진으로 초기 신뢰 확보",
+        "표현은 '한글 떼기' 대신 **'오늘 10분 엄마표 놀이'**, 과장·교육효과 표현 금지",
+        '폰트는 OFL만, 일러스트는 직접 생성(저작권 안전), 아이 개인정보는 수집하지 않음',
+      ],
+      issues: [
+        '체험단을 지인으로 할지 맘카페 공개 모집으로 할지',
+        '번들 구성(한글+습관 카드)을 첫 출시에 넣을지 다음 달로 미룰지',
+        '인쇄 안내(흑백·A4 100%·단면)를 상세 페이지 어디에 넣을지',
+      ],
+      actions: [
+        '놀이북 30장 목차·원고 초안 작성(한글 낱말 12장 포함)',
+        'A4 인쇄 테스트 1회 해 보고 여백·글자 크기 수정',
+        '상세 페이지용 미리보기 이미지 5장 제작',
+        '체험단 모집 문구와 후기 사진 동의 문구 작성',
+        '스마트스토어 디지털 상품 등록 양식 확인(다운로드 링크·안내문)',
+      ],
+    },
+  },
+  {
+    id: 'routine',
+    match: /루틴|부업|시간\s*관리|시간표|생활\s*패턴|시간\s*지갑/i,
+    replies: {
+      gpt: {
+        relay: `「{topic}」를 현실적인 하루로 그려 볼게요. 대사관 근무(주간) + 저녁 가족 시간이 있는 걸 전제로요.
+
+**시간 지도**
+- 평일 아침 6:00 기상 → 6:30~7:00 브리핑 확인·오늘 할 일 1개만 고르기
+- 출근 전/점심 15분: 답장·주문 확인 같은 '손이 가는 일'
+- 저녁 9:00~10:00: 딸 잠든 뒤 **딱 1시간** 부업 집중
+- 주말 오전 2시간: 콘텐츠·상품 제작
+
+**우선순위**
+1. 매출과 직결되는 일(상품 등록·응대)
+2. 다음 주에 쓸 콘텐츠 1개
+3. 나머지는 '안 해도 되는 일' 목록으로`,
+        brainstorm: `루틴 아이디어 3개예요.
+- **A. 하루 1개 규칙**: 부업도 일도 '오늘 꼭 하나'만 정하고 나머지는 보너스
+- **B. 시간 지갑제**: 하루 부업 60분을 크레딧처럼 쓰기 (20분 = 1크레딧)
+- **C. 일요일 15분 주간 회의**: 나 혼자 하는 1인 회의로 다음 주 3가지 정하기
+
+제일 효과가 큰 건 A이고, C는 지속성에 좋아요.`,
+        r1: `2026년 12월의 현실을 전제로 정리해요.
+- 평일 저녁 21:00~22:00 딱 1시간, 주말 오전 2시간
+- 아침 6:30 브리핑 뒤 '오늘 부업 1개'만 고르기
+- 점심 15분은 답장·주문 확인 같은 손이 가는 일만
+- 일요일은 부업 0분으로 못 박기`,
+        r2: `보완할게요.
+- Gemini 말대로 첫 달은 주 3~4시간으로 낮춰요. A(하루 1개 규칙)와 잘 맞아요
+- Claude의 '제작일/등록일' 분리는 저녁 1시간에 맥락 전환이 안 되니, 주 단위로만 나누는 게 현실적이에요
+- 가족 시간 보호를 위해 **일요일은 부업 0분**을 규칙으로 못 박죠`,
+      },
+      claude: {
+        relay: `루틴을 시스템으로 바꿔 볼게요.
+
+**주간 리듬**
+- 월: 주간 목표 1개 정하기 (5~10분)
+- 화·수: 제작 블록 1시간
+- 목: 발행·등록
+- 금: 15분 회고 (뭘 했고 뭘 뺄지)
+- 일: 쉬기 (부업 0분을 일정에 적어 두기)
+
+**도구**
+- 할 일은 캘린더 블록으로 고정, 메모는 한 곳에만
+- '20분 타이머 → 5분 휴식'으로 시작, 알림은 끄기
+- 하지 못한 일은 다음 날로 미루지 말고 '다음 주 목록'으로 이동`,
+        brainstorm: `구조 3가지로 정리해요.
+- **A. 캘린더 블록형**: 저녁 21~22시 고정 블록 → 습관화에 유리
+- **B. 과제 묶음형**: '제작일/등록일/회고일'로 요일 분리 → 맥락 전환 비용↓
+- **C. 대체 가능형**: 못 한 날은 다음 날 30분으로 보충, 단 2일 연속은 금지
+
+A+B 조합에 C를 안전장치로 두는 걸 추천합니다.`,
+        r1: `구조 관점에서 정리하면,
+- 평일 21:00~22:00을 '부업 블록'이라는 이름으로 캘린더에 고정
+- 알림은 시작 10분 전 하나, 종료 알람 22:00
+- 못 한 일은 '다음 주 목록'으로 이동하는 규칙
+- 주간 회의는 5분, 목표 1개만`,
+        r2: `기술·구조 보완이에요.
+- 캘린더에 '부업 블록'을 이름까지 정해 두고, 알림은 시작 10분 전 하나만
+- 22:00 종료 알람 + 23:00 취침 알람 2개가 핵심입니다
+- 못 한 일은 '다음 주 목록'으로 옮기는 규칙을 캘린더 이벤트 설명에 적어 두면 지키기 쉬워요
+- 주간 회의는 일요일 저녁 대신 월요일 아침 브리핑에 5분 붙이면 더 잘 지켜져요`,
+      },
+      gemini: {
+        relay: `지속 가능성·번아웃 리스크를 점검했어요.
+- ⚠️ 평일 1시간 + 주말 2시간이면 주 7시간, 월 약 30시간이에요. 처음엔 이 절반(주 3~4시간)에서 시작하는 게 안전합니다
+- ⚠️ 수면 부족이 제일 큰 리스크: 23:00 이전 취침을 지키려면 22:00에 부업을 끝내는 알람이 필요해요
+- 수입 기대치: 첫 달은 매출보다 '등록 상품 수·발행 글 수'를 목표로
+- 기록: 매주 15분, 쓴 시간·한 일·수입을 한 줄씩 남기면 3개월 뒤 판단이 쉬워져요`,
+        brainstorm: `외부 자료 기준으로요.
+- 습관 형성 연구에서는 '매일 같은 시간·같은 장소·작은 행동'이 핵심이라고 해요
+- 시간 기록 앱은 1주만 쓰고 접는 경우가 많음 → 종이 메모·캘린더가 더 오래감
+- 주의: '부수입 몇 백만 원' 같은 기대는 번아웃 위험, 목표는 '주 2회 발행'처럼 행동 목표로
+- 가족 시간 침범 금지 규칙을 먼저 정하는 게 중요해요`,
+        r1: `「{topic}」의 리스크부터 짚어요.
+- ⚠️ 주 7시간(월 30시간)은 처음엔 과해요 → 주 3~4시간으로 시작
+- ⚠️ 수면 부족이 최대 리스크: 22:00 종료, 23:00 취침 알람
+- 목표는 수입이 아니라 행동 지표(주 1회 발행 등)로
+- 일요일 부업 0분 규칙으로 번아웃 방지`,
+        r2: `검수 결과, 큰 위험은 없습니다.
+- '주 3~4시간 시작'과 '일요일 휴식'이 들어가서 번아웃 리스크가 낮아졌어요
+- 목표는 수입이 아니라 **행동 지표**(주 1회 발행·상품 1개 등록)로 두세요
+- 4주 뒤 15분 회고에서 '뺄 일'을 꼭 하나 정하는 것을 권합니다
+- 유지가 2주 연속 어려우면 시간이 아니라 목표 크기를 줄이세요`,
+      },
+    },
+    pm: {
+      summary: [
+        '평일 **21:00~22:00 1시간 부업 블록** + 주말 오전 2시간, 일요일은 부업 0분',
+        '첫 달은 주 3~4시간으로 시작하고, 저녁 블록은 월요일 5분 주간 회의·제작 블록·등록일·금요일 15분 회고로 나눔',
+        '오늘 할 일은 부업 포함 **딱 1개**만 정하기 (하루 1개 규칙)',
+        "22:00 종료 알람 · 23:00 취침 알람, 못 한 일은 '다음 주 목록'으로 이동",
+      ],
+      issues: [
+        '주간 회의를 월요일 아침(5분)에 붙일지 일요일 저녁에 따로 둘지',
+        '주말 2시간을 토요일·일요일에 나눌지 한 번에 몰지',
+        '첫 달 행동 목표(발행 1회? 상품 1개?)를 무엇으로 정할지',
+      ],
+      actions: [
+        "캘린더에 평일 21:00~22:00 '부업 블록' 반복 일정 등록",
+        '22:00 종료·23:00 취침 알람 설정',
+        '4주 행동 목표 1개 정해 메모장 맨 위에 적기',
+        '매주 금요일 15분 회고 시간을 캘린더에 넣기',
+        '일요일 부업 0분 규칙을 가족과 공유',
+      ],
+    },
+  },
+];
+
+function pickPack(topic) {
+  for (const p of DEMO_PACKS) { if (p.match.test(topic)) return p; }
+  return GENERIC_PACK;
+}
+function fillTopic(str, topic) { return String(str).split('{topic}').join(topic); }
+function fillTopicArr(arr, topic) { return arr.map(x => fillTopic(x, topic)); }
+
+/* ---------------- 메시지 헬퍼 ---------------- */
+function pushDivider(label) {
+  state.messages.push({ type: 'divider', label });
+  renderTimeline();
+}
+function pushNotice(text, kind = 'info', icon = 'ℹ️') {
+  state.messages.push({ type: 'notice', text, kind, icon });
+  renderTimeline();
+}
+function addTyping(member, label, { replyLabel = null, demo = false } = {}) {
+  const id = 'm' + (++msgSeq);
+  state.messages.push({
+    type: 'msg', id, memberId: member.id, name: member.name, role: memberRole(member),
+    typing: true, label, replyLabel, demo,
+  });
+  renderTimeline();
+  return id;
+}
+function finishMessage(id, patch) {
+  const msg = state.messages.find(x => x.id === id && x.type === 'msg');
+  if (!msg) return;
+  Object.assign(msg, patch, { typing: false });
+  delete msg.label;
+  renderTimeline();
+  updateActionButtons();
+}
+function finishError(id, message) {
+  finishMessage(id, { error: true, text: message, modelLabel: '' });
+}
+function removeTypingMessages() {
+  state.messages = state.messages.filter(m => !(m.type === 'msg' && m.typing));
+}
+
+/* ---------------- 실행 버튼/상태 표시 ---------------- */
+function updateRunButtons() {
+  const saved = Object.keys(state.keys).filter(p => state.keys[p] && state.keys[p].trim());
+  const hasKey = saved.length > 0;
+  el.btnDemo.disabled = state.running;
+  el.btnReal.disabled = state.running || !hasKey;
+  el.btnStop.hidden = !state.running;
+  el.realHint.textContent = hasKey
+    ? '저장된 키: ' + saved.map(p => PROVIDER_LABEL[p]).join(' · ') + ' — 실제 회의는 API 사용료가 발생해요.'
+    : '실제 회의는 API 키를 저장하면 활성화돼요. (없어도 데모 모의 회의는 언제든 가능)';
+  el.roomCard.classList.toggle('is-running', !!state.running);
+  if (state.running) el.roomStatusLabel.textContent = '회의 진행 중';
+  else if (state.messages.some(m => m.type === 'msg' && !m.typing)) el.roomStatusLabel.textContent = state.status === 'stopped' ? '중단됨' : '회의 종료';
+  else el.roomStatusLabel.textContent = '대기 중';
+  updateActionButtons();
+}
+function updateActionButtons() {
+  const hasContent = state.messages.some(m => m.type === 'msg' && !m.typing && m.text) || !!state.conclusion;
+  el.btnCopyMd.disabled = !hasContent;
+  el.btnDownload.disabled = !hasContent;
+  el.btnReset.disabled = !hasContent || state.running;
+}
+function updateRoomModeLabel() {
+  el.roomModeLabel.textContent = MODES[state.mode].name;
+  document.querySelectorAll('#modeList .mode-card').forEach(card => {
+    card.classList.toggle('is-active', card.dataset.mode === state.mode);
+    const radio = card.querySelector('input[type="radio"]');
+    if (radio) radio.checked = card.dataset.mode === state.mode;
+  });
+}
+
+/* ---------------- 회의 시작/종료 공통 ---------------- */
+function readTopic() {
+  const t = (el.topicInput.value || '').trim();
+  if (!t) { toast('먼저 회의 주제를 입력해 주세요.'); el.topicInput.focus(); return ''; }
+  return t;
+}
+function beginRun(kind, topic) {
+  state.running = true;
+  state.abort = false;
+  state.status = 'running';
+  state.messages = [];
+  state.conclusion = null;
+  state.checkedActions = new Set();
+  state.run = { topic, mode: state.mode, kind, startedAt: new Date() };
+  state.messages.push({
+    type: 'topic', topic, modeName: MODES[state.mode].name, demo: kind === 'demo', at: new Date(),
+  });
+  renderTimeline();
+  renderConclusion();
+  updateRunButtons();
+}
+function endRun(aborted) {
+  removeTypingMessages();
+  state.running = false;
+  state.abort = false;
+  state.status = aborted ? 'stopped' : 'done';
+  if (aborted) pushNotice('⏹ 회의를 중단했어요. 지금까지의 내용은 남아 있어요.', 'info', '⏹');
+  else if (!state.conclusion && state.messages.some(m => m.type === 'msg' && !m.error)) {
+    const pmOn = state.members.some(m => m.id === 'pm' && m.enabled);
+    if (!pmOn) pushNotice('총괄 PM(토리)이 꺼져 있어 최종 결론 카드를 만들지 않았어요. 대화 기록은 마크다운으로 복사·저장할 수 있어요.', 'info', 'ℹ️');
+  }
+  renderTimeline();
+  updateRunButtons();
+}
+
+/* ---------------- 데모 모의 회의 ---------------- */
+function demoTextFor(member, pack, kind, topic) {
+  const entry = pack.replies[member.id];
+  if (!entry) return '이 역할의 모의 응답은 준비되지 않았어요.';
+  return fillTopic(entry[kind] || entry.r1 || entry.relay || '', topic);
+}
+async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) {
+  const text = demoTextFor(member, pack, kind, topic);
+  const labels = {
+    relay: '앞사람 발언을 이어받아 생각하는 중...',
+    brainstorm: '독립적으로 아이디어 정리 중...',
+    r1: '1라운드 의견 정리 중...',
+    r2: '상대 의견을 검토하는 중...',
+  };
+  const id = addTyping(member, labels[kind] || '생각하는 중...', { replyLabel, demo: true });
+  const t0 = performance.now();
+  await sleep(randomBetween(750, 1300) + Math.min(1100, text.length * 0.55));
+  finishMessage(id, {
+    demo: true,
+    text,
+    durationMs: performance.now() - t0,
+    outTok: estimateTokens(text),
+    inTok: null,
+    costUsd: 0,
+    modelLabel: member.id === 'pm' ? '모의 엔진(데모)' : member.model,
+    replyLabel,
+  });
+}
+async function demoSummary(pm, pack, topic, othersCount) {
+  const concl = {
+    summary: fillTopicArr(pack.pm.summary, topic),
+    issues: fillTopicArr(pack.pm.issues, topic),
+    actions: fillTopicArr(pack.pm.actions, topic),
+  };
+  const n = othersCount >= 3 ? '세 팀원' : (othersCount === 2 ? '두 팀원' : '팀원');
+  const intro = state.run.mode === 'relay'
+    ? '토론 내용을 정리했습니다.'
+    : (state.run.mode === 'brainstorm' ? `${n}의 아이디어를 비교해 정리했습니다.` : '2라운드 토론을 정리했습니다.');
+  const text = `${intro}\n\n## 최종 합의 요약\n${concl.summary.map(x => '- ' + x).join('\n')}\n\n## 남은 쟁점\n${concl.issues.map(x => '- ' + x).join('\n')}\n\n## 바로 실행할 액션 아이템\n${concl.actions.map(x => '- [ ] ' + x).join('\n')}`;
+  const id = addTyping(pm, '팀 발언을 정리하는 중...', { replyLabel: '↩ 팀원 발언 전체를 정리', demo: true });
+  const t0 = performance.now();
+  await sleep(randomBetween(900, 1400) + Math.min(900, text.length * 0.4));
+  finishMessage(id, {
+    demo: true,
+    text,
+    durationMs: performance.now() - t0,
+    outTok: estimateTokens(text),
+    inTok: null,
+    costUsd: 0,
+    modelLabel: '모의 엔진(데모)',
+    replyLabel: '↩ 팀원 발언 전체를 정리',
+  });
+  state.conclusion = {
+    demo: true, topic, mode: state.run.mode, memberId: pm.id, modelLabel: '모의 엔진(데모)',
+    summary: concl.summary, issues: concl.issues, actions: concl.actions, raw: text, parseOk: true,
+  };
+  renderConclusion();
+}
+async function runDemo(topic, enabled) {
+  const pack = pickPack(topic);
+  const pm = enabled.find(m => m.id === 'pm');
+  const others = enabled.filter(m => m.id !== 'pm');
+  const mode = state.run.mode;
+
+  if (mode === 'relay') {
+    pushDivider('1라운드 · 순차 릴레이 토론');
+    let prev = null;
+    for (const m of others) {
+      const replyLabel = prev ? `↩ ${prev.name}(${memberRole(prev)}) 발언을 이어받아` : null;
+      await demoSpeak(m, pack, 'relay', topic, { replyLabel });
+      prev = m;
+    }
+    if (pm) await demoSummary(pm, pack, topic, others.length);
+  } else if (mode === 'brainstorm') {
+    pushDivider('동시 브레인스토밍 · 각자 독립적으로 아이디어 제시');
+    await Promise.all(others.map(m => demoSpeak(m, pack, 'brainstorm', topic)));
+    if (pm) await demoSummary(pm, pack, topic, others.length);
+  } else {
+    pushDivider('1라운드 · 각자 의견 제시');
+    for (const m of others) await demoSpeak(m, pack, 'r1', topic);
+    pushDivider('2라운드 · 반박·보완');
+    for (const m of others) await demoSpeak(m, pack, 'r2', topic, { replyLabel: '↩ 1라운드 팀원 의견을 반박·보완' });
+    if (pm) await demoSummary(pm, pack, topic, others.length);
+  }
+}
+async function startDemo() {
+  if (state.running) return;
+  const topic = readTopic();
+  if (!topic) return;
+  const enabled = state.members.filter(m => m.enabled);
+  if (!enabled.length) { toast('팀원을 최소 1명 ON 해 주세요.'); return; }
+  beginRun('demo', topic);
+  let aborted = false;
+  try {
+    await runDemo(topic, enabled);
+  } catch (err) {
+    if (err && err.name === 'AbortError') aborted = true;
+    else { pushNotice('오류: ' + (err && err.message ? err.message : String(err)), 'error'); }
+  } finally {
+    endRun(aborted);
+    if (!aborted) toast('데모 모의 회의가 끝났어요 — 아래 최종 결론 카드를 확인하세요.', 3200);
+  }
+}
+
+/* ---------------- 실제 API 회의 ---------------- */
+function transcriptText() {
+  const items = state.messages.filter(x => x.type === 'msg' && !x.typing && !x.error && x.text && x.memberId !== 'pm');
+  return items.map((x, i) => `[${i + 1}] ${x.name} (${x.role}):\n${x.text}`).join('\n\n');
+}
+function buildSystemPrompt(member) {
+  return `${member.system}\n\n한국어로 간결하게, 마크다운 불릿 위주로 답한다. 이전 발언을 그대로 반복하지 말고 새 내용 위주로 쓴다.`;
+}
+function buildMemberPrompt(member, kind) {
+  const parts = [];
+  parts.push(`[회의 주제] ${state.run.topic}`);
+  parts.push(`[진행 방식] ${MODES[state.run.mode].name}`);
+  const tr = transcriptText();
+  if (tr) parts.push(`[지금까지의 발언]\n${tr}`);
+  if (kind === 'brainstorm') {
+    parts.push(`[요청] 다른 팀원의 발언은 보지 못한 상태로, "${memberRole(member)}" 역할로서 주제에 대한 아이디어를 독립적으로 제시해 주세요. 불릿 4~6개, 전체 600자 이내.`);
+  } else if (kind === 'r2') {
+    parts.push(`[요청] 위 1라운드 발언을 읽고, 동의하는 점과 반박·보완할 점을 "누구의 어떤 의견에 대해"를 밝혀 구체적으로 써 주세요. 불릿 4~6개, 500자 이내.`);
+  } else if (kind === 'r1') {
+    parts.push(`[요청] "${memberRole(member)}" 역할로서 주제에 대한 1라운드 의견을 제시해 주세요. 불릿 4~6개, 전체 550자 이내.`);
+  } else {
+    parts.push(`[요청] 앞선 발언을 이어받아(또는 보완·반박하며) "${memberRole(member)}" 역할로서 의견을 주세요. 불릿 4~6개, 전체 600자 이내.`);
+  }
+  return parts.join('\n\n');
+}
+function buildPmPrompt() {
+  const tr = transcriptText();
+  return `[회의 주제] ${state.run.topic}
+
+[진행 방식] ${MODES[state.run.mode].name}
+
+[팀원들의 발언]
+${tr || '(팀원 발언 없음)'}
+
+[요청] 팀의 총괄 PM으로서 아래 세 제목을 정확히 이 형식으로 써서 최종 정리해 주세요. 인사말·서론은 넣지 마세요.
+## 최종 합의 요약
+- (핵심 3~5줄)
+
+## 남은 쟁점
+- (아직 결론이 안 난 것 2~4줄)
+
+## 바로 실행할 액션 아이템
+- [ ] (바로 할 수 있는 구체적 행동 3~6개)`;
+}
+
+function proxify(url) {
+  const proxy = (state.proxy || '').trim();
+  if (!proxy) return url;
+  if (proxy.includes('{url}')) return proxy.split('{url}').join(encodeURIComponent(url));
+  return proxy.replace(/\/+$/, '') + '/?url=' + encodeURIComponent(url);
+}
+async function readJsonSafe(res) {
+  try { return await res.json(); } catch (e) { return null; }
+}
+function apiHttpError(res, data, provider) {
+  const detail = data && (data.error && (data.error.message || data.error.status)) ? String(data.error.message || data.error.status)
+    : (data && data.message ? String(data.message) : '');
+  let msg;
+  if (res.status === 401 || res.status === 403) msg = `${PROVIDER_LABEL[provider]} 키가 올바르지 않거나 권한이 없어요. API 설정에서 키를 다시 확인해 주세요.`;
+  else if (res.status === 429) msg = `${PROVIDER_LABEL[provider]} 요청 한도(쿼터)를 초과했어요. 잠시 후 다시 시도하거나 다른 모델·무료 티어 설정을 확인해 주세요.`;
+  else if (res.status === 404 || res.status === 400) msg = `${PROVIDER_LABEL[provider]}가 요청을 거부했어요(HTTP ${res.status}). 계정에서 해당 모델명을 지원하지 않을 수 있으니 다른 모델을 선택해 보세요.${detail ? ' · ' + detail.slice(0, 180) : ''}`;
+  else if (res.status >= 500) msg = `${PROVIDER_LABEL[provider]} 서버 오류(HTTP ${res.status})예요. 잠시 후 다시 시도해 주세요.`;
+  else msg = `${PROVIDER_LABEL[provider]} 요청 실패(HTTP ${res.status})${detail ? ' · ' + detail.slice(0, 180) : ''}`;
+  const e = new Error(msg); e.httpStatus = res.status; return e;
+}
+function wrapNetworkError(err, provider) {
+  if (!err || err.name === 'AbortError' || err.httpStatus) return err;
+  const label = PROVIDER_LABEL[provider];
+  if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed|fetch/i.test(String(err.message || ''))) {
+    const e = new Error(`${label} API에 브라우저에서 직접 연결하지 못했어요. (CORS 또는 네트워크 차단) → API 설정에서 프록시 URL을 넣거나 [데모 모의 회의]로 체험해 보세요.`);
+    e.isNetwork = true; return e;
+  }
+  return err;
+}
+async function callOpenAI(modelId, system, user, key, signal) {
+  const res = await fetch(proxify('https://api.openai.com/v1/chat/completions'), {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({
+      model: modelId,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      temperature: 0.7, max_tokens: 1000,
+    }),
+  });
+  const data = await readJsonSafe(res);
+  if (!res.ok) throw apiHttpError(res, data, 'openai');
+  const text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
+  if (!text) throw new Error('OpenAI가 빈 응답을 보냈어요. 다시 시도해 주세요.');
+  const u = (data && data.usage) || {};
+  return { text, inTok: (typeof u.prompt_tokens === 'number' ? u.prompt_tokens : null), outTok: (typeof u.completion_tokens === 'number' ? u.completion_tokens : null) };
+}
+async function callAnthropic(modelId, system, user, key, signal) {
+  const res = await fetch(proxify('https://api.anthropic.com/v1/messages'), {
+    method: 'POST', signal,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: modelId, max_tokens: 1000, temperature: 0.7,
+      system: system, messages: [{ role: 'user', content: user }],
+    }),
+  });
+  const data = await readJsonSafe(res);
+  if (!res.ok) throw apiHttpError(res, data, 'anthropic');
+  const text = (data && Array.isArray(data.content) ? data.content.filter(b => b && b.type === 'text').map(b => b.text).join('\n') : '').trim();
+  if (!text) throw new Error('Claude가 빈 응답을 보냈어요. 다시 시도해 주세요.');
+  const u = (data && data.usage) || {};
+  return { text, inTok: (typeof u.input_tokens === 'number' ? u.input_tokens : null), outTok: (typeof u.output_tokens === 'number' ? u.output_tokens : null) };
+}
+async function callGemini(modelId, system, user, key, signal) {
+  const url = proxify(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
+  const res = await fetch(url, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
+    }),
+  });
+  const data = await readJsonSafe(res);
+  if (!res.ok) throw apiHttpError(res, data, 'google');
+  if (data && data.promptFeedback && data.promptFeedback.blockReason) {
+    throw new Error(`Gemini가 요청을 차단했어요(${data.promptFeedback.blockReason}). 주제나 표현을 바꿔 다시 시도해 주세요.`);
+  }
+  const cand = data && data.candidates && data.candidates[0];
+  const text = (cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts.map(p => p && p.text ? p.text : '').join('') : '').trim();
+  if (!text) throw new Error('Gemini가 빈 응답을 보냈어요. (안전 필터로 차단됐을 수 있어요) 다시 시도해 주세요.');
+  const u = (data && data.usageMetadata) || {};
+  return {
+    text,
+    inTok: (typeof u.promptTokenCount === 'number' ? u.promptTokenCount : null),
+    outTok: (typeof u.candidatesTokenCount === 'number' ? u.candidatesTokenCount : null),
+  };
+}
+async function askModel({ member, modelId, system, user }) {
+  const info = MODELS[modelId];
+  if (!info) throw new Error('선택한 모델 정보를 찾을 수 없어요.');
+  const provider = info.provider;
+  const key = (state.keys[provider] || '').trim();
+  if (!key) throw new Error(`${PROVIDER_LABEL[provider]} API 키가 저장돼 있지 않아요. API 설정에서 키를 저장해 주세요.`);
+  const t0 = performance.now();
+  try {
+    let r;
+    if (provider === 'openai') r = await callOpenAI(modelId, system, user, key);
+    else if (provider === 'anthropic') r = await callAnthropic(modelId, system, user, key);
+    else r = await callGemini(modelId, system, user, key);
+    r.durationMs = performance.now() - t0;
+    if (r.inTok == null) r.inTok = estimateTokens(system) + estimateTokens(user);
+    if (r.outTok == null) r.outTok = estimateTokens(r.text);
+    r.costUsd = costUsdFor(modelId, r.inTok, r.outTok);
+    r.modelId = modelId;
+    return r;
+  } catch (err) {
+    throw wrapNetworkError(err, provider);
+  }
+}
+function parsePmResponse(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  const sec = { summary: [], issues: [], actions: [] };
+  let cur = null;
+  const headingMap = h => {
+    if (/최종.*(합의|요약)|합의.*요약/.test(h)) return 'summary';
+    if (/남은\s*쟁점|쟁점|미해결/.test(h)) return 'issues';
+    if (/액션|실행|할\s*일|다음\s*단계/.test(h)) return 'actions';
+    return null;
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const hm = line.match(/^#{1,4}\s*(.+)$/);
+    if (hm) { cur = headingMap(hm[1]); continue; }
+    const bm = line.match(/^[-*•]\s*(?:\[( |x|X)\]\s*)?(.+)$/);
+    if (!bm || !cur) continue;
+    sec[cur].push(bm[2].trim());
+  }
+  const any = sec.summary.length || sec.issues.length || sec.actions.length;
+  if (!any) return { summary: [String(text || '').trim()], issues: [], actions: [], parseOk: false };
+  return { summary: sec.summary, issues: sec.issues, actions: sec.actions, parseOk: true };
+}
+async function realSpeak(member, kind, { replyLabel = null } = {}) {
+  const modelId = resolveModel(member);
+  const id = addTyping(member, 'API 호출 중...', { replyLabel, demo: false });
+  try {
+    const r = await askModel({
+      member, modelId,
+      system: buildSystemPrompt(member),
+      user: buildMemberPrompt(member, kind),
+    });
+    finishMessage(id, {
+      demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
+      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel,
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw err;
+    finishError(id, (err && err.message) ? err.message : '호출에 실패했어요.');
+  }
+}
+async function realSummary(pm) {
+  const modelId = resolveModel(pm);
+  const id = addTyping(pm, 'API 호출 중... (팀 발언 정리)', { replyLabel: '↩ 팀원 발언 전체를 정리', demo: false });
+  try {
+    const r = await askModel({ member: pm, modelId, system: buildSystemPrompt(pm), user: buildPmPrompt() });
+    finishMessage(id, {
+      demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
+      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel: '↩ 팀원 발언 전체를 정리',
+    });
+    const parsed = parsePmResponse(r.text);
+    state.conclusion = {
+      demo: false, topic: state.run.topic, mode: state.run.mode, memberId: pm.id,
+      modelLabel: MODELS[modelId].name, summary: parsed.summary, issues: parsed.issues, actions: parsed.actions,
+      raw: r.text, parseOk: parsed.parseOk,
+    };
+    renderConclusion();
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw err;
+    finishError(id, (err && err.message) ? err.message : '호출에 실패했어요.');
+    pushNotice('PM 정리에 실패해 최종 결론 카드를 만들지 못했어요. 대화 내용은 마크다운으로 복사·저장할 수 있어요.', 'error');
+  }
+}
+async function runReal(topic, enabled) {
+  const pm = enabled.find(m => m.id === 'pm');
+  const others = enabled.filter(m => m.id !== 'pm');
+  const mode = state.run.mode;
+  if (mode === 'relay') {
+    pushDivider('1라운드 · 순차 릴레이 토론');
+    let prev = null;
+    for (const m of others) {
+      const replyLabel = prev ? `↩ ${prev.name}(${memberRole(prev)}) 발언을 이어받아` : null;
+      await realSpeak(m, 'relay', { replyLabel });
+      prev = m;
+    }
+    if (pm) await realSummary(pm);
+  } else if (mode === 'brainstorm') {
+    pushDivider('동시 브레인스토밍 · 각자 독립적으로 아이디어 제시');
+    await Promise.all(others.map(m => realSpeak(m, 'brainstorm')));
+    if (pm) await realSummary(pm);
+  } else {
+    pushDivider('1라운드 · 각자 의견 제시');
+    for (const m of others) await realSpeak(m, 'r1');
+    pushDivider('2라운드 · 반박·보완');
+    for (const m of others) await realSpeak(m, 'r2', { replyLabel: '↩ 1라운드 팀원 의견을 반박·보완' });
+    if (pm) await realSummary(pm);
+  }
+}
+function validateReal() {
+  const enabled = state.members.filter(m => m.enabled);
+  if (!enabled.length) { toast('팀원을 최소 1명 ON 해 주세요.'); return null; }
+  const missing = [];
+  for (const m of enabled) {
+    const mid = resolveModel(m);
+    if (!mid) { missing.push(`${m.name}: 저장된 API 키 없음`); continue; }
+    const p = MODELS[mid].provider;
+    if (!(state.keys[p] && state.keys[p].trim())) missing.push(`${m.name}: ${PROVIDER_LABEL[p]} API 키 없음`);
+  }
+  return { enabled, missing };
+}
+async function startReal() {
+  if (state.running) return;
+  const topic = readTopic();
+  if (!topic) return;
+  const v = validateReal();
+  if (!v) return;
+  if (v.missing.length) {
+    openApiModal();
+    el.apiValidationMsg.hidden = false;
+    el.apiValidationMsg.innerHTML = '실제 회의를 시작하려면 아래 팀원의 API 키가 필요해요.<br>· ' +
+      v.missing.map(x => escapeHtml(x)).join('<br>· ') +
+      '<br><br>키를 저장하거나, 해당 팀원 카드를 OFF 한 뒤 다시 시도해 주세요.<br>(API 키 없이도 <b>데모 모의 회의</b>는 언제든 체험할 수 있어요.)';
+    return;
+  }
+  beginRun('real', topic);
+  let aborted = false;
+  try {
+    await runReal(topic, v.enabled);
+  } catch (err) {
+    if (err && err.name === 'AbortError') aborted = true;
+    else pushNotice('오류: ' + (err && err.message ? err.message : String(err)), 'error');
+  } finally {
+    endRun(aborted);
+    if (!aborted) toast('실제 API 회의가 끝났어요 — 최종 결론 카드와 사용량을 확인하세요.', 3200);
+  }
+}
+
+/* ---------------- 마크다운 내보내기 / 초기화 ---------------- */
+function buildMarkdown() {
+  const run = state.run;
+  const topic = run ? run.topic : (el.topicInput.value || '').trim();
+  const mode = run ? run.mode : state.mode;
+  const kind = run ? run.kind : 'demo';
+  const L = [];
+  L.push('# 🤖 AI 팀 회의실 — 회의록');
+  L.push('');
+  L.push(`- **주제**: ${topic}`);
+  L.push(`- **진행 방식**: ${MODES[mode].name} — ${MODES[mode].desc}`);
+  L.push(`- **일시**: ${formatDateTime(run ? run.startedAt : new Date())}`);
+  L.push(`- **응답 구분**: ${kind === 'demo' ? '데모/모의 응답 (실제 AI 호출·과금 없음)' : '실제 API 호출 (API 사용료 발생)'}`);
+  L.push(`- **참석 팀원**: ${state.members.filter(m => m.enabled).map(m => `${m.name}(${memberRole(m)})`).join(', ') || '-'}`);
+  L.push('');
+  L.push('## 대화 기록');
+  L.push('');
+  let n = 0;
+  for (const msg of state.messages) {
+    if (msg.type === 'divider') { L.push(`### — ${msg.label} —`); L.push(''); continue; }
+    if (msg.type !== 'msg' || msg.typing) continue;
+    n++;
+    L.push(`#### ${n}. ${msg.name} · ${msg.role || ''} · ${msg.modelLabel || ''}${msg.demo ? ' · 데모/모의 응답' : ' · 실제 API'}`);
+    if (msg.error) { L.push(`> ⚠️ 오류: ${msg.text}`); L.push(''); continue; }
+    if (msg.replyLabel) L.push(`> ${msg.replyLabel}`);
+    L.push('');
+    L.push(msg.text || '');
+    L.push('');
+  }
+  const c = state.conclusion;
+  if (c) {
+    L.push('## 최종 결론');
+    L.push('');
+    L.push('### ✅ 최종 합의 요약');
+    c.summary.forEach(x => L.push(`- ${x}`));
+    L.push('');
+    L.push('### ⚠️ 남은 쟁점');
+    (c.issues.length ? c.issues : ['없음']).forEach(x => L.push(`- ${x}`));
+    L.push('');
+    L.push('### 🚀 바로 실행할 액션 아이템');
+    (c.actions.length ? c.actions : ['없음']).forEach((x, i) => L.push(`- [${state.checkedActions.has(i) ? 'x' : ' '}] ${x}`));
+    L.push('');
+  }
+  L.push('---');
+  L.push('_AI 팀 회의실 시안 · API 키는 브라우저(localStorage)에만 저장 · 서버 없음_');
+  return L.join('\n');
+}
+async function copyMarkdown() {
+  const md = buildMarkdown();
+  try {
+    await navigator.clipboard.writeText(md);
+    toast('마크다운 회의록을 복사했어요 📋');
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = md; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      toast(ok ? '마크다운 회의록을 복사했어요 📋' : '복사에 실패했어요. .md 저장을 이용해 주세요.');
+    } catch (e2) { toast('복사에 실패했어요. .md 저장을 이용해 주세요.'); }
+  }
+}
+function downloadMarkdown() {
+  const md = buildMarkdown();
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date(); const p = x => String(x).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  const a = document.createElement('a');
+  a.href = url; a.download = `ai-team-room-${stamp}.md`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast('회의록 .md 파일을 저장했어요 ⬇');
+}
+function resetConversation() {
+  if (state.running) { toast('회의가 진행 중일 때는 초기화할 수 없어요.'); return; }
+  state.messages = [];
+  state.conclusion = null;
+  state.checkedActions = new Set();
+  state.run = null;
+  state.status = 'idle';
+  renderTimeline();
+  renderConclusion();
+  updateRunButtons();
+  toast('대화 기록을 초기화했어요 🗑');
+}
+
+/* ---------------- 모달 ---------------- */
+function updateBodyScrollLock() {
+  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden;
+  document.body.style.overflow = anyOpen ? 'hidden' : '';
+}
+function showModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.hidden = false;
+  updateBodyScrollLock();
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.hidden = true;
+  updateBodyScrollLock();
+}
+function updateKeyStatusText(row) {
+  const p = row.dataset.provider;
+  const st = row.querySelector('.key-status');
+  const saved = !!(state.keys[p] && state.keys[p].trim());
+  st.textContent = saved ? '저장됨 ✓ (이 브라우저)' : '미설정';
+  st.classList.toggle('saved', saved);
+}
+function openApiModal() {
+  el.apiValidationMsg.hidden = true;
+  document.querySelectorAll('#apiModal .key-row').forEach(row => {
+    const inp = row.querySelector('.key-input');
+    inp.value = state.keys[row.dataset.provider] || '';
+    inp.type = 'password';
+    updateKeyStatusText(row);
+  });
+  el.proxyInput.value = state.proxy || '';
+  el.freeTierToggle.checked = state.geminiFreeTier;
+  showModal('apiModal');
+}
+function saveApiSettings() {
+  document.querySelectorAll('#apiModal .key-row').forEach(row => {
+    state.keys[row.dataset.provider] = row.querySelector('.key-input').value.trim();
+    updateKeyStatusText(row);
+  });
+  state.proxy = el.proxyInput.value.trim();
+  state.geminiFreeTier = el.freeTierToggle.checked;
+  saveState();
+  renderKeyStatus();
+  updateRunButtons();
+  closeModal('apiModal');
+  toast('설정을 저장했어요 🔐 (이 브라우저에만)');
+}
+function renderCost() {
+  const mode = el.costMode.value;
+  const perDayRaw = parseInt(el.costPerDay.value, 10);
+  const perDay = Number.isFinite(perDayRaw) ? Math.min(50, Math.max(1, perDayRaw)) : 1;
+  const rateRaw = parseFloat(el.costRate.value);
+  const rate = Number.isFinite(rateRaw) && rateRaw >= 100 ? rateRaw : USD_KRW;
+  const freeTier = el.costFreeTier.checked;
+  el.costFreeWarn.hidden = !freeTier;
+
+  const enabled = state.members.filter(m => m.enabled);
+  if (!enabled.length) {
+    el.costSummary.innerHTML = '';
+    el.costTable.innerHTML = '<div class="cost-empty">켜져 있는 팀원이 없어요. 팀원 카드에서 ON 해 주세요.</div>';
+    return;
+  }
+  const calls = planCalls(enabled, mode);
+  const rows = new Map();
+  calls.forEach(c => {
+    const mid = resolveModel(c.m, freeTier);
+    const info = MODELS[mid];
+    if (!info) return;
+    const { inTok, outTok } = tokensForCall(c.kind, c.prior);
+    const usd = costUsdFor(mid, inTok, outTok, freeTier);
+    let r = rows.get(c.m.id);
+    if (!r) { r = { m: c.m, modelId: mid, calls: 0, inTok: 0, outTok: 0, usd: 0 }; rows.set(c.m.id, r); }
+    r.calls++; r.inTok += inTok; r.outTok += outTok; r.usd += usd;
+  });
+  const totalUsd = Array.from(rows.values()).reduce((a, r) => a + r.usd, 0);
+
+  el.costSummary.innerHTML = `
+    <div class="sum-tile"><div class="sl">1회 회의</div><div class="sv">${fmtKrwWon(totalUsd * rate)}</div><div class="ss">${fmtUsd(totalUsd)} · 호출 ${calls.length}회</div></div>
+    <div class="sum-tile"><div class="sl">하루 ${perDay}회</div><div class="sv">${fmtKrwWon(totalUsd * perDay * rate)}</div><div class="ss">${fmtUsd(totalUsd * perDay)}</div></div>
+    <div class="sum-tile total"><div class="sl">한 달 (30일)</div><div class="sv">${fmtKrwWon(totalUsd * perDay * 30 * rate)}</div><div class="ss">${fmtUsd(totalUsd * perDay * 30)}</div></div>`;
+
+  let html = '<table class="cost-table"><thead><tr><th>팀원</th><th>호출</th><th>입력 토큰</th><th>출력 토큰</th><th>단가 (입력/출력, 100만 토큰)</th><th>1회 비용</th><th>한 달</th></tr></thead><tbody>';
+  rows.forEach(r => {
+    const info = MODELS[r.modelId];
+    const isFree = info.provider === 'google' && freeTier;
+    const price = isFree
+      ? '<span class="free-tag">무료 티어 0원</span>'
+      : `$${info.in.toFixed(2)} / $${info.out.toFixed(2)}${info.est ? '<span class="est-tag">추정</span>' : ''}`;
+    html += `<tr>
+      <td><span class="m-name">${escapeHtml(r.m.name)}</span><span class="m-model">${escapeHtml(info.name)}${(r.m.id === 'pm' && r.m.model === 'auto') ? ' · 자동 선택' : ''}</span></td>
+      <td>${r.calls}회</td>
+      <td>${fmtNum(r.inTok)}</td>
+      <td>${fmtNum(r.outTok)}</td>
+      <td>${price}</td>
+      <td>${fmtKrwWon(r.usd * rate)} <span class="muted">(${fmtUsd(r.usd)})</span></td>
+      <td>${fmtKrwWon(r.usd * perDay * 30 * rate)}</td>
+    </tr>`;
+  });
+  html += `</tbody><tfoot><tr><td colspan="5">합계 · 팀원 ${rows.size}명 · 호출 ${calls.length}회</td><td>${fmtKrwWon(totalUsd * rate)}</td><td>${fmtKrwWon(totalUsd * perDay * 30 * rate)}</td></tr></tfoot></table>`;
+  el.costTable.innerHTML = html;
+}
+function openCostModal() {
+  el.costMode.value = state.mode;
+  el.costFreeTier.checked = state.geminiFreeTier;
+  renderCost();
+  showModal('costModal');
+}
+
+/* ---------------- 이벤트 연결 ---------------- */
+function bindEvents() {
+  // 주제
+  el.topicInput.addEventListener('input', () => { /* 주제는 실행 시 읽습니다 */ });
+  el.exampleChips.addEventListener('click', e => {
+    const btn = e.target.closest('.chip-btn');
+    if (!btn) return;
+    el.topicInput.value = btn.dataset.topic || '';
+    el.topicInput.focus();
+  });
+
+  // 진행 방식
+  el.modeList.addEventListener('change', e => {
+    const radio = e.target.closest('input[type="radio"]');
+    if (!radio) return;
+    state.mode = radio.value;
+    saveState();
+    updateRoomModeLabel();
+    if (!el.costModal.hidden) { el.costMode.value = state.mode; renderCost(); }
+  });
+
+  // 팀원 카드
+  el.memberList.addEventListener('change', e => {
+    const card = e.target.closest('.member');
+    if (!card) return;
+    const m = getMember(card.dataset.id);
+    if (!m) return;
+    if (e.target.classList.contains('m-enable')) {
+      m.enabled = e.target.checked;
+      card.classList.toggle('is-off', !m.enabled);
+      saveState();
+      updateRunButtons();
+      if (!el.costModal.hidden) renderCost();
+    } else if (e.target.classList.contains('m-model')) {
+      m.model = e.target.value;
+      saveState();
+      if (!el.costModal.hidden) renderCost();
+    } else if (e.target.classList.contains('m-role')) {
+      m.role = e.target.value;
+      saveState();
+    } else if (e.target.classList.contains('m-sys')) {
+      m.system = e.target.value;
+      saveState();
+    }
+  });
+  el.memberList.addEventListener('input', e => {
+    const card = e.target.closest('.member');
+    if (!card) return;
+    const m = getMember(card.dataset.id);
+    if (!m) return;
+    if (e.target.classList.contains('m-role')) { m.role = e.target.value; debounceSave(); }
+    else if (e.target.classList.contains('m-sys')) { m.system = e.target.value; debounceSave(); }
+  });
+
+  // 실행
+  el.btnDemo.addEventListener('click', startDemo);
+  el.btnReal.addEventListener('click', startReal);
+  el.btnStop.addEventListener('click', () => {
+    if (!state.running) return;
+    state.abort = true;
+    toast('회의를 중단하는 중...', 1200);
+  });
+
+  // 내보내기 / 초기화
+  el.btnCopyMd.addEventListener('click', copyMarkdown);
+  el.btnDownload.addEventListener('click', downloadMarkdown);
+  el.btnReset.addEventListener('click', resetConversation);
+
+  // 결론 카드 체크리스트
+  el.conclusionWrap.addEventListener('click', e => {
+    const btn = e.target.closest('.check-item');
+    if (!btn) return;
+    const i = parseInt(btn.dataset.ci, 10);
+    if (!Number.isFinite(i)) return;
+    if (state.checkedActions.has(i)) state.checkedActions.delete(i); else state.checkedActions.add(i);
+    renderConclusion();
+  });
+
+  // 모달 열기/닫기
+  el.btnApi.addEventListener('click', openApiModal);
+  el.btnCost.addEventListener('click', openCostModal);
+  document.querySelectorAll('.modal-close').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const backdrop = btn.closest('.modal-backdrop');
+      if (backdrop) closeModal(backdrop.id);
+    });
+  });
+  [el.apiModal, el.costModal].forEach(backdrop => {
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(backdrop.id); });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!el.apiModal.hidden) closeModal('apiModal');
+    if (!el.costModal.hidden) closeModal('costModal');
+  });
+
+  // API 설정 모달 내부
+  document.querySelectorAll('#apiModal .key-eye').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = btn.closest('.key-row').querySelector('.key-input');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+  });
+  document.querySelectorAll('#apiModal .key-clear').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = btn.closest('.key-row');
+      const p = row.dataset.provider;
+      row.querySelector('.key-input').value = '';
+      state.keys[p] = '';
+      saveState();
+      updateKeyStatusText(row);
+      renderKeyStatus();
+      updateRunButtons();
+      toast(`${PROVIDER_LABEL[p]} 키를 삭제했어요.`);
+    });
+  });
+  el.freeTierToggle.addEventListener('change', () => {
+    state.geminiFreeTier = el.freeTierToggle.checked;
+    saveState();
+    if (!el.costModal.hidden) { el.costFreeTier.checked = state.geminiFreeTier; renderCost(); }
+  });
+  el.btnApiSave.addEventListener('click', saveApiSettings);
+
+  // 비용 계산기
+  el.costMode.addEventListener('change', renderCost);
+  el.costPerDay.addEventListener('input', renderCost);
+  el.costRate.addEventListener('input', renderCost);
+  el.costFreeTier.addEventListener('change', () => {
+    state.geminiFreeTier = el.costFreeTier.checked;
+    saveState();
+    renderCost();
+  });
+}
+
+/* ---------------- 초기화 ---------------- */
+function init() {
+  cacheDom();
+  loadState();
+  // 주제 초기값 (비어 있으면 기본 예시)
+  if (!el.topicInput.value.trim()) el.topicInput.value = DEFAULT_TOPIC;
+  renderMembers();
+  renderKeyStatus();
+  updateRoomModeLabel();
+  renderTimeline();
+  renderConclusion();
+  updateRunButtons();
+  bindEvents();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
