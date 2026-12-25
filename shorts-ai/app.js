@@ -1494,7 +1494,11 @@
     for (const m of cands) { try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) { } }
     const total = totalDuration();
     const ec = document.createElement('canvas'); ec.width = W; ec.height = H; const ex = ec.getContext('2d');
-    const vStream = ec.captureStream(30);
+    // captureStream(0) + requestFrame(): 렌더 루프가 직접 프레임을 밀어 넣어,
+    // 백그라운드/가상 디스플레이처럼 rAF·합성 주기가 느린 환경에서도 프레임이 빠지지 않는다.
+    const vStream = ec.captureStream(0);
+    const vTrack = vStream.getVideoTracks()[0];
+    const manualFrames = !!(vTrack && typeof vTrack.requestFrame === 'function');
     let aStream = null;
     if (state.mood !== 'off') { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
     const tracks = vStream.getVideoTracks().concat(aStream ? aStream.getAudioTracks() : []);
@@ -1506,12 +1510,14 @@
       try { rec = new MediaRecorder(stream); } catch (e2) { toast('녹화기를 초기화하지 못했어요: ' + e2.message); Bgm.stop(); return; }
     }
     const chunks = [];
-    exportState = { rec, ec, ex, stream, vStream, cancelled: false, raf: 0, chunks };
+    exportState = { rec, ec, ex, stream, vStream, cancelled: false, timer: 0, chunks, frameCount: 0, mirror: vTrack && vTrack.mirrorStream, wallStart: 0 };
+    if (vTrack && 'mirrorStream' in vTrack) { try { vTrack.mirrorStream(false); } catch (e) { } }
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       if (!exportState) return;
       clearTimeout(exportState.timer);
       const cancelled = exportState.cancelled;
+      const frameCount = exportState.frameCount;
       Bgm.stop(); pauseAllVideos();
       try { stream.getTracks().forEach((tr) => tr.stop()); } catch (e) { }
       state.exporting = false;
@@ -1520,6 +1526,7 @@
       if (cancelled) { toast('내보내기를 취소했어요'); updateTransport(); render(); return; }
       if (!chunks.length) { toast('녹화된 데이터가 없어요. 다시 시도해 주세요'); return; }
       const blob = new Blob(chunks, { type: 'video/webm' });
+      if (window.CutFlow) window.CutFlow.lastExport = { frames: frameCount, blocks: chunks.length, size: blob.size, manualFrames };
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'cutflow_' + state.style + '_' + Date.now() + '.webm';
       document.body.appendChild(a); a.click(); a.remove();
@@ -1546,6 +1553,8 @@
       const t = Math.min(elapsed, Math.max(0, total - 0.001));
       exportStepVideos(t);
       renderProject(ex, t, { export: true });
+      if (manualFrames) { try { vTrack.requestFrame(); } catch (e) { } }
+      exportState.frameCount++;
       const pct = Math.min(100, Math.round((elapsed / total) * 100));
       if (pct !== exportState.lastPct) {
         exportState.lastPct = pct;
