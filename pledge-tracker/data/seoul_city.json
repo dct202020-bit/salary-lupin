@@ -8,12 +8,12 @@
   "field": "교육",
   "status": "ongoing",
   "method": "행정",
-  "official": "2026-07-02 발표 · G3 서울플랜 100대 핵심과제 포함 · AI 기업과 이용권 비용·조건 협의 중",
+  "official": "2026-07-02 발표 · G3 서울플랜 100대 핵심과제 포함 · 2026-12-24 청년 AI 성장권 신청 일정 2주 앞당김(2027-01-04~29 접수, 19~29세 청년 50만 명)",
   "title": "청년 AI 사다리 — 청년 50만 명 생성형 AI 이용권·무료 기초교육",
   "summary": "민선 9기 첫 청년정책. 소득·자격과 관계없이 청년 50만 명에게 생성형 AI 이용권과 무료 기초교육을 제공하고, 서울 AI라운지·AI인재 성장코스 등 단계별 교육을 지원",
   "pledgeText": "서울 청년 누구나 소득·자격과 관계없이 생성형 AI를 활용할 수 있도록 AI 이용권을 지원하고, 서울 AI라운지 조성·AI인재 성장코스 운영으로 AI 역량 격차를 해소",
   "pledgeCite": "G3 서울플랜(2026-09-10) · 서울시 보도자료 · 중앙선거관리위원회 정책·공약마당",
-  "reason": "오세훈 서울시장이 2026-07-02 기자설명회에서 민선 9기 첫 청년정책으로 ‘청년 AI 사다리’를 발표했습니다. 생성형 AI 이용권 지원, 서울 AI라운지 조성, AI인재 성장코스 운영이 핵심입니다. 2026-09-10 확정된 「G3 서울플랜」 100대 핵심과제에도 포함됐습니다. 서울시는 AI 기업과 이용권 비용·서비스 조건을 협의 중이며, 2026-12-21 현재 이용권 지급 개시나 완료 판정을 확인할 수 있는 공식 기록은 없습니다. 2026-11-03 서울특별시의회 기획경제위원회 업무보고에서 서울시는 민선 9기 16개 분야 263개 공약의 실천계획을 수립 중이며, 시민공약평가단 심의를 거쳐 연말까지 연차별 목표·투자수요를 확정하고 12월 중 시민에게 공개하겠다고 밝혔습니다.",
+  "reason": "오세훈 서울시장이 2026-07-02 기자설명회에서 민선 9기 첫 청년정책으로 ‘청년 AI 사다리’를 발표했습니다. 생성형 AI 이용권 지원, 서울 AI라운지 조성, AI인재 성장코스 운영이 핵심입니다. 2026-09-10 확정된 「G3 서울플랜」 100대 핵심과제에도 포함됐습니다. 서울시는 AI 기업과 이용권 비용·서비스 조건을 협의 중이며, 2026-12-21 현재 이용권 지급 개시나 완료 판정을 확인할 수 있는 공식 기록은 없습니다. 2026-11-03 서울특별시의회 기획경제위원회 업무보고에서 서울시는 민선 9기 16개 분야 263개 공약의 실천계획을 수립 중이며, 시민공약평가단 심의를 거쳐 연말까지 연차별 목표·투자수요를 확정하고 12월 중 시민에게 공개하겠다고 밝혔습니다. 2026-12-24 서울시는 ‘청년 AI 성장권’ 신청 일정을 2주 앞당겨 2027-01-04부터 29일까지 청년몽땅정보통에서 접수한다고 밝혔습니다. 19~29세 서울 거주 청년 50만 명에게 1년간 고성능 생성형 AI 모델의 유료 기능을 쓸 수 있는 전용 계정과 AI 에이전트·수준별 교육을 지원합니다. 신청기간이 4주로 늘어나며 기초생활수급자·차상위계층 등 사회배려청년은 2026-12-21부터 우선 접수합니다.",
   "timeline": [
    {
     "date": "2026-07-02",
@@ -26,6 +26,12 @@
     "kind": "행정",
     "title": "G3 서울플랜 100대 핵심과제에 포함",
     "desc": "‘청년 AI 사다리’·글로벌 인재 유치·청년미래타운 조성"
+   },
+   {
+    "date": "2026-12-24",
+    "kind": "보도자료",
+    "title": "청년 AI 성장권 신청 일정 2주 앞당김 — 2027-01-04~29 접수",
+    "desc": "19~29세 서울 거주 청년 50만 명에 1년간 고성능 생성형 AI 모델 무료 제공(전용 계정·AI 에이전트·수준별 교육) · 사회배려청년 우선 접수(2026-12-21~) · 신청기간 4주로 확대"
    }
   ],
   "sources": [
@@ -40,15 +46,21 @@
     "label": "서울시 보도자료 — 오세훈 시장, ‘G3 서울플랜’ 가동… 서울을 세계 3대 도시·삶의 질 특별시로 (2026-09-10)",
     "url": "https://www.seoul.go.kr/news/news_report.do?bbsNo=158&nttNo=466084",
     "note": "2026-09-10 · 100대 핵심과제 확정"
+   },
+   {
+    "type": "보도자료",
+    "label": "서울시 보도자료 — 서울시, 청년 AI 성장권 일정 2주 앞당긴다…14(월)부터 모든 청년 신청 가능",
+    "url": "https://www.seoul.go.kr/news/news_report.do?bbsNo=158&nttNo=472850",
+    "note": "2026-12-24 · 미래청년기획관 청년정책담당관"
    }
   ],
-  "updated": "2026-12-18",
+  "updated": "2026-12-25",
   "subRegion": "common",
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -85,6 +97,12 @@
     "kind": "행정",
     "title": "서울 야간경제 활성화 해커톤 개최(12.18.~19. 성수)",
     "desc": "435개 팀 900여 명 참여 · 우수 10개 팀 총상금 1,500만 원 · 기술실증·후속 지원으로 정책 연계"
+   },
+   {
+    "date": "2026-12-23",
+    "kind": "보도자료",
+    "title": "‘24시간 활력경제도시 서울’, 2026 서울시 10대 뉴스 7위(86,861표)·외국인 투표 1위(6,804표)",
+    "desc": "33만 1,342명·89만 4,531표 참여 역대 최대 시민 투표 · 외국인 2만 3,700명 중 11.2% 득표"
    }
   ],
   "sources": [
@@ -105,15 +123,21 @@
     "label": "서울시 보도자료 — 서울의 밤을 바꾸려 밤새운 청년들…야간경제 해법 쏟아냈다 (2026-12-20)",
     "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=472587",
     "note": "서울시청 경제정책과 · 서울 야간경제 활성화 해커톤(12.18.~19.) · 435개 팀 900여 명 · 우수 10개 팀"
+   },
+   {
+    "type": "보도자료",
+    "label": "서울시 보도자료 — 한강 드론라이트쇼, 시민이 뽑은 ‘2026년 가장 큰 행복을 준 정책’",
+    "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=472777",
+    "note": "2026-12-23 · 2026 서울시 10대 뉴스 투표 결과"
    }
   ],
-  "updated": "2026-12-21",
+  "updated": "2026-12-25",
   "subRegion": "common",
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -166,7 +190,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -230,8 +254,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -307,8 +331,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 서울체력장 센터 20개소 → 100개소 확대"
  },
@@ -348,8 +372,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -390,7 +414,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "continued",
   "originNote": "민선 8기 대표 공약 서울런의 오프라인 코칭센터 확장·가입기준 완화"
  },
@@ -403,18 +427,24 @@
   "field": "주거·복지",
   "status": "ongoing",
   "method": "행정",
-  "official": "2026-09-10 G3 서울플랜 100대 핵심과제 확정 · 과제별 실행계획 연말까지 수립 예정",
+  "official": "2026-09-10 G3 서울플랜 100대 핵심과제 확정 · 2026-12-24 올해 정비사업 25개 사업장 3만 1,188호 착공(연간 목표 3만 호의 104%) · 2031년 31만 호 목표",
   "title": "신속통합기획 2.0 — 2031년까지 31만호 착공",
   "summary": "민선 9기 최상위 전략 「G3 서울플랜」 100대 핵심과제. ‘신속통합기획 2.0’을 통해 2031년까지 31만호 착공 추진. 2028년까지 착공 가능한 핵심전략 정비구역 8만 5천호에 표준처리기한제 적용, 동의율 75% 초과 사업지 ‘정비사업 하이패스’ 적용",
   "pledgeText": "‘신속통합기획 2.0’ — 2031년까지 31만호 착공, 핵심전략 정비구역 8만 5천호 표준처리기한제, ‘정비사업 하이패스’, 사업시행계획·관리처분계획 동시 처리 법령 개정 건의",
   "pledgeCite": "G3 서울플랜(2026-09-10) · 서울시 보도자료 · 중앙선거관리위원회 정책·공약마당",
-  "reason": "2026-09-10 확정·발표된 민선 9기 최상위 전략 「G3 서울플랜」의 100대 핵심과제입니다. 서울시는 과제별 목표·일정·재원·성과지표를 담은 실행계획을 연말까지 수립해 추진 상황을 상시 관리한다고 밝혔습니다. 2026-11-03 서울특별시의회 기획경제위원회 업무보고에서 서울시는 민선 9기 16개 분야 263개 공약의 실천계획을 수립 중이며, 시민공약평가단 심의를 거쳐 연말까지 연차별 목표·투자수요를 확정하고 12월 중 시민에게 공개하겠다고 밝혔습니다.",
+  "reason": "2026-09-10 확정·발표된 민선 9기 최상위 전략 「G3 서울플랜」의 100대 핵심과제입니다. 서울시는 과제별 목표·일정·재원·성과지표를 담은 실행계획을 연말까지 수립해 추진 상황을 상시 관리한다고 밝혔습니다. 2026-11-03 서울특별시의회 기획경제위원회 업무보고에서 서울시는 민선 9기 16개 분야 263개 공약의 실천계획을 수립 중이며, 시민공약평가단 심의를 거쳐 연말까지 연차별 목표·투자수요를 확정하고 12월 중 시민에게 공개하겠다고 밝혔습니다. 2026-12-24 서울시는 서울시청에서 대시민보고회를 열고 올해 25개 정비사업장에서 3만 1,188호를 착공해 연간 목표(3만 호)의 104%를 달성했다고 밝혔습니다. 10월 13일 공동협력 협약을 맺은 11개 사업장이 모두 착공했고, 내년 상반기 14개 사업장 1만 4천 호를 시작으로 2027년 3만 호, 2028년 2만 5천 호를 거쳐 2031년까지 31만 호 착공을 추진합니다.",
   "timeline": [
    {
     "date": "2026-09-10",
     "kind": "행정",
     "title": "G3 서울플랜 100대 핵심과제 확정·발표",
     "desc": "신속통합기획 2.0 포함"
+   },
+   {
+    "date": "2026-12-24",
+    "kind": "보도자료",
+    "title": "올해 정비사업 3만 1,188호 착공 — 연간 목표 3만 호의 104% 달성",
+    "desc": "25개 사업장 착공 · 10월13일 협약 11개 사업장 모두 착공(한남3 5,970호·방배13 2,228호·신월곡1 2,200호·마천4 1,254호 등) · 내년 상반기 1만 4천 호, 2027년 3만 호·2028년 2만 5천 호 → 2031년 31만 호 목표 · 대시민보고회(12.24)"
    }
   ],
   "sources": [
@@ -423,15 +453,21 @@
     "label": "서울시 보도자료 — 오세훈 시장, ‘G3 서울플랜’ 가동… 서울을 세계 3대 도시·삶의 질 특별시로 (2026-09-10)",
     "url": "https://www.seoul.go.kr/news/news_report.do?bbsNo=158&nttNo=466084",
     "note": "서울시청 보도자료 · 2026-09-10 · 100대 핵심과제 원문"
+   },
+   {
+    "type": "보도자료",
+    "label": "서울시 보도자료 — ‘크리스마스까지 3만 호’ 시민 약속 지켰다… 서울시, 올해 정비사업 3만 1,188호 착공",
+    "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=472879",
+    "note": "2026-12-24 · 주택실 주거정비과"
    }
   ],
-  "updated": "2026-12-18",
+  "updated": "2026-12-25",
   "subRegion": "common",
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "민선 8기 신속통합기획의 후속(신속통합기획 2.0)"
  },
@@ -472,7 +508,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -513,7 +549,7 @@
    "common"
   ],
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "서울형 새싹원룸·공유주택 등 기존 청년주택 사업 확대 포함"
  },
@@ -554,7 +590,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -594,8 +630,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 자율주행버스 16대 → 500대 확대(자율주행택시 19대 → 50대)"
  },
@@ -635,8 +671,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "민선 8기 대중교통 개혁 후속(대중교통개혁 2.0)"
  },
@@ -677,7 +713,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -708,6 +744,12 @@
     "kind": "행정",
     "title": "서울시, ‘연결도시 서울’ 첫 실행계획 발표 — 4년 777억 원·19개 프로젝트",
     "desc": "서울시 보도자료 · 들락날락 경로당 600곳·이음라운지 500곳·천만시민 마음진단·행복연결특구 4곳"
+   },
+   {
+    "date": "2026-12-23",
+    "kind": "보도자료",
+    "title": "‘외로움 없는 서울’, 2026 서울시 10대 뉴스 6위(87,004표)",
+    "desc": "33만 1,342명·89만 4,531표 참여 역대 최대 시민 투표 · 내국인 6위·외국인 8위"
    }
   ],
   "sources": [
@@ -722,15 +764,21 @@
     "label": "서울시 보도자료 — 경로당 600곳 개방·천만 시민 마음진단… '연결도시 서울' 첫 실행계획 발표 (2026-12-22)",
     "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=472703",
     "note": "서울시청 복지실 · 기자설명회"
+   },
+   {
+    "type": "보도자료",
+    "label": "서울시 보도자료 — 한강 드론라이트쇼, 시민이 뽑은 ‘2026년 가장 큰 행복을 준 정책’",
+    "url": "https://www.seoul.go.kr/news/news_report.do?nttNo=472777",
+    "note": "2026-12-23 · 2026 서울시 10대 뉴스 투표 결과"
    }
   ],
-  "updated": "2026-12-23",
+  "updated": "2026-12-25",
   "subRegion": "common",
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 외로움 없는 서울의 후속(외로움 없는 서울 2.0)"
  },
@@ -771,7 +819,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -812,7 +860,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -852,8 +900,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -911,8 +959,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -971,7 +1019,7 @@
    "common"
   ],
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -1029,8 +1077,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1088,8 +1136,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "민선 8기 대표 브랜드 약자와의 동행 후속(시즌2)"
  },
@@ -1147,8 +1195,8 @@
   "subRegions": [
    "common"
   ],
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1206,8 +1254,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1266,7 +1314,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -1324,8 +1372,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1377,8 +1425,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1449,7 +1497,7 @@
   ],
   "updated": "2026-12-23",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1508,7 +1556,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1560,8 +1608,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1614,7 +1662,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1666,8 +1714,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1720,7 +1768,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -1772,8 +1820,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1826,7 +1874,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1878,8 +1926,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -1932,7 +1980,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -1985,7 +2033,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2038,7 +2086,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2091,7 +2139,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2143,8 +2191,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2196,8 +2244,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2250,7 +2298,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2303,7 +2351,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2414,8 +2462,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2468,7 +2516,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "national_linked",
   "originNote": "철도·도시철도 노선(국가·광역 계획) 연계"
  },
@@ -2521,7 +2569,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2573,8 +2621,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2626,8 +2674,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "national_linked",
   "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업"
  },
@@ -2680,7 +2728,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2733,7 +2781,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2786,7 +2834,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "national_linked",
   "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업"
  },
@@ -2839,7 +2887,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2891,8 +2939,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -2945,7 +2993,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -2998,7 +3046,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "national_linked",
   "originNote": "군부대 이전·국방부 부지 관련 사업"
  },
@@ -3050,8 +3098,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3104,7 +3152,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3210,7 +3258,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3263,7 +3311,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3316,7 +3364,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3369,7 +3417,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3428,7 +3476,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3481,7 +3529,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3534,7 +3582,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3587,7 +3635,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3639,8 +3687,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3693,7 +3741,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3751,8 +3799,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3804,8 +3852,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3857,8 +3905,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -3911,7 +3959,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -3963,8 +4011,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4017,7 +4065,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4069,8 +4117,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4123,7 +4171,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4182,7 +4230,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4234,8 +4282,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4287,8 +4335,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4341,7 +4389,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4394,7 +4442,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4446,8 +4494,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4500,7 +4548,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4553,7 +4601,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4606,7 +4654,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4659,7 +4707,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4718,7 +4766,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4770,8 +4818,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4824,7 +4872,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4876,8 +4924,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -4930,7 +4978,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -4983,7 +5031,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5036,7 +5084,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5094,8 +5142,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "national_linked",
   "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업"
  },
@@ -5154,7 +5202,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5212,8 +5260,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5266,7 +5314,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5318,8 +5366,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5378,7 +5426,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5431,7 +5479,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5483,8 +5531,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5537,7 +5585,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5590,7 +5638,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5643,7 +5691,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5696,7 +5744,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -5749,7 +5797,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5802,7 +5850,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5855,7 +5903,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5908,7 +5956,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -5967,7 +6015,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6019,8 +6067,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6073,7 +6121,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6126,7 +6174,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6179,7 +6227,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6232,7 +6280,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6285,7 +6333,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6338,7 +6386,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6391,7 +6439,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -6449,8 +6497,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6502,8 +6550,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6791,8 +6839,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "national_linked",
   "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업"
  },
@@ -6845,7 +6893,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6898,7 +6946,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -6950,8 +6998,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7004,7 +7052,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -7056,8 +7104,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7110,7 +7158,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -7169,7 +7217,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7222,7 +7270,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7275,7 +7323,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -7327,8 +7375,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7381,7 +7429,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -7434,7 +7482,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7487,7 +7535,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7539,8 +7587,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7651,8 +7699,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7704,8 +7752,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7764,7 +7812,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -7816,8 +7864,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7875,8 +7923,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7941,7 +7989,7 @@
   ],
   "updated": "2026-12-22",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -7994,7 +8042,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8100,7 +8148,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8153,7 +8201,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8205,8 +8253,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8259,7 +8307,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8312,7 +8360,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8370,8 +8418,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8424,7 +8472,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8477,7 +8525,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8530,7 +8578,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8582,8 +8630,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8635,8 +8683,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8688,8 +8736,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8742,7 +8790,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8795,7 +8843,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8848,7 +8896,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -8900,8 +8948,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -8954,7 +9002,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9013,7 +9061,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9065,8 +9113,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9119,7 +9167,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9172,7 +9220,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9225,7 +9273,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9284,7 +9332,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9337,7 +9385,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9390,7 +9438,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9442,8 +9490,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9496,7 +9544,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9555,7 +9603,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9607,8 +9655,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9661,7 +9709,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9713,8 +9761,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9767,7 +9815,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9820,7 +9868,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -9873,7 +9921,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9926,7 +9974,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -9985,7 +10033,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10038,7 +10086,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10090,8 +10138,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10144,7 +10192,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10196,8 +10244,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10250,7 +10298,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10303,7 +10351,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10355,8 +10403,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10408,8 +10456,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10462,7 +10510,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10515,7 +10563,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10567,8 +10615,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10621,7 +10669,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10673,8 +10721,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10745,7 +10793,7 @@
   ],
   "updated": "2026-12-21",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10797,8 +10845,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10851,7 +10899,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -10904,7 +10952,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -10957,7 +11005,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11010,7 +11058,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11062,8 +11110,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11115,8 +11163,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11181,7 +11229,7 @@
   ],
   "updated": "2026-12-22",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11234,7 +11282,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11287,7 +11335,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11340,7 +11388,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11452,7 +11500,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11505,7 +11553,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11564,7 +11612,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11616,8 +11664,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11670,7 +11718,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11723,7 +11771,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11775,8 +11823,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -11829,7 +11877,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11882,7 +11930,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11935,7 +11983,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -11988,7 +12036,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12041,7 +12089,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12094,7 +12142,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12147,7 +12195,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12200,7 +12248,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12253,7 +12301,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12306,7 +12354,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12359,7 +12407,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12412,7 +12460,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12464,8 +12512,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12518,7 +12566,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12571,7 +12619,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12624,7 +12672,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12677,7 +12725,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12730,7 +12778,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12783,7 +12831,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12842,7 +12890,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -12895,7 +12943,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -12960,7 +13008,7 @@
   ],
   "updated": "2026-12-23",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -13012,8 +13060,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13066,7 +13114,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13119,7 +13167,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13178,7 +13226,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 청년월세지원 대상 연 2만명 → 5만명 확대"
  },
@@ -13231,7 +13279,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13283,8 +13331,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13343,7 +13391,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13395,8 +13443,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13454,8 +13502,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13507,8 +13555,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13561,7 +13609,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -13614,7 +13662,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13666,8 +13714,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13726,7 +13774,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -13778,8 +13826,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13832,7 +13880,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13884,8 +13932,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13943,8 +13991,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -13997,7 +14045,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -14056,7 +14104,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14108,8 +14156,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14161,8 +14209,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14220,8 +14268,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14268,7 +14316,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -14315,7 +14363,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14362,7 +14410,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14420,8 +14468,8 @@
    }
   ],
   "updated": "2026-12-21",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 에코마일리지 플랫폼 업그레이드"
  },
@@ -14468,7 +14516,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -14514,8 +14562,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14562,7 +14610,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -14609,7 +14657,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14703,7 +14751,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14749,8 +14797,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14797,7 +14845,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14844,7 +14892,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -14891,7 +14939,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14938,7 +14986,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -14985,7 +15033,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15032,7 +15080,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -15078,8 +15126,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15126,7 +15174,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15173,7 +15221,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15220,7 +15268,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -15266,8 +15314,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15314,7 +15362,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15360,8 +15408,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15407,8 +15455,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15455,7 +15503,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -15525,8 +15573,8 @@
    }
   ],
   "updated": "2026-12-23",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15572,8 +15620,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15619,8 +15667,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15666,8 +15714,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15714,7 +15762,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "민선 8기 공약 모아주택·모아타운 계속(4만호 착공)"
  },
@@ -15772,8 +15820,8 @@
    }
   ],
   "updated": "2026-12-22",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15819,8 +15867,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15867,7 +15915,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15914,7 +15962,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -15961,7 +16009,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -16020,7 +16068,7 @@
   ],
   "updated": "2026-12-22",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16066,8 +16114,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16114,7 +16162,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -16161,7 +16209,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16207,8 +16255,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16254,8 +16302,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16302,7 +16350,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16348,8 +16396,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16396,7 +16444,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16443,7 +16491,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16502,7 +16550,7 @@
   ],
   "updated": "2026-12-22",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16549,7 +16597,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16596,7 +16644,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -16642,8 +16690,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16690,7 +16738,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16748,8 +16796,8 @@
    }
   ],
   "updated": "2026-12-21",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16842,8 +16890,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16890,7 +16938,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -16937,7 +16985,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  },
@@ -16984,7 +17032,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "continued",
   "originNote": "기존 서울역 광장 일대 재구조화"
  },
@@ -17030,8 +17078,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weight": 1,
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "national_linked",
   "originNote": "철도·도시철도 노선(국가·광역 계획) 연계"
  },
@@ -17078,7 +17126,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (키워드 기준 ×1)",
+  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
   "originNote": ""
  },
@@ -17125,7 +17173,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 2,
-  "weightReason": "중대형 사업·제도 (시설 건립·예산·법률 등 키워드 기준 ×2)",
+  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
   "originNote": ""
  }
