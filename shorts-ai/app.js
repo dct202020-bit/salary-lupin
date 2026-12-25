@@ -1,0 +1,1977 @@
+/* 컷플로우 CutFlow — AI 숏폼 편집 웹 시안 (가칭) */
+(function () {
+  'use strict';
+
+  // ============================================================
+  //  Helpers
+  // ============================================================
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const W = 1080, H = 1920;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round = (v, d = 2) => Math.round(v * Math.pow(10, d)) / Math.pow(10, d);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOut = (t) => { t = clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const stripStars = (s) => (s || '').replace(/\*/g, '');
+  const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTime = (sec) => {
+    sec = Math.max(0, sec || 0);
+    const m = Math.floor(sec / 60);
+    const s = sec - m * 60;
+    return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+  };
+  function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function hexToRgb(h) {
+    h = String(h || '#000').replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mix(c1, c2, t) {
+    const a = hexToRgb(c1), b = hexToRgb(c2); t = clamp(t, 0, 1);
+    return 'rgb(' + Math.round(lerp(a[0], b[0], t)) + ',' + Math.round(lerp(a[1], b[1], t)) + ',' + Math.round(lerp(a[2], b[2], t)) + ')';
+  }
+  function rgba(hex, a) { const c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+  let toastTimer = null;
+  function toast(msg, ms = 2600) {
+    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      r = Array.isArray(r) ? r[0] : Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+    };
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function circle(ctx, x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function fillRRect(ctx, x, y, w, h, r, fill, stroke, lw) {
+    roundRect(ctx, x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+
+  const FONT_SANS = '"Pretendard Variable", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  const FONT_SERIF = '"Nanum Myeongjo", "Noto Serif KR", Batang, serif';
+
+  // ============================================================
+  //  Config
+  // ============================================================
+  const STYLES = {
+    vlog: {
+      id: 'vlog', emoji: '⚡', name: '빠른 브이로그', desc: '짧고 경쾌한 컷컷컷 리듬. 컷·슬라이드 전환과 줌 모션 위주.',
+      bpm: 128, minCut: 1.0, maxCut: 2.2, beatPattern: [3, 4, 3, 5, 4, 3, 5, 4],
+      transitions: ['slide', 'cut', 'zoom', 'cut', 'slide'],
+      motions: ['zoomIn', 'panLeft', 'zoomOut', 'panRight'],
+      subPreset: 'shorts', mood: 'pop', accent: '#FFD84D',
+      samples: [
+        '별내 *카페* 다녀왔어요 ☕', '오늘 날씨 *완전 좋음*', '라떼는 *꼭* 아이스로', '산책길 *단풍* 미쳤다',
+        '노을 타이밍 *레전드*', '오늘의 한 잔은 *와인* 🍷', '야경까지 *완벽한* 하루', '다음에 또 *갈 곳* 저장!'
+      ]
+    },
+    daily: {
+      id: 'daily', emoji: '🌇', name: '감성 일상', desc: '여유로운 2.4~3.4초 컷. 페이드 전환과 잔잔한 켄번즈.',
+      bpm: 84, minCut: 2.2, maxCut: 3.6, beatPattern: [4, 3, 4, 5, 3, 5, 4, 4],
+      transitions: ['fade', 'zoom', 'fade', 'fade', 'fade'],
+      motions: ['zoomIn', 'panUp', 'zoomOut', 'panRight'],
+      subPreset: 'serif', mood: 'calm', accent: '#FFB86B',
+      samples: [
+        '조용한 오후, *별내*의 카페에서', '창가에 앉아 *라떼* 한 잔', '바람이 *부드럽게* 불던 날', '집 가는 길에 만난 *노을*',
+        '한 잔의 *여유*가 필요할 때', '오늘도 *수고한* 나에게', '별내의 밤은 *포근해*', '천천히, *좋아하는* 것들 사이로'
+      ]
+    },
+    info: {
+      id: 'info', emoji: '📌', name: '정보/리뷰 쇼츠', desc: '핵심만 빠르게. 줌인·슬라이드와 큰 네온 박스 자막.',
+      bpm: 112, minCut: 1.6, maxCut: 2.8, beatPattern: [4, 3, 4, 4, 5, 3, 4, 4],
+      transitions: ['zoom', 'slide', 'cut', 'zoom', 'slide'],
+      motions: ['zoomIn', 'panRight', 'zoomOut', 'panLeft'],
+      subPreset: 'neon', mood: 'pop', accent: '#22D3EE',
+      samples: [
+        '별내 카페, *솔직 후기* 3줄 요약', '주차는 *건물 뒤*에 가능', '시그니처는 *라떼* 한 잔', '가격대는 *5천원대*',
+        '산책 코스 *연결* 가능', '저녁엔 *와인* 한 잔 추천', '주말 저녁은 *웨이팅* 있음', '저장해 두면 *도움* 돼요!'
+      ]
+    }
+  };
+
+  const SUBS = {
+    shorts: { pv: 'p-shorts', name: '쇼츠 강조형', weight: 900, size: 88, maxW: 0.84, lh: 1.14, stroke: 0.24 },
+    minimal: { pv: 'p-minimal', name: '미니멀 흰글씨', weight: 600, size: 66, maxW: 0.8, lh: 1.3 },
+    neon: { pv: 'p-neon', name: '네온 박스', weight: 800, size: 74, maxW: 0.76, lh: 1.22 },
+    serif: { pv: 'p-serif', name: '감성 명조', weight: 700, size: 74, maxW: 0.8, lh: 1.35, serif: true }
+  };
+  const PRESET_PREVIEW = {
+    shorts: '쇼츠 <b>강조</b>', minimal: '미니멀 흰글씨', neon: '<span>네온 <b>박스</b></span>', serif: '감성 명조'
+  };
+  const TRANS_LABEL = { cut: '컷 (즉시)', fade: '페이드', slide: '슬라이드', zoom: '줌인' };
+  const MOTION_LABEL = { none: '없음 (고정)', zoomIn: '줌인', zoomOut: '줌아웃', panLeft: '팬 왼쪽', panRight: '팬 오른쪽', panUp: '팬 위로', panDown: '팬 아래로' };
+
+  // ============================================================
+  //  State
+  // ============================================================
+  const state = {
+    media: [], cuts: [], style: 'vlog',
+    playing: false, time: 0, playWallStart: 0, playTimeStart: 0, lastCutKey: null,
+    subPreset: 'shorts', subPos: 'bottom', subSize: 1, accent: '#FFD84D', subsOn: true,
+    voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
+    mood: 'pop', bgmVol: 0.5,
+    exporting: false
+  };
+  const getMedia = (id) => state.media.find((m) => m.id === id);
+  const cutStart = (i) => { let s = 0; for (let k = 0; k < i; k++) s += state.cuts[k].duration; return s; };
+  const totalDuration = () => state.cuts.reduce((a, c) => a + c.duration, 0);
+  function findCutIndexAt(time) {
+    const cuts = state.cuts; if (!cuts.length) return -1;
+    let acc = 0;
+    for (let i = 0; i < cuts.length; i++) { if (time < acc + cuts[i].duration || i === cuts.length - 1) return i; acc += cuts[i].duration; }
+    return cuts.length - 1;
+  }
+
+  const canvas = $('#previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // ============================================================
+  //  Sample scenes (procedurally drawn on Canvas — no external images)
+  // ============================================================
+  function drawSunsetCore(c, w, h, t, p) {
+    p = clamp(p, 0, 1);
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.92);
+    sky.addColorStop(0, mix('#3f7ee0', '#231245', p));
+    sky.addColorStop(0.5, mix('#96c8ff', '#ff7d6b', p));
+    sky.addColorStop(0.82, mix('#ffe2b4', '#ffb36b', p));
+    sky.addColorStop(1, mix('#ffd6a0', '#7a3b74', p));
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+
+    if (p > 0.55) {
+      const rnd = seeded(77); c.save(); c.globalAlpha = clamp((p - 0.55) * 1.5, 0, 1);
+      for (let i = 0; i < 64; i++) circle(c, rnd() * w, rnd() * h * 0.44, 0.8 + rnd() * 2.4, 'rgba(255,255,255,.85)');
+      c.restore();
+    }
+    const sunX = w * (0.62 + (p - 0.42) * 0.2);
+    const sunY = h * (0.5 + (p - 0.42) * 0.62);
+    const sunR = w * 0.085;
+    const glow = c.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 5.2);
+    glow.addColorStop(0, 'rgba(255,214,130,.8)'); glow.addColorStop(0.35, 'rgba(255,150,90,.34)'); glow.addColorStop(1, 'rgba(255,120,90,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, w, h * 0.85);
+    circle(c, sunX, sunY, sunR, mix('#fff4c9', '#ff6a3d', clamp((p - 0.3) * 1.7, 0, 1)));
+
+    const cr = seeded(11);
+    for (let i = 0; i < 5; i++) {
+      const cx = (cr() * 1.2 - 0.1) * w + Math.sin(t * 0.25 + i) * 18;
+      const cy = h * (0.14 + cr() * 0.3);
+      const cw = w * (0.16 + cr() * 0.2), chh = w * (0.03 + cr() * 0.028);
+      c.fillStyle = p > 0.6 ? 'rgba(255,170,150,.24)' : 'rgba(255,255,255,.36)';
+      c.beginPath(); c.ellipse(cx, cy, cw, chh, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(cx + cw * 0.45, cy + chh * 0.3, cw * 0.6, chh * 0.78, 0, 0, 7); c.fill();
+    }
+    if (t > 0) {
+      c.strokeStyle = 'rgba(30,20,44,.62)'; c.lineWidth = 4; c.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const bx = w * (0.2 + i * 0.075) + t * 26, by = h * (0.22 + (i % 2) * 0.04) + Math.sin(t * 2 + i) * 9;
+        c.beginPath(); c.moveTo(bx - 15, by); c.quadraticCurveTo(bx - 5, by - 11, bx, by); c.quadraticCurveTo(bx + 5, by - 11, bx + 15, by); c.stroke();
+      }
+    }
+    const m1 = c.createLinearGradient(0, h * 0.62, 0, h * 0.88);
+    m1.addColorStop(0, mix('#8a6ab8', '#3a2a68', p)); m1.addColorStop(1, mix('#5a4690', '#241a48', p));
+    c.fillStyle = m1; c.beginPath(); c.moveTo(0, h * 0.74);
+    c.lineTo(w * 0.12, h * 0.66); c.lineTo(w * 0.26, h * 0.72); c.lineTo(w * 0.42, h * 0.63); c.lineTo(w * 0.58, h * 0.71);
+    c.lineTo(w * 0.74, h * 0.64); c.lineTo(w * 0.88, h * 0.7); c.lineTo(w, h * 0.65); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    const m2 = c.createLinearGradient(0, h * 0.72, 0, h);
+    m2.addColorStop(0, mix('#4a3a80', '#1f1840', p)); m2.addColorStop(1, mix('#2c2258', '#120e28', p));
+    c.fillStyle = m2; c.beginPath(); c.moveTo(0, h * 0.82);
+    c.quadraticCurveTo(w * 0.18, h * 0.74, w * 0.36, h * 0.8); c.quadraticCurveTo(w * 0.55, h * 0.73, w * 0.72, h * 0.81);
+    c.quadraticCurveTo(w * 0.88, h * 0.76, w, h * 0.8); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    const lr = seeded(5);
+    for (let i = 0; i < 28; i++) {
+      const x = lerp(0.05, 0.95, lr()) * w, y = lerp(0.85, 0.985, lr()) * h;
+      circle(c, x, y, 2 + lr() * 3.2, 'rgba(255,214,120,' + ((0.35 + lr() * 0.5) * (0.55 + p * 0.45)).toFixed(3) + ')');
+    }
+    c.fillStyle = mix('#1c1636', '#0a0818', p); c.beginPath(); c.moveTo(0, h * 0.92);
+    c.quadraticCurveTo(w * 0.3, h * 0.88, w * 0.55, h * 0.93); c.quadraticCurveTo(w * 0.8, h * 0.9, w, h * 0.94);
+    c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    if (p > 0.5) { c.fillStyle = 'rgba(18,10,44,' + ((p - 0.5) * 0.5).toFixed(3) + ')'; c.fillRect(0, 0, w, h); }
+  }
+  function drawSunsetPhoto(c, w, h) { drawSunsetCore(c, w, h, 0, 0.42); }
+  function drawSunsetVideo(c, w, h, t, dur) { drawSunsetCore(c, w, h, t, clamp(t / (dur || 6), 0, 1)); }
+
+  function drawLatteScene(c, w, h) {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#f7e9d5'); bg.addColorStop(0.55, '#ecd3b2'); bg.addColorStop(1, '#c6996a');
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.save(); c.globalAlpha = 0.32; c.fillStyle = '#fff9ee';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(w * 0.55, 0); c.lineTo(w * 0.98, h); c.lineTo(w * 0.28, h); c.closePath(); c.fill(); c.restore();
+    c.strokeStyle = 'rgba(120,80,40,.12)'; c.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const y = h * (0.08 + i * 0.115);
+      c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w * 0.3, y - 18, w * 0.6, y + 22, w, y - 8); c.stroke();
+    }
+    // soft shadow under saucer
+    const sh = c.createRadialGradient(w * 0.5, h * 0.6, w * 0.05, w * 0.5, h * 0.6, w * 0.42);
+    sh.addColorStop(0, 'rgba(80,48,20,.38)'); sh.addColorStop(0.72, 'rgba(80,48,20,.16)'); sh.addColorStop(1, 'rgba(80,48,20,0)');
+    c.fillStyle = sh; c.beginPath(); c.ellipse(w * 0.5, h * 0.6, w * 0.42, w * 0.36, 0, 0, 7); c.fill();
+    circle(c, w * 0.5, h * 0.55, w * 0.345, '#f9f3e7', '#e4d3ba', 5);
+    circle(c, w * 0.5, h * 0.55, w * 0.3, null, 'rgba(210,185,150,.55)', 3);
+    // cup
+    circle(c, w * 0.5, h * 0.55, w * 0.25, '#fffaf2', '#e6d8c2', 6);
+    const cof = c.createRadialGradient(w * 0.46, h * 0.53, w * 0.02, w * 0.5, h * 0.55, w * 0.215);
+    cof.addColorStop(0, '#d09a5d'); cof.addColorStop(0.6, '#9c6431'); cof.addColorStop(1, '#6b3d1a');
+    circle(c, w * 0.5, h * 0.55, w * 0.21, cof, 'rgba(235,195,150,.5)', 8);
+    // latte art heart
+    c.save(); c.translate(w * 0.5, h * 0.55); c.rotate(-0.12);
+    c.fillStyle = 'rgba(250,236,214,.95)';
+    c.beginPath(); c.moveTo(0, w * 0.085);
+    c.bezierCurveTo(-w * 0.09, w * 0.005, -w * 0.075, -w * 0.075, -w * 0.03, -w * 0.05);
+    c.bezierCurveTo(-w * 0.012, -w * 0.038, 0, -w * 0.015, 0, -w * 0.005);
+    c.bezierCurveTo(0, -w * 0.015, w * 0.012, -w * 0.038, w * 0.03, -w * 0.05);
+    c.bezierCurveTo(w * 0.075, -w * 0.075, w * 0.09, w * 0.005, 0, w * 0.085);
+    c.fill();
+    c.strokeStyle = 'rgba(190,140,90,.5)'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, w * 0.07); c.quadraticCurveTo(w * 0.008, w * 0.12, 0, w * 0.16); c.stroke();
+    c.restore();
+    // steam
+    c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 9; c.lineCap = 'round';
+    [-0.07, 0, 0.07].forEach((ox, i) => {
+      const x = w * (0.5 + ox), y = h * 0.45;
+      c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - 28, y - 60, x + 30, y - 110, x - 8, y - 170 - i * 10); c.stroke();
+    });
+    c.restore();
+    // spoon
+    c.save(); c.translate(w * 0.83, h * 0.62); c.rotate(0.62);
+    const metal = c.createLinearGradient(-30, 0, 30, 0); metal.addColorStop(0, '#d9dde3'); metal.addColorStop(0.5, '#f7f9fb'); metal.addColorStop(1, '#a9afb8');
+    fillRRect(c, -14, -230, 28, 300, 14, metal);
+    c.beginPath(); c.ellipse(0, 80, 46, 74, 0, 0, 7); c.fillStyle = metal; c.fill();
+    c.beginPath(); c.ellipse(0, 80, 30, 54, 0, 0, 7); c.fillStyle = 'rgba(160,165,172,.55)'; c.fill();
+    c.restore();
+    // coffee beans
+    const br = seeded(9);
+    for (let i = 0; i < 6; i++) {
+      const bx = w * (0.12 + br() * 0.76), by = h * (0.14 + br() * 0.76), ang = br() * 3;
+      c.save(); c.translate(bx, by); c.rotate(ang);
+      c.beginPath(); c.ellipse(0, 0, 26, 17, 0, 0, 7); c.fillStyle = '#4a2a14'; c.fill();
+      c.strokeStyle = 'rgba(210,160,110,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, 0); c.quadraticCurveTo(0, 6, 16, 0); c.stroke();
+      c.restore();
+    }
+  }
+
+  function drawWineScene(c, w, h) {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#26101f'); bg.addColorStop(0.5, '#45162e'); bg.addColorStop(1, '#0d070c');
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    c.save(); c.globalCompositeOperation = 'screen';
+    [[-0.1, 0.42, 0.95, 0.2], [0.02, 0.2, 1.0, 0.1]].forEach((b, i) => {
+      const g = c.createLinearGradient(w * b[0], 0, w * b[2], h * 0.9);
+      g.addColorStop(0, 'rgba(255,190,120,' + (i === 0 ? 0.26 : 0.16) + ')'); g.addColorStop(1, 'rgba(255,150,100,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(w * b[0], 0); c.lineTo(w * (b[0] + 0.34), 0); c.lineTo(w * (b[2] - 0.02), h * 0.92); c.lineTo(w * (b[2] - 0.4), h * 0.92); c.closePath(); c.fill();
+    });
+    c.restore();
+    const bk = seeded(21);
+    for (let i = 0; i < 16; i++) {
+      const x = bk() * w, y = bk() * h * 0.72, r = w * (0.015 + bk() * 0.06);
+      const col = ['#ffb36b', '#ff7d9c', '#ffe0a8', '#c98bff'][i % 4];
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba(col, 0.26)); g.addColorStop(0.75, rgba(col, 0.12)); g.addColorStop(1, rgba(col, 0));
+      circle(c, x, y, r, g);
+    }
+    const tb = c.createLinearGradient(0, h * 0.71, 0, h);
+    tb.addColorStop(0, '#3c1f16'); tb.addColorStop(1, '#140b09');
+    c.fillStyle = tb; c.fillRect(0, h * 0.72, w, h * 0.28);
+    c.strokeStyle = 'rgba(255,200,150,.16)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * 0.72); c.lineTo(w, h * 0.72); c.stroke();
+    // reflections
+    const rf = c.createRadialGradient(w * 0.5, h * 0.77, 0, w * 0.5, h * 0.77, w * 0.42);
+    rf.addColorStop(0, 'rgba(255,140,120,.18)'); rf.addColorStop(1, 'rgba(255,140,120,0)');
+    c.fillStyle = rf; c.beginPath(); c.ellipse(w * 0.5, h * 0.78, w * 0.42, h * 0.05, 0, 0, 7); c.fill();
+    // bottle
+    const bx = w * 0.27;
+    const bottleG = c.createLinearGradient(bx - w * 0.11, 0, bx + w * 0.11, 0);
+    bottleG.addColorStop(0, '#14110c'); bottleG.addColorStop(0.35, '#3c2c1e'); bottleG.addColorStop(0.55, '#221811'); bottleG.addColorStop(1, '#0d0a07');
+    fillRRect(c, bx - w * 0.035, h * 0.16, w * 0.07, h * 0.2, 14, bottleG);
+    fillRRect(c, bx - w * 0.115, h * 0.33, w * 0.23, h * 0.45, 40, bottleG);
+    fillRRect(c, bx - w * 0.045, h * 0.14, w * 0.09, h * 0.05, 10, '#2b1b10');
+    c.fillStyle = 'rgba(255,220,180,.16)'; fillRRect(c, bx - w * 0.085, h * 0.35, w * 0.022, h * 0.4, 10, 'rgba(255,220,180,.16)');
+    fillRRect(c, bx - w * 0.09, h * 0.46, w * 0.18, h * 0.19, 12, '#efe0c3', 'rgba(120,90,60,.5)', 3);
+    c.fillStyle = '#5a3a26'; c.font = '700 ' + Math.round(w * 0.036) + 'px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('NAPA', bx, h * 0.53); c.fillText('DADDY', bx, h * 0.575);
+    c.strokeStyle = 'rgba(110,70,40,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx - w * 0.05, h * 0.505); c.lineTo(bx + w * 0.05, h * 0.505); c.stroke();
+    circle(c, bx, h * 0.62, w * 0.02, '#8e2136');
+    // wine glass
+    const gx = w * 0.69, rimY = h * 0.35, bw = w * 0.16, bh = h * 0.25;
+    const bowlPath = () => {
+      c.beginPath(); c.moveTo(gx - bw, rimY);
+      c.bezierCurveTo(gx - bw, rimY + bh * 0.62, gx - bw * 0.36, rimY + bh, gx, rimY + bh);
+      c.bezierCurveTo(gx + bw * 0.36, rimY + bh, gx + bw, rimY + bh * 0.62, gx + bw, rimY);
+      c.closePath();
+    };
+    bowlPath(); c.fillStyle = 'rgba(255,255,255,.07)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 4; c.stroke();
+    const wineY = h * 0.455;
+    c.save(); bowlPath(); c.clip();
+    const wg = c.createLinearGradient(0, wineY, 0, rimY + bh);
+    wg.addColorStop(0, '#b81b3e'); wg.addColorStop(1, '#4d0a1d');
+    c.fillStyle = wg; c.fillRect(gx - bw, wineY, bw * 2, bh);
+    c.beginPath(); c.ellipse(gx, wineY, bw * 0.93, h * 0.016, 0, 0, 7); c.fillStyle = 'rgba(240,86,116,.72)'; c.fill();
+    c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(gx - bw * 0.72, rimY + bh * 0.14); c.quadraticCurveTo(gx - bw * 0.68, rimY + bh * 0.5, gx - bw * 0.28, rimY + bh * 0.82); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.42)'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(gx, rimY + bh); c.lineTo(gx, h * 0.735); c.stroke();
+    c.beginPath(); c.ellipse(gx, h * 0.75, w * 0.105, h * 0.018, 0, 0, 7); c.fillStyle = 'rgba(255,255,255,.2)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 4; c.stroke();
+    // grapes
+    const gr = seeded(4);
+    for (let i = 0; i < 11; i++) {
+      const gx2 = w * (0.09 + gr() * 0.16), gy2 = h * (0.84 + gr() * 0.1);
+      const gg = c.createRadialGradient(gx2 - 10, gy2 - 10, 2, gx2, gy2, 34);
+      gg.addColorStop(0, '#7d3f8f'); gg.addColorStop(1, '#2c1038');
+      circle(c, gx2, gy2, 30, gg);
+    }
+  }
+
+  function drawWalkScene(c, w, h, t) {
+    const sky = c.createLinearGradient(0, 0, 0, h * 0.6);
+    sky.addColorStop(0, '#b9e2ff'); sky.addColorStop(0.6, '#e7f6ee'); sky.addColorStop(1, '#fdf5d8');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    const sg = c.createRadialGradient(w * 0.82, h * 0.12, 0, w * 0.82, h * 0.12, w * 0.5);
+    sg.addColorStop(0, 'rgba(255,248,200,.95)'); sg.addColorStop(0.25, 'rgba(255,240,180,.4)'); sg.addColorStop(1, 'rgba(255,240,180,0)');
+    c.fillStyle = sg; c.fillRect(0, 0, w, h * 0.6);
+    // hills
+    c.fillStyle = '#a9d6a4'; c.beginPath(); c.moveTo(0, h * 0.52);
+    c.quadraticCurveTo(w * 0.25, h * 0.42, w * 0.5, h * 0.5); c.quadraticCurveTo(w * 0.75, h * 0.44, w, h * 0.5); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
+    // grass
+    const gr = c.createLinearGradient(0, h * 0.5, 0, h);
+    gr.addColorStop(0, '#7fbd74'); gr.addColorStop(1, '#37714a');
+    c.fillStyle = gr; c.fillRect(0, h * 0.52, w, h * 0.48);
+    // path
+    const pg = c.createLinearGradient(0, h * 0.56, 0, h);
+    pg.addColorStop(0, '#f0e6cf'); pg.addColorStop(1, '#d9c8a5');
+    c.fillStyle = pg; c.beginPath(); c.moveTo(w * 0.43, h * 0.56); c.lineTo(w * 0.57, h * 0.56); c.lineTo(w * 1.06, h); c.lineTo(-w * 0.06, h); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(140,115,80,.28)'; c.lineWidth = 4;
+    for (let i = 0; i < 7; i++) { const yy = h * (0.6 + i * 0.06); const half = w * (0.075 + i * 0.06); c.beginPath(); c.moveTo(w * 0.5 - half, yy); c.quadraticCurveTo(w * 0.5, yy + 14, w * 0.5 + half, yy); c.stroke(); }
+    // light rays
+    c.save(); c.globalAlpha = 0.16; c.fillStyle = '#fff8d0';
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(w * (0.72 + i * 0.07), 0); c.lineTo(w * (0.84 + i * 0.07), 0); c.lineTo(w * (0.42 + i * 0.1), h); c.lineTo(w * (0.22 + i * 0.1), h); c.closePath(); c.fill(); }
+    c.restore();
+    // trees
+    function tree(x, baseY, s, seed) {
+      const r = seeded(seed);
+      c.fillStyle = '#5b3a24'; fillRRect(c, x - s * 0.035, baseY - s * 0.55, s * 0.07, s * 0.6, s * 0.03, '#5b3a24');
+      const cols = ['#3f7a55', '#58976a', '#79b87f', '#98cf8f'];
+      for (let i = 0; i < 7; i++) {
+        circle(c, x + (r() - 0.5) * s * 0.55, baseY - s * 0.72 - r() * s * 0.42, s * (0.19 + r() * 0.14), cols[i % 4]);
+      }
+    }
+    tree(w * 0.08, h * 0.72, w * 0.52, 3); tree(w * 0.94, h * 0.68, w * 0.46, 8); tree(w * 0.24, h * 0.6, w * 0.24, 5); tree(w * 0.78, h * 0.58, w * 0.24, 6);
+    // falling leaves
+    const lr = seeded(13);
+    for (let i = 0; i < 14; i++) {
+      const lx = lr() * w + (t || 0) * 16, ly = lr() * h * 0.8, ang = lr() * 6, sz = w * (0.012 + lr() * 0.02);
+      const col = ['#f2a03d', '#e2683c', '#f5c84b', '#c9433a'][i % 4];
+      c.save(); c.translate(lx, ly); c.rotate(ang + (t || 0) * 0.4);
+      c.beginPath(); c.ellipse(0, 0, sz, sz * 0.45, 0, 0, 7); c.fillStyle = col; c.fill(); c.restore();
+    }
+  }
+
+  function drawNightScene(c, w, h) {
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#070b22'); sky.addColorStop(0.45, '#16224f'); sky.addColorStop(0.75, '#26376e'); sky.addColorStop(1, '#0a1026');
+    c.fillStyle = sky; c.fillRect(0, 0, w, h);
+    const sr = seeded(31);
+    for (let i = 0; i < 90; i++) circle(c, sr() * w, sr() * h * 0.55, 0.8 + sr() * 2.4, 'rgba(255,255,255,' + (0.35 + sr() * 0.55).toFixed(2) + ')');
+    const mg = c.createRadialGradient(w * 0.76, h * 0.13, 0, w * 0.76, h * 0.13, w * 0.3);
+    mg.addColorStop(0, 'rgba(255,244,200,.5)'); mg.addColorStop(1, 'rgba(255,244,200,0)');
+    c.fillStyle = mg; c.fillRect(0, 0, w, h * 0.5);
+    circle(c, w * 0.76, h * 0.13, w * 0.055, '#fff3c8');
+    circle(c, w * 0.78, h * 0.122, w * 0.05, '#16224f');
+    // back buildings
+    function building(x, y, bw2, bh2, body, litProb, seed) {
+      const r = seeded(seed);
+      fillRRect(c, x, y, bw2, bh2, 10, body);
+      const cols = Math.max(2, Math.floor(bw2 / (w * 0.036)));
+      const rows = Math.max(2, Math.floor(bh2 / (h * 0.03)));
+      const cw = bw2 / cols, chh = bh2 / rows;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        if (r() > litProb) continue;
+        const col = r() > 0.82 ? '#9fd8ff' : '#ffd074';
+        c.fillStyle = rgba(col, 0.55 + r() * 0.4);
+        c.fillRect(x + i * cw + cw * 0.25, y + j * chh + chh * 0.28, cw * 0.5, chh * 0.42);
+      }
+    }
+    const baseBack = h * 0.7;
+    building(w * 0.0, baseBack - h * 0.3, w * 0.2, h * 0.3, '#111a3c', 0.35, 41);
+    building(w * 0.19, baseBack - h * 0.42, w * 0.18, h * 0.42, '#0f1838', 0.32, 42);
+    building(w * 0.36, baseBack - h * 0.34, w * 0.2, h * 0.34, '#121c40', 0.36, 43);
+    building(w * 0.55, baseBack - h * 0.46, w * 0.19, h * 0.46, '#0e1634', 0.3, 44);
+    building(w * 0.73, baseBack - h * 0.36, w * 0.27, h * 0.36, '#111a3c', 0.34, 45);
+    const baseFront = h * 0.78;
+    building(w * -0.02, baseFront - h * 0.26, w * 0.26, h * 0.26, '#0a1026', 0.5, 51);
+    building(w * 0.22, baseFront - h * 0.33, w * 0.24, h * 0.33, '#0b122a', 0.5, 52);
+    building(w * 0.45, baseFront - h * 0.24, w * 0.22, h * 0.24, '#0a1026', 0.5, 53);
+    building(w * 0.66, baseFront - h * 0.35, w * 0.22, h * 0.35, '#0b122a', 0.5, 54);
+    building(w * 0.87, baseFront - h * 0.27, w * 0.16, h * 0.27, '#0a1026', 0.5, 55);
+    // river
+    const rv = c.createLinearGradient(0, h * 0.78, 0, h);
+    rv.addColorStop(0, '#0d1738'); rv.addColorStop(1, '#040712');
+    c.fillStyle = rv; c.fillRect(0, h * 0.78, w, h * 0.22);
+    const rr = seeded(61);
+    for (let i = 0; i < 46; i++) {
+      const x = rr() * w, y = h * (0.79 + rr() * 0.2), lw2 = w * (0.02 + rr() * 0.07);
+      c.strokeStyle = rgba(['#ffd074', '#9fd8ff', '#ff9a9a'][i % 3], 0.12 + rr() * 0.22); c.lineWidth = 4 + rr() * 4;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + lw2, y); c.stroke();
+    }
+    c.strokeStyle = 'rgba(255,210,130,.45)'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, h * 0.775); c.lineTo(w, h * 0.775); c.stroke();
+  }
+
+  function drawCafeVideoScene(c, w, h, t, dur) {
+    t = t || 0;
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#3d2619'); bg.addColorStop(0.6, '#28180f'); bg.addColorStop(1, '#150d09');
+    c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    // window
+    const wx = w * 0.07, wy = h * 0.1, ww = w * 0.44, wh = h * 0.5;
+    const sky = c.createLinearGradient(0, wy, 0, wy + wh);
+    sky.addColorStop(0, '#bfe1ff'); sky.addColorStop(0.65, '#ffe1b8'); sky.addColorStop(1, '#ffb680');
+    fillRRect(c, wx, wy, ww, wh, 18, sky);
+    c.fillStyle = '#24150d';
+    c.fillRect(wx + ww * 0.5 - 8, wy, 16, wh); c.fillRect(wx, wy + wh * 0.48 - 8, ww, 16);
+    c.strokeStyle = 'rgba(20,12,8,.9)'; c.lineWidth = 18; roundRect(c, wx, wy, ww, wh, 18); c.stroke();
+    // light spill
+    c.save(); c.globalAlpha = 0.14 + Math.sin(t * 0.8) * 0.025; c.fillStyle = '#ffd9a8';
+    c.beginPath(); c.moveTo(wx, wy + wh * 0.4); c.lineTo(wx + ww, wy + wh * 0.4); c.lineTo(w * 1.05, h * 0.88); c.lineTo(w * 0.42, h * 0.88); c.closePath(); c.fill(); c.restore();
+    // shelf
+    c.fillStyle = '#1c110b'; c.fillRect(w * 0.6, h * 0.22, w * 0.38, 14);
+    for (let i = 0; i < 4; i++) fillRRect(c, w * (0.64 + i * 0.085), h * 0.14 + (i % 2) * h * 0.015, w * 0.055, h * 0.085, 10, ['#6e4a30', '#8a5c3a', '#4a3020', '#a06c44'][i]);
+    // bokeh
+    const bkr = seeded(17);
+    for (let i = 0; i < 14; i++) {
+      const bx = bkr() * w + Math.sin(t * 0.5 + i) * 26, by = h * (0.06 + bkr() * 0.5) + Math.cos(t * 0.4 + i * 1.7) * 14;
+      const r = w * (0.02 + bkr() * 0.055), col = ['#ffb36b', '#ffd9a0', '#ff8d7a'][i % 3];
+      const g = c.createRadialGradient(bx, by, 0, bx, by, r);
+      g.addColorStop(0, rgba(col, 0.3)); g.addColorStop(0.7, rgba(col, 0.13)); g.addColorStop(1, rgba(col, 0));
+      circle(c, bx, by, r, g);
+    }
+    // table
+    const tb = c.createLinearGradient(0, h * 0.6, 0, h);
+    tb.addColorStop(0, '#5a361e'); tb.addColorStop(1, '#1e120b');
+    c.fillStyle = tb; c.fillRect(0, h * 0.6, w, h * 0.4);
+    c.strokeStyle = 'rgba(255,200,150,.12)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, h * 0.6); c.lineTo(w, h * 0.6); c.stroke();
+    // cup
+    const cx = w * 0.62, cy = h * 0.72;
+    const sh = c.createRadialGradient(cx, cy + h * 0.05, 10, cx, cy + h * 0.05, w * 0.34);
+    sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sh; c.beginPath(); c.ellipse(cx, cy + h * 0.055, w * 0.34, h * 0.045, 0, 0, 7); c.fill();
+    c.fillStyle = '#f3ead9'; c.beginPath(); c.ellipse(cx, cy + h * 0.045, w * 0.3, h * 0.037, 0, 0, 7); c.fill();
+    fillRRect(c, cx - w * 0.17, cy - h * 0.11, w * 0.34, h * 0.16, 34, '#f8f1e3');
+    c.fillStyle = '#8a5a2b'; c.beginPath(); c.ellipse(cx, cy - h * 0.1, w * 0.165, h * 0.022, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(245,225,195,.9)'; c.beginPath(); c.ellipse(cx, cy - h * 0.1, w * 0.07, h * 0.009, 0, 0, 7); c.fill();
+    // animated steam
+    c.save(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 8; c.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const sx0 = cx + (i - 1) * w * 0.07;
+      c.beginPath();
+      for (let k = 0; k <= 24; k++) {
+        const kk = k / 24;
+        const y = cy - h * 0.12 - kk * h * 0.26;
+        const x = sx0 + Math.sin(kk * 6 + t * 2.2 + i * 1.9) * w * 0.03 * (0.4 + kk);
+        if (k === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.globalAlpha = 0.5 - i * 0.1; c.stroke();
+    }
+    c.restore();
+    // dust particles
+    const pr = seeded(23);
+    for (let i = 0; i < 26; i++) {
+      const px = (pr() * w + t * (8 + pr() * 22)) % w, py = (pr() * h * 0.7 + Math.sin(t * 1.3 + i) * 16 + h * 0.05);
+      circle(c, px, py, 2 + pr() * 4, 'rgba(255,225,180,' + (0.15 + pr() * 0.4) + ')');
+    }
+    c.fillStyle = 'rgba(255,180,120,' + (0.035 + 0.03 * Math.sin(t * 2)).toFixed(3) + ')'; c.fillRect(0, 0, w, h);
+  }
+
+  function createSampleMedia() {
+    const defs = [
+      { key: 'sunset', name: '별내의 저녁.jpg', isVideo: false },
+      { key: 'latte', name: '라떼 한 잔.jpg', isVideo: false },
+      { key: 'cafeVideo', name: '카페 창가 무빙.webm', isVideo: true, duration: 7 },
+      { key: 'walk', name: '산책길.jpg', isVideo: false },
+      { key: 'wine', name: '오늘의 한 잔.jpg', isVideo: false },
+      { key: 'sunsetVideo', name: '노을 타임랩스.webm', isVideo: true, duration: 6 },
+      { key: 'night', name: '별내 야경.jpg', isVideo: false }
+    ];
+    const scenes = {
+      sunset: (c, w, h) => drawSunsetPhoto(c, w, h),
+      latte: (c, w, h) => drawLatteScene(c, w, h),
+      walk: (c, w, h, t) => drawWalkScene(c, w, h, t),
+      wine: (c, w, h) => drawWineScene(c, w, h),
+      night: (c, w, h) => drawNightScene(c, w, h),
+      cafeVideo: (c, w, h, t, dur) => drawCafeVideoScene(c, w, h, t, dur),
+      sunsetVideo: (c, w, h, t, dur) => drawSunsetVideo(c, w, h, t, dur)
+    };
+    return defs.map((d, i) => ({
+      id: 's' + i + '_' + uid(), kind: 'sample', name: d.name, isVideo: !!d.isVideo,
+      w: W, h: H, duration: d.duration || 0, scene: d.key,
+      drawFull: (c, w, h, t) => scenes[d.key](c, w, h, t || 0, d.duration || 1),
+      analysis: null, el: null
+    }));
+  }
+
+  // ============================================================
+  //  Renderer
+  // ============================================================
+  function drawCoverTransformed(c, el, sw, sh, m) {
+    if (!sw || !sh) return;
+    c.save();
+    c.translate(W / 2 + m.ox * W, H / 2 + m.oy * H);
+    c.scale(m.s, m.s);
+    c.translate(-W / 2, -H / 2);
+    const base = Math.max(W / sw, H / sh);
+    const dw = sw * base, dh = sh * base;
+    c.drawImage(el, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    c.restore();
+  }
+  function motionTransform(motion, p) {
+    switch (motion) {
+      case 'zoomIn': return { s: 1.04 + 0.16 * p, ox: 0, oy: 0 };
+      case 'zoomOut': return { s: 1.2 - 0.16 * p, ox: 0, oy: 0 };
+      case 'panLeft': return { s: 1.16, ox: (0.5 - p) * 0.085, oy: 0 };
+      case 'panRight': return { s: 1.16, ox: (p - 0.5) * 0.085, oy: 0 };
+      case 'panUp': return { s: 1.16, ox: 0, oy: (0.5 - p) * 0.075 };
+      case 'panDown': return { s: 1.16, ox: 0, oy: (p - 0.5) * 0.075 };
+      default: return { s: 1, ox: 0, oy: 0 };
+    }
+  }
+  function drawCutMedia(c, cut, local) {
+    const media = getMedia(cut.mediaId);
+    if (!media) { c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H); return; }
+    const p = clamp(local / Math.max(0.01, cut.duration), 0, 1);
+    if (media.isVideo) {
+      const mt = clamp(cut.inTime + Math.max(0, local), 0, Math.max(0, media.duration - 0.02));
+      if (media.kind === 'sample') { media.drawFull(c, W, H, mt); return; }
+      const el = media.el;
+      if (el && el.readyState >= 2 && el.videoWidth) {
+        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, p) : { s: 1, ox: 0, oy: 0 };
+        drawCoverTransformed(c, el, el.videoWidth, el.videoHeight, m);
+      } else {
+        c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H);
+        c.fillStyle = 'rgba(255,255,255,.3)'; c.font = '600 40px ' + FONT_SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('영상 준비 중…', W / 2, H / 2);
+      }
+    } else {
+      const m = motionTransform(cut.motion || 'zoomIn', p);
+      if (media.kind === 'sample') {
+        c.save();
+        c.translate(W / 2 + m.ox * W, H / 2 + m.oy * H); c.scale(m.s, m.s); c.translate(-W / 2, -H / 2);
+        media.drawFull(c, W, H, 0);
+        c.restore();
+      } else if (media.el) {
+        drawCoverTransformed(c, media.el, media.w, media.h, m);
+      }
+    }
+  }
+  function drawTransition(c, prev, cut, q) {
+    const e = easeInOut(clamp(q, 0, 1));
+    if (cut.transition === 'fade') {
+      drawCutMedia(c, prev, prev.duration - 0.001);
+      c.save(); c.globalAlpha = e; drawCutMedia(c, cut, 0); c.restore();
+    } else if (cut.transition === 'slide') {
+      c.save(); c.translate(-W * e, 0); drawCutMedia(c, prev, prev.duration - 0.001); c.restore();
+      c.save(); c.translate(W * (1 - e), 0); drawCutMedia(c, cut, 0); c.restore();
+    } else if (cut.transition === 'zoom') {
+      c.save(); c.globalAlpha = 1 - e * 0.45;
+      c.translate(W / 2, H / 2); c.scale(1 + e * 0.14, 1 + e * 0.14); c.translate(-W / 2, -H / 2);
+      drawCutMedia(c, prev, prev.duration - 0.001); c.restore();
+      c.save(); c.globalAlpha = e;
+      const s = 1.3 - 0.3 * e;
+      c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2);
+      drawCutMedia(c, cut, 0); c.restore();
+    } else {
+      drawCutMedia(c, cut, 0);
+    }
+  }
+  function drawGrade(c) {
+    const vg = c.createRadialGradient(W / 2, H * 0.46, W * 0.34, W / 2, H * 0.5, W * 0.98);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
+    c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    if (state.style === 'daily') {
+      const g = c.createLinearGradient(0, H * 0.5, 0, H);
+      g.addColorStop(0, 'rgba(255,160,90,0)'); g.addColorStop(1, 'rgba(255,140,80,.12)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    } else if (state.style === 'info') {
+      const g = c.createLinearGradient(0, 0, 0, H * 0.4);
+      g.addColorStop(0, 'rgba(34,211,238,.08)'); g.addColorStop(1, 'rgba(34,211,238,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    } else {
+      const g = c.createLinearGradient(0, 0, 0, H * 0.35);
+      g.addColorStop(0, 'rgba(124,92,255,.08)'); g.addColorStop(1, 'rgba(124,92,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+  }
+  function drawBrand(c) {
+    c.save();
+    c.font = '700 27px ' + FONT_SANS;
+    const txt = '컷플로우 · 시안';
+    const tw = c.measureText(txt).width;
+    const x = 46, y = 46, w = tw + 64, h = 54;
+    fillRRect(c, x, y, w, h, 27, 'rgba(5,6,15,.46)');
+    const lg = c.createLinearGradient(x + 18, y, x + 44, y + 26);
+    lg.addColorStop(0, '#ff4d8d'); lg.addColorStop(1, '#7c5cff');
+    circle(c, x + 30, y + h / 2, 9, lg);
+    c.fillStyle = 'rgba(255,255,255,.82)'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText(txt, x + 48, y + h / 2 + 1);
+    c.restore();
+  }
+  function drawIdleScreen(c) {
+    const g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#171a33'); g.addColorStop(0.5, '#241a45'); g.addColorStop(1, '#0c1226');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    let r = c.createRadialGradient(W * 0.3, H * 0.3, 0, W * 0.3, H * 0.3, W * 0.7);
+    r.addColorStop(0, 'rgba(255,77,141,.32)'); r.addColorStop(1, 'rgba(255,77,141,0)'); c.fillStyle = r; c.fillRect(0, 0, W, H);
+    r = c.createRadialGradient(W * 0.75, H * 0.72, 0, W * 0.75, H * 0.72, W * 0.7);
+    r.addColorStop(0, 'rgba(34,211,238,.28)'); r.addColorStop(1, 'rgba(34,211,238,0)'); c.fillStyle = r; c.fillRect(0, 0, W, H);
+    fillRRect(c, W * 0.2, H * 0.3, W * 0.6, H * 0.36, 44, 'rgba(255,255,255,.07)', 'rgba(255,255,255,.16)', 5);
+    c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(W * 0.44, H * 0.43); c.lineTo(W * 0.62, H * 0.48); c.lineTo(W * 0.44, H * 0.53); c.closePath(); c.fill();
+  }
+
+  // ---- text layout & subtitles ----
+  function wrapSmart(c, raw, maxWidth) {
+    const paras = []; let curPa = []; let on = false;
+    for (const ch of raw) {
+      if (ch === '*') { on = !on; continue; }
+      if (ch === '\n') { paras.push(curPa); curPa = []; continue; }
+      curPa.push({ ch, acc: on });
+    }
+    paras.push(curPa);
+    const lines = [];
+    for (const pa of paras) {
+      const words = []; let w = [];
+      for (const cch of pa) { if (cch.ch === ' ') { if (w.length) { words.push(w); w = []; } } else w.push(cch); }
+      if (w.length) words.push(w);
+      let line = []; let lineW = 0;
+      const flush = () => { if (line.length) lines.push(line); line = []; lineW = 0; };
+      for (const word of words) {
+        const wordText = word.map((x) => x.ch).join('');
+        const ww = c.measureText(wordText).width;
+        const spaceW = line.length ? c.measureText(' ').width : 0;
+        if (line.length && lineW + spaceW + ww > maxWidth) flush();
+        if (ww > maxWidth) {
+          for (const chh of word) {
+            const cw = c.measureText(chh.ch).width;
+            if (line.length && lineW + cw > maxWidth) flush();
+            line.push(chh); lineW += cw;
+          }
+        } else {
+          if (line.length) { line.push({ ch: ' ', acc: false }); lineW += spaceW; }
+          for (const chh of word) { line.push(chh); lineW += c.measureText(chh.ch).width; }
+        }
+      }
+      flush();
+    }
+    return lines.map((line) => {
+      const runs = []; let cur = null;
+      for (const chh of line) {
+        if (!cur || cur.accent !== chh.acc) { cur = { text: chh.ch, accent: chh.acc }; runs.push(cur); }
+        else cur.text += chh.ch;
+      }
+      for (const rnn of runs) rnn.w = c.measureText(rnn.text).width;
+      const text = line.map((x) => x.ch).join('');
+      return { runs, text, w: runs.reduce((a, rr2) => a + rr2.w, 0) };
+    });
+  }
+
+  function drawSubtitle(c, cut, local) {
+    if (!state.subsOn) return;
+    const raw = (cut.text || '').trim();
+    if (!raw) return;
+    const P = SUBS[state.subPreset] || SUBS.shorts;
+    const fs = P.size * state.subSize;
+    const font = P.weight + ' ' + fs + 'px ' + (P.serif ? FONT_SERIF : FONT_SANS);
+    const accent = state.accent || '#FFD84D';
+    c.save();
+    c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const lines = wrapSmart(c, raw, W * P.maxW);
+    if (!lines.length) { c.restore(); return; }
+    const lh = fs * P.lh;
+    const blockH = lines.length * lh;
+    const maxW = Math.max.apply(null, lines.map((l) => l.w));
+    const aIn = easeOut(clamp(local / 0.2, 0, 1));
+    let topY;
+    if (state.subPos === 'top') topY = H * 0.14;
+    else if (state.subPos === 'mid') topY = H * 0.5 - blockH / 2;
+    else topY = H * 0.83 - blockH;
+
+    if (P.pv === 'p-shorts') {
+      const cx = W / 2, cy = topY + blockH / 2;
+      const pop = 1 + (1 - easeOut(clamp(local / 0.2, 0, 1))) * 0.16;
+      c.translate(cx, cy + (1 - aIn) * fs * 0.3); c.scale(pop, pop); c.translate(-cx, -cy);
+      c.globalAlpha = aIn;
+      c.lineJoin = 'round'; c.miterLimit = 2;
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2; const x0 = cx - l.w / 2;
+        c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = fs * P.stroke;
+        c.strokeText(l.text, x0, y);
+        let x = x0;
+        for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#ffffff'; c.fillText(r.text, x, y); x += r.w; }
+      });
+    } else if (P.pv === 'p-minimal') {
+      c.globalAlpha = aIn; c.translate(0, (1 - aIn) * 16);
+      c.shadowColor = 'rgba(0,0,0,.62)'; c.shadowBlur = 16; c.shadowOffsetY = 5;
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2; let x = W / 2 - l.w / 2;
+        for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#ffffff'; c.fillText(r.text, x, y); x += r.w; }
+      });
+    } else if (P.pv === 'p-neon') {
+      const padX = fs * 0.55, padY = fs * 0.36;
+      const boxW = Math.min(W * 0.92, maxW + padX * 2), boxH = blockH + padY * 2;
+      const bx = (W - boxW) / 2, by = topY - padY;
+      const pop = 1 + (1 - easeOut(clamp(local / 0.18, 0, 1))) * 0.12;
+      c.translate(W / 2, topY + blockH / 2); c.scale(pop, pop); c.translate(-W / 2, -(topY + blockH / 2));
+      c.globalAlpha = aIn;
+      c.shadowColor = accent; c.shadowBlur = 34;
+      roundRect(c, bx, by, boxW, boxH, fs * 0.32); c.fillStyle = 'rgba(9,10,28,.8)'; c.fill();
+      c.strokeStyle = accent; c.lineWidth = 5; c.stroke();
+      c.shadowBlur = 12; c.stroke();
+      c.shadowBlur = 0; c.shadowColor = 'transparent';
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2; let x = W / 2 - l.w / 2;
+        for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#ffffff'; c.fillText(r.text, x, y); x += r.w; }
+      });
+    } else {
+      const a = easeInOut(clamp(local / 0.45, 0, 1));
+      c.globalAlpha = a; c.translate(0, (1 - a) * 18);
+      c.shadowColor = 'rgba(0,0,0,.68)'; c.shadowBlur = 18; c.shadowOffsetY = 4;
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2; let x = W / 2 - l.w / 2;
+        for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#FFF7EA'; c.fillText(r.text, x, y); x += r.w; }
+      });
+      c.shadowBlur = 0; c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+      const lineW = fs * 1.1, cyTop = topY - fs * 0.62, cyBot = topY + blockH + fs * 0.42;
+      c.strokeStyle = accent; c.lineWidth = 3; c.fillStyle = accent; c.globalAlpha = a * 0.92;
+      [cyTop, cyBot].forEach((cyy) => {
+        c.beginPath(); c.moveTo(W / 2 - lineW / 2, cyy); c.lineTo(W / 2 - fs * 0.2, cyy); c.stroke();
+        c.beginPath(); c.moveTo(W / 2 + fs * 0.2, cyy); c.lineTo(W / 2 + lineW / 2, cyy); c.stroke();
+        c.beginPath(); c.arc(W / 2, cyy, 5, 0, 7); c.fill();
+      });
+    }
+    c.restore();
+  }
+
+  function renderProject(c, time, opts) {
+    opts = opts || {};
+    c.save();
+    c.fillStyle = '#05060c'; c.fillRect(0, 0, W, H);
+    const cuts = state.cuts;
+    if (!cuts.length) { drawIdleScreen(c); c.restore(); return; }
+    const total = totalDuration();
+    const t = clamp(time, 0, total);
+    const idx = findCutIndexAt(t);
+    const cut = cuts[idx];
+    const start = cutStart(idx);
+    let local = t - start;
+    if (local >= cut.duration) local = Math.max(0, cut.duration - 0.001);
+    const prev = idx > 0 ? cuts[idx - 1] : null;
+    const transDur = 0.34;
+    if (prev && cut.transition && cut.transition !== 'cut' && local < transDur) {
+      drawTransition(c, prev, cut, local / transDur);
+    } else {
+      drawCutMedia(c, cut, local);
+    }
+    drawGrade(c);
+    drawSubtitle(c, cut, local);
+    drawBrand(c);
+    c.restore();
+  }
+
+  function render() {
+    renderProject(ctx, state.time, {});
+    updateEmptyHint();
+  }
+  function updateEmptyHint() {
+    const hint = $('#emptyHint');
+    if (state.cuts.length) hint.hidden = true; else hint.hidden = false;
+  }
+
+  // ============================================================
+  //  Media loading
+  // ============================================================
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('image load')); img.src = url;
+    });
+  }
+  function waitMediaEvent(el, ev, timeout) {
+    return new Promise((resolve, reject) => {
+      if (ev === 'loadedmetadata' && el.readyState >= 1) { resolve(); return; }
+      let done = false;
+      const ok = () => { if (done) return; done = true; cleanup(); resolve(); };
+      const bad = () => { if (done) return; done = true; cleanup(); reject(new Error('timeout')); };
+      const cleanup = () => { el.removeEventListener(ev, ok); el.removeEventListener('error', bad); clearTimeout(tm); };
+      const tm = setTimeout(bad, timeout || 10000);
+      el.addEventListener(ev, ok); el.addEventListener('error', bad);
+    });
+  }
+
+  async function addFiles(fileList) {
+    const arr = Array.from(fileList || []);
+    if (!arr.length) return;
+    let added = 0, skipped = 0;
+    for (const f of arr) {
+      try {
+        if (f.type.startsWith('image/')) {
+          if (f.size > 40 * 1024 * 1024) { skipped++; continue; }
+          const url = URL.createObjectURL(f);
+          const img = await loadImage(url);
+          state.media.push({ id: uid(), kind: 'image', name: f.name, isVideo: false, w: img.naturalWidth, h: img.naturalHeight, el: img, url, duration: 0, analysis: null });
+          added++;
+        } else if (f.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name)) {
+          if (f.size > 300 * 1024 * 1024) { skipped++; continue; }
+          const url = URL.createObjectURL(f);
+          const v = document.createElement('video');
+          v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+          await waitMediaEvent(v, 'loadedmetadata', 12000);
+          let dur = v.duration;
+          if (!isFinite(dur) || dur <= 0) {
+            try { v.currentTime = 1e101; await waitMediaEvent(v, 'durationchange', 3000); v.currentTime = 0; dur = v.duration; } catch (e) { dur = NaN; }
+          }
+          if (!isFinite(dur) || dur <= 0) { URL.revokeObjectURL(url); skipped++; continue; }
+          v.addEventListener('seeked', () => { if (!state.playing && !state.exporting) render(); });
+          state.media.push({ id: uid(), kind: 'video', name: f.name, isVideo: true, w: v.videoWidth, h: v.videoHeight, el: v, url, file: f, duration: dur, analysis: null });
+          added++;
+        } else skipped++;
+      } catch (err) { console.warn('파일 로드 실패:', f && f.name, err); skipped++; }
+    }
+    renderMediaList(); updateEmptyHint();
+    if (added) toast('소스 ' + added + '개를 추가했어요' + (skipped ? ' (' + skipped + '개 건너뜀)' : '') + '. [✨ AI 자동 컷편집]을 눌러 주세요');
+    else if (skipped) toast('불러오지 못한 파일이 있어요 (이미지 · MP4/WebM/MOV 영상만 지원)');
+  }
+
+  function loadSample() {
+    pause();
+    state.media = createSampleMedia();
+    state.cuts = []; state.time = 0; state.lastCutKey = null;
+    $('#scriptInput').value = '';
+    renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
+    toast('✨ 샘플 프로젝트를 불러왔어요. 이제 [AI 자동 컷편집]을 눌러 보세요!');
+  }
+
+  function removeMedia(id) {
+    const m = getMedia(id); if (!m) return;
+    if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } }
+    state.media = state.media.filter((x) => x.id !== id);
+    state.cuts = state.cuts.filter((c) => c.mediaId !== id);
+    if (state.time > totalDuration()) state.time = totalDuration();
+    renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
+  }
+
+  function renderMediaList() {
+    const el = $('#mediaList');
+    $('#mediaCount').textContent = '불러온 소스 ' + state.media.length + '개';
+    el.innerHTML = state.media.map((m) => {
+      const ico = m.isVideo ? '🎬' : '🖼';
+      const dur = m.isVideo ? '<span class="dur">' + m.duration.toFixed(1) + '초</span>' : '';
+      return '<span class="media-chip' + (m.isVideo ? ' vid' : '') + '">' + ico + ' <span class="nm">' + escHtml(m.name) + '</span>' + dur + ' <button type="button" class="rm" data-rm="' + m.id + '" aria-label="소스 제거">✕</button></span>';
+    }).join('');
+  }
+
+  // ============================================================
+  //  Analysis (browser-side heuristics)
+  // ============================================================
+  function seekVideo(v, t) {
+    return new Promise((resolve) => {
+      if (!v) { resolve(); return; }
+      if (v.readyState < 1) { v.addEventListener('loadedmetadata', () => seekVideo(v, t).then(resolve), { once: true }); return; }
+      const target = clamp(t, 0, Math.max(0, (v.duration || 0) - 0.04));
+      if (Math.abs(v.currentTime - target) < 0.02 && v.readyState >= 2) { resolve(); return; }
+      let done = false;
+      const finish = () => { if (done) return; done = true; v.removeEventListener('seeked', finish); clearTimeout(tm); resolve(); };
+      const tm = setTimeout(finish, 900);
+      v.addEventListener('seeked', finish);
+      try { v.currentTime = target; } catch (e) { finish(); }
+    });
+  }
+
+  async function computeAudioEnv(media) {
+    try {
+      if (media.kind !== 'video' || !media.file || media.file.size > 80 * 1024 * 1024 || media.duration > 90) return null;
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      const ab = await media.file.arrayBuffer();
+      const ac = new AC();
+      let buf;
+      try { buf = await ac.decodeAudioData(ab); } finally { try { ac.close(); } catch (e) { } }
+      const sr = buf.sampleRate; const d0 = buf.getChannelData(0); const d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+      const win = Math.floor(sr * 0.1); const vals = [];
+      for (let i = 0; i < d0.length && vals.length < 900; i += win) {
+        const end = Math.min(d0.length, i + win); let sum = 0;
+        for (let j = i; j < end; j++) { const v = d1 ? (d0[j] + d1[j]) / 2 : d0[j]; sum += v * v; }
+        vals.push(Math.min(1, Math.sqrt(sum / Math.max(1, end - i)) / 0.12));
+      }
+      return { step: 0.1, vals };
+    } catch (e) { return null; }
+  }
+
+  function frameStats(data, n, prevArr) {
+    const lumArr = new Float32Array(n); let sum = 0, diff = 0;
+    for (let i = 0; i < n; i++) {
+      const j = i * 4;
+      const l = (0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2]) / 255;
+      lumArr[i] = l; sum += l;
+      if (prevArr) diff += Math.abs(l - prevArr[i]);
+    }
+    const lum = sum / n;
+    const motion = prevArr ? clamp((diff / n) / 0.1, 0, 1) : 0.25;
+    return { lum, motion, arr: lumArr };
+  }
+
+  async function analyzeMedia(media) {
+    const N = 24;
+    const cv = document.createElement('canvas'); cv.width = 108; cv.height = 192;
+    const c2 = cv.getContext('2d', { willReadFrequently: true });
+    const dur = media.duration || 1;
+    const env = media.kind === 'video' ? await computeAudioEnv(media) : null;
+    const samples = []; let prevArr = null;
+    for (let i = 0; i < N; i++) {
+      const t = ((i + 0.5) / N) * dur;
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, 108, 192);
+      if (media.kind === 'sample') {
+        media.drawFull(c2, 108, 192, t);
+      } else if (media.kind === 'video' && media.el && media.el.videoWidth) {
+        await seekVideo(media.el, t);
+        const el = media.el;
+        const base = Math.max(108 / el.videoWidth, 192 / el.videoHeight);
+        const dw = el.videoWidth * base, dh = el.videoHeight * base;
+        c2.drawImage(el, (108 - dw) / 2, (192 - dh) / 2, dw, dh);
+      }
+      const data = c2.getImageData(0, 0, 108, 192).data;
+      const st = frameStats(data, 108 * 192, prevArr);
+      prevArr = st.arr;
+      const audio = env && env.vals.length ? (env.vals[Math.min(env.vals.length - 1, Math.floor(t / env.step))] || 0) : 0;
+      samples.push({ t: round(t, 2), lum: round(st.lum, 3), motion: round(st.motion, 3), audio: round(audio, 3) });
+    }
+    if (media.kind === 'video' && media.el) { try { media.el.currentTime = 0; } catch (e) { } }
+    return { samples, duration: dur, hasAudio: !!env };
+  }
+
+  function scoreWindow(A, a, b) {
+    if (!A || !A.samples || !A.samples.length) return 0.5;
+    let motionSum = 0, lumSum = 0, audioSum = 0, n = 0;
+    for (const s of A.samples) {
+      if (s.t < a - 0.18 || s.t > b + 0.18) continue;
+      motionSum += s.motion; lumSum += s.lum; audioSum += s.audio || 0; n++;
+    }
+    if (!n) return 0.5;
+    const mot = motionSum / n, lum = lumSum / n, aud = audioSum / n;
+    let sc = mot * 0.55 + aud * 0.45 + lum * 0.15;
+    if (A.hasAudio && aud < 0.03) sc *= 0.72; // silence penalty heuristic
+    return clamp(sc, 0, 1.2);
+  }
+
+  function pickHighlights(media, style, want) {
+    const total = media.duration; const beat = 60 / style.bpm;
+    const out = [];
+    if (total <= style.maxCut * 1.1) return [{ in: 0, dur: round(total, 2), highlight: false }];
+    for (let k = 0; k < want; k++) {
+      const rawTarget = clamp(style.beatPattern[(k + 1) % style.beatPattern.length] * beat, style.minCut, style.maxCut);
+      const target = Math.min(rawTarget, total * 0.8);
+      let best = null;
+      const step = Math.max(0.05, total / 100);
+      for (let s = 0; s + target <= total + 1e-6; s += step) {
+        let ok = true;
+        for (const o of out) {
+          const ov = Math.min(o.in + o.dur, s + target) - Math.max(o.in, s);
+          if (ov > 0.3 * Math.min(o.dur, target)) { ok = false; break; }
+        }
+        if (!ok) continue;
+        const sc = scoreWindow(media.analysis, s, s + target);
+        const v = sc * (1 - 0.12 * Math.abs((s + target / 2) / total - 0.5));
+        if (!best || v > best.v) best = { s, v, sc };
+      }
+      if (!best) break;
+      out.push({ in: round(best.s, 2), dur: round(target, 2), highlight: true, score: round(best.sc, 3) });
+    }
+    return out.length ? out : [{ in: 0, dur: round(total, 2), highlight: false }];
+  }
+
+  function quantizeToBeat(rawDur, beat, minCut, maxCut, maxAvailable) {
+    const hi = Math.min(maxCut, maxAvailable == null ? Infinity : maxAvailable);
+    let beats = Math.max(1, Math.round(rawDur / beat));
+    let d = beats * beat;
+    if (d > hi) d = Math.max(1, Math.floor(hi / beat)) * beat;
+    if (d < Math.min(minCut, hi)) d = Math.min(minCut, hi);
+    d = clamp(d, 0.4, hi);
+    return round(d, 2);
+  }
+
+  async function runAutoCut() {
+    if (!state.media.length) { toast('먼저 샘플 프로젝트를 불러오거나 영상·사진을 올려 주세요'); return; }
+    if (state.exporting) return;
+    pause();
+    const style = STYLES[state.style];
+    const logEl = $('#autoLog'); logEl.innerHTML = '';
+    const log = (msg, cls) => { const d = document.createElement('div'); d.className = 'line ' + (cls || ''); d.textContent = msg; logEl.appendChild(d); };
+    const btn = $('#autoCutBtn'); btn.disabled = true; btn.textContent = '🧠 분석 중…';
+    try {
+      log('🎬 스타일 「' + style.name + '」 · ' + style.bpm + 'BPM 비트 그리드');
+      await wait(140);
+      for (const m of state.media) {
+        if (m.isVideo && !m.analysis) {
+          log('🔎 「' + m.name + '」 ' + m.duration.toFixed(1) + '초 분석 중… (장면 밝기·움직임' + (m.kind === 'video' ? '·오디오 에너지' : '') + ')');
+          await wait(40);
+          m.analysis = await analyzeMedia(m);
+          log('✓ 「' + m.name + '」 분석 완료', 'done');
+        }
+      }
+      log('✂️ 하이라이트 구간을 고르는 중…');
+      await wait(240);
+      const beat = 60 / style.bpm;
+      const cuts = [];
+      let beatIdx = 0;
+      for (const m of state.media) {
+        if (m.isVideo) {
+          const nCuts = Math.max(1, Math.min(2, Math.floor(m.duration / 3.2)));
+          const hl = pickHighlights(m, style, nCuts);
+          hl.forEach((h, k) => {
+            const avail = Math.max(0.4, m.duration - h.in - 0.05);
+            const dur = quantizeToBeat(h.dur, beat, style.minCut, style.maxCut, Math.min(m.duration, avail + 0.05));
+            const inT = round(clamp(h.in, 0, Math.max(0, m.duration - dur)), 2);
+            cuts.push({ id: uid(), mediaId: m.id, inTime: inT, duration: dur, motion: 'none', transition: 'cut', text: '', autoTrim: true, hlIndex: k, hl: h });
+            if (h.highlight) log('🎯 「' + m.name + '」 하이라이트 ' + (k + 1) + ': ' + fmtTime(inT) + ' ~ ' + fmtTime(inT + dur) + ' (점수 ' + (h.score != null ? h.score : '-') + ')', 'done');
+          });
+        } else {
+          const raw = style.beatPattern[beatIdx % style.beatPattern.length] * beat;
+          const dur = quantizeToBeat(raw, beat, style.minCut, style.maxCut);
+          beatIdx++;
+          cuts.push({ id: uid(), mediaId: m.id, inTime: 0, duration: dur, motion: style.motions[0], transition: 'cut', text: '', autoTrim: false });
+        }
+      }
+      if (cuts.length > 24) { cuts.length = 24; log('⚠️ 컷이 많아 앞 24컷만 사용했어요', 'warn'); }
+      let imgCount = 0;
+      cuts.forEach((c, i) => {
+        const media = getMedia(c.mediaId);
+        if (media && !media.isVideo) { c.motion = style.motions[imgCount % style.motions.length]; imgCount++; }
+        c.transition = i === 0 ? 'cut' : style.transitions[(i - 1) % style.transitions.length];
+      });
+      const total = cuts.reduce((a, c) => a + c.duration, 0);
+      log('⚡ 비트에 맞춰 ' + cuts.length + '컷 배치 완료 · 총 ' + total.toFixed(1) + '초', 'done');
+      await wait(160);
+      state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+      const scriptText = $('#scriptInput').value.trim();
+      if (scriptText) { syncScriptToCuts({ silent: true }); log('📝 입력한 대본을 컷에 자동 싱크했어요', 'done'); }
+      else { fillSampleCaptionData(); log('📝 스타일 샘플 자막을 컷에 배치했어요 (대본을 넣고 [대본 자동 싱크]를 누르면 교체)', 'done'); }
+      renderCuts(); updateTimeline(); render(); updateTransport();
+      toast('✨ ' + cuts.length + '컷 자동 편집 완료! ▶ 재생을 눌러 확인하세요');
+    } catch (err) {
+      console.error(err);
+      log('⚠️ 자동 컷편집 중 오류: ' + (err && err.message ? err.message : err), 'warn');
+      toast('자동 컷편집 중 문제가 생겼어요. 다시 시도해 주세요.');
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ AI 자동 컷편집 실행';
+    }
+  }
+
+  // ============================================================
+  //  Script / subtitle sync
+  // ============================================================
+  function splitSentences(text) {
+    const out = [];
+    text.split(/\n+/).forEach((line) => {
+      const parts = line.match(/[^.!?~…]+[.!?~…]*/g) || [];
+      parts.forEach((p) => { const s = p.trim(); if (s) out.push(s); });
+    });
+    return out;
+  }
+  function splitToCount(sentences, n) {
+    let arr = sentences.slice();
+    let guard = 0;
+    while (arr.length < n && guard++ < 60) {
+      let idx = -1, maxLen = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const L = stripStars(arr[i]).length;
+        if (L > maxLen && L > 6) { maxLen = L; idx = i; }
+      }
+      if (idx < 0) break;
+      const s = arr[idx];
+      const mid = Math.floor(s.length / 2);
+      const spaces = [];
+      for (let i = 0; i < s.length; i++) if (s[i] === ' ' && i > 2 && i < s.length - 3) spaces.push(i);
+      let cutPos = mid;
+      if (spaces.length) cutPos = spaces.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+      const a = s.slice(0, cutPos).trim(); let b = s.slice(cutPos).trim();
+      if (!a || !b) break;
+      arr.splice(idx, 1, a, b);
+    }
+    while (arr.length > n) {
+      let bi = 0, bestLen = Infinity;
+      for (let i = 0; i < arr.length - 1; i++) {
+        const L = stripStars(arr[i]).length + stripStars(arr[i + 1]).length;
+        if (L < bestLen) { bestLen = L; bi = i; }
+      }
+      arr.splice(bi, 2, arr[bi] + ' ' + arr[bi + 1]);
+    }
+    return arr;
+  }
+  function fillSampleCaptionData() {
+    const style = STYLES[state.style]; const n = state.cuts.length;
+    const lines = Array.from({ length: n }, (_, i) => style.samples[i % style.samples.length]);
+    state.cuts.forEach((c, i) => { c.text = lines[i]; });
+    $('#scriptInput').value = lines.join('\n');
+  }
+  function fillSampleSubs() {
+    if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 AI 자동 컷편집을 실행해 주세요'); return; }
+    fillSampleCaptionData(); renderCuts(); render();
+    toast('💬 스타일 샘플 자막을 채웠어요 — 고쳐서 [대본 자동 싱크]를 눌러 보세요');
+  }
+  function syncScriptToCuts(opts) {
+    opts = opts || {};
+    if (!state.cuts.length) { toast('컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+    const raw = $('#scriptInput').value.trim();
+    if (!raw) { toast('대본을 먼저 입력해 주세요'); return; }
+    const sents = splitSentences(raw);
+    if (!sents.length) { toast('문장을 찾지 못했어요'); return; }
+    const n = state.cuts.length;
+    const groups = splitToCount(sents, n);
+    state.cuts.forEach((cut, i) => { cut.text = groups[i] || ''; });
+    if ($('#syncDurChk').checked) {
+      const total = totalDuration();
+      const weights = state.cuts.map((c) => Math.max(4, stripStars(c.text || '').length + 2));
+      const sum = weights.reduce((a, b) => a + b, 0);
+      let durs = weights.map((w) => total * w / sum);
+      const maxOf = (i) => {
+        const c = state.cuts[i]; const m = getMedia(c.mediaId);
+        let maxD = 8; if (m && m.isVideo) maxD = Math.max(0.4, m.duration - c.inTime);
+        return Math.min(8, maxD);
+      };
+      durs = durs.map((d, i) => clamp(d, 0.5, maxOf(i)));
+      const s2 = durs.reduce((a, b) => a + b, 0);
+      if (s2 > 0) durs = durs.map((d) => d * total / s2);
+      durs = durs.map((d, i) => round(clamp(d, 0.5, maxOf(i)), 1));
+      state.cuts.forEach((c, i) => { c.duration = Math.max(0.4, durs[i]); });
+    }
+    if (state.time > totalDuration()) state.time = totalDuration();
+    renderCuts(); updateTimeline(); render(); updateTransport();
+    if (!opts.silent) toast('⚡ 대본 ' + groups.filter(Boolean).length + '문장을 ' + n + '컷에 자동 싱크했어요');
+  }
+
+  // ============================================================
+  //  Timeline bar & transport
+  // ============================================================
+  let isScrubbing = false;
+  function updateTimeline() {
+    const bar = $('#timelineBar'); const cuts = state.cuts;
+    bar.innerHTML = '';
+    if (!cuts.length) { bar.innerHTML = '<div class="timeline-empty">타임라인 — 컷을 만들면 여기에 표시됩니다</div>'; return; }
+    cuts.forEach((c, i) => {
+      const m = getMedia(c.mediaId);
+      const seg = document.createElement('button');
+      seg.type = 'button';
+      seg.className = 'tl-seg' + (m && m.isVideo ? (m.kind === 'sample' ? ' sample-vid' : ' vid') : '');
+      seg.style.flex = c.duration + ' 1 0';
+      seg.dataset.idx = i;
+      seg.textContent = String(i + 1);
+      seg.title = '#' + (i + 1) + ' · ' + c.duration.toFixed(1) + '초 · ' + (m ? m.name : '');
+      bar.appendChild(seg);
+    });
+    const ph = document.createElement('div'); ph.className = 'tl-playhead'; ph.id = 'tlPlayhead'; bar.appendChild(ph);
+    updateTimelinePlayhead();
+  }
+  function updateTimelinePlayhead() {
+    const ph = $('#tlPlayhead'); const total = totalDuration(); if (!ph || !total) return;
+    const ratio = clamp(state.time / total, 0, 1);
+    ph.style.left = 'calc(4px + (100% - 8px) * ' + ratio.toFixed(4) + ')';
+    const idx = findCutIndexAt(state.time);
+    $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('active', +s.dataset.idx === idx));
+  }
+  function updateActiveCard(idx) {
+    $$('#cutList .cut-card').forEach((c) => c.classList.toggle('active', +c.dataset.idx === idx));
+  }
+  function updateTransport() {
+    const total = totalDuration();
+    if (!isScrubbing) { const sc = $('#scrubber'); sc.max = Math.max(0.01, total); sc.value = state.time; }
+    $('#timeLabel').textContent = fmtTime(state.time) + ' / ' + fmtTime(total);
+    $('#playBtn').textContent = state.playing ? '❚❚' : '▶';
+    const idx = findCutIndexAt(state.time);
+    const lbl = $('#cutNowLabel');
+    if (idx < 0) lbl.textContent = '컷 없음';
+    else {
+      const c = state.cuts[idx]; const txt = stripStars(c.text || '');
+      lbl.textContent = '컷 #' + (idx + 1) + (txt ? ' · ' + txt.slice(0, 16) : '');
+      updateActiveCard(idx);
+    }
+    const ph = $('#tlPlayhead'); if (ph && total) ph.style.left = 'calc(4px + (100% - 8px) * ' + clamp(state.time / total, 0, 1).toFixed(4) + ')';
+    $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('active', +s.dataset.idx === idx));
+  }
+
+  // ============================================================
+  //  Playback
+  // ============================================================
+  function pauseAllVideos() {
+    state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.pause(); } catch (e) { } } });
+  }
+  function play() {
+    if (state.exporting) return;
+    if (!state.cuts.length) { toast('먼저 미디어를 불러오고 ✨ AI 자동 컷편집을 실행해 주세요'); return; }
+    if (state.time >= totalDuration() - 0.02) state.time = 0;
+    state.playing = true;
+    state.playTimeStart = state.time;
+    state.playWallStart = performance.now() / 1000;
+    state.lastCutKey = null;
+    if (state.mood !== 'off') Bgm.start(state.time, false);
+    updateTransport();
+    ensureLoop();
+  }
+  function pause() {
+    if (!state.playing) return;
+    state.playing = false;
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+    Bgm.stop();
+    pauseAllVideos();
+    state.lastCutKey = null;
+    updateTransport();
+    // snap active video to current frame
+    const idx = findCutIndexAt(state.time);
+    if (idx >= 0) {
+      const cut = state.cuts[idx]; const m = getMedia(cut.mediaId);
+      if (m && m.kind === 'video' && m.el) {
+        const local = state.time - cutStart(idx);
+        try { m.el.currentTime = clamp(cut.inTime + local, 0, Math.max(0, m.duration - 0.05)); } catch (e) { }
+      }
+    }
+    render();
+  }
+  let loopRunning = false;
+  function ensureLoop() { if (loopRunning) return; loopRunning = true; requestAnimationFrame(loopTick); }
+  function loopTick() {
+    loopRunning = false;
+    if (!state.playing || state.exporting) return;
+    const total = totalDuration();
+    const wall = performance.now() / 1000;
+    state.time = Math.min(total, state.playTimeStart + (wall - state.playWallStart));
+    if (state.time >= total) { state.time = total; pause(); updateTransport(); return; }
+    stepPlayback();
+    render();
+    updateTransport();
+    loopRunning = true; requestAnimationFrame(loopTick);
+  }
+  function stepPlayback() {
+    const idx = findCutIndexAt(state.time); if (idx < 0) return;
+    const cut = state.cuts[idx]; const local = state.time - cutStart(idx);
+    const key = idx + ':' + cut.id;
+    const media = getMedia(cut.mediaId);
+    if (key !== state.lastCutKey) {
+      state.lastCutKey = key;
+      state.media.forEach((m) => { if (m.kind === 'video' && m.el && (!media || m.id !== media.id)) { try { m.el.pause(); } catch (e) { } } });
+      if (media && media.kind === 'video' && media.el) {
+        try {
+          media.el.currentTime = clamp(cut.inTime, 0, Math.max(0, media.duration - 0.05));
+          const pr = media.el.play(); if (pr && pr.catch) pr.catch(() => { });
+        } catch (e) { }
+      }
+      if (state.ttsOn) speakCut(cut);
+      updateActiveCard(idx);
+    }
+    if (media && media.kind === 'video' && media.el && !media.el.paused) {
+      const target = cut.inTime + local;
+      if (Math.abs(media.el.currentTime - target) > 0.28 && target < media.duration - 0.05) { try { media.el.currentTime = target; } catch (e) { } }
+    }
+  }
+  function seekTo(t) {
+    const total = totalDuration();
+    state.time = clamp(t, 0, total);
+    if (state.playing) {
+      state.playTimeStart = state.time; state.playWallStart = performance.now() / 1000; state.lastCutKey = null;
+      try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+      if (state.mood !== 'off') Bgm.start(state.time, false);
+    }
+    const idx = findCutIndexAt(state.time);
+    const cut = idx >= 0 ? state.cuts[idx] : null;
+    const media = cut ? getMedia(cut.mediaId) : null;
+    state.media.forEach((m) => { if (m.kind === 'video' && m.el && (!cut || m.id !== cut.mediaId)) { try { m.el.pause(); } catch (e) { } } });
+    if (media && media.kind === 'video' && media.el) {
+      const local = state.time - cutStart(idx);
+      try { media.el.currentTime = clamp(cut.inTime + local, 0, Math.max(0, media.duration - 0.05)); } catch (e) { }
+      if (state.playing) { const pr = media.el.play(); if (pr && pr.catch) pr.catch(() => { }); }
+      else { try { media.el.pause(); } catch (e) { } }
+    }
+    if (!state.playing) render();
+    updateTransport();
+  }
+
+  // ============================================================
+  //  TTS (browser speechSynthesis)
+  // ============================================================
+  function setVoiceNote(msg, kind) {
+    const el = $('#voiceNote'); el.hidden = false;
+    el.className = 'notice' + (kind === 'soft' ? ' soft' : kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
+    el.textContent = msg;
+  }
+  function refreshVoices() {
+    if (!('speechSynthesis' in window)) { setVoiceNote('이 브라우저는 음성 합성(speechSynthesis)을 지원하지 않아요.', 'err'); return; }
+    let all = [];
+    try { all = speechSynthesis.getVoices() || []; } catch (e) { all = []; }
+    const ko = all.filter((v) => /^ko/i.test(v.lang));
+    const sel = $('#voiceSelect'); sel.innerHTML = '';
+    if (ko.length) {
+      ko.forEach((v) => { const o = document.createElement('option'); o.value = v.voiceURI; o.textContent = v.name + ' (' + v.lang + ')'; sel.appendChild(o); });
+      if (!ko.some((v) => v.voiceURI === state.voiceURI)) state.voiceURI = ko[0].voiceURI;
+      sel.value = state.voiceURI;
+      setVoiceNote('한국어 목소리 ' + ko.length + '개를 찾았어요. 재생하면 컷 자막을 그때그때 읽어 줍니다.', 'ok');
+    } else {
+      const o = document.createElement('option'); o.value = ''; o.textContent = all.length ? '한국어 음성 없음' : '음성 목록을 불러오는 중…'; sel.appendChild(o);
+      if (all.length) setVoiceNote('이 브라우저/OS에서는 한국어 음성을 찾지 못했어요. OS 음성 설정에서 한국어를 추가하거나 Chrome·Edge에서 다시 열어 보세요. (BGM·자막·내보내기는 정상 동작)', 'soft');
+      else setVoiceNote('브라우저 음성 목록을 기다리는 중이에요. 목소리가 안 보이면 페이지를 새로고침해 보세요.', 'soft');
+    }
+  }
+  function speakCut(cut) {
+    if (!('speechSynthesis' in window)) return;
+    const text = stripStars(cut.text || '').trim(); if (!text) return;
+    try { speechSynthesis.cancel(); } catch (e) { }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = state.ttsRate; u.pitch = state.ttsPitch;
+    try { const v = (speechSynthesis.getVoices() || []).find((x) => x.voiceURI === state.voiceURI); if (v) u.voice = v; } catch (e) { }
+    try { speechSynthesis.speak(u); } catch (e) { }
+  }
+  function previewVoice() {
+    if (!('speechSynthesis' in window)) { toast('이 브라우저는 음성 합성을 지원하지 않아요'); return; }
+    let text = state.cuts.map((c) => stripStars(c.text || '')).filter(Boolean).join(' ');
+    if (!text) text = $('#scriptInput').value.replace(/\*/g, '').trim();
+    if (!text) { toast('읽을 대본이 없어요'); return; }
+    try { speechSynthesis.cancel(); } catch (e) { }
+    const u = new SpeechSynthesisUtterance(text.slice(0, 400));
+    u.lang = 'ko-KR'; u.rate = state.ttsRate; u.pitch = state.ttsPitch;
+    try { const v = (speechSynthesis.getVoices() || []).find((x) => x.voiceURI === state.voiceURI); if (v) u.voice = v; } catch (e) { }
+    try { speechSynthesis.speak(u); } catch (e) { }
+    toast('🔊 보이스 미리듣기 중…');
+  }
+
+  // ============================================================
+  //  BGM (Web Audio synthesized loops)
+  // ============================================================
+  const Bgm = (function () {
+    let ac = null, master = null, sessionGain = null, streamDest = null, timer = null, running = false, startT = 0, nextStep = 0, noiseBuf = null;
+    const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    function ensure() {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+        ac = new AC();
+        master = ac.createGain(); master.gain.value = state.bgmVol * 0.5; master.connect(ac.destination);
+        noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state === 'suspended') { try { ac.resume(); } catch (e) { } }
+      return ac;
+    }
+    function setVolume(v) { if (master && ac) { try { master.gain.setTargetAtTime(v * 0.5, ac.currentTime, 0.02); } catch (e) { master.gain.value = v * 0.5; } } }
+    function stepDur() { const bpm = (STYLES[state.style] && STYLES[state.style].bpm) || 110; return 60 / bpm / 4; }
+    function note(t, freq, dur, type, gain, opts) {
+      if (!sessionGain || !ac) return;
+      opts = opts || {};
+      const o = ac.createOscillator(); const g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(Math.max(20, freq), t);
+      if (opts.slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, opts.slideTo), t + dur * 0.8);
+      const atk = opts.attack == null ? 0.008 : opts.attack;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(sessionGain);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    function noise(t, dur, gain, ftype, freq, q) {
+      if (!sessionGain || !noiseBuf || !ac) return;
+      const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = ftype; f.frequency.value = freq; f.Q.value = q || 1;
+      const g = ac.createGain(); g.gain.setValueAtTime(Math.max(0.0002, gain), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(sessionGain);
+      s.start(t); s.stop(t + dur + 0.02);
+    }
+    function scheduleStep(step, t) {
+      const mood = state.mood; if (mood === 'off' || !sessionGain) return;
+      const s = step % 16, bar = Math.floor(step / 16) % 4;
+      if (mood === 'pop') {
+        const cords = [[60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65]];
+        const roots = [48, 43, 45, 41];
+        const ch = cords[bar], root = roots[bar];
+        if (s === 0 || s === 8 || s === 6) note(t, midi(root), 0.22, 'sine', 0.3);
+        if (s === 0 || s === 8 || (s === 10 && bar % 2 === 1)) note(t, 150, 0.18, 'sine', 0.55, { slideTo: 45 });
+        if (s === 4 || s === 12) noise(t, 0.09, 0.22, 'bandpass', 1800, 0.9);
+        if (s % 4 === 2) noise(t, 0.04, 0.1, 'highpass', 7000);
+        if (s % 2 === 0) note(t, midi(ch[((s / 2) + bar) % 4] + 12), 0.16, 'triangle', 0.1);
+        if (s === 0) ch.slice(0, 3).forEach((n) => note(t, midi(n), 1.4, 'triangle', 0.035, { attack: 0.06 }));
+      } else if (mood === 'lofi') {
+        const chords = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];
+        const ch = chords[bar];
+        if (s === 0 || s === 10) {
+          ch.forEach((n, i) => { note(t + i * 0.012, midi(n), 1.1, 'sine', 0.075, { attack: 0.02 }); note(t + i * 0.012, midi(n), 1.0, 'triangle', 0.03, { attack: 0.03 }); });
+          note(t, 110, 0.22, 'sine', 0.34, { slideTo: 45 });
+        }
+        if (s === 8) noise(t, 0.12, 0.12, 'lowpass', 1300);
+        if (s % 2 === 0) noise(t, 0.035, 0.035, 'highpass', 5200);
+        if (s % 4 === 0) noise(t, 0.02, 0.03, 'bandpass', 2500, 0.6);
+      } else if (mood === 'calm') {
+        const prog = [[48, 55, 60, 64, 67, 72], [45, 52, 57, 60, 64, 69], [41, 48, 53, 57, 60, 65], [43, 50, 55, 59, 62, 67]];
+        const ch = prog[bar];
+        if (s % 2 === 0) note(t, midi(ch[((s / 2) + bar) % ch.length] + 12), 0.5, 'sine', 0.085, { attack: 0.015 });
+        if (s % 4 === 0) note(t, midi(ch[0] + 12), 1.2, 'sine', 0.1, { attack: 0.03 });
+        if (s === 0) {
+          ch.slice(1, 5).forEach((n) => note(t, midi(n), 2.4, 'sine', 0.032, { attack: 0.25 }));
+          note(t, midi(ch[0]), 2.2, 'triangle', 0.05, { attack: 0.2 });
+        }
+      }
+    }
+    function schedule() {
+      if (!running || !ac) return;
+      const sd = stepDur(); const horizon = ac.currentTime + 0.14;
+      let guard = 0;
+      while (startT + nextStep * sd < horizon && guard++ < 64) {
+        const t = startT + nextStep * sd;
+        if (t >= ac.currentTime - 0.03) scheduleStep(nextStep, Math.max(t, ac.currentTime + 0.005));
+        nextStep++;
+      }
+    }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+      running = false;
+      if (sessionGain && ac) {
+        const g = sessionGain; sessionGain = null;
+        try { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 220); } catch (e) { try { g.disconnect(); } catch (e2) { } }
+      }
+    }
+    function start(offset, withStream) {
+      if (!ensure()) return null;
+      stop();
+      running = true;
+      sessionGain = ac.createGain(); sessionGain.gain.value = 1; sessionGain.connect(master);
+      if (withStream) {
+        if (!streamDest) streamDest = ac.createMediaStreamDestination();
+        sessionGain.connect(streamDest);
+      }
+      try { master.gain.setTargetAtTime(state.bgmVol * 0.5, ac.currentTime, 0.02); } catch (e) { master.gain.value = state.bgmVol * 0.5; }
+      startT = ac.currentTime + 0.05 - (offset || 0);
+      nextStep = 0;
+      timer = setInterval(schedule, 25);
+      schedule();
+      return withStream ? streamDest.stream : null;
+    }
+    return { start, stop, setVolume, ensure };
+  })();
+
+  // ============================================================
+  //  Export (canvas.captureStream + MediaRecorder, real-time)
+  // ============================================================
+  let exportState = null;
+  function exportStepVideos(t) {
+    const idx = findCutIndexAt(t); if (idx < 0) return;
+    const cut = state.cuts[idx]; const local = t - cutStart(idx);
+    const key = 'exp:' + idx + ':' + cut.id; const media = getMedia(cut.mediaId);
+    if (key !== state.lastCutKey) {
+      state.lastCutKey = key;
+      state.media.forEach((m) => { if (m.kind === 'video' && m.el && (!media || m.id !== media.id)) { try { m.el.pause(); } catch (e) { } } });
+      if (media && media.kind === 'video' && media.el) {
+        try {
+          media.el.currentTime = clamp(cut.inTime, 0, Math.max(0, media.duration - 0.05));
+          const pr = media.el.play(); if (pr && pr.catch) pr.catch(() => { });
+        } catch (e) { }
+      }
+    }
+    if (media && media.kind === 'video' && media.el && !media.el.paused) {
+      const target = cut.inTime + local;
+      if (Math.abs(media.el.currentTime - target) > 0.25 && target < media.duration - 0.05) { try { media.el.currentTime = target; } catch (e) { } }
+    }
+  }
+  function startExport() {
+    if (state.exporting) return;
+    if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+    if (!('MediaRecorder' in window)) { toast('이 브라우저는 MediaRecorder를 지원하지 않아요 (Chrome·Edge 최신 버전 권장)'); return; }
+    pause();
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+    const cands = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    let mime = '';
+    for (const m of cands) { try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) { } }
+    const total = totalDuration();
+    const ec = document.createElement('canvas'); ec.width = W; ec.height = H; const ex = ec.getContext('2d');
+    const vStream = ec.captureStream(30);
+    let aStream = null;
+    if (state.mood !== 'off') { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
+    const tracks = vStream.getVideoTracks().concat(aStream ? aStream.getAudioTracks() : []);
+    const stream = new MediaStream(tracks);
+    let rec = null;
+    try {
+      rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 });
+    } catch (e) {
+      try { rec = new MediaRecorder(stream); } catch (e2) { toast('녹화기를 초기화하지 못했어요: ' + e2.message); Bgm.stop(); return; }
+    }
+    const chunks = [];
+    exportState = { rec, ec, ex, stream, vStream, cancelled: false, raf: 0, chunks };
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      if (!exportState) return;
+      cancelAnimationFrame(exportState.raf);
+      const cancelled = exportState.cancelled;
+      Bgm.stop(); pauseAllVideos();
+      try { stream.getTracks().forEach((tr) => tr.stop()); } catch (e) { }
+      state.exporting = false;
+      $('#exportOverlay').hidden = true;
+      exportState = null;
+      if (cancelled) { toast('내보내기를 취소했어요'); updateTransport(); render(); return; }
+      if (!chunks.length) { toast('녹화된 데이터가 없어요. 다시 시도해 주세요'); return; }
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'cutflow_' + state.style + '_' + Date.now() + '.webm';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } }, 60000);
+      state.time = 0; state.lastCutKey = null;
+      updateTransport(); render();
+      toast('✓ 내보내기 완료! ' + (blob.size / 1024 / 1024).toFixed(1) + 'MB WebM 파일이 다운로드됩니다');
+    };
+    state.exporting = true; state.lastCutKey = null;
+    $('#exportOverlay').hidden = false;
+    $('#exportPct').textContent = '0%'; $('#exportBar').style.width = '0%';
+    $('#exportTimeNote').textContent = '영상 길이 ' + total.toFixed(1) + '초 · 실시간 렌더링이라 같은 시간이 걸려요';
+    pauseAllVideos();
+    state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.currentTime = 0; } catch (e) { } } });
+    try { rec.start(1000); } catch (e) { toast('녹화를 시작하지 못했어요: ' + e.message); state.exporting = false; exportState = null; $('#exportOverlay').hidden = true; Bgm.stop(); return; }
+    const wallStart = performance.now();
+    function loop() {
+      if (!exportState) return;
+      const elapsed = (performance.now() - wallStart) / 1000;
+      const t = Math.min(elapsed, Math.max(0, total - 0.001));
+      exportStepVideos(t);
+      renderProject(ex, t, { export: true });
+      try { ctx.drawImage(ec, 0, 0); } catch (e) { }
+      const pct = Math.min(100, Math.round((elapsed / total) * 100));
+      $('#exportPct').textContent = pct + '%'; $('#exportBar').style.width = pct + '%';
+      if (elapsed >= total + 0.25) { try { rec.stop(); } catch (e) { } return; }
+      exportState.raf = requestAnimationFrame(loop);
+    }
+    exportState.raf = requestAnimationFrame(loop);
+  }
+  function cancelExport() { if (exportState) { exportState.cancelled = true; try { exportState.rec.stop(); } catch (e) { } } }
+
+  // ============================================================
+  //  Cut list UI
+  // ============================================================
+  const thumbCache = new Map();
+  const PLACEHOLDER_THUMB = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="88" height="112"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><rect width="88" height="112" fill="url(#g)"/><text x="44" y="64" font-size="28" text-anchor="middle">🎬</text></svg>');
+
+  function makeThumbFromMedia(media, t) {
+    const tc = document.createElement('canvas'); tc.width = 88; tc.height = 112; const x = tc.getContext('2d');
+    x.fillStyle = '#111'; x.fillRect(0, 0, 88, 112);
+    if (media.kind === 'sample') {
+      media.drawFull(x, 88, 112, media.isVideo ? t : 0);
+    } else if (media.el) {
+      const sw = media.isVideo ? media.el.videoWidth : media.w; const sh = media.isVideo ? media.el.videoHeight : media.h;
+      if (sw && sh) { const base = Math.max(88 / sw, 112 / sh); x.drawImage(media.el, (88 - sw * base) / 2, (112 - sh * base) / 2, sw * base, sh * base); }
+    }
+    try { return tc.toDataURL('image/jpeg', 0.72); } catch (e) { return PLACEHOLDER_THUMB; }
+  }
+  function captureVideoThumb(media, t, cb) {
+    const v = media.el;
+    if (!v || v.readyState < 1) { cb(null); return; }
+    const done = () => {
+      try {
+        const tc = document.createElement('canvas'); tc.width = 88; tc.height = 112; const x = tc.getContext('2d');
+        x.fillStyle = '#111'; x.fillRect(0, 0, 88, 112);
+        const base = Math.max(88 / v.videoWidth, 112 / v.videoHeight);
+        x.drawImage(v, (88 - v.videoWidth * base) / 2, (112 - v.videoHeight * base) / 2, v.videoWidth * base, v.videoHeight * base);
+        cb(tc.toDataURL('image/jpeg', 0.72));
+      } catch (e) { cb(null); }
+    };
+    const target = clamp(t, 0, Math.max(0, (v.duration || 0) - 0.06));
+    if (Math.abs(v.currentTime - target) < 0.08 && v.readyState >= 2) { done(); return; }
+    let finished = false;
+    const onSeek = () => { if (finished) return; finished = true; v.removeEventListener('seeked', onSeek); done(); };
+    v.addEventListener('seeked', onSeek);
+    setTimeout(() => { if (!finished) { finished = true; v.removeEventListener('seeked', onSeek); cb(null); } }, 1200);
+    try { v.currentTime = target; } catch (e) { if (!finished) { finished = true; cb(null); } }
+  }
+  function hydrateThumbs() {
+    if (state.playing || state.exporting) return;
+    $$('#cutList .cut-thumb').forEach((img) => {
+      if (img.dataset.ready === '1') return;
+      const idx = +img.closest('.cut-card').dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
+      const media = getMedia(cut.mediaId); if (!media) { img.dataset.ready = '1'; return; }
+      const t0 = media.isVideo ? (cut.inTime + 0.05) : 0;
+      const key = media.id + ':' + (media.isVideo ? Math.round(t0 * 10) : 0);
+      if (thumbCache.has(key)) { img.src = thumbCache.get(key); img.dataset.ready = '1'; return; }
+      if (media.kind === 'sample' || !media.isVideo) {
+        const url = makeThumbFromMedia(media, t0); thumbCache.set(key, url); img.src = url; img.dataset.ready = '1';
+      } else {
+        img.dataset.ready = 'pending';
+        if (!img.getAttribute('src')) img.src = PLACEHOLDER_THUMB;
+        captureVideoThumb(media, t0, (url) => { if (url) { thumbCache.set(key, url); img.dataset.ready = '1'; img.src = url; } else { img.dataset.ready = '0'; } });
+      }
+    });
+  }
+  function optionsHtml(map, cur) {
+    return Object.keys(map).map((k) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + escHtml(map[k]) + '</option>').join('');
+  }
+  function cutCardHTML(cut, i) {
+    const media = getMedia(cut.mediaId);
+    const isVid = !!(media && media.isVideo);
+    const maxIn = isVid ? Math.max(0, round((media.duration || 0) - cut.duration, 2)) : 0;
+    cut.inTime = clamp(cut.inTime || 0, 0, maxIn);
+    const autoBadge = cut.autoTrim ? '<span class="badge auto" title="자동으로 고른 구간 (밝기·움직임·오디오 휴리스틱)">자동 컷 구간</span>' : '';
+    const hlInfo = cut.autoTrim && cut.hl && cut.hl.highlight === false ? '<span class="badge vid">원본 구간</span>' : '';
+    return '' +
+      '<div class="cut-head">' +
+        '<span class="drag-handle" draggable="true" title="드래그해서 순서 변경" aria-label="순서 변경 핸들">⋮⋮</span>' +
+        '<img class="cut-thumb" alt="" src="' + PLACEHOLDER_THUMB + '">' +
+        '<div class="cut-title">' +
+          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + '</div>' +
+          '<div class="cut-name">' + escHtml(media ? media.name : '삭제된 소스') + '</div>' +
+        '</div>' +
+        '<div class="cut-tools">' +
+          '<button type="button" class="icon-btn" data-act="left" ' + (i === 0 ? 'disabled' : '') + ' title="앞으로 이동">◀</button>' +
+          '<button type="button" class="icon-btn" data-act="right" ' + (i === state.cuts.length - 1 ? 'disabled' : '') + ' title="뒤로 이동">▶</button>' +
+          '<button type="button" class="icon-btn" data-act="dup" title="복제">⧉</button>' +
+          '<button type="button" class="icon-btn" data-act="del" title="삭제">🗑</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cut-grid">' +
+        '<div class="cut-field"><label>컷 길이 <output data-out="dur">' + cut.duration.toFixed(1) + '초</output></label>' +
+          '<input type="range" data-field="duration" min="0.4" max="' + (isVid ? Math.min(8, Math.max(0.4, media.duration)).toFixed(1) : '8') + '" step="0.1" value="' + cut.duration.toFixed(1) + '"></div>' +
+        '<div class="cut-field"><label>전환 효과</label><select data-field="transition">' + optionsHtml(TRANS_LABEL, cut.transition || 'cut') + '</select></div>' +
+        (isVid ?
+          '<div class="cut-field"><label>시작점 <output data-out="in">' + fmtTime(cut.inTime) + '</output></label>' +
+          '<input type="range" data-field="inTime" min="0" max="' + maxIn.toFixed(2) + '" step="0.1" value="' + cut.inTime.toFixed(1) + '"></div>' +
+          '<div class="cut-field"><label>모션(켄번즈)</label><select data-field="motion">' + optionsHtml(MOTION_LABEL, cut.motion || 'none') + '</select></div>'
+          :
+          '<div class="cut-field"><label>모션(켄번즈)</label><select data-field="motion">' + optionsHtml(MOTION_LABEL, cut.motion || 'zoomIn') + '</select></div>') +
+        '<div class="cut-field wide"><label>컷 자막 <span style="font-weight:600;color:var(--muted)">*강조*</span></label>' +
+          '<input type="text" data-field="text" value="' + escHtml(cut.text || '') + '" placeholder="이 컷에 표시할 자막 (비워 두면 자막 없음)"></div>' +
+      '</div>';
+  }
+  function renderCuts() {
+    const list = $('#cutList'); const cuts = state.cuts;
+    $('#cutEmpty').style.display = cuts.length ? 'none' : 'block';
+    $('#cutSummary').textContent = cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초';
+    if (!cuts.length) { list.innerHTML = ''; return; }
+    const frag = document.createDocumentFragment();
+    cuts.forEach((cut, i) => {
+      const media = getMedia(cut.mediaId);
+      if (media && media.isVideo) { const maxIn = Math.max(0, round(media.duration - cut.duration, 2)); cut.inTime = clamp(cut.inTime || 0, 0, maxIn); }
+      const card = document.createElement('div');
+      card.className = 'cut-card' + (i === findCutIndexAt(state.time) ? ' active' : '');
+      card.dataset.idx = i;
+      card.innerHTML = cutCardHTML(cut, i);
+      frag.appendChild(card);
+    });
+    list.innerHTML = ''; list.appendChild(frag);
+    hydrateThumbs();
+  }
+  function moveCut(from, to) {
+    if (from === to || from < 0 || to < 0 || from >= state.cuts.length || to >= state.cuts.length) return;
+    const [c] = state.cuts.splice(from, 1);
+    state.cuts.splice(to, 0, c);
+    state.cuts[0].transition = 'cut';
+    if (state.time > totalDuration()) state.time = totalDuration();
+    renderCuts(); updateTimeline(); render(); updateTransport();
+  }
+  function duplicateCut(idx) {
+    const c = state.cuts[idx]; if (!c) return;
+    const copy = Object.assign({}, c, { id: uid(), autoTrim: false });
+    state.cuts.splice(idx + 1, 0, copy);
+    renderCuts(); updateTimeline(); render(); updateTransport();
+    toast('컷을 복제했어요');
+  }
+  function deleteCut(idx) {
+    if (!state.cuts[idx]) return;
+    state.cuts.splice(idx, 1);
+    if (state.cuts.length && state.cuts[0]) state.cuts[0].transition = 'cut';
+    if (state.time > totalDuration()) state.time = totalDuration();
+    renderCuts(); updateTimeline(); render(); updateTransport();
+  }
+
+  // ============================================================
+  //  UI renderers (style cards, presets, etc.)
+  // ============================================================
+  function renderStyleCards() {
+    $('#styleCards').innerHTML = Object.keys(STYLES).map((id) => {
+      const s = STYLES[id]; const on = state.style === id;
+      return '<button type="button" class="style-card' + (on ? ' on' : '') + '" data-style="' + id + '" role="radio" aria-checked="' + on + '">' +
+        '<span class="sc-check">✓</span>' +
+        '<div class="sc-emo">' + s.emoji + '</div>' +
+        '<div class="sc-name">' + escHtml(s.name) + '</div>' +
+        '<div class="sc-desc">' + escHtml(s.desc) + '</div>' +
+        '<div class="sc-meta"><span>' + s.minCut + '~' + s.maxCut + '초 컷</span><span>' + s.bpm + 'BPM</span><span>' + s.samples.length + '개 샘플 자막</span></div>' +
+        '</button>';
+    }).join('');
+  }
+  function renderPresetButtons() {
+    $('#subPresetBtns').innerHTML = Object.keys(SUBS).map((id) => {
+      const P = SUBS[id]; const on = state.subPreset === id;
+      return '<button type="button" class="preset-card' + (on ? ' on' : '') + '" data-preset="' + id + '" role="radio" aria-checked="' + on + '">' +
+        '<div class="pv ' + P.pv + '">' + PRESET_PREVIEW[id] + '</div><div class="pn">' + escHtml(P.name) + '</div></button>';
+    }).join('');
+  }
+  function syncSubUI() {
+    $('#accentColor').value = state.accent;
+    $('#subSize').value = state.subSize;
+    $('#subSizeVal').textContent = Math.round(state.subSize * 100) + '%';
+    $('#subOn').checked = state.subsOn;
+    $$('#posBtns button').forEach((b) => b.classList.toggle('on', b.dataset.pos === state.subPos));
+    $$('#subPresetBtns .preset-card').forEach((b) => { const on = b.dataset.preset === state.subPreset; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  }
+  function syncBgmUI() {
+    $$('#bgmBtns button').forEach((b) => b.classList.toggle('on', b.dataset.mood === state.mood));
+    const s = STYLES[state.style];
+    $('#bgmTempo').textContent = 'BPM ' + s.bpm;
+    $('#bgmVol').value = state.bgmVol;
+    $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%';
+  }
+  function setStyle(id) {
+    if (!STYLES[id]) return;
+    state.style = id;
+    const s = STYLES[id];
+    state.subPreset = s.subPreset; state.accent = s.accent; state.mood = s.mood;
+    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI();
+    if (state.playing && state.mood !== 'off') Bgm.start(state.time, false);
+    render();
+    toast('스타일 「' + s.name + '」 적용 — 자막·BGM 기본값도 바뀌었어요. [AI 자동 컷편집]을 다시 누르면 이 스타일로 컷을 새로 짭니다');
+  }
+
+  // ============================================================
+  //  STT demo (Web Speech API) — honest, browser-only
+  // ============================================================
+  let recog = null, recogActive = false, recogBase = '';
+  function toggleSTT() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const st = $('#sttStatus'); const btn = $('#sttBtn');
+    if (!SR) {
+      st.hidden = false; st.className = 'notice';
+      st.textContent = '이 브라우저는 Web Speech API 음성 인식을 지원하지 않아요 (Chrome·Edge 데스크톱 권장). Whisper 전사는 정식 버전에서 서버 연동 예정입니다.';
+      return;
+    }
+    if (recogActive) { try { recog.stop(); } catch (e) { } return; }
+    try {
+      recog = new SR(); recog.lang = 'ko-KR'; recog.continuous = true; recog.interimResults = true;
+      const cur = $('#scriptInput').value.trim();
+      recogBase = cur ? cur + '\n' : '';
+      let finalText = '';
+      recog.onstart = () => {
+        recogActive = true; btn.textContent = '⏹ 인식 중지'; st.hidden = false; st.className = 'notice soft';
+        st.textContent = '🎤 듣고 있어요… 말씀하세요. (브라우저 음성 인식 데모 · 인식은 브라우저/OS 음성 서비스를 거칩니다)';
+      };
+      recog.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+        }
+        $('#scriptInput').value = (recogBase + finalText + interim).trim();
+      };
+      recog.onerror = (ev) => {
+        recogActive = false; btn.textContent = '🎤 STT 데모 (브라우저 음성 인식)'; st.hidden = false; st.className = 'notice err';
+        st.textContent = '음성 인식 오류: ' + (ev && ev.error ? ev.error : 'unknown') + ' — 마이크 권한과 네트워크를 확인해 주세요.';
+      };
+      recog.onend = () => {
+        recogActive = false; btn.textContent = '🎤 STT 데모 (브라우저 음성 인식)';
+        if (st.textContent.indexOf('🎤') === 0) { st.className = 'notice ok'; st.textContent = '✓ 인식 결과를 대본에 넣었어요. [⚡ 대본 자동 싱크]를 눌러 컷에 배분하세요.'; }
+      };
+      recog.start();
+    } catch (e) {
+      st.hidden = false; st.className = 'notice err'; st.textContent = '음성 인식을 시작하지 못했어요: ' + e.message;
+    }
+  }
+
+  // ============================================================
+  //  Event wiring
+  // ============================================================
+  function bindEvents() {
+    // play controls
+    $('#playBtn').addEventListener('click', () => { state.playing ? pause() : play(); });
+    $('#restartBtn').addEventListener('click', () => seekTo(0));
+    const scrub = $('#scrubber');
+    scrub.addEventListener('input', () => { isScrubbing = true; seekTo(parseFloat(scrub.value) || 0); });
+    scrub.addEventListener('change', () => { isScrubbing = false; });
+    scrub.addEventListener('pointerup', () => { isScrubbing = false; });
+
+    $('#timelineBar').addEventListener('click', (e) => {
+      const seg = e.target.closest('.tl-seg'); if (seg) seekTo(cutStart(+seg.dataset.idx));
+    });
+
+    $('#exportBtn').addEventListener('click', startExport);
+    $('#exportCancelBtn').addEventListener('click', cancelExport);
+    $('#resetBtn').addEventListener('click', () => {
+      pause(); try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+      state.media.forEach((m) => { if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } } });
+      state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
+      $('#scriptInput').value = ''; $('#autoLog').innerHTML = '';
+      renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
+      toast('초기화했어요');
+    });
+
+    // source
+    const dz = $('#dropzone'); const fi = $('#fileInput');
+    dz.addEventListener('click', () => fi.click());
+    dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
+    fi.addEventListener('change', () => { addFiles(fi.files); fi.value = ''; });
+    ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
+    dz.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+    $('#sampleBtn').addEventListener('click', loadSample);
+    $('#mediaList').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) removeMedia(b.dataset.rm); });
+    $('#styleCards').addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) setStyle(b.dataset.style); });
+    $('#autoCutBtn').addEventListener('click', runAutoCut);
+
+    // cut list (delegated)
+    const list = $('#cutList');
+    list.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]'); if (!btn) return;
+      const card = btn.closest('.cut-card'); if (!card) return;
+      const idx = +card.dataset.idx; const act = btn.dataset.act;
+      if (act === 'left' && idx > 0) moveCut(idx, idx - 1);
+      else if (act === 'right' && idx < state.cuts.length - 1) moveCut(idx, idx + 1);
+      else if (act === 'dup') duplicateCut(idx);
+      else if (act === 'del') deleteCut(idx);
+    });
+    list.addEventListener('input', (e) => {
+      const field = e.target.dataset && e.target.dataset.field; if (!field) return;
+      const card = e.target.closest('.cut-card'); if (!card) return;
+      const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
+      if (field === 'duration') {
+        const media = getMedia(cut.mediaId);
+        let v = parseFloat(e.target.value) || 1;
+        if (media && media.isVideo) v = Math.min(v, Math.max(0.4, Math.min(8, media.duration)));
+        cut.duration = round(clamp(v, 0.4, 8), 1);
+        if (media && media.isVideo) cut.inTime = clamp(cut.inTime, 0, Math.max(0, media.duration - cut.duration));
+        const out = card.querySelector('[data-out="dur"]'); if (out) out.textContent = cut.duration.toFixed(1) + '초';
+        if (media && media.isVideo) {
+          const inRange = card.querySelector('[data-field="inTime"]');
+          if (inRange) { inRange.max = Math.max(0, round(media.duration - cut.duration, 2)); inRange.value = cut.inTime.toFixed(1); }
+          const inOut = card.querySelector('[data-out="in"]'); if (inOut) inOut.textContent = fmtTime(cut.inTime);
+        }
+        $('#cutSummary').textContent = state.cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초';
+        if (state.time > totalDuration()) state.time = totalDuration();
+        updateTimeline(); render(); updateTransport();
+      } else if (field === 'inTime') {
+        const media = getMedia(cut.mediaId); const v = parseFloat(e.target.value) || 0;
+        cut.inTime = clamp(v, 0, Math.max(0, ((media && media.duration) || 0) - cut.duration));
+        const out = card.querySelector('[data-out="in"]'); if (out) out.textContent = fmtTime(cut.inTime);
+        if (state.time < cutStart(idx) || state.time > cutStart(idx) + cut.duration) state.time = cutStart(idx);
+        if (!state.playing) seekTo(state.time); else render();
+      }
+    });
+    list.addEventListener('change', (e) => {
+      const field = e.target.dataset && e.target.dataset.field; if (!field) return;
+      const card = e.target.closest('.cut-card'); if (!card) return;
+      const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
+      if (field === 'transition') { cut.transition = e.target.value; render(); }
+      else if (field === 'motion') { cut.motion = e.target.value; render(); }
+      else if (field === 'text') { cut.text = e.target.value; render(); updateTransport(); }
+      else if (field === 'duration' || field === 'inTime') {
+        if (field === 'inTime') thumbCacheClear(cut.mediaId);
+        renderCuts(); updateTimeline(); render(); updateTransport();
+      }
+    });
+    // drag reorder
+    let dragIdx = null;
+    list.addEventListener('dragstart', (e) => {
+      const h = e.target.closest && e.target.closest('.drag-handle'); if (!h) return;
+      const card = h.closest('.cut-card'); dragIdx = +card.dataset.idx;
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragIdx)); } catch (err) { }
+      setTimeout(() => card.classList.add('dragging'), 0);
+    });
+    list.addEventListener('dragover', (e) => {
+      if (dragIdx === null) return;
+      const card = e.target.closest && e.target.closest('.cut-card'); if (!card) return;
+      e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (err) { }
+      $$('#cutList .cut-card').forEach((c) => c.classList.remove('drop-target'));
+      if (+card.dataset.idx !== dragIdx) card.classList.add('drop-target');
+    });
+    list.addEventListener('drop', (e) => {
+      if (dragIdx === null) return;
+      const card = e.target.closest && e.target.closest('.cut-card'); if (!card) return;
+      e.preventDefault(); const to = +card.dataset.idx; const from = dragIdx; dragIdx = null;
+      if (to !== from) moveCut(from, to);
+    });
+    list.addEventListener('dragend', () => { dragIdx = null; $$('#cutList .cut-card').forEach((c) => c.classList.remove('dragging', 'drop-target')); });
+
+    // script & subtitles
+    $('#syncScriptBtn').addEventListener('click', () => syncScriptToCuts());
+    $('#sampleSubsBtn').addEventListener('click', fillSampleSubs);
+    $('#sttBtn').addEventListener('click', toggleSTT);
+    $('#subPresetBtns').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset]'); if (!b) return;
+      state.subPreset = b.dataset.preset; syncSubUI(); render();
+    });
+    $('#posBtns').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pos]'); if (!b) return;
+      state.subPos = b.dataset.pos; syncSubUI(); render();
+    });
+    $('#subSize').addEventListener('input', (e) => { state.subSize = parseFloat(e.target.value) || 1; $('#subSizeVal').textContent = Math.round(state.subSize * 100) + '%'; render(); });
+    $('#accentColor').addEventListener('input', (e) => { state.accent = e.target.value; render(); });
+    $('#accentSwatches').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-color]'); if (!b) return;
+      state.accent = b.dataset.color; $('#accentColor').value = state.accent; render();
+    });
+    $('#subOn').addEventListener('change', (e) => { state.subsOn = e.target.checked; render(); });
+
+    // voice & BGM
+    const sel = $('#voiceSelect');
+    if (sel) sel.addEventListener('change', () => { state.voiceURI = sel.value; });
+    $('#ttsRate').addEventListener('input', (e) => { state.ttsRate = parseFloat(e.target.value) || 1; $('#ttsRateVal').textContent = state.ttsRate.toFixed(2) + '×'; });
+    $('#ttsPitch').addEventListener('input', (e) => { state.ttsPitch = parseFloat(e.target.value) || 1; $('#ttsPitchVal').textContent = state.ttsPitch.toFixed(2); });
+    $('#ttsOn').addEventListener('change', (e) => { state.ttsOn = e.target.checked; if (!state.ttsOn) { try { speechSynthesis.cancel(); } catch (err) { } } });
+    $('#previewVoiceBtn').addEventListener('click', previewVoice);
+    $('#stopVoiceBtn').addEventListener('click', () => { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { } toast('읽기를 멈췄어요'); });
+    $('#bgmBtns').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mood]'); if (!b) return;
+      state.mood = b.dataset.mood; syncBgmUI();
+      if (state.playing) { if (state.mood === 'off') Bgm.stop(); else Bgm.start(state.time, false); }
+    });
+    $('#bgmVol').addEventListener('input', (e) => { state.bgmVol = parseFloat(e.target.value) || 0; $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%'; Bgm.setVolume(state.bgmVol); });
+
+    // cost modal
+    const modal = $('#costModal');
+    const openCost = () => { modal.hidden = false; };
+    const closeCost = () => { modal.hidden = true; };
+    $('#costBtn').addEventListener('click', openCost);
+    $('#costClose').addEventListener('click', closeCost);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeCost(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) { closeCost(); return; }
+      if (e.code === 'Space' && modal.hidden && !state.exporting && document.activeElement && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) {
+        e.preventDefault(); state.playing ? pause() : play();
+      }
+    });
+
+    if ('speechSynthesis' in window) {
+      try { speechSynthesis.addEventListener('voiceschanged', refreshVoices); } catch (e) { speechSynthesis.onvoiceschanged = refreshVoices; }
+    }
+  }
+  function thumbCacheClear(mediaId) {
+    Array.from(thumbCache.keys()).forEach((k) => { if (k.indexOf(mediaId + ':') === 0) thumbCache.delete(k); });
+  }
+
+  // ============================================================
+  //  Init
+  // ============================================================
+  function init() {
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI();
+    render(); refreshVoices(); bindEvents();
+    setTimeout(refreshVoices, 600);
+    if (document.fonts && document.fonts.load) {
+      Promise.all([
+        document.fonts.load('900 88px "Pretendard Variable"', '강조 테스트'),
+        document.fonts.load('700 76px "Nanum Myeongjo"', '감성 명조')
+      ]).then(() => render()).catch(() => { });
+      if (document.fonts.ready) document.fonts.ready.then(() => render()).catch(() => { });
+    }
+  }
+  init();
+
+  // QA / debug hook (read-mostly)
+  window.CutFlow = {
+    state, STYLES, SUBS,
+    loadSample, runAutoCut, play, pause, seekTo, startExport, setStyle,
+    syncScriptToCuts, fillSampleSubs, render, totalDuration,
+    version: '0.1.0-demo'
+  };
+})();

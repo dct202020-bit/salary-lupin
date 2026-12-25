@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c14">
+<title>컷플로우 CutFlow — AI 숏폼 편집 스튜디오 (가칭 시안)</title>
+<meta name="description" content="영상·사진을 올리면 자동 컷편집·자막·AI 보이스·BGM까지 9:16 숏폼으로 만들어 주는 브라우저 시안. 서버 업로드 없이 무료로 체험합니다. (가칭 CutFlow · VLLO 등 타 서비스와 무관)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="컷플로우 CutFlow (가칭 시안)">
+<meta property="og:title" content="컷플로우 CutFlow — AI 숏폼 편집 스튜디오 (가칭 시안)">
+<meta property="og:description" content="영상·사진 업로드 → AI 자동 컷편집 → 자동 자막·보이스·BGM → 9:16 WebM 내보내기. 브라우저에서 무료로 체험하는 숏폼 편집 시안.">
+<meta property="og:url" content="https://dct202020-bit.github.io/salary-lupin/shorts-ai/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4d8d'/%3E%3Cstop offset='.55' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0c14'/%3E%3Cpath d='M25 18v28l22-14z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span></div>
+      <div class="brand-text">
+        <h1>컷플로우 <em>CutFlow</em> <span class="proto-tag">가칭 · 시안</span></h1>
+        <p>AI 숏폼 편집 스튜디오 — 영상·사진을 올리면 알아서 컷편집 · 자막 · 보이스 · BGM</p>
+      </div>
+    </div>
+    <div class="top-chips">
+      <span class="chip chip-free">✓ 지금 무료 시안: 브라우저 TTS · 합성 BGM</span>
+      <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스</span>
+      <button class="btn ghost sm" id="costBtn" type="button">💰 API 원가 계산기</button>
+    </div>
+  </div>
+</header>
+
+<main class="app">
+  <!-- LEFT: 9:16 preview stage -->
+  <section class="card stage" aria-label="9:16 미리보기">
+    <div class="stage-head">
+      <div class="flow-hint"><b>①</b> 샘플 불러오기 <i>→</i> <b>②</b> AI 자동 컷편집 <i>→</i> <b>③</b> 재생 · 내보내기</div>
+      <span class="pill-tiny">9:16 · 1080×1920</span>
+    </div>
+
+    <div class="phone-wrap">
+      <canvas id="previewCanvas" width="1080" height="1920" aria-label="숏폼 미리보기 캔버스"></canvas>
+      <div id="emptyHint" class="empty-hint">
+        <div class="empty-ico">🎬</div>
+        <p>아직 컷이 없어요</p>
+        <span>오른쪽에서 <b>샘플 프로젝트 불러오기</b>를 누르거나<br>영상·사진을 올려 보세요</span>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button id="playBtn" class="play-btn" type="button" aria-label="재생">▶</button>
+      <div class="scrub-wrap">
+        <input id="scrubber" type="range" min="0" max="100" step="0.01" value="0" aria-label="재생 위치">
+        <div class="time-row">
+          <span id="timeLabel">0:00.0 / 0:00.0</span>
+          <span id="cutNowLabel" class="cut-now">컷 없음</span>
+        </div>
+      </div>
+      <button id="restartBtn" class="btn ghost sm" type="button" title="처음으로">⏮</button>
+    </div>
+
+    <div id="timelineBar" class="timeline-bar" aria-label="컷 타임라인"></div>
+
+    <div class="stage-actions">
+      <button id="exportBtn" class="btn grad" type="button">⬇ 영상 내보내기 (WebM)</button>
+      <button id="resetBtn" class="btn ghost" type="button">초기화</button>
+    </div>
+    <p class="micro">내보내기는 브라우저 실시간 녹화(WebM 1080×1920)이며 <b>합성 BGM</b>이 함께 담깁니다. 브라우저 TTS 음성은 MediaRecorder에 녹음되지 않을 수 있어요(정직 안내). 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
+  </section>
+
+  <!-- RIGHT: editor panels -->
+  <div class="editor">
+
+    <!-- 1. Source & style -->
+    <section class="card panel" id="secSource">
+      <div class="panel-head">
+        <span class="step-no">1</span>
+        <div>
+          <h2>소스 가져오기 &amp; 스타일</h2>
+          <p class="sub">사진(JPG/PNG/WebP)·짧은 영상(MP4/WebM/MOV)을 여러 개 한 번에 올려도 돼요. 모든 처리는 이 브라우저 안에서만 이뤄집니다.</p>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="영상·사진 업로드">
+        <input id="fileInput" type="file" accept="image/*,video/*" multiple hidden>
+        <div class="dz-ico">📤</div>
+        <div class="dz-text">
+          <strong>여기로 영상·사진을 끌어다 놓거나 <u>클릭해서 선택</u></strong>
+          <span>사진 여러 장 + 짧은 영상 클립을 함께 올려도 자동으로 섞어 배치합니다</span>
+        </div>
+      </div>
+
+      <div class="row gap between wrap">
+        <button id="sampleBtn" class="btn soft" type="button">✨ 샘플 프로젝트 1클릭 불러오기</button>
+        <span id="mediaCount" class="micro">불러온 소스 0개</span>
+      </div>
+      <div id="mediaList" class="media-list"></div>
+
+      <h3 class="h3">스타일 페르소나</h3>
+      <div id="styleCards" class="style-cards" role="radiogroup" aria-label="스타일 페르소나"></div>
+
+      <button id="autoCutBtn" class="btn grad big" type="button">✨ AI 자동 컷편집 실행</button>
+      <div id="autoLog" class="auto-log" aria-live="polite"></div>
+
+      <p class="micro">※ 이 시안의 ‘AI 자동 컷편집’은 <b>브라우저 내 휴리스틱</b>(장면 밝기·움직임 변화, 오디오 에너지, 비트 그리드)으로 동작합니다. 외부 AI 서버를 호출하지 않으며, 정식 버전에서 LLM/비전 모델 기반 컷 선정으로 교체됩니다.</p>
+    </section>
+
+    <!-- 2. Cut timeline -->
+    <section class="card panel" id="secCuts">
+      <div class="panel-head">
+        <span class="step-no">2</span>
+        <div>
+          <h2>컷 타임라인 <span id="cutSummary" class="pill-tiny">0컷 · 0.0초</span></h2>
+          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·모션·자막을 컷별로 조정할 수 있어요.</p>
+        </div>
+      </div>
+      <div id="cutList" class="cut-list"></div>
+      <div id="cutEmpty" class="empty-box">아직 컷이 없어요. 위에서 소스를 불러오고 <b>✨ AI 자동 컷편집</b>을 실행해 보세요.</div>
+    </section>
+
+    <!-- 3. Script & subtitles -->
+    <section class="card panel" id="secScript">
+      <div class="panel-head">
+        <span class="step-no">3</span>
+        <div>
+          <h2>대본 &amp; 자동 자막</h2>
+          <p class="sub">대본을 문장 단위로 나눠 컷 타임라인에 자동 싱크합니다. <b>*단어*</b>처럼 별표로 감싸면 강조색이 적용돼요.</p>
+        </div>
+      </div>
+
+      <textarea id="scriptInput" class="script-area" rows="4" placeholder="예) 별내 카페 다녀왔어요. 라떼가 정말 맛있었어요. 주말엔 산책 코스로 추천!"></textarea>
+      <div class="row gap wrap mt8">
+        <button id="syncScriptBtn" class="btn grad sm" type="button">⚡ 대본 자동 싱크</button>
+        <button id="sampleSubsBtn" class="btn soft sm" type="button">💬 스타일 샘플 자막 채우기</button>
+        <button id="sttBtn" class="btn soft sm" type="button">🎤 STT 데모 (브라우저 음성 인식)</button>
+        <label class="chk"><input id="syncDurChk" type="checkbox" checked> 문장 길이에 맞춰 컷 길이 조정</label>
+      </div>
+      <div id="sttStatus" class="notice" hidden></div>
+      <div class="whisper-row">
+        <span class="chip chip-soon">Whisper API 전사 · 정식 버전 연동 예정</span>
+        <span class="micro">이 시안에서는 Whisper/TTS 유료 API를 호출하지 않습니다. (API 키 미연동 배지 — 진짜 AI 호출 아님)</span>
+      </div>
+
+      <h3 class="h3">자막 디자인</h3>
+      <div id="subPresetBtns" class="preset-grid" role="radiogroup" aria-label="자막 디자인 프리셋"></div>
+
+      <div class="sub-controls">
+        <div class="ctrl">
+          <label>위치</label>
+          <div class="seg" id="posBtns" role="group" aria-label="자막 위치">
+            <button type="button" data-pos="top">상단</button>
+            <button type="button" data-pos="mid">중앙</button>
+            <button type="button" data-pos="bottom" class="on">하단</button>
+          </div>
+        </div>
+        <div class="ctrl grow">
+          <label>글자 크기 <output id="subSizeVal">100%</output></label>
+          <input id="subSize" type="range" min="0.7" max="1.3" step="0.05" value="1">
+        </div>
+        <div class="ctrl">
+          <label>강조색</label>
+          <div class="color-row">
+            <input id="accentColor" type="color" value="#FFD84D" aria-label="강조색">
+            <div class="swatches" id="accentSwatches">
+              <button type="button" data-color="#FFD84D" style="--c:#FFD84D" aria-label="옐로우"></button>
+              <button type="button" data-color="#FF4D8D" style="--c:#FF4D8D" aria-label="핑크"></button>
+              <button type="button" data-color="#22D3EE" style="--c:#22D3EE" aria-label="시안"></button>
+              <button type="button" data-color="#A3FF5C" style="--c:#A3FF5C" aria-label="라임"></button>
+            </div>
+          </div>
+        </div>
+        <label class="chk"><input id="subOn" type="checkbox" checked> 자막 표시</label>
+      </div>
+    </section>
+
+    <!-- 4. Voice & BGM -->
+    <section class="card panel" id="secVoice">
+      <div class="panel-head">
+        <span class="step-no">4</span>
+        <div>
+          <h2>AI 보이스(TTS) &amp; BGM 리듬</h2>
+          <p class="sub">브라우저 내장 한국어 음성으로 대본을 컷 재생에 맞춰 읽어 주고, 합성 BGM이 비트에 맞춰 깔립니다.</p>
+        </div>
+      </div>
+
+      <div class="voice-grid">
+        <div class="ctrl">
+          <label>한국어 목소리</label>
+          <select id="voiceSelect"><option value="">불러오는 중…</option></select>
+        </div>
+        <div class="ctrl">
+          <label>속도 <output id="ttsRateVal">1.0×</output></label>
+          <input id="ttsRate" type="range" min="0.6" max="1.8" step="0.05" value="1">
+        </div>
+        <div class="ctrl">
+          <label>피치 <output id="ttsPitchVal">1.0</output></label>
+          <input id="ttsPitch" type="range" min="0.5" max="1.5" step="0.05" value="1">
+        </div>
+      </div>
+      <div class="row gap wrap align-center">
+        <label class="chk"><input id="ttsOn" type="checkbox" checked> 컷 재생에 맞춰 보이스 읽기</label>
+        <button id="previewVoiceBtn" class="btn soft sm" type="button">🔊 보이스 미리듣기</button>
+        <button id="stopVoiceBtn" class="btn ghost sm" type="button">■ 읽기 중지</button>
+      </div>
+      <div id="voiceNote" class="notice soft" hidden></div>
+
+      <h3 class="h3">합성 BGM (Web Audio · 저작권 걱정 없음)</h3>
+      <div class="row gap wrap align-center">
+        <div class="seg mood-seg" id="bgmBtns" role="group" aria-label="BGM 무드">
+          <button type="button" data-mood="off">끄기</button>
+          <button type="button" data-mood="pop" class="on">경쾌한 팝</button>
+          <button type="button" data-mood="lofi">로파이</button>
+          <button type="button" data-mood="calm">잔잔한 피아노</button>
+        </div>
+        <div class="ctrl grow inline">
+          <label>음량 <output id="bgmVolVal">50%</output></label>
+          <input id="bgmVol" type="range" min="0" max="1" step="0.05" value="0.5">
+        </div>
+        <span id="bgmTempo" class="pill-tiny">BPM 128</span>
+      </div>
+
+      <p class="micro">현재 무료 시안: <b>브라우저 TTS(speechSynthesis) · Web Audio 합성 BGM</b> / 정식 버전 연동 예정: <b>Whisper STT · ElevenLabs/Typecast 보이스</b>. 브라우저·OS에 한국어 음성이 없으면 보이스 미리듣기가 안 될 수 있습니다.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <p><b>컷플로우(CutFlow)</b>는 가칭 데모 시안이며 VLLO(블로)를 비롯한 어떤 서비스와도 무관합니다. · 폰트: Pretendard(OFL) · Nanum Myeongjo(OFL) · 모든 미디어는 서버에 업로드되지 않고 브라우저 메모리에서만 처리됩니다.</p>
+</footer>
+
+<!-- Cost calculator modal -->
+<div id="costModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="costTitle">
+    <div class="modal-head">
+      <h2 id="costTitle">💰 API 연동 원가 계산기 <span class="pill-tiny">참고용 추정</span></h2>
+      <button id="costClose" class="icon-btn" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub">쇼츠 1편(60초 · 대본 약 220자) 기준 · 2026년 12월 공개 요금표 기반 추정 · 환율 1,400원/$ 가정 · 세금 별도. 요금은 바뀔 수 있으니 정식 출시 전 공식 페이지를 확인하세요.</p>
+    <div class="table-wrap">
+      <table class="cost-table">
+        <thead><tr><th>항목</th><th>무료 시안 (지금)</th><th>정식 연동 예상</th></tr></thead>
+        <tbody>
+          <tr><td><b>음성 인식 (STT)</b></td><td>Web Speech API · <b>0원</b> (지원 브라우저 한정)</td><td>OpenAI Whisper <code>whisper-1</code> $0.006/분 → 60초 <b>$0.006 (약 8원)</b> · gpt-4o-mini-transcribe $0.003/분(약 4원)</td></tr>
+          <tr><td><b>대본·컷 분석 (LLM)</b></td><td>브라우저 휴리스틱 · <b>0원</b></td><td>GPT-4o-mini급 1회 ~1,500토큰 ≈ <b>$0.001 (약 1~2원)</b> 추정</td></tr>
+          <tr><td><b>AI 보이스 (TTS)</b></td><td>브라우저 speechSynthesis · <b>0원</b></td><td>ElevenLabs Creator $22/월 = 121,000크레딧(1글자=1크레딧) → 220자 ≈ <b>$0.04 (약 56원)</b><br>Typecast 베이직 ₩9,900/월 = 30,000크레딧(약 60분) → 60초 ≈ <b>약 165원</b></td></tr>
+          <tr><td><b>영상 렌더링 (FFmpeg)</b></td><td>브라우저 캔버스 녹화 · <b>0원</b></td><td>Cloud Run 등 무료 티어(월 180,000 vCPU·초) 내 <b>0원</b> · 초과 시 1편 약 10~30원 추정 (1080×1920 60초 ≈ 30~60 vCPU·초 가정)</td></tr>
+          <tr><td><b>호스팅·저장</b></td><td>GitHub Pages · <b>0원</b></td><td>정적 페이지 무료(Cloudflare Pages 등) + 영상 저장 시 GB당 월 ~$0.02 수준</td></tr>
+          <tr class="total"><td><b>1편당 총 원가 (추정)</b></td><td><b>0원</b></td><td><b>약 10원 ~ 250원</b> (보이스 엔진·렌더 방식에 따라)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 class="h3">플랜 구조 예시 (참고)</h3>
+    <ul class="cost-list">
+      <li><b>무료 체험</b> — 지금 시안 그대로: 브라우저 STT/TTS·합성 BGM·브라우저 내보내기. 월 0원.</li>
+      <li><b>베이직 (월 $5~6 또는 ₩9,900)</b> — ElevenLabs Starter(30,000크레딧/월, 상업적 이용 가능) 또는 Typecast 베이직(30,000크레딧 ≈ 60분/월). Whisper·서버 렌더 사용량은 편당 과금(1편 약 20~50원).</li>
+      <li><b>프로 (월 $22 또는 ₩39,000)</b> — ElevenLabs Creator(121,000크레딧/월 ≈ 200분) 또는 Typecast 프로(75,000크레딧 ≈ 150분). 월 100편 이상 만들 때 유리.</li>
+      <li><b>사용량 초과</b> — ElevenLabs 추가 크레딧 약 $0.30/1,000자 · Typecast·OpenAI는 사용량 과금. 1편당 원가에 비례해 요금제를 정하면 됩니다.</li>
+    </ul>
+    <p class="micro">무료 요금제(ElevenLabs Free 10,000크레딧/월, Typecast 무료 3,000크레딧)는 보통 <b>상업적 이용 제한·출처 표기 필수</b> 조건이 있어요. 수익화(스마트스토어·광고) 전에는 유료 플랜의 상업 라이선스를 확인하세요.<br>근거: OpenAI API Pricing(developers.openai.com/api/docs/pricing) · ElevenLabs Pricing(elevenlabs.io/pricing) · Typecast Pricing(typecast.ai/kr/pricing). 수치는 추정치입니다.</p>
+  </div>
+</div>
+
+<!-- Export overlay -->
+<div id="exportOverlay" class="overlay" hidden>
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-label="영상 내보내기 진행">
+    <div class="rec-dot"></div>
+    <h3>영상 내보내기 중…</h3>
+    <div class="bar"><div id="exportBar"></div></div>
+    <div class="pct"><span id="exportPct">0%</span> · <span id="exportTimeNote">실시간 렌더링</span></div>
+    <p class="micro">실시간 녹화라서 영상 길이만큼 걸립니다. 이 창을 닫지 마세요.<br>합성 BGM은 함께 녹음되지만, 브라우저 TTS 음성은 포함되지 않을 수 있습니다.</p>
+    <button id="exportCancelBtn" class="btn ghost sm" type="button">취소</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
