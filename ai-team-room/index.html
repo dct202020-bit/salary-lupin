@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261225d">
+<link rel="stylesheet" href="styles.css?v=20261225e">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -72,6 +72,16 @@
           <span class="mode-ico" aria-hidden="true">🔥</span>
           <span class="mode-text"><b>반박·보완 2라운드 토론</b><span>1라운드 의견 → 2라운드 반박·보완 → PM 최종 정리.</span></span>
         </label>
+        <label class="mode-card" data-mode="debate3">
+          <input type="radio" name="mode" value="debate3">
+          <span class="mode-ico" aria-hidden="true">⚔️</span>
+          <span class="mode-text"><b>아이디어 → 역할 실행 → 3회 반박·보완 <span class="new-tag">NEW</span></b><span>각자 아이디어 → 강점 역할 실행 → 3회 반박·보완 교차 재검토 → PM 최종 정리.</span></span>
+        </label>
+      </div>
+
+      <div class="toggle-row compress-row">
+        <div><b>🗜 라운드 요약 압축</b><div class="hint" id="compressHint">ON — 이전 라운드 발언을 핵심 주장·반박·수정안 요약본(약 20%)으로만 전달해 입력 토큰을 약 60% 절감해요.</div></div>
+        <label class="switch"><input type="checkbox" id="compressToggle" checked aria-label="라운드 요약 압축"><span class="slider"></span></label>
       </div>
 
       <div class="run-note" id="demoNotice">
@@ -106,6 +116,11 @@
           <button type="button" class="btn ghost sm" id="btnDownload" disabled>⬇ .md 저장</button>
           <button type="button" class="btn ghost sm" id="btnReset" disabled>🗑 대화 초기화</button>
         </div>
+      </div>
+      <div class="usage-strip" id="usageStrip" hidden>
+        <span class="usage-badge tok" id="usageTok">📊 누적 토큰 0</span>
+        <span class="usage-badge cost" id="usageCost">💰 예상 원가 ₩0</span>
+        <span class="usage-badge comp" id="usageComp">🗜 라운드 요약 압축 ON — 입력 토큰 절감 중</span>
       </div>
       <div id="timeline" class="timeline" aria-live="polite">
         <div class="empty-state">
@@ -212,6 +227,7 @@
             <option value="relay">순차 릴레이 토론</option>
             <option value="brainstorm">동시 브레인스토밍 + 비교</option>
             <option value="debate">반박·보완 2라운드 토론</option>
+            <option value="debate3">⚔️ 아이디어 → 역할 실행 → 3회 반박·보완</option>
           </select>
         </label>
         <label class="ctl"><span>하루 회의 횟수</span>
@@ -228,17 +244,24 @@
       <div class="callout warn small" id="costFreeWarn">
         ⚠️ Gemini 무료 티어는 <b>입력 내용이 모델 개선에 사용될 수 있어요</b>. 민감한 업무·개인정보는 입력하지 마세요.
       </div>
+      <div class="toggle-row">
+        <div><b>🗜 라운드 요약 압축으로 계산</b><div class="hint">ON이면 이전 발언을 발언당 64토큰(전문 320토큰의 약 20%)으로 요약해 전달한다고 가정해요</div></div>
+        <label class="switch"><input type="checkbox" id="costCompress" checked aria-label="라운드 요약 압축으로 계산"><span class="slider"></span></label>
+      </div>
       <div class="cost-summary" id="costSummary"></div>
+      <div class="cost-compare" id="costCompare"></div>
       <div class="cost-table-wrap" id="costTable"></div>
       <p class="hint" id="costNote">
         계산에는 <b>현재 켜져 있는 팀원과 선택한 모델</b>이 그대로 쓰여요. 단가는 100만 토큰당 USD(입력/출력) 기준이며, 실제 사용량과 다를 수 있어요.
         발언 1회 출력 450토큰(PM 600토큰 · ≈700~1,000자), 입력은 기본 400토큰(PM 650토큰) + 앞선 발언당 320토큰(최대 6,000토큰)으로 가정했어요.
+        「⚔️ 아이디어 → 역할 실행 → 3회 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3·R4 반박(직전 라운드 3건) → R5 3차 최종 검증(R2~R4 9건) → PM 최종 정리(전체 15건)를 문맥으로 잡았어요.
+        <b>요약 압축 ON</b>은 이전 발언을 발언당 64토큰(전문 320토큰의 약 20%)으로 요약해 전달한다고 가정합니다.
       </p>
     </div>
   </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261225d"></script>
+<script src="app.js?v=20261225e"></script>
 </body>
 </html>
