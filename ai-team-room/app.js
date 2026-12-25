@@ -410,12 +410,27 @@ function messageHtml(msg) {
 function scrollTimelineToBottom() {
   if (el.timeline.scrollHeight > el.timeline.clientHeight + 4 && getComputedStyle(el.timeline).overflowY === 'auto') {
     el.timeline.scrollTo({ top: el.timeline.scrollHeight, behavior: 'smooth' });
+  } else if (state.running && isNarrow()) {
+    // 모바일(세로 스택): 새 말풍선이 보이도록 화면을 따라 내려감
+    const last = el.timeline.lastElementChild;
+    if (last) {
+      const rect = last.getBoundingClientRect();
+      if (rect.bottom > window.innerHeight - 20) {
+        window.scrollBy({ top: Math.min(rect.bottom - window.innerHeight + 90, 420), behavior: 'smooth' });
+      }
+    }
   } else {
     const doc = document.documentElement;
     if (window.innerHeight + window.scrollY >= doc.scrollHeight - 280) {
       window.scrollTo({ top: doc.scrollHeight, behavior: 'smooth' });
     }
   }
+}
+function isNarrow() { return window.matchMedia('(max-width: 1040px)').matches; }
+function scrollIntoViewWithBar(elem) {
+  if (!elem) return;
+  const y = elem.getBoundingClientRect().top + window.scrollY - 78;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
 }
 
 /* ---------------- 최종 결론 카드 ---------------- */
@@ -992,6 +1007,7 @@ function beginRun(kind, topic) {
   renderTimeline();
   renderConclusion();
   updateRunButtons();
+  if (isNarrow()) requestAnimationFrame(() => scrollIntoViewWithBar(el.roomCard));
 }
 function endRun(aborted) {
   removeTypingMessages();
@@ -1005,6 +1021,9 @@ function endRun(aborted) {
   }
   renderTimeline();
   updateRunButtons();
+  if (!aborted && state.conclusion && isNarrow()) {
+    requestAnimationFrame(() => scrollIntoViewWithBar(el.conclusionWrap.querySelector('.conclusion')));
+  }
 }
 
 /* ---------------- 데모 모의 회의 ---------------- */
