@@ -63,3 +63,12 @@ VLLO(블로) 등 숏폼 편집 앱처럼 **영상·사진을 올리면 자동 �
 - 콘솔/런타임 오류 0건, 재생·일시정지 정상(재생 중 시간 0→8.05초 진행·컷 자막 전환), 데스크톱(1920) 가로 넘침 0px
 - 모바일 390×844 iframe: 가로 넘침 0px(문서 폭 375), 톤 2×2 그리드·목록 레이아웃 정상
 - 스크린샷: `downloads/shorts_ai_autoscript_desktop.png`, `downloads/shorts_ai_autoscript_mobile.png`
+
+### Gemini Vision 실제 프레임 분석 업그레이드 검증 (2026-12-25 밤, 커밋 `ef1ff47`→`d8a5051`→`536ca6f`)
+- 📌 사용자 피드백 반영: 화면을 보지 않고 지어낸 문구(`*라떼* 가격대는 5천원대`·`가성비 최고`·`분위기 미쳤어요` 등)를 기본 모드 문장 틀과 스타일 샘플 자막에서 **전부 제거**
+- 키 미입력 상태에서 안내 배지(‘지금은 화면을 직접 볼 수 없는 기본 모드예요…’) 표시 확인. 샘플 로드 → AI 자동 컷편집 직후 기본 모드가 확인된 샘플 씬 설명으로 자막 자동 배치(8컷 13.6초, `산 위로 해가 걸린 *하늘*`, `하트 라떼아트 라떼 *한 잔*` 등) → 지어낸 문구·과장·숫자 **0건**(`5천원/가성비/미쳤/대박/레전드/주차/웨이팅/시그니처/최고` 검색 0건)
+- 컷 #1 `컷 설명 메모`에 `채아 웃는 장면` 입력 후 `✨ 맞춤 자막 생성 (기본 모드)` → `채아 웃는 *장면*`으로 반영·`컷 메모` 배지·`샘플 씬` 배지 정상, 컷 자막·대본 입력창·미리보기 TTS 텍스트 동시 반영
+- 더미 키(`AIzaSyDUMMY_TEST_KEY_...`) 입력 → 💾 저장(‘localStorage에 저장된 키를 사용 중’ 표시, 본문·URL에 키 값 미노출) → `✨ 영상 분석해서 맞춤 자막 생성` → **실제 요청 확인**: `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent`, 헤더 `Content-Type` + `x-goog-api-key`, 본문 약 198KB, `inlineData` image/jpeg 프레임 **14장**(사진 5컷×1 + 영상 3컷×3: 시작·중간·끝, 컷별 라벨 포함 parts 37개), `systemInstruction` 765자, `responseMimeType: application/json` + responseSchema(cutIndex/observed/caption/reason)
+- 잘못된 키 응답: HTTP 400을 받아 `❌ Gemini API 키가 올바르지 않아요 (HTTP 400 · API 키 인증 실패). 키를 다시 확인해 주세요. · API key not valid. Please pass a valid API key. — 이전 자막은 덮어쓰지 않았어요.`를 정직하게 표시, 기존 자막 유지 확인. 보기/숨기기 토글 정상, 🗑 삭제 후 새로고침 시 키 없음·기본 모드 안내 배지 복귀(삭제 테스트 키가 localStorage에 남지 않음)
+- 콘솔/런타임 오류 0건, 데스크톱 1920 가로 넘침 0px(문서 폭 1905 ≤ 뷰포트), 모바일 390×844 iframe 에뮬레이션 가로 넘침 0px(문서 폭 375 ≤ 390, 넘치는 요소 0개)
+- 스크린샷: `downloads/shorts_ai_vision_desktop.png`, `downloads/shorts_ai_vision_mobile.png`
