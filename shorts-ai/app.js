@@ -1489,11 +1489,14 @@
     if (!('MediaRecorder' in window)) { toast('이 브라우저는 MediaRecorder를 지원하지 않아요 (Chrome·Edge 최신 버전 권장)'); return; }
     pause();
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
-    const cands = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const cands = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
     let mime = '';
     for (const m of cands) { try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) { } }
     const total = totalDuration();
-    const ec = document.createElement('canvas'); ec.width = W; ec.height = H; const ex = ec.getContext('2d');
+    const qSel = $('#exportQuality');
+    const qh = qSel && qSel.value === '720' ? 720 : 1080;
+    const ec = document.createElement('canvas'); ec.width = qh; ec.height = Math.round(qh * 16 / 9); const ex = ec.getContext('2d');
+    const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fctx = fc.getContext('2d');
     // captureStream(0) + requestFrame(): 렌더 루프가 직접 프레임을 밀어 넣어,
     // 백그라운드/가상 디스플레이처럼 rAF·합성 주기가 느린 환경에서도 프레임이 빠지지 않는다.
     const vStream = ec.captureStream(0);
@@ -1510,7 +1513,7 @@
       try { rec = new MediaRecorder(stream); } catch (e2) { toast('녹화기를 초기화하지 못했어요: ' + e2.message); Bgm.stop(); return; }
     }
     const chunks = [];
-    exportState = { rec, ec, ex, stream, vStream, cancelled: false, timer: 0, chunks, frameCount: 0, mirror: vTrack && vTrack.mirrorStream, wallStart: 0 };
+    exportState = { rec, ec, ex, fc, fctx, stream, vStream, cancelled: false, timer: 0, chunks, frameCount: 0, wallStart: 0 };
     if (vTrack && 'mirrorStream' in vTrack) { try { vTrack.mirrorStream(false); } catch (e) { } }
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
@@ -1526,7 +1529,7 @@
       if (cancelled) { toast('내보내기를 취소했어요'); updateTransport(); render(); return; }
       if (!chunks.length) { toast('녹화된 데이터가 없어요. 다시 시도해 주세요'); return; }
       const blob = new Blob(chunks, { type: 'video/webm' });
-      if (window.CutFlow) window.CutFlow.lastExport = { frames: frameCount, blocks: chunks.length, size: blob.size, manualFrames };
+      if (window.CutFlow) window.CutFlow.lastExport = { frames: frameCount, blocks: chunks.length, size: blob.size, manualFrames, quality: qh, mime };
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'cutflow_' + state.style + '_' + Date.now() + '.webm';
       document.body.appendChild(a); a.click(); a.remove();
@@ -1538,7 +1541,7 @@
     state.exporting = true; state.lastCutKey = null;
     $('#exportOverlay').hidden = false;
     $('#exportPct').textContent = '0%'; $('#exportBar').style.width = '0%';
-    $('#exportTimeNote').textContent = '영상 길이 ' + total.toFixed(1) + '초 · 실시간 렌더링이라 같은 시간이 걸려요';
+    $('#exportTimeNote').textContent = '영상 길이 ' + total.toFixed(1) + '초 · ' + (qh === 720 ? '720×1280' : '1080×1920') + ' WebM 실시간 렌더링';
     pauseAllVideos();
     state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.currentTime = 0; } catch (e) { } } });
     try { rec.start(1000); } catch (e) { toast('녹화를 시작하지 못했어요: ' + e.message); state.exporting = false; exportState = null; $('#exportOverlay').hidden = true; Bgm.stop(); return; }
@@ -1552,7 +1555,8 @@
       const elapsed = (performance.now() - wallStart) / 1000;
       const t = Math.min(elapsed, Math.max(0, total - 0.001));
       exportStepVideos(t);
-      renderProject(ex, t, { export: true });
+      renderProject(fctx, t, { export: true });
+      if (ec.width === W) ex.drawImage(fc, 0, 0); else ex.drawImage(fc, 0, 0, ec.width, ec.height);
       if (manualFrames) { try { vTrack.requestFrame(); } catch (e) { } }
       exportState.frameCount++;
       const pct = Math.min(100, Math.round((elapsed / total) * 100));

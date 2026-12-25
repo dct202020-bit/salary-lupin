@@ -111,7 +111,10 @@ input[type=range]{width:100%;accent-color:#ff4d8d;height:20px;cursor:pointer}
 .timeline-empty{font-size:11px;color:var(--muted);display:grid;place-items:center;width:100%}
 
 .stage-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.stage-actions .btn{flex:1;min-width:120px}
+.stage-actions .btn{flex:1;min-width:110px}
+.export-quality{background:rgba(0,0,0,.3);border:1px solid var(--border);color:var(--ink);border-radius:12px;padding:0 8px;font-size:11.5px;font-weight:700;font-family:inherit;outline:none;cursor:pointer;height:40px}
+.export-quality option{background:#181a2b;color:#fff}
+.export-quality:focus{border-color:var(--a1)}
 .micro{font-size:10.8px;color:var(--muted);line-height:1.55;margin-top:8px}
 .micro b{color:var(--ink-2);font-weight:700}
 
@@ -323,7 +326,10 @@ input[type=color]{width:30px;height:28px;border-radius:8px;border:1px solid var(
   .voice-grid .ctrl:first-child{grid-column:1 / -1}
   .cut-grid{grid-template-columns:1fr 1fr}
   .cut-title{min-width:0}
-  .stage-actions .btn{min-width:0;flex:1 1 100%}
+  .stage-actions .btn{min-width:0}
+  .stage-actions .btn.grad{flex:1 1 100%}
+  .stage-actions .export-quality{flex:1 1 auto;height:38px}
+  .stage-actions #resetBtn{flex:1 1 auto}
   .phone-wrap{width:min(100%,248px)}
   .flow-hint{font-size:10.5px}
 }

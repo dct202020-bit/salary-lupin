@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261225e">
+<link rel="stylesheet" href="styles.css?v=20261225f">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -72,6 +72,10 @@
 
     <div class="stage-actions">
       <button id="exportBtn" class="btn grad" type="button">⬇ 영상 내보내기 (WebM)</button>
+      <select id="exportQuality" class="export-quality" aria-label="내보내기 화질" title="내보내기 화질">
+        <option value="1080" selected>1080p</option>
+        <option value="720">720p · 빠름</option>
+      </select>
       <button id="resetBtn" class="btn ghost" type="button">초기화</button>
     </div>
     <p class="micro">내보내기는 브라우저 실시간 녹화(WebM 1080×1920)이며 <b>합성 BGM</b>이 함께 담깁니다. 브라우저 TTS 음성은 MediaRecorder에 녹음되지 않을 수 있어요(정직 안내). 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
@@ -283,6 +287,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261225e"></script>
+<script src="app.js?v=20261225f"></script>
 </body>
 </html>
