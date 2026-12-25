@@ -1542,7 +1542,8 @@
       const t = Math.min(elapsed, Math.max(0, total - 0.001));
       exportStepVideos(t);
       renderProject(ex, t, { export: true });
-      try { ctx.drawImage(ec, 0, 0); } catch (e) { }
+      // 미리보기 캔버스 미러링은 하지 않는다 — 약한 기기(소프트웨어 합성)에서
+      // 매 프레임 전체 페이지 재합성이 일어나 녹화 fps가 떨어지는 것을 막기 위함.
       const pct = Math.min(100, Math.round((elapsed / total) * 100));
       if (pct !== exportState.lastPct) {
         exportState.lastPct = pct;
