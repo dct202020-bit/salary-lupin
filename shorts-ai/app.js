@@ -85,7 +85,7 @@
       ]
     },
     daily: {
-      id: 'daily', emoji: '🌇', name: '감성 일상', desc: '여유로운 2.4~3.4초 컷. 페이드 전환과 잔잔한 켄번즈.',
+      id: 'daily', emoji: '🌇', name: '감성 일상', desc: '여유로운 2.2~3.6초 컷. 페이드 전환과 잔잔한 켄번즈.',
       bpm: 84, minCut: 2.2, maxCut: 3.6, beatPattern: [4, 3, 4, 5, 3, 5, 4, 4],
       transitions: ['fade', 'zoom', 'fade', 'fade', 'fade'],
       motions: ['zoomIn', 'panUp', 'zoomOut', 'panRight'],
@@ -985,7 +985,7 @@
         let ok = true;
         for (const o of out) {
           const ov = Math.min(o.in + o.dur, s + target) - Math.max(o.in, s);
-          if (ov > 0.3 * Math.min(o.dur, target)) { ok = false; break; }
+          if (ov > 0.15 * Math.min(o.dur, target)) { ok = false; break; }
         }
         if (!ok) continue;
         const sc = scoreWindow(media.analysis, s, s + target);
@@ -1093,7 +1093,7 @@
       let idx = -1, maxLen = 0;
       for (let i = 0; i < arr.length; i++) {
         const L = stripStars(arr[i]).length;
-        if (L > maxLen && L > 6) { maxLen = L; idx = i; }
+        if (L > maxLen && L > 16) { maxLen = L; idx = i; }
       }
       if (idx < 0) break;
       const s = arr[idx];
@@ -1501,7 +1501,7 @@
     const stream = new MediaStream(tracks);
     let rec = null;
     try {
-      rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 });
+      rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
     } catch (e) {
       try { rec = new MediaRecorder(stream); } catch (e2) { toast('녹화기를 초기화하지 못했어요: ' + e2.message); Bgm.stop(); return; }
     }
@@ -1544,7 +1544,10 @@
       renderProject(ex, t, { export: true });
       try { ctx.drawImage(ec, 0, 0); } catch (e) { }
       const pct = Math.min(100, Math.round((elapsed / total) * 100));
-      $('#exportPct').textContent = pct + '%'; $('#exportBar').style.width = pct + '%';
+      if (pct !== exportState.lastPct) {
+        exportState.lastPct = pct;
+        $('#exportPct').textContent = pct + '%'; $('#exportBar').style.width = pct + '%';
+      }
       if (elapsed >= total + 0.25) { try { rec.stop(); } catch (e) { } return; }
       exportState.raf = requestAnimationFrame(loop);
     }

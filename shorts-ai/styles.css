@@ -264,7 +264,9 @@ input[type=color]{width:30px;height:28px;border-radius:8px;border:1px solid var(
 .foot b{color:var(--ink-2)}
 
 /* modal / overlay */
-.modal,.overlay{position:fixed;inset:0;z-index:50;background:rgba(4,5,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.modal,.overlay{position:fixed;inset:0;z-index:50;background:rgba(4,5,10,.8);display:grid;place-items:center;padding:16px}
+.modal{background:rgba(4,5,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* 내보내기 중에는 페이지가 매 프레임 바뀌므로 배경 블러를 쓰지 않는다(성능) */
 .modal[hidden],.overlay[hidden]{display:none}
 .modal-card{width:min(680px,100%);max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#171a2c,#101221);border:1px solid var(--border-2);border-radius:20px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
