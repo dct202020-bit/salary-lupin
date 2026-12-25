@@ -825,8 +825,12 @@ a { color: var(--accent); }
 @media (max-width: 1040px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .timeline { max-height: none; overflow-y: visible; }
-  .right { order: 1; }
-  .left { order: 2; }
+  /* 모바일 순서: 주제·시작(1) → 회의실(2) → 안내문(3) → 팀원 설정(4) */
+  .left, .right { display: contents; }
+  .setup { order: 1; }
+  .room { order: 2; }
+  .foot-note { order: 3; }
+  .team { order: 4; }
 }
 @media (max-width: 640px) {
   .topbar-in { padding: 10px 14px; gap: 8px; }
