@@ -1510,7 +1510,7 @@
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       if (!exportState) return;
-      cancelAnimationFrame(exportState.raf);
+      clearTimeout(exportState.timer);
       const cancelled = exportState.cancelled;
       Bgm.stop(); pauseAllVideos();
       try { stream.getTracks().forEach((tr) => tr.stop()); } catch (e) { }
@@ -1536,25 +1536,29 @@
     state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.currentTime = 0; } catch (e) { } } });
     try { rec.start(1000); } catch (e) { toast('녹화를 시작하지 못했어요: ' + e.message); state.exporting = false; exportState = null; $('#exportOverlay').hidden = true; Bgm.stop(); return; }
     const wallStart = performance.now();
+    const frameMs = 1000 / 30;
+    let frameN = 0;
+    // rAF 대신 타이머 기반 30fps 루프: 백그라운드/가상 디스플레이 환경에서 rAF가 1~5fps로
+    // 스로틀되어도 녹화 프레임이 일정하게 나오도록 한다.
     function loop() {
       if (!exportState) return;
       const elapsed = (performance.now() - wallStart) / 1000;
       const t = Math.min(elapsed, Math.max(0, total - 0.001));
       exportStepVideos(t);
       renderProject(ex, t, { export: true });
-      // 미리보기 캔버스 미러링은 하지 않는다 — 약한 기기(소프트웨어 합성)에서
-      // 매 프레임 전체 페이지 재합성이 일어나 녹화 fps가 떨어지는 것을 막기 위함.
       const pct = Math.min(100, Math.round((elapsed / total) * 100));
       if (pct !== exportState.lastPct) {
         exportState.lastPct = pct;
         $('#exportPct').textContent = pct + '%'; $('#exportBar').style.width = pct + '%';
       }
       if (elapsed >= total + 0.25) { try { rec.stop(); } catch (e) { } return; }
-      exportState.raf = requestAnimationFrame(loop);
+      frameN++;
+      const delay = Math.max(0, wallStart + frameN * frameMs - performance.now());
+      exportState.timer = setTimeout(loop, delay);
     }
-    exportState.raf = requestAnimationFrame(loop);
+    exportState.timer = setTimeout(loop, 0);
   }
-  function cancelExport() { if (exportState) { exportState.cancelled = true; try { exportState.rec.stop(); } catch (e) { } } }
+  function cancelExport() { if (exportState) { exportState.cancelled = true; clearTimeout(exportState.timer); try { exportState.rec.stop(); } catch (e) { } } }
 
   // ============================================================
   //  Cut list UI
