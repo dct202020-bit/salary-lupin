@@ -1439,7 +1439,6 @@
       add(topic, 'topic', true);
       const words = topic.split(/\s+/).filter(Boolean);
       for (let k = words.length - 1; k >= 1; k--) add(words.slice(0, k).join(' '), 'topic', false);
-      if (words.length) { const w0 = words[0]; for (const n of [8, 6, 4]) if (w0.length > n) add(w0.slice(0, n), 'topic', false); }
       if (words.length > 1) { const wl = words[words.length - 1]; if (wl.length >= 2 && wl.length <= 8) add(wl, 'topic', false); }
     }
     if (kw) add(kw, 'kw', false);
@@ -1584,6 +1583,11 @@
         if (!cands.length) {
           const fb = { hook: '오늘의 *순간*', body: '여기 *분위기* 좋아요', climax: '이 순간이 *최고*예요', outro: '다음에 *또* 봐요' };
           cands.push({ text: fb[role] || fb.body, score: -100 });
+        }
+        // 바로 앞 컷에서 쓰인 키워드를 또 쓰지 않게(연속된 비슷한 문장 방지)
+        if (i > 0 && f.keyword && pickedTexts[i - 1] && pickedTexts[i - 1].indexOf(f.keyword) >= 0) {
+          const noKw = cands.filter((c) => c.text.indexOf(f.keyword) < 0);
+          if (noKw.length) cands = noKw;
         }
         const byText = new Map();
         for (const c of cands) { const ex = byText.get(c.text); if (!ex || c.score > ex.score) byText.set(c.text, c); }
