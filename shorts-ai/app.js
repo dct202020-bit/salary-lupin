@@ -80,8 +80,8 @@
       motions: ['zoomIn', 'panLeft', 'zoomOut', 'panRight'],
       subPreset: 'shorts', mood: 'pop', accent: '#FFD84D',
       samples: [
-        '별내 *카페* 다녀왔어요 ☕', '오늘 날씨 *완전 좋음*', '라떼는 *꼭* 아이스로', '산책길 *단풍* 미쳤다',
-        '노을 타이밍 *레전드*', '오늘의 한 잔은 *와인* 🍷', '야경까지 *완벽한* 하루', '다음에 또 *갈 곳* 저장!'
+        '오늘의 *브이로그* 시작!', '첫 장면 *보세요*', '다음 *장면*으로', '잠깐 *멈춰* 볼까요',
+        '여기 *포인트*예요', '이 장면 *담아요*', '다음으로 *이어져요*', '오늘은 *여기까지*'
       ]
     },
     daily: {
@@ -91,8 +91,8 @@
       motions: ['zoomIn', 'panUp', 'zoomOut', 'panRight'],
       subPreset: 'serif', mood: 'calm', accent: '#FFB86B',
       samples: [
-        '조용한 오후, *별내*의 카페에서', '창가에 앉아 *라떼* 한 잔', '바람이 *부드럽게* 불던 날', '집 가는 길에 만난 *노을*',
-        '한 잔의 *여유*가 필요할 때', '오늘도 *수고한* 나에게', '별내의 밤은 *포근해*', '천천히, *좋아하는* 것들 사이로'
+        '오늘의 *한 장면*', '조용한 *순간*', '빛이 *머문* 자리', '천천히 *지나가는* 오후',
+        '마음이 *머무는* 곳', '오늘도 *수고했어요*', '조용히 *여기까지*', '오늘의 *기억*을 남기며'
       ]
     },
     info: {
@@ -102,8 +102,8 @@
       motions: ['zoomIn', 'panRight', 'zoomOut', 'panLeft'],
       subPreset: 'neon', mood: 'pop', accent: '#22D3EE',
       samples: [
-        '별내 카페, *솔직 후기* 3줄 요약', '주차는 *건물 뒤*에 가능', '시그니처는 *라떼* 한 잔', '가격대는 *5천원대*',
-        '산책 코스 *연결* 가능', '저녁엔 *와인* 한 잔 추천', '주말 저녁은 *웨이팅* 있음', '저장해 두면 *도움* 돼요!'
+        '오늘 *내용* 정리합니다', '첫 번째 *포인트*', '이 장면 *확인*하세요', '다음 *체크포인트*',
+        '핵심은 *이 장면*', '다시 볼 *포인트*', '저장해 두면 *편해요*', '여기까지 *정리*였습니다'
       ]
     }
   };
@@ -1073,8 +1073,11 @@
       markCutsChangedForScript();
       const scriptText = $('#scriptInput').value.trim();
       if (scriptText) { syncScriptToCuts({ silent: true }); log('📝 입력한 대본을 컷에 자동 싱크했어요', 'done'); }
-      else { fillSampleCaptionData(); log('📝 스타일 샘플 자막을 컷에 배치했어요 (대본을 넣고 [대본 자동 싱크]를 누르면 교체)', 'done'); }
-      log('✨ 새 컷에 맞춘 대본은 [맞춤 대본 자동 생성]에서 다시 생성할 수 있어요 (직접 쓴 대본은 덮어쓰지 않음)', 'done');
+      else {
+        await generateLocalAutoScript({ auto: true, silent: true });
+        log('📝 화면 분석 없이 확인된 컷 정보(샘플 씬 설명·컷 메모)로 기본 자막을 배치했어요 — 화면 내용까지 반영하려면 [✨ 영상 분석해서 맞춤 자막 생성]', 'done');
+      }
+      log('✨ 새 컷에 맞춘 대본은 [✨ 맞춤 자막 생성 (기본 모드)] 또는 [✨ 영상 분석해서 맞춤 자막 생성]에서 다시 생성할 수 있어요 (직접 쓴 대본은 덮어쓰지 않음)', 'done');
       renderCuts(); updateTimeline(); render(); updateTransport();
       toast('✨ ' + cuts.length + '컷 자동 편집 완료! ▶ 재생을 눌러 확인하세요');
     } catch (err) {
@@ -1132,7 +1135,7 @@
     const lines = Array.from({ length: n }, (_, i) => style.samples[i % style.samples.length]);
     state.cuts.forEach((c, i) => { c.text = lines[i]; delete c.basis; });
     $('#scriptInput').value = lines.join('\n');
-    asState.has = false; asState.edited = true; asState.lastText = '';
+    asState.has = false; asState.edited = true; asState.lastText = ''; asState.lastMode = ''; asState.lastInfo = null;
   }
   function fillSampleSubs() {
     if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 AI 자동 컷편집을 실행해 주세요'); return; }
@@ -1171,255 +1174,152 @@
   }
 
   // ============================================================
-  //  맞춤 대본 자동 생성 — 브라우저 컷 분석 + 스마트 대본 엔진 (0원 · API 호출 없음)
+  //  맞춤 자막 생성 — ① Gemini Vision(실제 프레임 분석) · ② 기본 모드(컷 메모·샘플 씬 기반)
   // ============================================================
   const AS_TONES = {
-    friendly: { name: '친근한 구어체', desc: '브이로그·일상', speed: 4.6 },
-    essay: { name: '담백한 에세이', desc: '감성·잔잔한 톤', speed: 4.2 },
-    info: { name: '정보·핵심 강조', desc: '리뷰·꿀팁 쇼츠', speed: 4.8 },
-    hype: { name: '유쾌한 훅 (텐션 UP)', desc: '쇼츠 초반 시선 집중', speed: 4.8 }
+    friendly: { name: '친근한 구어체', desc: '브이로그·일상', speed: 4.6, guide: '친근한 구어체(~해요/~죠). 브이로그처럼 편하게 말하듯.' },
+    essay: { name: '담백한 에세이', desc: '감성·잔잔한 톤', speed: 4.2, guide: '담백한 에세이체. 과장 없이 잔잔하고 절제된 문장.' },
+    info: { name: '정보·핵심 강조', desc: '리뷰·꿀팁 쇼츠', speed: 4.8, guide: '정보·핵심 강조. 짧고 명확하게 보이는 사실만 전달.' },
+    hype: { name: '유쾌한 훅 (텐션 UP)', desc: '쇼츠 초반 시선 집중', speed: 4.8, guide: '유쾌한 훅. 짧고 리듬감 있게 부르는 듯. 단 거짓 사실·과장된 평가는 금지.' }
   };
-  const AS_ROLE_LABEL = { hook: '도입 훅', body: '전개', climax: '클라이맥스', outro: '마무리 CTA' };
-  const AS_MOOD_LABEL = { warm: '따뜻한 톤', cool: '차가운 톤', night: '야간 톤', bright: '밝은 톤' };
-  const AS_SCENE_KW = { sunset: '노을', sunsetVideo: '노을', latte: '라떼', cafeVideo: '카페', walk: '산책길', wine: '와인', night: '야경' };
-  const AS_KEYWORDS = [
-    ['크리스마스', /크리스마스|christmas|산타|트리/i],
-    ['카페', /카페|cafe|커피|coffee|바리스타/i],
-    ['라떼', /라떼|latte/i],
-    ['와인', /와인|wine|위스키|whisky|한\s*잔|칵테일/i],
-    ['노을', /노을|석양|sunset|황혼|저녁/i],
-    ['야경', /야경|밤거리|night|야간|불빛/i],
-    ['산책길', /산책|walk|공원|산길/i],
-    ['음식', /음식|먹방|food|맛집|디저트|케이크|빵|고기|피자|라면|초밥/i],
-    ['바다', /바다|해변|sea|ocean|파도|해수욕/i],
-    ['아이', /아이|아기|딸|채아|baby|kid/i],
-    ['여행', /여행|travel|trip|나들이|휴가/i],
-    ['하늘', /하늘|구름|sky/i],
-    ['꽃', /꽃|flower|벚꽃/i],
-    ['숲', /숲|나무|forest|단풍/i],
-    ['운동', /운동|러닝|run|헬스|자전거/i],
-    ['강아지', /강아지|고양이|반려|dog|cat|댕댕/i],
-    ['책', /책|독서/i],
-    ['음악', /음악|노래|공연|콘서트|music/i],
-    ['선물', /선물|gift|쇼핑/i]
-  ];
-  const AS_KW_TYPE = { '크리스마스': 'buy', '카페': 'buy', '라떼': 'buy', '와인': 'buy', '음식': 'buy', '꽃': 'buy', '책': 'buy', '선물': 'buy' };
-  const AS_FOOD_KW = ['라떼', '와인', '음식'];
+  const AS_ROLE_LABEL = { hook: '도입', body: '중간', climax: '클라이맥스', outro: '마무리' };
+  const AS_SOURCE_LABEL = { memo: '컷 메모', sample: '샘플 씬', topic: '주제', none: '기본 문장', vision: '화면 관찰' };
 
-  // 문장 은행 — {S}=주제/키워드, {K}=컷 키워드, m=무드 조건, kt=키워드 유형 조건, tails=컷이 길 때 뒤에 붙일 꼬리
-  const AS_BANK = {
+  // 샘플 씬은 Canvas로 직접 그리는 장면이라 실제로 보이는 내용을 그대로 안다(지어낸 정보 없음).
+  const AS_SAMPLE_DESC = {
+    sunset: { subj: '산 위로 해가 걸린 하늘', observed: '구름 낀 하늘과 겹겹의 산, 해' },
+    latte: { subj: '하트 라떼아트 라떼 한 잔', observed: '하트 라떼아트가 그려진 라떼 한 잔, 스푼과 원두' },
+    cafeVideo: { subj: '창가 테이블 위 커피 한 잔', observed: '창가 옆 테이블의 김이 나는 커피 한 잔, 창밖 하늘' },
+    walk: { subj: '나뭇잎 떨어지는 산책로', observed: '나무가 늘어선 산책로와 떨어지는 가을 나뭇잎' },
+    wine: { subj: '포도 곁의 와인 한 잔', observed: '와인병 옆 레드와인 한 잔과 포도' },
+    sunsetVideo: { subj: '해 지며 별 뜨는 노을', observed: '해가 지고 별이 뜨는 노을 타임랩스' },
+    night: { subj: '달이 뜬 밤의 빌딩 야경', observed: '달과 별이 뜬 밤하늘, 불 켜진 빌딩과 강물 반영' }
+  };
+
+  // 기본 모드 문장 틀 — 확인된 컷 정보(컷 메모·샘플 씬 설명·사용자 주제)만 {M}에 넣는다.
+  // 화면에 없는 가격·주소·수치·근거 없는 찬사/과장은 넣지 않는다.
+  const AS_LOCAL_BANK = {
     friendly: {
-      hook: [
-        { t: '오늘은 *{S}* 다녀왔어요' }, { t: '지금부터 *{S}* 시작해요' }, { t: '드디어 *{S}* 왔어요' },
-        { t: '여기 *{S}* 좀 보세요' }, { t: '{S} *다녀왔어요*' }, { t: '*{S}* 같이 가요' },
-        { t: '오늘 *{S}*!' }, { t: '*{S}* 시작!' },
-        { t: '자, 오늘 *시작해요*' }, { t: '여기 좀 *보세요*' }, { t: '오늘은 *이런 날*' },
-        { t: '오늘의 *브이로그*' }, { t: '드디어 *시작*합니다' }, { t: '잠깐 *만나요*' }
-      ],
-      body: [
-        { t: '{K} 보세요, *진짜* 예쁘죠' }, { t: '여기 *{K}* 완전 좋아요' }, { t: '*{K}* 분위기 미쳤어요' },
-        { t: '와, 이 *{K}* 좀 봐요' }, { t: '이 *{K}* 꼭 보세요' }, { t: '잠깐 *{K}* 좀 볼까요' },
-        { t: '*{K}* 하나만 찍어볼게요' }, { t: '{K} 가격도 *괜찮아요*', kt: 'buy' }, { t: '{K} 맛도 *완전 좋아요*', kt: 'food' },
-        { t: '여기 *분위기* 너무 좋아요' }, { t: '완전 *내 취향*이에요' }, { t: '이거 *진짜* 예쁘죠' },
-        { t: '잠깐 보세요, *여기*요' }, { t: '너무 *좋은* 날이에요' }, { t: '이런 곳 *처음*이에요' },
-        { t: '분위기 *완전 내 스타일*' }, { t: '이런 *디테일* 좋아요' }, { t: '사진으로 *안 담겨요*' },
-        { t: '잠깐 쉬어가요, *여기*서' }, { t: '따뜻한 *빛*이 참 좋아요', m: 'warm' },
-        { t: '밤에도 *분위기* 좋아요', m: 'night' }, { t: '공기가 *참* 맑아요', m: 'cool' }, { t: '햇살이 *완전* 좋아요', m: 'bright' }
-      ],
-      climax: [
-        { t: '여기가 *하이라이트*예요' }, { t: '이건 *무조건* 가세요' }, { t: '이 순간 *진짜* 최고예요' },
-        { t: '*이거* 놓치면 안 돼요' }, { t: '와, 여기 *진짜* 대박이에요' }, { t: '이 장면은 *꼭* 저장해요' },
-        { t: '역시 *여기*가 최고네요' }, { t: '이게 *오늘의* 하이라이트' }, { t: '정말 *말로* 표현이 안 돼요' }
-      ],
-      outro: [
-        { t: '다음에 또 *올게요*' }, { t: '저장해 두고 *놀러 오세요*' }, { t: '오늘도 *수고*했어요' },
-        { t: '구독과 *좋아요* 부탁해요' }, { t: '다음 편에서 *또* 만나요' }, { t: '꼭 한 번 *가보세요*' },
-        { t: '오늘 영상은 *여기까지*' }, { t: '저장하고 *가보세요*' }, { t: '다음에 *또* 보여드릴게요' },
-        { t: '*{S}* 다음엔 또 와요' }, { t: '*{S}* 여기까지예요' }
-      ],
-      tails: ['다음에 또 올게요', '완전 추천해요', '정말 좋아요', '꼭 보세요', '너무 좋아요', '꼭 가보세요']
+      hook: ['오늘은 *{M}*', '{M} *시작해요*', '자, *{M}* 보여드릴게요'],
+      body: ['{M} *보세요*', '여기 *{M}* 나와요', '다음은 *{M}*', '{M} *장면이에요*'],
+      climax: ['여기가 *{M}*', '*{M}* 이 장면', '드디어 *{M}*'],
+      outro: ['{M} *여기까지*예요', '오늘 *{M}* 마무리', '다음에 *{M}* 또 봐요']
     },
     essay: {
-      hook: [
-        { t: '조용한 오후, *{S}*' }, { t: '오늘의 *{S}*' }, { t: '*{S}*의 한 장면' },
-        { t: '문득, *{S}*' }, { t: '*{S}*의 기억' }, { t: '*{S}*' }, { t: '*{S}*의 오후' }, { t: '*{S}*의 시간' }, { t: '천천히 *시작하는* 하루' },
-        { t: '오늘의 *한 장면*' }, { t: '잔잔한 *오후*' }, { t: '빛이 *머문* 자리' }, { t: '고요한 *시작*' }
-      ],
-      body: [
-        { t: '*{K}* 곁에 머물다' }, { t: '{K} 너머로 *노을*' }, { t: '손끝에 닿은 *{K}*' },
-        { t: '{K}의 *온기*가 좋다' }, { t: '*{K}* 사이로 부는 바람' }, { t: '{K} 빛이 *참* 고요하다' },
-        { t: '오래도록 *기억할* {K}' }, { t: '바람이 *부드럽게* 부는 날' }, { t: '빛이 *천천히* 흐른다' },
-        { t: '말없이 *바라보는* 시간' }, { t: '숨이 *잠시* 멈추는 순간' }, { t: '고요한 *공기*가 좋다' },
-        { t: '오래 머물고 *싶은* 곳' }, { t: '작은 *빛* 하나까지' }, { t: '계절의 *결*을 걷는다' },
-        { t: '따스한 *빛*이 내려앉았다', m: 'warm' }, { t: '어둠이 *포근하게* 내려앉는다', m: 'night' },
-        { t: '차가운 *공기*가 맑다', m: 'cool' }, { t: '햇살이 *잔잔하게* 내린다', m: 'bright' }
-      ],
-      climax: [
-        { t: '이 순간이 *가장* 빛났다' }, { t: '다시 *떠올릴* 장면' }, { t: '마음이 *잠시* 멈춘다' },
-        { t: '오늘의 *가장* 반짝인 순간' }, { t: '이 빛을 *오래* 기억할게' }, { t: '여기가 *오늘의* 클라이맥스' },
-        { t: '천천히, *가장* 아름다운 곳' }
-      ],
-      outro: [
-        { t: '천천히, *좋아하는* 것들 사이로' }, { t: '오늘도 *수고한* 나에게' }, { t: '이 하루를 *기록*해 둔다' },
-        { t: '다음 *계절*에 또 오면' }, { t: '마음에 *남은* 하루' }, { t: '조용히, *여기까지*' },
-        { t: '오늘의 *기억*을 남긴다' }, { t: '*{S}*, 오래 기억할게' }
-      ],
-      tails: ['오래 기억할게요', '참 고요하다', '마음이 편해진다', '오늘도 수고했어요', '여기까지']
+      hook: ['{M}의 한 장면', '문득, *{M}*', '오늘의 *{M}*'],
+      body: ['{M} 곁의 *시간*', '*{M}*을 바라보며', '조용한 *{M}*'],
+      climax: ['가장 오래 *남는 {M}*', '*{M}*의 한 컷', '마음에 *담는 {M}*'],
+      outro: ['*{M}* 마지막 장면', '오늘의 *{M}*을 담아', '천천히, *{M}* 끝']
     },
     info: {
-      hook: [
-        { t: '*{S}* 핵심만 정리합니다' }, { t: '{S}, *솔직 후기*' }, { t: '{S} *3줄* 요약' },
-        { t: '*{S}* 총정리합니다' }, { t: '{S} *요약*' }, { t: '*{S}* 정리' }, { t: '*핵심만* 정리합니다' }, { t: '오늘의 *꿀팁* 3가지' },
-        { t: '*3줄* 요약 시작합니다' }, { t: '솔직하게 *말씀드립니다*' }, { t: '알고 가면 *좋은* 정보' }
-      ],
-      body: [
-        { t: '포인트는 *{K}* 한 곳' }, { t: '*{K}* 가격대는 5천원대', kt: 'buy' }, { t: '{K} *시그니처* 추천해요', kt: 'buy' },
-        { t: '여기 *{K}* 꼭 챙기세요' }, { t: '{K} *장점*만 세 가지' }, { t: '*{K}* 체크포인트입니다' },
-        { t: '{K} 위치는 *여기*입니다' }, { t: '주차는 *건물 뒤* 가능' }, { t: '가격대는 *5천원대*', kt: 'buy' },
-        { t: '*주차*도 가능합니다' }, { t: '*가격* 먼저 알려드려요' }, { t: '이건 *꼭* 챙기세요' },
-        { t: '*장점*만 세 가지입니다' }, { t: '포인트는 *딱* 한 가지' },
-        { t: '조명이 *따뜻*합니다', m: 'warm' }, { t: '야간엔 *조명*이 포인트', m: 'night' },
-        { t: '톤이 *차분*합니다', m: 'cool' }, { t: '화면이 *밝고* 선명해요', m: 'bright' }
-      ],
-      climax: [
-        { t: '이건 *무조건* 추천입니다' }, { t: '가성비 *최고*입니다' }, { t: '저장해 두면 *도움* 돼요' },
-        { t: '이게 *진짜* 핵심입니다' }, { t: '지금까지 *요약*하자면요' }, { t: '결론은 *여기*입니다' },
-        { t: '*무조건* 가볼 만한 곳' }
-      ],
-      outro: [
-        { t: '저장하고 *놓치지* 마세요' }, { t: '궁금하면 *저장* 고고' }, { t: '*팔로우* 하면 더 알려드려요' },
-        { t: '저장해 두면 *편해요*' }, { t: '다음 편에서 *더* 알려드릴게요' }, { t: '도움 됐다면 *저장* 한 번' },
-        { t: '오늘 영상은 *여기까지*' }
-      ],
-      tails: ['저장해 두세요', '꼭 확인하세요', '참고하세요', '도움 돼요']
+      hook: ['{M}, *핵심*만 정리', '{M} *정리*합니다', '오늘의 *{M}* 요약'],
+      body: ['포인트는 *{M}*', '{M} *확인*하세요', '{M} *체크포인트*'],
+      climax: ['다시 봐도 *{M}*', '*{M}* 이 한 컷', '기억할 건 *{M}*'],
+      outro: ['저장해 둘 *{M}*', '{M} *여기까지*', '다음 편에서 *또* 만나요']
     },
     hype: {
-      hook: [
-        { t: '잠깐! *{S}* 가요' }, { t: '*{S}* 등장!' }, { t: '*{S}* 시작합니다!' },
-        { t: '{S}, *갑니다*!' }, { t: '잠깐! *{S}*' }, { t: '*{S}* 간다!' }, { t: '3초만 *보세요*' }, { t: '잠깐! *이것 좀* 보세요' },
-        { t: '이거 *역대급*입니다' }, { t: '드디어 *떴습니다*' }, { t: '지금 *바로* 갑니다' }, { t: '여기 *대박*인데요' }
-      ],
-      body: [
-        { t: '와, *{K}* 봐봐요' }, { t: '*{K}* 미쳤다 진짜' }, { t: '이 *{K}* 보세요' },
-        { t: '여기 *{K}* 대박인데요' }, { t: '*{K}* 레전드 갱신!' }, { t: '이게 *말이 돼요?*' },
-        { t: '분위기 *레전드*' }, { t: '와, *진짜* 대박' }, { t: '이거 *반칙*이에요' },
-        { t: '너무 *좋은데요?*' }, { t: '숨 *멈추게* 하는 곳' }, { t: '여기 *꼭* 보세요' },
-        { t: '이거 *말도 안 돼요*' }, { t: '이 *조명* 봐봐요', m: 'warm' }, { t: '야경 *미쳤다* 진짜', m: 'night' },
-        { t: '공기 *레전드*네요', m: 'cool' }, { t: '빛 *대박*인데요', m: 'bright' }
-      ],
-      climax: [
-        { t: '*무조건* 가야 됩니다' }, { t: '이건 *진짜* 반칙이에요' }, { t: '이 장면 *저장* 필수!' },
-        { t: '와! *이게* 진짜예요?' }, { t: '여기가 *오늘의* 피크!' }, { t: '이거 *놓치면* 후회해요' },
-        { t: '*절대* 지나치지 마세요' }
-      ],
-      outro: [
-        { t: '다음 편 *기대*하세요!' }, { t: '영상 *저장* 고고!' }, { t: '팔로우 *눌러주세요*!' },
-        { t: '댓글로 *알려주세요*!' }, { t: '다음에 *또* 갑니다!' }, { t: '저장하고 *또* 봐요!' },
-        { t: '놓치기 *전에* 저장!' }
-      ],
-      tails: ['진짜 대박!', '말도 안 돼요', '꼭 보세요!', '저장 필수!']
+      hook: ['잠깐! *{M}*', '*{M}* 등장!', '{M}, *갑니다*!'],
+      body: ['와, *{M}*', '이 *{M}* 보세요', '*{M}* 지금 장면'],
+      climax: ['바로 *{M}*!', '이게 *{M}*!', '*{M}* 이 순간!'],
+      outro: ['*{M}* 놓치지 마세요', '저장하고 *{M}* 또 봐요', '{M} *끝*!']
+    }
+  };
+  const AS_LOCAL_NEUTRAL = {
+    friendly: {
+      hook: ['오늘 영상 *시작해요*', '자, *시작*합니다'],
+      body: ['이 장면 *보세요*', '다음 *장면*이에요', '잠깐 *멈춰* 볼까요'],
+      climax: ['여기가 *포인트*예요', '이 장면 *눈에 담아요'],
+      outro: ['오늘은 *여기까지*', '다음에 *또* 만나요']
+    },
+    essay: {
+      hook: ['오늘의 *한 장면*', '고요한 *시작*'],
+      body: ['조용한 *순간*', '빛이 *머문* 자리', '천천히 *지나가는* 장면'],
+      climax: ['오래 *남는* 순간', '마음이 *머무는* 장면'],
+      outro: ['천천히, *여기까지*', '오늘의 *기억*을 남기며']
+    },
+    info: {
+      hook: ['오늘 *내용* 정리합니다', '핵심만 *정리*합니다'],
+      body: ['이 장면 *확인*하세요', '다음 *포인트*입니다', '여기서 *체크*하세요'],
+      climax: ['핵심은 *이 장면*', '다시 볼 *포인트*'],
+      outro: ['저장해 두세요', '여기까지 *정리*였습니다']
+    },
+    hype: {
+      hook: ['잠깐! *시작합니다*', '지금 *바로* 갑니다'],
+      body: ['이 장면 *보세요*', '다음 *장면*!', '잠깐 *멈춰* 보세요'],
+      climax: ['바로 *이 장면*!', '여기가 *피크*!'],
+      outro: ['저장 *고고!*', '끝! *다음에* 또 봐요']
     }
   };
 
-  const asState = { tone: 'friendly', topic: '', variant: 0, has: false, edited: false, lastText: '', lastRows: null };
+  // ---- Gemini Vision 설정 ----
+  const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
+  const GEMINI_KEY_LS = 'cutflow_gemini_key_v1';
+  const GEMINI_MODEL_LS = 'cutflow_gemini_model_v1';
+  const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+  const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
+  const VISION_FRAME_W = 288, VISION_FRAME_H = 512, VISION_JPEG_Q = 0.72, VISION_TIMEOUT_MS = 90000;
+
+  const asState = { tone: 'friendly', topic: '', variant: 0, has: false, edited: false, lastText: '', lastRows: null, lastMode: '', lastInfo: null };
+
+  function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) {
+    try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); return true; } catch (e) { return false; }
+  }
+  function activeGeminiKey() {
+    const el = $('#geminiKey');
+    const typed = el ? String(el.value || '').trim() : '';
+    return typed || lsGet(GEMINI_KEY_LS);
+  }
+  function geminiModelValue() {
+    const el = $('#geminiModel');
+    const v = el ? el.value : '';
+    return GEMINI_MODELS.indexOf(v) >= 0 ? v : GEMINI_DEFAULT_MODEL;
+  }
+  function visionStatus(msg, kind) {
+    const el = $('#visionStatus'); if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; el.className = 'notice'; return; }
+    el.hidden = false; el.className = 'notice ' + (kind || 'soft'); el.textContent = msg;
+  }
+  function updateVisionUI() {
+    const key = activeGeminiKey();
+    const stored = lsGet(GEMINI_KEY_LS);
+    const fb = $('#visionFallbackNote'); if (fb) fb.hidden = !!key;
+    const ks = $('#geminiKeyStatus');
+    if (ks) {
+      if (key && stored && (key === stored)) ks.textContent = '✓ 이 브라우저(localStorage)에 저장된 키를 사용 중 — 서버·GitHub로 전송되지 않습니다';
+      else if (key) ks.textContent = '입력됨 — [💾 저장]을 누르면 이 기기에만 저장돼요 (아직 미저장)';
+      else ks.textContent = '키 없음 — 지금은 화면을 볼 수 없는 기본 모드로 동작해요';
+    }
+    const toggle = $('#geminiKeyToggle'); const gk = $('#geminiKey');
+    if (toggle && gk) toggle.textContent = gk.type === 'text' ? '🙈 숨기기' : '👁 보기';
+  }
+  function saveGeminiKey() {
+    const el = $('#geminiKey'); const v = el ? String(el.value || '').trim() : '';
+    if (!v) { visionStatus('저장할 Gemini API 키를 입력해 주세요.', 'err'); return; }
+    const ok = lsSet(GEMINI_KEY_LS, v);
+    if (ok) visionStatus('✓ Gemini API 키를 이 기기 브라우저(localStorage)에만 저장했어요. 서버·GitHub로는 전송되지 않습니다.', 'ok');
+    else visionStatus('이 브라우저에서는 localStorage 저장이 막혀 있어요(시크릿 모드 등). 저장하지 못했지만 이번 화면에서는 입력값으로 사용할 수 있어요.', 'err');
+    updateVisionUI();
+  }
+  function clearGeminiKey() {
+    const el = $('#geminiKey'); if (el) el.value = '';
+    lsSet(GEMINI_KEY_LS, '');
+    updateVisionUI();
+    visionStatus('저장된 Gemini API 키를 삭제했어요. 기본 모드(화면 분석 없음)로 동작합니다.', 'soft');
+    toast('🗑 저장된 Gemini API 키를 삭제했어요');
+  }
+  function initVisionUI() {
+    const keyEl = $('#geminiKey'); if (keyEl) keyEl.value = lsGet(GEMINI_KEY_LS);
+    const modelEl = $('#geminiModel'); const sm = lsGet(GEMINI_MODEL_LS);
+    if (modelEl && GEMINI_MODELS.indexOf(sm) >= 0) modelEl.value = sm;
+    updateVisionUI();
+  }
 
   function asCharCount(s) { return stripStars(String(s || '')).replace(/\s+/g, '').length; }
   function asRng(seedStr) {
     let h = 2166136261 >>> 0;
     for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return seeded(h);
-  }
-  function detectTextKeyword(text) {
-    const s = String(text || '');
-    for (const pair of AS_KEYWORDS) { if (pair[1].test(s)) return pair[0]; }
-    return '';
-  }
-  function detectCutKeyword(media) {
-    if (!media) return '';
-    if (media.scene && AS_SCENE_KW[media.scene]) return AS_SCENE_KW[media.scene];
-    return detectTextKeyword(media.name || '');
-  }
-  function asKwType(kw) { return AS_KW_TYPE[kw] || (kw ? 'scene' : ''); }
-
-  function sampleStillStats(media, t) {
-    try {
-      const cv = document.createElement('canvas'); cv.width = 108; cv.height = 192;
-      const c2 = cv.getContext('2d', { willReadFrequently: true });
-      c2.fillStyle = '#000'; c2.fillRect(0, 0, 108, 192);
-      if (media.kind === 'sample') media.drawFull(c2, 108, 192, t || 0);
-      else if (media.el) {
-        const sw = media.isVideo ? (media.el.videoWidth || 108) : (media.el.naturalWidth || media.w || 108);
-        const sh = media.isVideo ? (media.el.videoHeight || 192) : (media.el.naturalHeight || media.h || 192);
-        const base = Math.max(108 / sw, 192 / sh);
-        c2.drawImage(media.el, (108 - sw * base) / 2, (192 - sh * base) / 2, sw * base, sh * base);
-      }
-      const data = c2.getImageData(0, 0, 108, 192).data;
-      const st = frameStats(data, 108 * 192, null);
-      return { lum: round(st.lum, 3), warm: round(st.warm, 3) };
-    } catch (e) { return { lum: 0.5, warm: 0 }; }
-  }
-  async function ensureMediaAnalysis(media) {
-    if (!media) return null;
-    if (media.analysis && media.analysis.samples && media.analysis.samples.length) return media.analysis;
-    if (media.isVideo) { try { media.analysis = await analyzeMedia(media); } catch (e) { return null; } return media.analysis; }
-    return null;
-  }
-  async function cutFeatures(cut) {
-    const media = getMedia(cut.mediaId);
-    const f = { media, keyword: '', kwType: '', scene: (media && media.scene) || '', isVideo: !!(media && media.isVideo), lum: 0.5, warm: 0, motion: 0, audio: 0, hasAudio: false, mood: 'bright' };
-    if (!media) return f;
-    f.keyword = detectCutKeyword(media); f.kwType = asKwType(f.keyword);
-    if (media.isVideo) {
-      const A = await ensureMediaAnalysis(media);
-      if (A && A.samples && A.samples.length) {
-        const a = cut.inTime, b = cut.inTime + cut.duration;
-        let n = 0, lum = 0, warm = 0, motion = 0, audio = 0;
-        for (const s of A.samples) {
-          if (s.t < a - 0.15 || s.t > b + 0.15) continue;
-          lum += s.lum; motion += s.motion; audio += s.audio || 0; warm += (s.warm == null ? 0 : s.warm); n++;
-        }
-        if (!n) {
-          let best = A.samples[0], bd = Infinity; const mid = (a + b) / 2;
-          for (const s of A.samples) { const d = Math.abs(s.t - mid); if (d < bd) { bd = d; best = s; } }
-          lum = best.lum; motion = best.motion; audio = best.audio || 0; warm = best.warm == null ? 0 : best.warm; n = 1;
-        }
-        f.lum = lum / n; f.motion = motion / n; f.audio = audio / n; f.warm = warm / n; f.hasAudio = !!A.hasAudio;
-      } else {
-        const st = sampleStillStats(media, cut.inTime + cut.duration / 2) || { lum: 0.5, warm: 0 };
-        f.lum = st.lum; f.warm = st.warm;
-      }
-    } else {
-      if (!media._stillStats) media._stillStats = sampleStillStats(media, 0);
-      f.lum = media._stillStats.lum; f.warm = media._stillStats.warm;
-    }
-    f.mood = asMood(f);
-    return f;
-  }
-  function asMood(f) {
-    const kw = f.keyword || '';
-    if (kw === '야경') return 'night';
-    if (kw === '노을' && f.lum >= 0.22) return 'warm';
-    if (f.lum < 0.24 && f.warm < 0.08) return 'night';
-    if (f.warm >= 0.04) return 'warm';
-    if (f.warm <= -0.02) return 'cool';
-    return 'bright';
-  }
-  function asEnergy(f) {
-    let e = f.lum * 0.45 + f.motion * 0.35 + (f.hasAudio ? f.audio * 0.5 : 0);
-    if (f.isVideo) e += 0.06;
-    return e;
-  }
-  function asAssignRoles(features) {
-    const n = features.length; const roles = new Array(n).fill('body');
-    if (!n) return roles;
-    if (n === 1) { roles[0] = 'hook'; return roles; }
-    roles[0] = 'hook'; roles[n - 1] = 'outro';
-    if (n >= 3) {
-      let bi = 1, be = -Infinity;
-      for (let i = 1; i < n - 1; i++) { const e = asEnergy(features[i]); if (e > be + 1e-9) { be = e; bi = i; } }
-      roles[bi] = 'climax';
-    }
-    return roles;
   }
   function asTargetChars(dur, tone) {
     const speed = (AS_TONES[tone] && AS_TONES[tone].speed) || 4.5;
@@ -1428,35 +1328,25 @@
     const hi = Math.max(lo, Math.round(target * 1.25));
     return { target, lo, hi, speed };
   }
-  function asSubjectVariants(topic, kw) {
-    const out = []; const seen = {};
-    const add = (s, src, full) => {
-      s = String(s || '').trim();
-      if (s.length < 2 || seen[s]) return;
-      seen[s] = 1; out.push({ s: s, src: src, full: !!full });
-    };
-    if (topic) {
-      add(topic, 'topic', true);
-      const words = topic.split(/\s+/).filter(Boolean);
-      for (let k = words.length - 1; k >= 1; k--) add(words.slice(0, k).join(' '), 'topic', false);
-      if (words.length > 1) { const wl = words[words.length - 1]; if (wl.length >= 2 && wl.length <= 8) add(wl, 'topic', false); }
-    }
-    if (kw) add(kw, 'kw', false);
-    return out;
+  function asStarLastWord(m) {
+    const s = String(m || '').trim(); if (!s) return '';
+    if (/\*[^*]+\*/.test(s)) return s;
+    const toks = s.split(/\s+/).filter(Boolean);
+    if (!toks.length) return '';
+    if (toks.length === 1) return toks[0].length >= 2 ? '*' + toks[0] + '*' : toks[0];
+    const last = toks.pop();
+    let tail = last;
+    if (last.length < 2 && toks.length) tail = toks.pop() + ' ' + last;
+    return (toks.length ? toks.join(' ') + ' ' : '') + '*' + tail + '*';
   }
-  function asFillTemplate(text, ctx) {
-    let s = text;
-    if (s.indexOf('{S}') >= 0) { if (!ctx.S) return null; s = s.split('{S}').join(ctx.S); }
-    if (s.indexOf('{K}') >= 0) { if (!ctx.K) return null; s = s.split('{K}').join(ctx.K); }
-    return s;
-  }
-  function asSharesWord(a, b) {
-    const wa = stripStars(a).split(/\s+/).filter((w) => w.length >= 2);
-    const wb = stripStars(b).split(/\s+/).filter((w) => w.length >= 2);
-    for (const x of wa) for (const y of wb) {
-      if (x === y || (x.length >= 3 && y.length >= 3 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0))) return true;
-    }
-    return false;
+  function asNormalizeStars(cap) {
+    let s = String(cap || '').replace(/\s+/g, ' ').trim();
+    const cnt = (s.match(/\*/g) || []).length;
+    if (cnt % 2 === 1) s = s.replace(/\*([^*]*)$/, '$1').trim();
+    let kept = false;
+    s = s.replace(/\*([^*]+)\*/g, (m, inner) => { if (!kept) { kept = true; return m; } return inner; });
+    if (!kept) s = asStarLastWord(s);
+    return s.replace(/\*\s*\*/g, '').trim();
   }
   function asScoreText(text, target, lo, hi) {
     const len = asCharCount(text);
@@ -1479,6 +1369,22 @@
     return escHtml(s).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
   }
 
+  function asLocalRoles(cuts) {
+    const n = cuts.length; const roles = new Array(n).fill('body');
+    if (!n) return roles;
+    if (n === 1) { roles[0] = 'hook'; return roles; }
+    roles[0] = 'hook'; roles[n - 1] = 'outro';
+    if (n >= 3) {
+      let bi = 1, bd = -Infinity;
+      for (let i = 1; i < n - 1; i++) {
+        const d = (cuts[i].duration || 0) + (cuts[i].memo ? 0.01 : 0);
+        if (d > bd) { bd = d; bi = i; }
+      }
+      roles[bi] = 'climax';
+    }
+    return roles;
+  }
+
   function renderAutoScriptTones() {
     $$('#asTones .as-tone').forEach((b) => {
       const on = b.dataset.tone === asState.tone;
@@ -1488,7 +1394,7 @@
   function showRescriptHint() { const el = $('#rescriptHint'); if (el) el.hidden = false; }
   function hideRescriptHint() { const el = $('#rescriptHint'); if (el) el.hidden = true; }
   function resetAutoScriptState() {
-    asState.has = false; asState.edited = false; asState.lastText = ''; asState.lastRows = null; asState.variant = 0;
+    asState.has = false; asState.edited = false; asState.lastText = ''; asState.lastRows = null; asState.variant = 0; asState.lastMode = ''; asState.lastInfo = null;
     const list = $('#autoScriptList'); if (list) list.innerHTML = '';
     hideRescriptHint();
     const again = $('#autoScriptAgainBtn'); if (again) again.disabled = true;
@@ -1500,148 +1406,428 @@
     showRescriptHint();
   }
 
-  function renderAutoScriptList(rows, features, topic, topicKw) {
-    const el = $('#autoScriptList');
+  function renderAutoScriptList(rows, info) {
+    const el = $('#autoScriptList'); if (!el) return;
     if (!rows || !rows.length) { el.innerHTML = ''; return; }
-    const kws = [];
-    features.forEach((f) => { if (f.keyword && kws.indexOf(f.keyword) < 0) kws.push(f.keyword); });
-    const vids = features.filter((f) => f.isVideo).length;
-    const meta = '<div class="as-meta">컷 분석: 🖼 ' + (features.length - vids) + ' · 🎬 ' + vids +
-      (kws.length ? ' · 키워드 ' + escHtml(kws.join(' / ')) : ' · 키워드 없음') +
-      (topic ? ' · 주제 “' + escHtml(topic) + '”' : ' · 주제 자동 추론') +
-      (topicKw && kws.indexOf(topicKw) < 0 ? ' · 주제 키워드 ' + escHtml(topicKw) : '') + '</div>';
+    info = info || {};
+    const vision = info.mode === 'vision';
+    let meta;
+    if (vision) {
+      meta = '<div class="as-meta">👁 Gemini Vision 분석 · 모델 ' + escHtml(info.model || '') + ' · 프레임 ' + (info.frameCount || 0) + '장 · 영상 컷 ' + (info.videoCount || 0) + '개' +
+        (info.topic ? ' · 주제 “' + escHtml(info.topic) + '”' : '') + ' · 화면에 보이는 것만 사용</div>';
+    } else {
+      const srcs = [];
+      if (info.memoCount) srcs.push('컷 메모 ' + info.memoCount + '컷');
+      if (info.sampleCount) srcs.push('샘플 씬 ' + info.sampleCount + '컷');
+      if (!srcs.length) srcs.push(info.topic ? '주제 반영' : '확인된 장면 정보 없음');
+      meta = '<div class="as-meta">📝 기본 모드(화면 분석 없음) · ' + escHtml(srcs.join(' · ')) + ' · 화면에 없는 가격·수치·과장 문구는 넣지 않아요' +
+        (info.topic ? ' · 주제 “' + escHtml(info.topic) + '”' : '') + '</div>';
+    }
     const html = rows.map((r) => {
       const roleCls = r.role === 'climax' ? 'role climax' : 'role';
-      const chips = '<span class="as-chip ' + roleCls + '">' + AS_ROLE_LABEL[r.role] + '</span>' +
-        '<span class="as-chip">' + r.dur.toFixed(1) + 's</span>' +
-        '<span class="as-chip mood-' + r.mood + '">' + AS_MOOD_LABEL[r.mood] + '</span>' +
-        (r.kw ? '<span class="as-chip">' + escHtml(r.kw) + '</span>' : '') +
+      const chips = '<span class="as-chip ' + roleCls + '">' + (AS_ROLE_LABEL[r.role] || r.role) + '</span>' +
+        '<span class="as-chip">' + Number(r.dur || 0).toFixed(1) + 's</span>' +
         '<span class="as-chip count">' + r.chars + '자</span>';
+      let obs;
+      if (vision) {
+        obs = '<div class="as-obs"><span class="as-chip vision">👁 화면 관찰</span><span class="as-obs-text">' + escHtml(r.observed || '') + '</span></div>' +
+          (r.reason ? '<div class="as-reason">근거 · ' + escHtml(r.reason) + '</div>' : '');
+      } else {
+        obs = '<div class="as-obs"><span class="as-chip">' + escHtml(AS_SOURCE_LABEL[r.source] || '기본 문장') + '</span><span class="as-obs-text">' + escHtml(r.observed || '확인된 장면 정보 없음 — 컷 메모를 적으면 반영돼요') + '</span></div>';
+      }
       return '<div class="as-row" data-as-idx="' + r.idx + '" title="이 컷으로 이동">' +
         '<div class="as-row-top"><span class="as-no">#' + (r.idx + 1) + '</span>' + chips + '</div>' +
-        '<div class="as-line">' + highlightStars(r.text) + '</div>' +
+        '<div class="as-line">' + highlightStars(r.text) + '</div>' + obs +
         '</div>';
     }).join('');
     el.innerHTML = meta + html;
   }
 
-  async function generateAutoScript(opts) {
+  // ---- 기본 모드(무키) : 확인된 정보만으로 자막 생성 ----
+  async function generateLocalAutoScript(opts) {
     opts = opts || {};
     if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 ✨ AI 자동 컷편집을 실행해 주세요'); return; }
     if (state.exporting) return;
-    const btn = $('#autoScriptBtn'); const again = $('#autoScriptAgainBtn');
-    btn.disabled = true; btn.textContent = '🧠 컷 분석 중…';
-    try {
-      pause();
-      asState.variant = asState.has ? asState.variant + 1 : 0;
-      const tone = asState.tone;
-      const topic = ($('#asTopic').value || '').trim().replace(/[\.\?!~…]+$/g, '');
-      asState.topic = topic;
-      const features = [];
-      for (let i = 0; i < state.cuts.length; i++) {
-        const f = await cutFeatures(state.cuts[i]); f.idx = i; features.push(f);
-        await wait(0);
-      }
-      const roles = asAssignRoles(features);
-      const topicKw = detectTextKeyword(topic);
-      const used = new Set(); const pickedTexts = [];
-      const lines = []; const rows = [];
-      const bank = AS_BANK[tone] || AS_BANK.friendly;
-      for (let i = 0; i < state.cuts.length; i++) {
-        const cut = state.cuts[i]; const f = features[i]; const role = roles[i];
-        const tc = asTargetChars(cut.duration, tone);
-        const SList = asSubjectVariants(topic, f.keyword);
+    pause();
+    asState.variant = (asState.has && asState.lastMode === 'local') ? asState.variant + 1 : 0;
+    const tone = asState.tone;
+    const topic = ($('#asTopic').value || '').trim().replace(/[\.\?!~…]+$/g, '');
+    asState.topic = topic;
+    const cuts = state.cuts; const n = cuts.length;
+    const roles = asLocalRoles(cuts);
+    const bank = AS_LOCAL_BANK[tone] || AS_LOCAL_BANK.friendly;
+    const neutral = AS_LOCAL_NEUTRAL[tone] || AS_LOCAL_NEUTRAL.friendly;
+    const used = []; const rows = []; const lines = [];
+    let memoCount = 0, sampleCount = 0;
+    for (let i = 0; i < n; i++) {
+      const cut = cuts[i]; const media = getMedia(cut.mediaId); const role = roles[i];
+      const memo = String(cut.memo || '').trim().replace(/[\.\?!~…]+$/g, '');
+      let subject = '', observed = '', source = 'none';
+      if (memo) { subject = memo; observed = memo; source = 'memo'; memoCount++; }
+      else if (media && media.scene && AS_SAMPLE_DESC[media.scene]) { subject = AS_SAMPLE_DESC[media.scene].subj; observed = AS_SAMPLE_DESC[media.scene].observed; source = 'sample'; sampleCount++; }
+      else if (topic) { subject = topic; observed = '한 줄 주제 · ' + topic; source = 'topic'; }
+      else { observed = '확인된 장면 정보 없음 — 컷 메모를 적으면 자막에 반영돼요'; }
+      const tc = asTargetChars(cut.duration, tone);
+      const cands = [];
+      const addCand = (text, bonus) => {
+        if (!text) return;
+        text = String(text).replace(/\s+/g, ' ').trim();
+        if (asCharCount(text) < 2) return;
+        if (((text.match(/\*/g) || []).length) % 2 !== 0) return;
+        cands.push({ text: text, score: asScoreText(text, tc.target, tc.lo, tc.hi) + bonus });
+      };
+      if (subject) {
+        const subjPlain = subject.replace(/\*/g, '');
+        addCand(asStarLastWord(subjPlain), 8);
         const tpls = bank[role] || bank.body;
-        let cands = [];
-        for (let ti = 0; ti < tpls.length; ti++) {
-          const T = tpls[ti];
-          if (T.m && T.m !== f.mood) continue;
-          if (T.kt === 'food') { if (AS_FOOD_KW.indexOf(f.keyword) < 0) continue; }
-          else if (T.kt && T.kt !== f.kwType) continue;
-          const needsK = T.t.indexOf('{K}') >= 0, needsS = T.t.indexOf('{S}') >= 0;
-          if (needsK && !f.keyword) continue;
-          if (needsS && !SList.length) continue;
-          const sVars = needsS ? SList : [{ s: '', src: '', full: false }];
-          for (let si = 0; si < sVars.length; si++) {
-            const svObj = sVars[si]; const sv = svObj.s;
-            const filled = asFillTemplate(T.t, { S: sv, K: f.keyword });
-            if (!filled || asCharCount(filled) < 2) continue;
-            const sBonus = needsS ? (svObj.full ? 30 : (svObj.src === 'topic' ? 20 : 2)) : 0;
-            const baseBonus = sBonus + (needsK ? 8 : 0) + (T.m ? 4 : 0);
-            cands.push({ text: filled, score: asScoreText(filled, tc.target, tc.lo, tc.hi) + baseBonus });
-            if (asCharCount(filled) < tc.target - 1.5) {
-              for (let k = 0; k < bank.tails.length; k++) {
-                const tail = bank.tails[k];
-                if (asSharesWord(filled, tail)) continue;
-                const comb = filled + ' ' + tail;
-                if (asCharCount(comb) > tc.hi + 1) continue;
-                cands.push({ text: comb, score: asScoreText(comb, tc.target, tc.lo, tc.hi) - 2 + baseBonus });
-              }
-            }
+        for (let ti = 0; ti < tpls.length; ti++) addCand(tpls[ti].split('{M}').join(subjPlain), 4);
+        if (asCharCount(subjPlain) < tc.target - 3) {
+          const tails = { hook: ['시작해요', '보여드릴게요'], body: ['보세요', '이어집니다'], climax: ['이 장면', '포인트예요'], outro: ['마무리예요', '여기까지'] };
+          (tails[role] || tails.body).forEach((tl) => addCand(asStarLastWord(subjPlain) + ' ' + tl, 2));
+        }
+      } else {
+        const tpls = neutral[role] || neutral.body;
+        for (let ti = 0; ti < tpls.length; ti++) addCand(tpls[ti], 0);
+      }
+      let list = cands.filter((c) => !used.some((u) => c.text === u || asTooSimilar(c.text, u)));
+      if (!list.length) list = cands.filter((c) => used.indexOf(c.text) < 0);
+      if (!list.length) list = cands;
+      list.sort((a, b) => b.score - a.score);
+      const best = list.length ? list[0].score : 0;
+      let pool = list.filter((c) => c.score >= best - 6).slice(0, 6);
+      if (!pool.length) pool = list.slice(0, 1);
+      const rng = asRng(tone + '|' + topic + '|' + asState.variant + '|' + i + '|' + role + '|' + subject);
+      let pick = pool[Math.floor(rng() * pool.length) % pool.length];
+      const prevText = cut._asText || '';
+      if (asState.variant > 0 && pick && pick.text === prevText && pool.length > 1) {
+        const alt = pool.filter((c) => c.text !== prevText);
+        pick = alt.length ? alt[Math.floor(rng() * alt.length) % alt.length] : pick;
+      }
+      if (!pick) pick = { text: asStarLastWord(subject || topic || '오늘의 순간') };
+      used.push(pick.text);
+      cut._asText = pick.text;
+      rows.push({ idx: i, text: pick.text, role: role, dur: cut.duration, chars: asCharCount(pick.text), target: Math.round(tc.target), lo: tc.lo, hi: tc.hi, source: source, observed: observed, subject: subject, reason: '' });
+      lines.push(pick.text);
+      await wait(0);
+    }
+    const info = { mode: 'local', tone: tone, topic: topic, memoCount: memoCount, sampleCount: sampleCount, frameCount: 0 };
+    applyAutoScriptRows(rows, info);
+    const totalChars = lines.reduce((a, s) => a + asCharCount(s), 0);
+    const statEl = $('#autoScriptStat');
+    if (statEl) statEl.textContent = n + '컷 · ' + totalDuration().toFixed(1) + '초 · ' + totalChars + '자(공백 제외) · ' + AS_TONES[tone].name + ' · 기본 모드';
+    if (!opts.silent) toast('✨ ' + n + '컷 맞춤 자막 생성 완료 (기본 모드 · ' + AS_TONES[tone].name + ') — 확인된 컷 정보만 반영했어요');
+  }
+
+  function applyAutoScriptRows(rows, info) {
+    rows.forEach((r) => {
+      const cut = state.cuts[r.idx]; if (!cut) return;
+      cut.text = r.text;
+      cut.basis = { mode: info.mode, role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed || '', reason: r.reason || '', source: r.source || '', model: info.model || '', tone: info.tone || '' };
+    });
+    const scriptText = state.cuts.map((c) => c.text || '').join('\n');
+    $('#scriptInput').value = scriptText;
+    asState.has = true; asState.edited = false; asState.lastText = scriptText; asState.lastRows = rows; asState.lastMode = info.mode; asState.lastInfo = info;
+    hideRescriptHint();
+    renderCuts(); updateTimeline(); render(); updateTransport();
+    renderAutoScriptList(rows, info);
+    const again = $('#autoScriptAgainBtn'); if (again) again.disabled = false;
+  }
+
+  // ---- Gemini Vision : 실제 프레임 추출 → generateContent 호출 ----
+  function frameCanvas() { const cv = document.createElement('canvas'); cv.width = VISION_FRAME_W; cv.height = VISION_FRAME_H; return cv; }
+  function drawFrameCover(c2, el, sw, sh) {
+    if (!sw || !sh) return;
+    const base = Math.max(VISION_FRAME_W / sw, VISION_FRAME_H / sh);
+    const dw = sw * base, dh = sh * base;
+    c2.drawImage(el, (VISION_FRAME_W - dw) / 2, (VISION_FRAME_H - dh) / 2, dw, dh);
+  }
+  function canvasJpegB64(cv) {
+    const url = cv.toDataURL('image/jpeg', VISION_JPEG_Q) || '';
+    const comma = url.indexOf(',');
+    return comma >= 0 ? url.slice(comma + 1) : '';
+  }
+  async function extractCutFrames(cut) {
+    const media = getMedia(cut.mediaId);
+    if (!media) return [];
+    const out = [];
+    const grab = (cv, off) => {
+      try { const b = canvasJpegB64(cv); if (b) out.push({ offset: round(off, 2), mimeType: 'image/jpeg', data: b }); } catch (e) { }
+    };
+    if (!media.isVideo) {
+      const cv = frameCanvas(); const c2 = cv.getContext('2d');
+      c2.fillStyle = '#05060c'; c2.fillRect(0, 0, VISION_FRAME_W, VISION_FRAME_H);
+      if (media.kind === 'sample') media.drawFull(c2, VISION_FRAME_W, VISION_FRAME_H, 0);
+      else if (media.el) drawFrameCover(c2, media.el, media.el.naturalWidth || media.w, media.el.naturalHeight || media.h);
+      grab(cv, 0);
+      return out;
+    }
+    const dur = Math.max(0.1, cut.duration || 1);
+    const fracs = dur >= 1.2 ? [0.05, 0.5, 0.95] : (dur >= 0.5 ? [0.15, 0.75] : [0.5]);
+    for (let k = 0; k < fracs.length; k++) {
+      const off = round(dur * fracs[k], 2);
+      const mt = clamp((cut.inTime || 0) + off, 0, Math.max(0, (media.duration || dur) - 0.04));
+      const cv = frameCanvas(); const c2 = cv.getContext('2d');
+      c2.fillStyle = '#05060c'; c2.fillRect(0, 0, VISION_FRAME_W, VISION_FRAME_H);
+      if (media.kind === 'sample') media.drawFull(c2, VISION_FRAME_W, VISION_FRAME_H, mt);
+      else if (media.el) {
+        await seekVideo(media.el, mt);
+        if (media.el.readyState >= 2) drawFrameCover(c2, media.el, media.el.videoWidth || VISION_FRAME_W, media.el.videoHeight || VISION_FRAME_H);
+      }
+      grab(cv, off);
+      await wait(0);
+    }
+    return out;
+  }
+
+  function buildGeminiSystemPrompt(tone) {
+    const T = AS_TONES[tone] || AS_TONES.friendly;
+    return [
+      '너는 한국어 쇼츠(9:16 숏폼) 영상의 자막 작가다. 사용자가 제공한 "실제 영상 프레임 이미지"만 보고 각 컷의 자막을 만든다.',
+      '',
+      '[반드시 지킬 원칙]',
+      '1. 반드시 실제 이미지에 보이는 사물·장소·인물의 행동·색감·상황만 말한다.',
+      '2. 화면에 없는 가격, 주소, 날짜, 사건, 수치, 브랜드명, 맛·가격 평가를 절대 지어내지 않는다. 확신할 수 없는 정보는 아예 쓰지 않는다.',
+      '3. 각 컷의 길이에 맞춰 한국어 초당 4~5자 내외(공백 제외)로 짧고 자연스럽게 쓴다. 컷별 목표 글자수(targetChars) 범위를 참고한다.',
+      '4. 말투는 "' + T.name + '" — ' + T.guide,
+      '5. caption에는 핵심 단어 1개만 *별표*로 감싸 강조한다. (예: 창가에 앉아 *라떼* 한 잔)',
+      '6. 사용자의 한 줄 주제나 컷 메모는 참고만 한다. 이미지에서 보이는 내용과 어긋나면 이미지에 보이는 것을 우선한다.',
+      '7. 화면에 사람이 보이면 그 사람의 행동(웃는 모습, 걷는 모습 등)만 묘사하고, 신원·관계·이름은 지어내지 않는다.',
+      '',
+      '[출력 형식]',
+      '반드시 JSON 배열만 출력한다. 설명 문장이나 코드 펜스(```) 없이 배열만.',
+      '[{"cutIndex":0,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개, 줄바꿈 없이)","reason":"그 자막을 쓴 근거 — 프레임의 어떤 부분을 보았는지"}]',
+      '모든 cutIndex에 대해 빠짐없이, cutIndex 오름차순으로 반환한다.'
+    ].join('\n');
+  }
+
+  function buildGeminiPayload(metaList, tone, topic) {
+    const parts = [];
+    const summary = metaList.map((m) => ({ cutIndex: m.cutIndex, seconds: round(m.dur, 1), order: m.order, mediaType: m.isVideo ? '영상' : '사진', targetChars: m.lo + '~' + m.hi, frameCount: m.frames.length }));
+    let intro = '아래 컷 목록과 각 컷의 실제 프레임 이미지를 보고, 모든 컷의 자막을 만들어 JSON 배열로만 답해라.\n';
+    intro += '컷 목록: ' + JSON.stringify(summary) + '\n';
+    intro += '사용자 한 줄 주제: ' + (topic ? topic : '(없음)') + '\n';
+    intro += '프레임 이미지는 컷 번호 순서대로, 각 컷의 시간 순(시작→중간→끝)으로 이어진다. 이미지 앞의 라벨로 어느 컷의 프레임인지 확인해라.';
+    parts.push({ text: intro });
+    metaList.forEach((m) => {
+      parts.push({ text: '\n[컷 ' + (m.cutIndex + 1) + ' · cutIndex=' + m.cutIndex + ' · ' + round(m.dur, 1) + '초 · 순서 ' + m.order + ' · ' + (m.isVideo ? '영상' : '사진') + ' · 목표 ' + m.lo + '~' + m.hi + '자' + (m.memo ? ' · 사용자 컷 메모: ' + m.memo : '') + ']' });
+      m.frames.forEach((f, k) => {
+        parts.push({ text: '컷 ' + (m.cutIndex + 1) + ' 프레임 ' + (k + 1) + '/' + m.frames.length + ' (' + f.offset + '초 지점)' });
+        parts.push({ inlineData: { mimeType: f.mimeType || 'image/jpeg', data: f.data } });
+      });
+    });
+    return {
+      systemInstruction: { parts: [{ text: buildGeminiSystemPrompt(tone) }] },
+      contents: [{ role: 'user', parts: parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.5,
+        maxOutputTokens: 8192,
+        responseSchema: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              cutIndex: { type: 'INTEGER' },
+              observed: { type: 'STRING' },
+              caption: { type: 'STRING' },
+              reason: { type: 'STRING' }
+            },
+            required: ['cutIndex', 'observed', 'caption', 'reason']
           }
         }
-        if (!cands.length) {
-          const fb = { hook: '오늘의 *순간*', body: '여기 *분위기* 좋아요', climax: '이 순간이 *최고*예요', outro: '다음에 *또* 봐요' };
-          cands.push({ text: fb[role] || fb.body, score: -100 });
-        }
-        // 바로 앞 컷에서 쓰인 키워드를 또 쓰지 않게(연속된 비슷한 문장 방지)
-        if (i > 0 && f.keyword && pickedTexts[i - 1] && pickedTexts[i - 1].indexOf(f.keyword) >= 0) {
-          const noKw = cands.filter((c) => c.text.indexOf(f.keyword) < 0);
-          if (noKw.length) cands = noKw;
-        }
-        const byText = new Map();
-        for (const c of cands) { const ex = byText.get(c.text); if (!ex || c.score > ex.score) byText.set(c.text, c); }
-        const allCands = Array.from(byText.values());
-        let list = allCands.filter((c) => !pickedTexts.some((u) => c.text === u || asTooSimilar(c.text, u)));
-        if (!list.length) list = allCands.filter((c) => !used.has(c.text));
-        if (!list.length) list = allCands;
-        list.sort((a, b) => b.score - a.score);
-        const best = list[0].score;
-        let pool = list.filter((c) => c.score >= best - 6).slice(0, 8);
-        if (!pool.length) pool = list.slice(0, 1);
-        const rng = asRng(tone + '|' + topic + '|' + asState.variant + '|' + i + '|' + role + '|' + f.keyword + '|' + f.mood);
-        let pick = pool[Math.floor(rng() * pool.length) % pool.length];
-        const prevText = cut._asText || '';
-        if (asState.variant > 0 && pick.text === prevText && pool.length > 1) {
-          const alt = pool.filter((c) => c.text !== prevText);
-          pick = alt.length ? alt[Math.floor(rng() * alt.length) % alt.length] : pick;
-        }
-        used.add(pick.text); pickedTexts.push(pick.text);
-        lines.push(pick.text);
-        const chars = asCharCount(pick.text);
-        rows.push({ idx: i, text: pick.text, role, dur: cut.duration, mood: f.mood, kw: f.keyword, chars, target: Math.round(tc.target), lo: tc.lo, hi: tc.hi });
-        cut._asText = pick.text;
       }
-      state.cuts.forEach((cut, i) => {
-        cut.text = lines[i];
-        cut.basis = { role: rows[i].role, dur: round(state.cuts[i].duration, 1), mood: rows[i].mood, kw: rows[i].kw, chars: rows[i].chars };
+    };
+  }
+
+  function parseGeminiRows(data, cutCount) {
+    const cand = data && data.candidates && data.candidates[0];
+    if (!cand) {
+      const block = data && data.promptFeedback && data.promptFeedback.blockReason;
+      throw { kind: 'empty', message: block ? ('안전 정책으로 응답이 차단되었어요 (blockReason: ' + block + ').') : 'Gemini 응답에 결과가 없어요.' };
+    }
+    const parts = (cand.content && cand.content.parts) || [];
+    let text = parts.map((p) => p.text || '').join('').trim();
+    if (!text) throw { kind: 'empty', message: 'Gemini 응답이 비어 있어요' + (cand.finishReason ? ' (finishReason: ' + cand.finishReason + ')' : '') + '.' };
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    let arr = null;
+    try { arr = JSON.parse(text); } catch (e) {
+      const s = text.indexOf('['), t = text.lastIndexOf(']');
+      if (s >= 0 && t > s) { try { arr = JSON.parse(text.slice(s, t + 1)); } catch (e2) { arr = null; } }
+    }
+    if (!Array.isArray(arr)) throw { kind: 'parse', message: 'Gemini 응답을 JSON 배열로 해석하지 못했어요.' };
+    const rows = [];
+    arr.forEach((o) => {
+      if (!o || typeof o !== 'object') return;
+      const rawIdx = o.cutIndex != null ? o.cutIndex : o.cut_index;
+      const idx = Number(rawIdx);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= cutCount) return;
+      let cap = String(o.caption == null ? '' : o.caption).replace(/\s+/g, ' ').trim();
+      if (!cap) return;
+      cap = cap.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+      cap = asNormalizeStars(cap);
+      if (!cap) return;
+      rows.push({
+        cutIndex: idx,
+        observed: String(o.observed == null ? '' : o.observed).replace(/\s+/g, ' ').trim(),
+        caption: cap,
+        reason: String(o.reason == null ? '' : o.reason).replace(/\s+/g, ' ').trim()
       });
-      const scriptText = lines.join('\n');
+    });
+    return rows;
+  }
+
+  async function callGemini(model, key, payload, timeoutMs) {
+    const url = GEMINI_ENDPOINT + encodeURIComponent(model) + ':generateContent';
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { } }, timeoutMs || VISION_TIMEOUT_MS) : null;
+    let res, text;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      text = await res.text();
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw { kind: 'timeout' };
+      throw { kind: 'network', message: (e && e.message) || '' };
+    } finally { if (tm) clearTimeout(tm); }
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+    if (!res.ok) {
+      const ae = data && data.error ? data.error : {};
+      throw { kind: 'api', http: res.status, status: ae.status || '', apiMsg: ae.message || String(text || '').slice(0, 300) || ('HTTP ' + res.status) };
+    }
+    if (!data) throw { kind: 'parse', message: 'Gemini 응답이 JSON이 아니었어요 (HTTP ' + res.status + ').' };
+    return data;
+  }
+
+  function geminiErrorInfo(err) {
+    if (!err) return { short: '알 수 없는 오류가 발생했어요.', detail: '' };
+    if (err.kind === 'network') return { short: '네트워크 오류로 Gemini API에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', detail: err.message || '' };
+    if (err.kind === 'timeout') return { short: 'Gemini 응답이 90초 안에 오지 않아 요청을 멈췄어요. 컷 수나 영상 길이를 줄여 다시 시도해 주세요.', detail: '' };
+    if (err.kind === 'empty' || err.kind === 'parse') return { short: err.message || 'Gemini 응답을 읽지 못했어요.', detail: '' };
+    if (err.kind === 'api') {
+      const http = err.http, st = String(err.status || ''), m = String(err.apiMsg || '');
+      if (http === 400 && /API_KEY_INVALID|API key not valid|API key expired/i.test(m + ' ' + st)) return { short: 'Gemini API 키가 올바르지 않아요 (HTTP 400 · API 키 인증 실패). 키를 다시 확인해 주세요.', detail: m };
+      if (http === 400 || st === 'INVALID_ARGUMENT') return { short: 'Gemini 요청이 거부되었어요 (HTTP 400 · ' + (st || 'INVALID_ARGUMENT') + '). 선택한 모델·요청 형식을 확인해 주세요.', detail: m };
+      if (http === 401 || http === 403) return { short: 'Gemini API 키 권한이 없어요 (HTTP ' + http + '). AI Studio에서 키와 API 사용 설정을 확인해 주세요.', detail: m };
+      if (http === 404) return { short: '선택한 Gemini 모델을 찾을 수 없어요 (HTTP 404). 모델을 바꿔 보세요.', detail: m };
+      if (http === 429 || /RESOURCE_EXHAUSTED|quota/i.test(st + ' ' + m)) return { short: 'Gemini 무료 사용량(할당량)을 초과했어요 (HTTP 429). 잠시 후 다시 시도하거나 다른 무료 모델을 선택해 주세요.', detail: m };
+      if (http >= 500) return { short: 'Gemini 서버 오류예요 (HTTP ' + http + '). 잠시 후 다시 시도해 주세요.', detail: m };
+      return { short: 'Gemini API 오류 (HTTP ' + http + (st ? ' · ' + st : '') + ')', detail: m };
+    }
+    return { short: (err && err.message) || '알 수 없는 오류가 발생했어요.', detail: '' };
+  }
+
+  async function generateVisionAutoScript(opts) {
+    opts = opts || {};
+    if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 ✨ AI 자동 컷편집을 실행해 주세요'); return; }
+    if (state.exporting) return;
+    const key = activeGeminiKey();
+    if (!key) {
+      visionStatus('Gemini API 키가 없어요. 위 입력란에 Gemini API 키를 넣고 [💾 저장]을 눌러 주세요. (키 없이도 아래 [✨ 맞춤 자막 생성 (기본 모드)]로 컷 메모·샘플 씬 기반 자막을 만들 수 있어요.)', 'err');
+      const el = $('#geminiKey'); if (el) { try { el.focus(); } catch (e) { } }
+      toast('Gemini API 키를 먼저 입력해 주세요');
+      return;
+    }
+    const model = geminiModelValue();
+    const tone = asState.tone;
+    const topic = ($('#asTopic').value || '').trim().replace(/[\.\?!~…]+$/g, '');
+    asState.topic = topic;
+    const btn = $('#visionBtn'); const idleLabel = '✨ 영상 분석해서 맞춤 자막 생성';
+    if (btn) { btn.disabled = true; btn.textContent = '👁 프레임 추출 중…'; }
+    visionStatus('👁 현재 타임라인의 컷에서 실제 대표 프레임을 뽑는 중…', 'soft');
+    pause();
+    const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    try {
+      const cuts = state.cuts; const n = cuts.length;
+      const roles = asLocalRoles(cuts);
+      const metaList = []; let frameCount = 0, videoCount = 0;
+      for (let i = 0; i < n; i++) {
+        const cut = cuts[i]; const media = getMedia(cut.mediaId);
+        const isVideo = !!(media && media.isVideo);
+        if (isVideo) videoCount++;
+        const tc = asTargetChars(cut.duration, tone);
+        const frames = await extractCutFrames(cut);
+        frameCount += frames.length;
+        metaList.push({ cutIndex: i, dur: cut.duration, order: AS_ROLE_LABEL[roles[i]] || '중간', isVideo: isVideo, lo: tc.lo, hi: tc.hi, memo: String(cut.memo || '').trim(), frames: frames });
+        if (btn) btn.textContent = '👁 프레임 추출 중… ' + (i + 1) + '/' + n;
+        await wait(0);
+      }
+      // 영상 프레임을 찾느라 옮긴 재생 위치를 현재 재생 시점으로 되돌린다.
+      try {
+        cuts.forEach((c, i) => {
+          const m = getMedia(c.mediaId);
+          if (m && m.isVideo && m.kind === 'video' && m.el) {
+            const cs = cutStart(i);
+            const local = (state.time >= cs && state.time < cs + c.duration) ? (state.time - cs) : 0;
+            seekVideo(m.el, c.inTime + local);
+          }
+        });
+      } catch (e) { }
+      render();
+      if (!frameCount) throw { kind: 'empty', message: '추출된 프레임이 없어요. 미리보기에서 컷이 정상적으로 보이는지 확인해 주세요.' };
+      const payload = buildGeminiPayload(metaList, tone, topic);
+      const payloadKb = Math.max(1, Math.round(JSON.stringify(payload).length / 1024));
+      if (btn) btn.textContent = '👁 Gemini가 화면을 분석 중… (프레임 ' + frameCount + '장)';
+      visionStatus('👁 프레임 ' + frameCount + '장(' + n + '컷 · 영상 ' + videoCount + '개)을 실제로 추출해 Gemini ' + model + '에 분석을 요청했어요 (약 ' + payloadKb + 'KB). 잠시만 기다려 주세요…', 'soft');
+      const data = await callGemini(model, key, payload, VISION_TIMEOUT_MS);
+      const parsed = parseGeminiRows(data, n);
+      if (!parsed.length) throw { kind: 'parse', message: 'Gemini 응답에서 자막을 찾지 못했어요. 다시 시도해 주세요.' };
+      const byIdx = {}; parsed.forEach((r) => { if (!(r.cutIndex in byIdx)) byIdx[r.cutIndex] = r; });
+      const rows = []; const missing = [];
+      for (let i = 0; i < n; i++) {
+        const r = byIdx[i]; const cut = cuts[i];
+        const tc = asTargetChars(cut.duration, tone);
+        if (!r) { missing.push(i + 1); continue; }
+        rows.push({ idx: i, text: r.caption, role: roles[i], dur: cut.duration, chars: asCharCount(r.caption), target: Math.round(tc.target), lo: tc.lo, hi: tc.hi, observed: r.observed, reason: r.reason, source: 'vision' });
+      }
+      rows.forEach((r) => {
+        const cut = cuts[r.idx];
+        cut.text = r.text;
+        cut.basis = { mode: 'vision', role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed, reason: r.reason, model: model };
+      });
+      const scriptText = cuts.map((c) => c.text || '').join('\n');
       $('#scriptInput').value = scriptText;
-      asState.has = true; asState.edited = false; asState.lastText = scriptText; asState.lastRows = rows;
+      asState.has = true; asState.edited = false; asState.lastText = scriptText; asState.lastRows = rows; asState.lastMode = 'vision';
+      asState.lastInfo = { mode: 'vision', model: model, tone: tone, topic: topic, frameCount: frameCount, videoCount: videoCount };
       hideRescriptHint();
       renderCuts(); updateTimeline(); render(); updateTransport();
-      renderAutoScriptList(rows, features, topic, topicKw);
-      again.disabled = false;
-      const totalChars = lines.reduce((a, s) => a + asCharCount(s), 0);
+      renderAutoScriptList(rows, asState.lastInfo);
+      const again = $('#autoScriptAgainBtn'); if (again) again.disabled = false;
+      const elapsed = (((window.performance && performance.now) ? performance.now() : Date.now()) - t0) / 1000;
       const statEl = $('#autoScriptStat');
-      if (statEl) statEl.textContent = lines.length + '컷 · ' + totalDuration().toFixed(1) + '초 · ' + totalChars + '자(공백 제외) · ' + AS_TONES[tone].name;
-      toast('✨ ' + lines.length + '컷 맞춤 대본 생성 완료 (' + AS_TONES[tone].name + ') — 대본·컷 자막·TTS 낭독에 반영했어요');
+      if (statEl) statEl.textContent = rows.length + '/' + n + '컷 · ' + totalDuration().toFixed(1) + '초 · 프레임 ' + frameCount + '장 · ' + AS_TONES[tone].name + ' · Gemini Vision (' + model + ')';
+      if (missing.length) visionStatus('⚠️ ' + rows.length + '개 컷 자막을 반영했어요. 다만 컷 #' + missing.join(', #') + ' 응답이 빠져 그 컷은 이전 자막을 그대로 두었어요. 다시 시도해 주세요.', 'soft');
+      else visionStatus('✓ 실제 화면 프레임 ' + frameCount + '장을 Gemini ' + model + '가 분석해 ' + rows.length + '컷 자막을 만들었어요 (' + elapsed.toFixed(1) + '초 · ' + payloadKb + 'KB). 아래 컷별 👁 화면 관찰과 대본·컷 자막에 바로 반영됐어요 — 필요하면 직접 수정하세요.', 'ok');
+      toast('👁 영상 분석 완료 — ' + rows.length + '컷 자막에 반영했어요 (' + model + ')');
     } catch (err) {
-      console.error(err);
-      toast('맞춤 대본 생성 중 문제가 생겼어요. 다시 시도해 주세요.');
+      console.warn('Gemini Vision 호출 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status });
+      const info = geminiErrorInfo(err);
+      const detail = info.detail ? (' · ' + String(info.detail).slice(0, 180)) : '';
+      visionStatus('❌ ' + info.short + detail + ' — 이전 자막은 덮어쓰지 않았어요.', 'err');
+      toast('❌ ' + info.short);
     } finally {
-      btn.disabled = false; btn.textContent = '✨ 맞춤 대본 생성';
+      if (btn) { btn.disabled = false; btn.textContent = idleLabel; }
     }
+  }
+
+  function generateAutoScript(opts) {
+    opts = opts || {};
+    const mode = opts.mode || (opts.again ? (asState.lastMode || 'local') : 'local');
+    if (mode === 'vision') return generateVisionAutoScript(opts);
+    return generateLocalAutoScript(opts);
   }
 
   function setAutoScriptTone(tone) {
     if (!AS_TONES[tone] || asState.tone === tone) return;
     asState.tone = tone; renderAutoScriptTones();
-    if (asState.has && !asState.edited && state.cuts.length) {
-      generateAutoScript({ auto: true });
+    if (asState.has && !asState.edited && state.cuts.length && asState.lastMode !== 'vision') {
+      generateLocalAutoScript({ auto: true });
     } else if (state.cuts.length) {
-      toast('말투 「' + AS_TONES[tone].name + '」 선택 — [✨ 맞춤 대본 생성]을 누르면 이 톤으로 만들어요');
+      toast('말투 「' + AS_TONES[tone].name + '」 선택 — ' + (asState.lastMode === 'vision' ? '[✨ 영상 분석해서 맞춤 자막 생성]' : '[✨ 맞춤 자막 생성 (기본 모드)]') + '을 누르면 이 톤으로 만들어요');
     }
   }
 
@@ -2150,15 +2336,26 @@
           '<div class="cut-field"><label>모션(켄번즈)</label><select data-field="motion">' + optionsHtml(MOTION_LABEL, cut.motion || 'none') + '</select></div>'
           :
           '<div class="cut-field"><label>모션(켄번즈)</label><select data-field="motion">' + optionsHtml(MOTION_LABEL, cut.motion || 'zoomIn') + '</select></div>') +
+        '<div class="cut-field wide"><label>컷 설명 메모 <span class="as-opt">선택 — 자막 생성에 반영</span></label>' +
+          '<input type="text" data-field="memo" maxlength="60" value="' + escHtml(cut.memo || '') + '" placeholder="예) 채아 웃는 장면 · 별내 카페 창가 — Gemini 키 없이도 이 내용으로 자막을 만들어요"></div>' +
         '<div class="cut-field wide"><label>컷 자막 <span style="font-weight:600;color:var(--muted)">*강조*</span></label>' +
           '<input type="text" data-field="text" value="' + escHtml(cut.text || '') + '" placeholder="이 컷에 표시할 자막 (비워 두면 자막 없음)"></div>' +
       '</div>' +
-      (cut.basis ? '<div class="cut-basis" title="맞춤 대본 자동 생성 근거">' +
-        '<span class="as-chip ' + (cut.basis.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[cut.basis.role] || cut.basis.role) + '</span>' +
-        '<span class="as-chip">' + Number(cut.basis.dur || cut.duration).toFixed(1) + 's</span>' +
-        '<span class="as-chip mood-' + cut.basis.mood + '">' + (AS_MOOD_LABEL[cut.basis.mood] || cut.basis.mood || '') + '</span>' +
-        (cut.basis.kw ? '<span class="as-chip">' + escHtml(cut.basis.kw) + '</span>' : '') +
-        '<span class="as-chip">✨ 자동 생성</span></div>' : '');
+      cutBasisHTML(cut));
+  }
+  function cutBasisHTML(cut) {
+    const b = cut.basis; if (!b) return '';
+    const vision = b.mode === 'vision';
+    const chips = '<div class="cut-basis" title="' + escHtml(vision ? 'Gemini Vision이 실제 프레임에서 본 내용' : '기본 모드 자막 생성 근거') + '">' +
+      '<span class="as-chip ' + (b.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[b.role] || b.role || '') + '</span>' +
+      '<span class="as-chip">' + Number(b.dur || cut.duration).toFixed(1) + 's</span>' +
+      (vision
+        ? '<span class="as-chip vision">👁 화면 관찰</span><span class="as-chip">' + escHtml(b.model || 'Gemini Vision') + '</span>'
+        : '<span class="as-chip">' + escHtml(AS_SOURCE_LABEL[b.source] || '기본 문장') + '</span><span class="as-chip">기본 모드</span>') +
+      '<span class="as-chip count">' + (b.chars || asCharCount(cut.text || '')) + '자</span></div>';
+    const obs = b.observed ? '<div class="cut-obs">' + (vision ? '<b>👁 화면 관찰</b>' : '') + escHtml(b.observed) + '</div>' : '';
+    const reason = vision && b.reason ? '<div class="cut-reason">근거 · ' + escHtml(b.reason) + '</div>' : '';
+    return chips + obs + reason;
   }
   function renderCuts() {
     const list = $('#cutList'); const cuts = state.cuts;
@@ -2349,6 +2546,7 @@
       const field = e.target.dataset && e.target.dataset.field; if (!field) return;
       const card = e.target.closest('.cut-card'); if (!card) return;
       const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
+      if (field === 'memo') { cut.memo = e.target.value; delete cut.basis; return; }
       if (field === 'duration') {
         const media = getMedia(cut.mediaId);
         let v = parseFloat(e.target.value) || 1;
@@ -2378,6 +2576,7 @@
       const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
       if (field === 'transition') { cut.transition = e.target.value; render(); }
       else if (field === 'motion') { cut.motion = e.target.value; render(); }
+      else if (field === 'memo') { cut.memo = String(e.target.value || '').trim(); }
       else if (field === 'text') { cut.text = e.target.value; delete cut.basis; asState.edited = true; render(); updateTransport(); }
       else if (field === 'duration' || field === 'inTime') {
         if (field === 'inTime') thumbCacheClear(cut.mediaId);
@@ -2415,13 +2614,29 @@
       const v = $('#scriptInput').value;
       if (asState.has) asState.edited = (v !== asState.lastText);
     });
+    // Gemini Vision key / model (localStorage only — never sent to any server of ours)
+    const gk = $('#geminiKey');
+    if (gk) {
+      gk.addEventListener('input', updateVisionUI);
+      gk.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveGeminiKey(); } });
+    }
+    if ($('#geminiKeyToggle')) $('#geminiKeyToggle').addEventListener('click', () => {
+      const el = $('#geminiKey'); if (!el) return;
+      el.type = el.type === 'password' ? 'text' : 'password';
+      updateVisionUI();
+    });
+    if ($('#geminiKeySave')) $('#geminiKeySave').addEventListener('click', saveGeminiKey);
+    if ($('#geminiKeyDel')) $('#geminiKeyDel').addEventListener('click', clearGeminiKey);
+    if ($('#geminiModel')) $('#geminiModel').addEventListener('change', () => { lsSet(GEMINI_MODEL_LS, geminiModelValue()); });
+    if ($('#visionBtn')) $('#visionBtn').addEventListener('click', () => generateVisionAutoScript());
+
     // auto script generator
-    $('#autoScriptBtn').addEventListener('click', () => generateAutoScript());
+    $('#autoScriptBtn').addEventListener('click', () => generateAutoScript({ mode: 'local' }));
     $('#autoScriptAgainBtn').addEventListener('click', () => generateAutoScript({ again: true }));
-    $('#rescriptBtn').addEventListener('click', () => generateAutoScript());
+    $('#rescriptBtn').addEventListener('click', () => generateAutoScript({ mode: 'local' }));
     $('#rescriptDismiss').addEventListener('click', hideRescriptHint);
     $('#asTones').addEventListener('click', (e) => { const b = e.target.closest('[data-tone]'); if (b) setAutoScriptTone(b.dataset.tone); });
-    $('#asTopic').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); generateAutoScript(); } });
+    $('#asTopic').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); generateAutoScript({ mode: 'local' }); } });
     $('#autoScriptList').addEventListener('click', (e) => {
       const row = e.target.closest('[data-as-idx]'); if (!row) return;
       const idx = +row.dataset.asIdx; if (!state.cuts[idx]) return;
@@ -2487,7 +2702,7 @@
   //  Init
   // ============================================================
   function init() {
-    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones();
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones(); initVisionUI();
     render(); refreshVoices(); bindEvents();
     setTimeout(refreshVoices, 600);
     if (document.fonts && document.fonts.load) {
@@ -2505,7 +2720,8 @@
     state, STYLES, SUBS, AS_TONES, asState,
     loadSample, runAutoCut, play, pause, seekTo, startExport, setStyle,
     syncScriptToCuts, fillSampleSubs, render, totalDuration,
-    generateAutoScript, setAutoScriptTone, cutFeatures,
-    version: '0.2.0-demo'
+    generateAutoScript, generateLocalAutoScript, generateVisionAutoScript, setAutoScriptTone,
+    extractCutFrames, buildGeminiPayload, parseGeminiRows, geminiErrorInfo, activeGeminiKey, geminiModelValue, updateVisionUI,
+    version: '0.3.0-vision'
   };
 })();
