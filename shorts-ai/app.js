@@ -1183,6 +1183,7 @@
   const AS_MOOD_LABEL = { warm: '따뜻한 톤', cool: '차가운 톤', night: '야간 톤', bright: '밝은 톤' };
   const AS_SCENE_KW = { sunset: '노을', sunsetVideo: '노을', latte: '라떼', cafeVideo: '카페', walk: '산책길', wine: '와인', night: '야경' };
   const AS_KEYWORDS = [
+    ['크리스마스', /크리스마스|christmas|산타|트리/i],
     ['카페', /카페|cafe|커피|coffee|바리스타/i],
     ['라떼', /라떼|latte/i],
     ['와인', /와인|wine|위스키|whisky|한\s*잔|칵테일/i],
@@ -1191,19 +1192,19 @@
     ['산책길', /산책|walk|공원|산길/i],
     ['음식', /음식|먹방|food|맛집|디저트|케이크|빵|고기|피자|라면|초밥/i],
     ['바다', /바다|해변|sea|ocean|파도|해수욕/i],
-    ['아이', /아이|아기|딸|가족|baby|kid|채아/i],
+    ['아이', /아이|아기|딸|채아|baby|kid/i],
     ['여행', /여행|travel|trip|나들이|휴가/i],
     ['하늘', /하늘|구름|sky/i],
     ['꽃', /꽃|flower|벚꽃/i],
     ['숲', /숲|나무|forest|단풍/i],
     ['운동', /운동|러닝|run|헬스|자전거/i],
     ['강아지', /강아지|고양이|반려|dog|cat|댕댕/i],
-    ['크리스마스', /크리스마스|christmas|산타|트리/i],
     ['책', /책|독서/i],
     ['음악', /음악|노래|공연|콘서트|music/i],
     ['선물', /선물|gift|쇼핑/i]
   ];
-  const AS_KW_TYPE = { '카페': 'buy', '라떼': 'buy', '와인': 'buy', '음식': 'buy', '꽃': 'buy', '책': 'buy', '선물': 'buy', '크리스마스': 'buy' };
+  const AS_KW_TYPE = { '크리스마스': 'buy', '카페': 'buy', '라떼': 'buy', '와인': 'buy', '음식': 'buy', '꽃': 'buy', '책': 'buy', '선물': 'buy' };
+  const AS_FOOD_KW = ['라떼', '와인', '음식'];
 
   // 문장 은행 — {S}=주제/키워드, {K}=컷 키워드, m=무드 조건, kt=키워드 유형 조건, tails=컷이 길 때 뒤에 붙일 꼬리
   const AS_BANK = {
@@ -1211,13 +1212,14 @@
       hook: [
         { t: '오늘은 *{S}* 다녀왔어요' }, { t: '지금부터 *{S}* 시작해요' }, { t: '드디어 *{S}* 왔어요' },
         { t: '여기 *{S}* 좀 보세요' }, { t: '{S} *다녀왔어요*' }, { t: '*{S}* 같이 가요' },
+        { t: '오늘 *{S}*!' }, { t: '*{S}* 시작!' },
         { t: '자, 오늘 *시작해요*' }, { t: '여기 좀 *보세요*' }, { t: '오늘은 *이런 날*' },
         { t: '오늘의 *브이로그*' }, { t: '드디어 *시작*합니다' }, { t: '잠깐 *만나요*' }
       ],
       body: [
         { t: '{K} 보세요, *진짜* 예쁘죠' }, { t: '여기 *{K}* 완전 좋아요' }, { t: '*{K}* 분위기 미쳤어요' },
         { t: '와, 이 *{K}* 좀 봐요' }, { t: '이 *{K}* 꼭 보세요' }, { t: '잠깐 *{K}* 좀 볼까요' },
-        { t: '*{K}* 하나만 찍어볼게요' }, { t: '{K} 가격도 *괜찮아요*', kt: 'buy' }, { t: '{K} 맛도 *완전 좋아요*', kt: 'buy' },
+        { t: '*{K}* 하나만 찍어볼게요' }, { t: '{K} 가격도 *괜찮아요*', kt: 'buy' }, { t: '{K} 맛도 *완전 좋아요*', kt: 'food' },
         { t: '여기 *분위기* 너무 좋아요' }, { t: '완전 *내 취향*이에요' }, { t: '이거 *진짜* 예쁘죠' },
         { t: '잠깐 보세요, *여기*요' }, { t: '너무 *좋은* 날이에요' }, { t: '이런 곳 *처음*이에요' },
         { t: '분위기 *완전 내 스타일*' }, { t: '이런 *디테일* 좋아요' }, { t: '사진으로 *안 담겨요*' },
@@ -1240,7 +1242,7 @@
     essay: {
       hook: [
         { t: '조용한 오후, *{S}*' }, { t: '오늘의 *{S}*' }, { t: '*{S}*의 한 장면' },
-        { t: '문득, *{S}*' }, { t: '*{S}*의 기억' }, { t: '천천히 *시작하는* 하루' },
+        { t: '문득, *{S}*' }, { t: '*{S}*의 기억' }, { t: '*{S}*' }, { t: '*{S}*의 오후' }, { t: '*{S}*의 시간' }, { t: '천천히 *시작하는* 하루' },
         { t: '오늘의 *한 장면*' }, { t: '잔잔한 *오후*' }, { t: '빛이 *머문* 자리' }, { t: '고요한 *시작*' }
       ],
       body: [
@@ -1267,7 +1269,7 @@
     info: {
       hook: [
         { t: '*{S}* 핵심만 정리합니다' }, { t: '{S}, *솔직 후기*' }, { t: '{S} *3줄* 요약' },
-        { t: '*{S}* 총정리합니다' }, { t: '*핵심만* 정리합니다' }, { t: '오늘의 *꿀팁* 3가지' },
+        { t: '*{S}* 총정리합니다' }, { t: '{S} *요약*' }, { t: '*{S}* 정리' }, { t: '*핵심만* 정리합니다' }, { t: '오늘의 *꿀팁* 3가지' },
         { t: '*3줄* 요약 시작합니다' }, { t: '솔직하게 *말씀드립니다*' }, { t: '알고 가면 *좋은* 정보' }
       ],
       body: [
@@ -1294,7 +1296,7 @@
     hype: {
       hook: [
         { t: '잠깐! *{S}* 가요' }, { t: '*{S}* 등장!' }, { t: '*{S}* 시작합니다!' },
-        { t: '{S}, *갑니다*!' }, { t: '3초만 *보세요*' }, { t: '잠깐! *이것 좀* 보세요' },
+        { t: '{S}, *갑니다*!' }, { t: '잠깐! *{S}*' }, { t: '*{S}* 간다!' }, { t: '3초만 *보세요*' }, { t: '잠깐! *이것 좀* 보세요' },
         { t: '이거 *역대급*입니다' }, { t: '드디어 *떴습니다*' }, { t: '지금 *바로* 갑니다' }, { t: '여기 *대박*인데요' }
       ],
       body: [
@@ -1427,16 +1429,20 @@
     return { target, lo, hi, speed };
   }
   function asSubjectVariants(topic, kw) {
-    const out = [];
-    const add = (s) => { s = String(s || '').trim(); if (s.length >= 2 && out.indexOf(s) < 0) out.push(s); };
+    const out = []; const seen = {};
+    const add = (s, src, full) => {
+      s = String(s || '').trim();
+      if (s.length < 2 || seen[s]) return;
+      seen[s] = 1; out.push({ s: s, src: src, full: !!full });
+    };
     if (topic) {
-      add(topic);
+      add(topic, 'topic', true);
       const words = topic.split(/\s+/).filter(Boolean);
-      for (let k = words.length - 1; k >= 1; k--) add(words.slice(0, k).join(' '));
-      if (words.length) { const w0 = words[0]; for (const n of [8, 6, 4]) if (w0.length > n) add(w0.slice(0, n)); }
-      if (words.length > 1) { const wl = words[words.length - 1]; if (wl.length >= 2 && wl.length <= 8) add(wl); }
+      for (let k = words.length - 1; k >= 1; k--) add(words.slice(0, k).join(' '), 'topic', false);
+      if (words.length) { const w0 = words[0]; for (const n of [8, 6, 4]) if (w0.length > n) add(w0.slice(0, n), 'topic', false); }
+      if (words.length > 1) { const wl = words[words.length - 1]; if (wl.length >= 2 && wl.length <= 8) add(wl, 'topic', false); }
     }
-    if (kw) add(kw);
+    if (kw) add(kw, 'kw', false);
     return out;
   }
   function asFillTemplate(text, ctx) {
@@ -1462,6 +1468,13 @@
     const stars = ((text.match(/\*/g) || []).length) / 2;
     if (stars >= 1 && stars <= 2) sc += 4;
     return sc;
+  }
+  function asTooSimilar(a, b) {
+    const wa = stripStars(a).split(/\s+/).filter((w) => w.length >= 2);
+    const wb = stripStars(b).split(/\s+/).filter((w) => w.length >= 2);
+    let common = 0;
+    for (const x of wa) if (wb.indexOf(x) >= 0) common++;
+    return common >= 2;
   }
   function highlightStars(s) {
     return escHtml(s).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
@@ -1532,7 +1545,7 @@
       }
       const roles = asAssignRoles(features);
       const topicKw = detectTextKeyword(topic);
-      const used = new Set();
+      const used = new Set(); const pickedTexts = [];
       const lines = []; const rows = [];
       const bank = AS_BANK[tone] || AS_BANK.friendly;
       for (let i = 0; i < state.cuts.length; i++) {
@@ -1544,16 +1557,18 @@
         for (let ti = 0; ti < tpls.length; ti++) {
           const T = tpls[ti];
           if (T.m && T.m !== f.mood) continue;
-          if (T.kt && T.kt !== f.kwType) continue;
+          if (T.kt === 'food') { if (AS_FOOD_KW.indexOf(f.keyword) < 0) continue; }
+          else if (T.kt && T.kt !== f.kwType) continue;
           const needsK = T.t.indexOf('{K}') >= 0, needsS = T.t.indexOf('{S}') >= 0;
           if (needsK && !f.keyword) continue;
           if (needsS && !SList.length) continue;
-          const sVars = needsS ? SList : [''];
+          const sVars = needsS ? SList : [{ s: '', src: '', full: false }];
           for (let si = 0; si < sVars.length; si++) {
-            const sv = sVars[si];
+            const svObj = sVars[si]; const sv = svObj.s;
             const filled = asFillTemplate(T.t, { S: sv, K: f.keyword });
             if (!filled || asCharCount(filled) < 2) continue;
-            const baseBonus = (needsS ? (sv === topic ? 12 : 4 - si) : 0) + (needsK ? 8 : 0) + (T.m ? 4 : 0);
+            const sBonus = needsS ? (svObj.full ? 16 : (svObj.src === 'topic' ? 9 : 2)) : 0;
+            const baseBonus = sBonus + (needsK ? 8 : 0) + (T.m ? 4 : 0);
             cands.push({ text: filled, score: asScoreText(filled, tc.target, tc.lo, tc.hi) + baseBonus });
             if (asCharCount(filled) < tc.target - 1.5) {
               for (let k = 0; k < bank.tails.length; k++) {
@@ -1572,8 +1587,10 @@
         }
         const byText = new Map();
         for (const c of cands) { const ex = byText.get(c.text); if (!ex || c.score > ex.score) byText.set(c.text, c); }
-        let list = Array.from(byText.values()).filter((c) => !used.has(c.text));
-        if (!list.length) list = Array.from(byText.values());
+        const allCands = Array.from(byText.values());
+        let list = allCands.filter((c) => !pickedTexts.some((u) => c.text === u || asTooSimilar(c.text, u)));
+        if (!list.length) list = allCands.filter((c) => !used.has(c.text));
+        if (!list.length) list = allCands;
         list.sort((a, b) => b.score - a.score);
         const best = list[0].score;
         let pool = list.filter((c) => c.score >= best - 10).slice(0, 8);
@@ -1585,7 +1602,7 @@
           const alt = pool.filter((c) => c.text !== prevText);
           pick = alt.length ? alt[Math.floor(rng() * alt.length) % alt.length] : pick;
         }
-        used.add(pick.text);
+        used.add(pick.text); pickedTexts.push(pick.text);
         lines.push(pick.text);
         const chars = asCharCount(pick.text);
         rows.push({ idx: i, text: pick.text, role, dur: cut.duration, mood: f.mood, kw: f.keyword, chars, target: Math.round(tc.target), lo: tc.lo, hi: tc.hi });
