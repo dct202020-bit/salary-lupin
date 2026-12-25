@@ -363,6 +363,20 @@ input[type=color]{width:30px;height:28px;border-radius:8px;border:1px solid var(
 .vb-select option{background:#181a2b;color:#fff}
 .vb-run{flex:0 0 auto}
 .vb-run .btn{white-space:normal;line-height:1.25;min-height:38px}
+.vb-fb{margin-bottom:4px;white-space:nowrap;flex:0 0 auto}
+.vb-story-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(34,211,238,.3);min-width:0}
+.vb-story-row .micro{margin:0;flex:1 1 180px;min-width:0;line-height:1.45}
+.vb-story-row .chk{min-width:0;line-height:1.4}
+.vb-story-row .chk input{flex:none;margin-top:2px}
+.as-chip.story{color:#e6dcff;background:rgba(124,92,255,.2);border-color:rgba(124,92,255,.5)}
+.as-chip.story-hook{color:#ffd0e2;background:rgba(255,77,141,.18);border-color:rgba(255,77,141,.5)}
+.as-chip.story-highlight{color:#ffe7a6;background:rgba(255,216,77,.14);border-color:rgba(255,216,77,.45)}
+.as-chip.story-ending{color:#c8f6ff;background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.42)}
+.as-chip.quality{color:#c9f7dc;background:rgba(46,213,115,.12);border-color:rgba(46,213,115,.38)}
+.as-chip.quality.low{color:#ffc2ce;background:rgba(255,77,109,.18);border-color:rgba(255,77,109,.55)}
+.as-chip.rec{color:#ffe7a6;background:rgba(255,216,77,.1);border-color:rgba(255,216,77,.35)}
+.badge.lowq{color:#ffc2ce;background:rgba(255,77,109,.18);border:1px solid rgba(255,77,109,.55)}
+.as-row.low{border-color:rgba(255,77,109,.5);background:rgba(255,77,109,.07)}
 .vb-safe{margin-top:9px;font-size:10.5px;line-height:1.55;color:var(--muted);background:rgba(0,0,0,.18);border:1px dashed var(--border);border-radius:10px;padding:7px 9px}
 .fallback-note{margin:0 0 12px;font-size:11.8px;line-height:1.55;color:#ffe7a6;background:linear-gradient(135deg, rgba(255,216,77,.14), rgba(255,150,60,.1));border:1px solid rgba(255,216,77,.45);border-radius:12px;padding:10px 12px}
 .fallback-note[hidden]{display:none}
@@ -402,6 +416,10 @@ input[type=color]{width:30px;height:28px;border-radius:8px;border:1px solid var(
   .vb-key-btns .btn{flex:1}
   .vb-run{flex:1 1 100%}
   .vb-run .btn{width:100%}
+  .vb-fb{flex:1 1 100%;margin-bottom:0;white-space:normal}
+  .vb-story-row{flex-direction:column;align-items:stretch;gap:6px}
+  .vb-story-row .btn{width:100%}
+  .vb-story-row .micro{flex:none}
   .sub-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
   .sub-controls .chk{grid-column:1 / -1}
   .voice-grid{grid-template-columns:1fr 1fr}

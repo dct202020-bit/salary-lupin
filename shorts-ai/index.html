@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261225n">
+<link rel="stylesheet" href="styles.css?v=20261226a">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -147,7 +147,7 @@
           <h3 class="as-title">👁 AI 화면 분석 자막 생성 <em>Gemini Vision</em></h3>
           <span class="as-badge vb-badge">실제 영상 프레임을 보고 자막을 씁니다</span>
         </div>
-        <p class="as-sub">타임라인 각 컷에서 <b>실제 대표 프레임</b>(사진 1장 · 영상 1~3장: 시작·중간·끝)을 Canvas로 뽑아 JPEG로 줄인 뒤, Gemini에게 직접 보내 <b>화면에 보이는 것만</b>으로 자막을 만듭니다. 가격·주소·날짜처럼 화면에 없는 정보는 지어내지 않도록 지시합니다. 말투는 아래 <b>말투 4종</b> 선택을 따르고, 한 줄 주제(선택)도 함께 참고합니다.</p>
+        <p class="as-sub">타임라인 각 컷에서 <b>실제 대표 프레임</b>(사진 1장 · 영상 2장: 25%·75% 지점, 최대 긴 변 384px JPEG)을 Canvas로 뽑아 Gemini에게 직접 보내 <b>화면에 보이는 것만</b>으로 자막을 만듭니다. 컷이 5개 이상이면 <b>4컷씩 배치로 나눠</b> 요청해 90초 대기·과부하를 줄였습니다. 응답에는 자막과 함께 <b>스토리보드 역할</b>(hook → setup → highlight → ending) · <b>품질 점수</b>(1~5) · <b>추천 길이</b>가 들어와, 분석 뒤 <b>✨ 스토리보드 순서대로 정렬</b>로 두서없는 컷 순서를 바로잡을 수 있어요.</p>
 
         <div class="vb-key-row">
           <div class="ctrl grow">
@@ -157,6 +157,7 @@
           <div class="vb-key-btns">
             <button id="geminiKeyToggle" class="btn ghost sm" type="button">👁 보기</button>
             <button id="geminiKeySave" class="btn soft sm" type="button">💾 저장</button>
+            <button id="geminiKeyTest" class="btn soft sm" type="button" title="짧은 텍스트 핑으로 현재 키·모델이 살아 있는지 1~2초 만에 확인합니다">🔌 연결 테스트</button>
             <button id="geminiKeyDel" class="btn ghost sm" type="button">🗑 삭제</button>
           </div>
         </div>
@@ -166,14 +167,22 @@
           <div class="ctrl grow">
             <label for="geminiModel">모델 선택 <span class="as-opt">모두 Google AI Studio 무료 티어</span></label>
             <select id="geminiModel" class="vb-select">
-              <option value="gemini-3.8-flash" selected>gemini-3.8-flash · 무료 티어 (기본)</option>
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen · 무료 티어</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite · 무료 티어</option>
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite · 가장 빠름 (기본 추천)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite · 빠른 경량</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash · 고품질</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen · 최신</option>
             </select>
           </div>
+          <label class="chk vb-fb" title="503 과부하·429 할당량·타임아웃이 나면 남은 모델로 즉시 자동 재시도합니다"><input id="geminiFallback" type="checkbox" checked> 자동 폴백</label>
           <div class="vb-run">
             <button id="visionBtn" class="btn grad" type="button">✨ 영상 분석해서 맞춤 자막 생성</button>
           </div>
+        </div>
+
+        <div class="vb-story-row">
+          <button id="storySortBtn" class="btn soft sm" type="button" disabled title="먼저 [✨ 영상 분석해서 맞춤 자막 생성]을 실행해 주세요">✨ 스토리보드 순서대로 정렬</button>
+          <label class="chk" title="분석이 끝나면 자동으로 스토리보드 순서대로 컷을 재배열합니다"><input id="storyAutoSort" type="checkbox"> 🎬 분석 후 AI 추천 순서로 컷 재배열 + 저품질 컷(2점 이하) 표시</label>
+          <span id="storySortNote" class="micro">영상 분석 후 사용 가능 — hook → setup → highlight → ending 순서로 컷 재배열 + 추천 길이 적용</span>
         </div>
 
         <div id="visionStatus" class="notice" hidden></div>
@@ -360,6 +369,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261225n"></script>
+<script src="app.js?v=20261226a"></script>
 </body>
 </html>

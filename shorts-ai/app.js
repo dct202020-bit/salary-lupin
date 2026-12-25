@@ -1070,6 +1070,7 @@
       log('⚡ 비트에 맞춰 ' + cuts.length + '컷 배치 완료 · 총 ' + total.toFixed(1) + '초', 'done');
       await wait(160);
       state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+      setStorySortEnabled(false);
       markCutsChangedForScript();
       const scriptText = $('#scriptInput').value.trim();
       if (scriptText) { syncScriptToCuts({ silent: true }); log('📝 입력한 대본을 컷에 자동 싱크했어요', 'done'); }
@@ -1255,11 +1256,22 @@
   const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
   const GEMINI_KEY_LS = 'cutflow_gemini_key_v1';
   const GEMINI_MODEL_LS = 'cutflow_gemini_model_v1';
-  const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
-  const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
-  const VISION_FRAME_W = 288, VISION_FRAME_H = 512, VISION_JPEG_Q = 0.72, VISION_TIMEOUT_MS = 90000;
+  const GEMINI_FALLBACK_LS = 'cutflow_gemini_fallback_v1';
+  const GEMINI_STORY_AUTO_LS = 'cutflow_story_autosort_v1';
+  // 기본 추천: 가장 빠르고 과부하가 적은 flash-lite. 자동 폴백 체인도 같은 순서로 시도한다.
+  const GEMINI_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+  const GEMINI_MODELS = GEMINI_CHAIN.slice();
+  const GEMINI_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+  // 경량 프레임: 최대 긴 변 384px(9:16 = 216×384) JPEG q=0.62 · 영상은 대표 2장(25%·75%)
+  const VISION_FRAME_W = 216, VISION_FRAME_H = 384, VISION_JPEG_Q = 0.62;
+  const VISION_BATCH_SIZE = 4, VISION_TIMEOUT_MS = 35000, VISION_PING_TIMEOUT_MS = 10000;
+  const VISION_VIDEO_FRACS = [0.25, 0.75];
+  const STORY_ROLES = ['hook', 'setup', 'highlight', 'ending'];
+  const STORY_ROLE_RANK = { hook: 0, setup: 1, highlight: 2, ending: 3 };
+  const STORY_ROLE_LABEL = { hook: '도입 훅', setup: '전개', highlight: '하이라이트', ending: '마무리' };
+  const noThinkingModels = {}; // thinkingConfig 미지원(HTTP 400)으로 확인된 모델 — 이후 요청에서 필드를 뺀다
 
-  const asState = { tone: 'friendly', topic: '', variant: 0, has: false, edited: false, lastText: '', lastRows: null, lastMode: '', lastInfo: null };
+  const asState = { tone: 'friendly', topic: '', variant: 0, has: false, edited: false, lastText: '', lastRows: null, lastMode: '', lastInfo: null, storyReady: false };
 
   function lsGet(k) { try { return window.localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) {
@@ -1274,6 +1286,36 @@
     const el = $('#geminiModel');
     const v = el ? el.value : '';
     return GEMINI_MODELS.indexOf(v) >= 0 ? v : GEMINI_DEFAULT_MODEL;
+  }
+  function geminiFallbackOn() {
+    const el = $('#geminiFallback');
+    if (el) return !!el.checked;
+    return lsGet(GEMINI_FALLBACK_LS) !== '0';
+  }
+  function geminiModelChain(selected) {
+    const chain = [];
+    if (selected) chain.push(selected);
+    GEMINI_CHAIN.forEach((m) => { if (chain.indexOf(m) < 0) chain.push(m); });
+    return chain;
+  }
+  function geminiErrTag(err) {
+    if (!err) return '오류';
+    if (err.kind === 'timeout') return '타임아웃';
+    if (err.kind === 'network') return '네트워크 오류';
+    if (err.kind === 'api') {
+      if (err.http === 503) return '503 과부하';
+      if (err.http === 429) return '429 할당량';
+      if (err.http === 404) return '404 모델 없음';
+      if (err.http >= 500) return 'HTTP ' + err.http + ' 서버 오류';
+      return 'HTTP ' + err.http;
+    }
+    return '오류';
+  }
+  function isRetryableGeminiError(err) {
+    if (!err) return false;
+    if (err.kind === 'timeout') return true;
+    if (err.kind === 'api') return err.http === 429 || err.http === 404 || err.http >= 500;
+    return false;
   }
   function visionStatus(msg, kind) {
     const el = $('#visionStatus'); if (!el) return;
@@ -1311,8 +1353,17 @@
   function initVisionUI() {
     const keyEl = $('#geminiKey'); if (keyEl) keyEl.value = lsGet(GEMINI_KEY_LS);
     const modelEl = $('#geminiModel'); const sm = lsGet(GEMINI_MODEL_LS);
-    if (modelEl && GEMINI_MODELS.indexOf(sm) >= 0) modelEl.value = sm;
+    if (modelEl) modelEl.value = (GEMINI_MODELS.indexOf(sm) >= 0) ? sm : GEMINI_DEFAULT_MODEL;
+    const fbEl = $('#geminiFallback');
+    if (fbEl) fbEl.checked = lsGet(GEMINI_FALLBACK_LS) !== '0'; // 기본 ON
+    const saEl = $('#storyAutoSort');
+    if (saEl) saEl.checked = lsGet(GEMINI_STORY_AUTO_LS) === '1';
+    setStorySortEnabled(false);
     updateVisionUI();
+  }
+  function setStorySortEnabled(on) {
+    const btn = $('#storySortBtn'); if (btn) btn.disabled = !on;
+    asState.storyReady = !!on;
   }
 
   function asCharCount(s) { return stripStars(String(s || '')).replace(/\s+/g, '').length; }
@@ -1395,6 +1446,7 @@
   function hideRescriptHint() { const el = $('#rescriptHint'); if (el) el.hidden = true; }
   function resetAutoScriptState() {
     asState.has = false; asState.edited = false; asState.lastText = ''; asState.lastRows = null; asState.variant = 0; asState.lastMode = ''; asState.lastInfo = null;
+    setStorySortEnabled(false);
     const list = $('#autoScriptList'); if (list) list.innerHTML = '';
     hideRescriptHint();
     const again = $('#autoScriptAgainBtn'); if (again) again.disabled = true;
@@ -1413,8 +1465,9 @@
     const vision = info.mode === 'vision';
     let meta;
     if (vision) {
-      meta = '<div class="as-meta">👁 Gemini Vision 분석 · 모델 ' + escHtml(info.model || '') + ' · 프레임 ' + (info.frameCount || 0) + '장 · 영상 컷 ' + (info.videoCount || 0) + '개' +
-        (info.topic ? ' · 주제 “' + escHtml(info.topic) + '”' : '') + ' · 화면에 보이는 것만 사용</div>';
+      meta = '<div class="as-meta">👁 Gemini Vision 분석 · 모델 ' + escHtml(info.modelNote || info.model || '') + ' · 프레임 ' + (info.frameCount || 0) + '장 · 영상 컷 ' + (info.videoCount || 0) + '개' +
+        (info.batchCount > 1 ? ' · 배치 ' + info.batchCount + '개(약 ' + (info.payloadKb || 0) + 'KB)' : '') +
+        (info.topic ? ' · 주제 “' + escHtml(info.topic) + '”' : '') + ' · 화면에 보이는 것만 사용 · 스토리보드/품질 점수 포함</div>';
     } else {
       const srcs = [];
       if (info.memoCount) srcs.push('컷 메모 ' + info.memoCount + '컷');
@@ -1424,8 +1477,14 @@
         (info.topic ? ' · 주제 “' + escHtml(info.topic) + '”' : '') + '</div>';
     }
     const html = rows.map((r) => {
-      const roleCls = r.role === 'climax' ? 'role climax' : 'role';
-      const chips = '<span class="as-chip ' + roleCls + '">' + (AS_ROLE_LABEL[r.role] || r.role) + '</span>' +
+      const lowQ = vision && r.qualityScore != null && r.qualityScore <= 2;
+      const roleChip = (vision && r.storyRole && STORY_ROLE_LABEL[r.storyRole])
+        ? '<span class="as-chip story story-' + r.storyRole + '">' + STORY_ROLE_LABEL[r.storyRole] + '</span>'
+        : '<span class="as-chip ' + (r.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[r.role] || r.role) + '</span>';
+      const qChip = (vision && r.qualityScore != null)
+        ? '<span class="as-chip quality' + (lowQ ? ' low' : '') + '">품질 ' + r.qualityScore + '/5' + (lowQ ? ' ⚠' : '') + '</span>'
+        : '';
+      const chips = roleChip + qChip +
         '<span class="as-chip">' + Number(r.dur || 0).toFixed(1) + 's</span>' +
         '<span class="as-chip count">' + r.chars + '자</span>';
       let obs;
@@ -1435,9 +1494,10 @@
       } else {
         obs = '<div class="as-obs"><span class="as-chip">' + escHtml(AS_SOURCE_LABEL[r.source] || '기본 문장') + '</span><span class="as-obs-text">' + escHtml(r.observed || '확인된 장면 정보 없음 — 컷 메모를 적으면 반영돼요') + '</span></div>';
       }
-      return '<div class="as-row" data-as-idx="' + r.idx + '" title="이 컷으로 이동">' +
+      const recNote = (vision && r.recommendedSec != null) ? ('<span class="as-chip rec" title="AI 추천 길이">추천 ' + Number(r.recommendedSec).toFixed(1) + 's</span>') : '';
+      return '<div class="as-row' + (lowQ ? ' low' : '') + '" data-as-idx="' + r.idx + '" title="이 컷으로 이동">' +
         '<div class="as-row-top"><span class="as-no">#' + (r.idx + 1) + '</span>' + chips + '</div>' +
-        '<div class="as-line">' + highlightStars(r.text) + '</div>' + obs +
+        '<div class="as-line">' + highlightStars(r.text) + '</div>' + obs + (recNote ? '<div class="as-obs">' + recNote + '</div>' : '') +
         '</div>';
     }).join('');
     el.innerHTML = meta + html;
@@ -1562,7 +1622,7 @@
       return out;
     }
     const dur = Math.max(0.1, cut.duration || 1);
-    const fracs = dur >= 1.2 ? [0.05, 0.5, 0.95] : (dur >= 0.5 ? [0.15, 0.75] : [0.5]);
+    const fracs = VISION_VIDEO_FRACS; // 영상은 대표 2장(25%·75% 지점)만 — 요청 경량화
     for (let k = 0; k < fracs.length; k++) {
       const off = round(dur * fracs[k], 2);
       const mt = clamp((cut.inTime || 0) + off, 0, Math.max(0, (media.duration || dur) - 0.04));
@@ -1582,7 +1642,7 @@
   function buildGeminiSystemPrompt(tone) {
     const T = AS_TONES[tone] || AS_TONES.friendly;
     return [
-      '너는 한국어 쇼츠(9:16 숏폼) 영상의 자막 작가다. 사용자가 제공한 "실제 영상 프레임 이미지"만 보고 각 컷의 자막을 만든다.',
+      '너는 한국어 쇼츠(9:16 숏폼) 영상의 편집 스토리보드 작가다. 사용자가 제공한 "실제 영상 프레임 이미지"만 보고 각 컷의 자막과 스토리보드 정보를 만든다.',
       '',
       '[반드시 지킬 원칙]',
       '1. 반드시 실제 이미지에 보이는 사물·장소·인물의 행동·색감·상황만 말한다.',
@@ -1592,21 +1652,26 @@
       '5. caption에는 핵심 단어 1개만 *별표*로 감싸 강조한다. (예: 창가에 앉아 *라떼* 한 잔)',
       '6. 사용자의 한 줄 주제나 컷 메모는 참고만 한다. 이미지에서 보이는 내용과 어긋나면 이미지에 보이는 것을 우선한다.',
       '7. 화면에 사람이 보이면 그 사람의 행동(웃는 모습, 걷는 모습 등)만 묘사하고, 신원·관계·이름은 지어내지 않는다.',
+      '8. storyRole은 그 컷이 편집된 영상에서 가장 어울리는 위치다: hook(첫 컷 도입 훅 — 시선을 끄는 가장 강한 장면) / setup(전개 — 상황을 이어 주는 컷) / highlight(하이라이트 — 가장 인상적인 장면) / ending(마무리 — 여운·마무리 컷). 입력의 컷 순서는 사용자가 준 순서일 뿐이므로 영상 전체 흐름을 보고 역할을 배정한다. 보통 hook 1컷, ending 1컷, 나머지는 setup/highlight로 잡는다.',
+      '9. qualityScore는 1~5 정수. 5=선명하고 구도·내용이 좋은 대표 컷, 4=좋음, 3=보통, 2=아쉬움(흐림·어두움·의미 불명·실수 컷), 1=매우 나쁨(교체 권장).',
+      '10. recommendedSec은 그 컷에 어울리는 추천 길이(초). 0.5~8 사이, 0.1 단위. 자막을 다 읽고 장면을 인지하기에 맞는 길이로 제시한다.',
       '',
       '[출력 형식]',
       '반드시 JSON 배열만 출력한다. 설명 문장이나 코드 펜스(```) 없이 배열만.',
-      '[{"cutIndex":0,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개, 줄바꿈 없이)","reason":"그 자막을 쓴 근거 — 프레임의 어떤 부분을 보았는지"}]',
+      '[{"cutIndex":0,"storyRole":"hook","qualityScore":4,"recommendedSec":1.8,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개, 줄바꿈 없이)","reason":"그 자막을 쓴 근거 — 프레임의 어떤 부분을 보았는지"}]',
       '모든 cutIndex에 대해 빠짐없이, cutIndex 오름차순으로 반환한다.'
     ].join('\n');
   }
 
-  function buildGeminiPayload(metaList, tone, topic) {
+  function buildGeminiPayload(metaList, tone, topic, batchInfo) {
     const parts = [];
     const summary = metaList.map((m) => ({ cutIndex: m.cutIndex, seconds: round(m.dur, 1), order: m.order, mediaType: m.isVideo ? '영상' : '사진', targetChars: m.lo + '~' + m.hi, frameCount: m.frames.length }));
-    let intro = '아래 컷 목록과 각 컷의 실제 프레임 이미지를 보고, 모든 컷의 자막을 만들어 JSON 배열로만 답해라.\n';
+    let intro = '아래 컷 목록과 각 컷의 실제 프레임 이미지를 보고, 모든 컷의 자막과 스토리보드 정보를 만들어 JSON 배열로만 답해라.\n';
+    if (batchInfo && batchInfo.total > 1) intro += '이 요청은 배치 ' + batchInfo.index + '/' + batchInfo.total + '다(전체 ' + batchInfo.cutTotal + '컷 중 컷 ' + (metaList[0].cutIndex + 1) + '~' + (metaList[metaList.length - 1].cutIndex + 1) + '번). cutIndex는 전체 컷 기준 번호 그대로 써라.\n';
     intro += '컷 목록: ' + JSON.stringify(summary) + '\n';
     intro += '사용자 한 줄 주제: ' + (topic ? topic : '(없음)') + '\n';
-    intro += '프레임 이미지는 컷 번호 순서대로, 각 컷의 시간 순(시작→중간→끝)으로 이어진다. 이미지 앞의 라벨로 어느 컷의 프레임인지 확인해라.';
+    intro += '프레임 이미지는 컷 번호 순서대로, 각 컷의 시간 순(앞→뒤)으로 이어진다. 이미지 앞의 라벨로 어느 컷의 프레임인지 확인해라.\n';
+    intro += 'caption·observed·reason은 실제 화면에 보이는 것만. storyRole·qualityScore·recommendedSec은 영상 흐름을 보고 판단해라.';
     parts.push({ text: intro });
     metaList.forEach((m) => {
       parts.push({ text: '\n[컷 ' + (m.cutIndex + 1) + ' · cutIndex=' + m.cutIndex + ' · ' + round(m.dur, 1) + '초 · 순서 ' + m.order + ' · ' + (m.isVideo ? '영상' : '사진') + ' · 목표 ' + m.lo + '~' + m.hi + '자' + (m.memo ? ' · 사용자 컷 메모: ' + m.memo : '') + ']' });
@@ -1621,18 +1686,21 @@
       generationConfig: {
         responseMimeType: 'application/json',
         temperature: 0.5,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 2048,
         responseSchema: {
           type: 'ARRAY',
           items: {
             type: 'OBJECT',
             properties: {
               cutIndex: { type: 'INTEGER' },
+              storyRole: { type: 'STRING', enum: ['hook', 'setup', 'highlight', 'ending'] },
+              qualityScore: { type: 'INTEGER' },
+              recommendedSec: { type: 'NUMBER' },
               observed: { type: 'STRING' },
               caption: { type: 'STRING' },
               reason: { type: 'STRING' }
             },
-            required: ['cutIndex', 'observed', 'caption', 'reason']
+            required: ['cutIndex', 'storyRole', 'qualityScore', 'recommendedSec', 'observed', 'caption', 'reason']
           }
         }
       }
@@ -1666,8 +1734,19 @@
       cap = cap.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
       cap = asNormalizeStars(cap);
       if (!cap) return;
+      const storyRaw = String(o.storyRole != null ? o.storyRole : (o.story_role != null ? o.story_role : '')).trim().toLowerCase();
+      const storyRole = STORY_ROLES.indexOf(storyRaw) >= 0 ? storyRaw : '';
+      const qRaw = (o.qualityScore != null) ? o.qualityScore : o.quality_score;
+      let qs = (qRaw === null || qRaw === undefined || qRaw === '') ? null : Number(qRaw);
+      if (qs !== null) { if (!isFinite(qs)) qs = null; else qs = clamp(Math.round(qs), 1, 5); }
+      const rRaw = (o.recommendedSec != null) ? o.recommendedSec : o.recommended_sec;
+      let rec = (rRaw === null || rRaw === undefined || rRaw === '') ? null : Number(rRaw);
+      if (rec !== null) { if (!isFinite(rec) || rec <= 0) rec = null; else rec = round(clamp(rec, 0.4, 8), 1); }
       rows.push({
         cutIndex: idx,
+        storyRole: storyRole,
+        qualityScore: qs,
+        recommendedSec: rec,
         observed: String(o.observed == null ? '' : o.observed).replace(/\s+/g, ' ').trim(),
         caption: cap,
         reason: String(o.reason == null ? '' : o.reason).replace(/\s+/g, ' ').trim()
@@ -1676,7 +1755,20 @@
     return rows;
   }
 
-  async function callGemini(model, key, payload, timeoutMs) {
+  // thinkingConfig: thinkingLevel=\"minimal\"로 Thinking 최소화. 모델이 400으로 거부하면 필드를 빼고 즉시 재시도.
+  function withThinkingConfig(payload, on) {
+    const out = Object.assign({}, payload);
+    const gc = Object.assign({}, payload.generationConfig || {});
+    if (on) gc.thinkingConfig = { thinkingLevel: 'minimal' };
+    else delete gc.thinkingConfig;
+    out.generationConfig = gc;
+    return out;
+  }
+  function isThinkingConfig400(err) {
+    if (!err || err.kind !== 'api' || err.http !== 400) return false;
+    return /thinking/i.test(String(err.status || '') + ' ' + String(err.apiMsg || ''));
+  }
+  async function geminiFetchOnce(model, key, payload, timeoutMs) {
     const url = GEMINI_ENDPOINT + encodeURIComponent(model) + ':generateContent';
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) { } }, timeoutMs || VISION_TIMEOUT_MS) : null;
@@ -1702,11 +1794,52 @@
     if (!data) throw { kind: 'parse', message: 'Gemini 응답이 JSON이 아니었어요 (HTTP ' + res.status + ').' };
     return data;
   }
+  async function callGemini(model, key, payload, timeoutMs) {
+    const useThinking = !noThinkingModels[model];
+    try {
+      return await geminiFetchOnce(model, key, withThinkingConfig(payload, useThinking), timeoutMs);
+    } catch (err) {
+      if (useThinking && isThinkingConfig400(err)) {
+        noThinkingModels[model] = true;
+        console.warn('Gemini ' + model + ': thinkingConfig 미지원(400) → 필드를 빼고 자동 재시도');
+        return await geminiFetchOnce(model, key, withThinkingConfig(payload, false), timeoutMs);
+      }
+      throw err;
+    }
+  }
+  // 자동 폴백 체인: 선택 모델 → 남은 모델(3.5-flash-lite → 3.1-flash-lite → 3.8-flash → 4-hydrogen)
+  // 503 과부하·429 할당량·404·5xx·타임아웃이면 다음 모델로 즉시 재시도하고 onSwitch로 진행 상황을 알린다.
+  async function callGeminiWithFallback(selectedModel, key, payload, timeoutMs, opts) {
+    opts = opts || {};
+    const chain = geminiFallbackOn() ? geminiModelChain(selectedModel) : [selectedModel];
+    const tried = [];
+    let prevErr = null;
+    for (let i = 0; i < chain.length; i++) {
+      const model = chain[i];
+      if (i > 0 && opts.onSwitch) {
+        try { opts.onSwitch({ from: chain[i - 1], to: model, err: prevErr, step: i + 1, total: chain.length }); } catch (e) { }
+      }
+      tried.push(model);
+      try {
+        const data = await callGemini(model, key, payload, timeoutMs);
+        return { data: data, model: model, switched: i > 0, fromModel: i > 0 ? chain[0] : '', prevErr: prevErr, tried: tried };
+      } catch (err) {
+        prevErr = err;
+        if (!isRetryableGeminiError(err) || i === chain.length - 1) {
+          err._triedModels = tried.slice();
+          throw err;
+        }
+        await wait(150);
+      }
+    }
+    prevErr._triedModels = tried.slice();
+    throw prevErr;
+  }
 
   function geminiErrorInfo(err) {
     if (!err) return { short: '알 수 없는 오류가 발생했어요.', detail: '' };
     if (err.kind === 'network') return { short: '네트워크 오류로 Gemini API에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', detail: err.message || '' };
-    if (err.kind === 'timeout') return { short: 'Gemini 응답이 90초 안에 오지 않아 요청을 멈췄어요. 컷 수나 영상 길이를 줄여 다시 시도해 주세요.', detail: '' };
+    if (err.kind === 'timeout') return { short: 'Gemini 응답이 ' + Math.round(VISION_TIMEOUT_MS / 1000) + '초 안에 오지 않아 요청을 멈췄어요. 컷 수나 영상 길이를 줄여 다시 시도해 주세요.', detail: '' };
     if (err.kind === 'empty' || err.kind === 'parse') return { short: err.message || 'Gemini 응답을 읽지 못했어요.', detail: '' };
     if (err.kind === 'api') {
       const http = err.http, st = String(err.status || ''), m = String(err.apiMsg || '');
@@ -1715,10 +1848,155 @@
       if (http === 401 || http === 403) return { short: 'Gemini API 키 권한이 없어요 (HTTP ' + http + '). AI Studio에서 키와 API 사용 설정을 확인해 주세요.', detail: m };
       if (http === 404) return { short: '선택한 Gemini 모델을 찾을 수 없어요 (HTTP 404). 모델을 바꿔 보세요.', detail: m };
       if (http === 429 || /RESOURCE_EXHAUSTED|quota/i.test(st + ' ' + m)) return { short: 'Gemini 무료 사용량(할당량)을 초과했어요 (HTTP 429). 잠시 후 다시 시도하거나 다른 무료 모델을 선택해 주세요.', detail: m };
+      if (http === 503) return { short: 'Gemini 서버가 지금 과부하 상태예요 (HTTP 503 · 모델 사용량 급증). 잠시 후 다시 시도하거나 다른 모델을 선택해 주세요.', detail: m };
       if (http >= 500) return { short: 'Gemini 서버 오류예요 (HTTP ' + http + '). 잠시 후 다시 시도해 주세요.', detail: m };
       return { short: 'Gemini API 오류 (HTTP ' + http + (st ? ' · ' + st : '') + ')', detail: m };
     }
     return { short: (err && err.message) || '알 수 없는 오류가 발생했어요.', detail: '' };
+  }
+
+  // ---- 🔌 연결 테스트: 짧은 텍스트 핑으로 키·모델이 살아 있는지 1~2초 안에 확인 (503이면 대체 모델 자동 전환) ----
+  function geminiPingPayload() {
+    return {
+      contents: [{ role: 'user', parts: [{ text: '연결 확인용 핑입니다. 정확히 OK 라고만 답해라.' }] }],
+      generationConfig: { temperature: 0, maxOutputTokens: 16 }
+    };
+  }
+  async function pingGeminiModel(model, key, timeoutMs) {
+    const data = await callGemini(model, key, geminiPingPayload(), timeoutMs || VISION_PING_TIMEOUT_MS);
+    const cand = data && data.candidates && data.candidates[0];
+    const parts = (cand && cand.content && cand.content.parts) || [];
+    const txt = parts.map((p) => p.text || '').join('').trim();
+    return txt || 'OK';
+  }
+  async function testGeminiConnection() {
+    const key = activeGeminiKey();
+    if (!key) {
+      visionStatus('연결 테스트에 쓸 Gemini API 키가 없어요. 위 입력란에 Gemini API 키를 먼저 넣어 주세요.', 'err');
+      const el = $('#geminiKey'); if (el) { try { el.focus(); } catch (e) { } }
+      toast('Gemini API 키를 먼저 입력해 주세요');
+      return { ok: false, reason: 'no_key' };
+    }
+    const btn = $('#geminiKeyTest'); const idle = '🔌 연결 테스트';
+    if (btn) { btn.disabled = true; btn.textContent = '🔌 확인 중…'; }
+    const selected = geminiModelValue();
+    const fallbackOn = geminiFallbackOn();
+    const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+    const t0 = now();
+    visionStatus('🔌 ' + selected + '으로 짧은 핑을 보내 연결을 확인하는 중…', 'soft');
+    try {
+      let reply = '';
+      try {
+        reply = await pingGeminiModel(selected, key, VISION_PING_TIMEOUT_MS);
+        const secs = (now() - t0) / 1000;
+        visionStatus('✓ 연결 정상 · ' + selected + ' 응답 "' + String(reply).slice(0, 20) + '" (' + secs.toFixed(1) + '초). [✨ 영상 분석해서 맞춤 자막 생성]을 눌러 진행하세요.', 'ok');
+        toast('🔌 Gemini 연결 정상 (' + selected + ')');
+        return { ok: true, model: selected, reply: reply, elapsed: secs, switched: false };
+      } catch (firstErr) {
+        if (!fallbackOn || !isRetryableGeminiError(firstErr)) throw firstErr;
+        // 선택한 모델이 503/429/타임아웃 → 남은 모델 체인에서 실제로 살아 있는 모델을 찾아 자동 선택
+        const chain = geminiModelChain(selected).slice(1);
+        let working = '', lastErr = firstErr, reply2 = '';
+        for (let i = 0; i < chain.length; i++) {
+          const m = chain[i];
+          visionStatus('⚠ ' + geminiErrTag(firstErr) + ' → ' + m + '로 자동 전환 중… (연결 테스트)', 'soft');
+          await wait(0);
+          try {
+            reply2 = await pingGeminiModel(m, key, VISION_PING_TIMEOUT_MS);
+            working = m; break;
+          } catch (e2) {
+            lastErr = e2;
+            if (!isRetryableGeminiError(e2)) throw e2;
+          }
+        }
+        if (!working) { lastErr._triedModels = [selected].concat(chain); throw lastErr; }
+        const sel = $('#geminiModel'); if (sel) sel.value = working;
+        lsSet(GEMINI_MODEL_LS, working);
+        const secs = (now() - t0) / 1000;
+        visionStatus('⚠ ' + selected + ' ' + geminiErrTag(firstErr) + ' → 사용 가능한 ' + working + '로 모델을 자동 전환했어요 · 연결 정상(응답 "' + String(reply2).slice(0, 20) + '" · ' + secs.toFixed(1) + '초)', 'ok');
+        toast('🔌 연결 정상 — ' + selected + ' 대신 ' + working + '로 자동 전환했어요');
+        return { ok: true, model: working, reply: reply2, elapsed: secs, switched: true, switchedFrom: selected };
+      }
+    } catch (err) {
+      console.warn('Gemini 연결 테스트 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
+      const info = geminiErrorInfo(err);
+      const triedNote = (err && err._triedModels && err._triedModels.length > 1) ? (' (시도: ' + err._triedModels.join(' → ') + ')') : '';
+      const fbOffNote = (!geminiFallbackOn() && isRetryableGeminiError(err)) ? ' · 자동 폴백이 OFF예요 — 켜면 다른 모델로 자동 재시도합니다.' : '';
+      const detail = info.detail ? (' · ' + String(info.detail).slice(0, 160)) : '';
+      visionStatus('❌ ' + info.short + detail + triedNote + fbOffNote, 'err');
+      toast('❌ ' + info.short);
+      return { ok: false, err: err };
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = idle; }
+    }
+  }
+
+  // ---- 🎬 스토리보드 기반 AI 자동 컷 재정렬 ----
+  function storyRoleOfCut(cut) {
+    const b = cut && cut.basis; if (!b) return '';
+    if (b.storyRole && STORY_ROLE_RANK[b.storyRole] != null) return b.storyRole;
+    const map = { hook: 'hook', body: 'setup', climax: 'highlight', outro: 'ending' };
+    return (b.mode === 'vision' && map[b.role]) ? map[b.role] : '';
+  }
+  function syncAutoScriptAfterReorder() {
+    const localRoles = asLocalRoles(state.cuts);
+    const rows = state.cuts.map((cut, i) => {
+      const b = cut.basis || {};
+      return {
+        idx: i, text: cut.text || '', role: b.role || localRoles[i],
+        storyRole: b.storyRole || '',
+        qualityScore: (b.qualityScore != null ? b.qualityScore : null),
+        recommendedSec: (b.recommendedSec != null ? b.recommendedSec : null),
+        dur: cut.duration, chars: asCharCount(cut.text || ''), target: 0, lo: 0, hi: 0,
+        observed: b.observed || '', reason: b.reason || '', source: b.source || (b.mode === 'vision' ? 'vision' : '')
+      };
+    });
+    const scriptText = state.cuts.map((c) => c.text || '').join('\n');
+    $('#scriptInput').value = scriptText;
+    asState.lastText = scriptText; asState.lastRows = rows; asState.edited = false;
+    if (asState.lastMode === 'vision') renderAutoScriptList(rows, asState.lastInfo);
+  }
+  function applyStoryboardOrder(opts) {
+    opts = opts || {};
+    const cuts = state.cuts;
+    if (!cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 ✨ AI 자동 컷편집을 실행해 주세요'); return null; }
+    const hasStory = cuts.some((c) => c.basis && STORY_ROLE_RANK[c.basis.storyRole] != null);
+    if (!hasStory) { toast('먼저 [✨ 영상 분석해서 맞춤 자막 생성]으로 스토리보드 분석을 실행해 주세요'); return null; }
+    pause();
+    const beforeOrder = cuts.map((c) => c.id).join('|');
+    const decorated = cuts.map((c, i) => {
+      const role = storyRoleOfCut(c) || 'setup';
+      return { c: c, i: i, rank: STORY_ROLE_RANK[role] != null ? STORY_ROLE_RANK[role] : 1 };
+    });
+    // hook → setup → highlight → ending · 같은 역할 안에서는 원래 순서를 유지(안정 정렬)
+    decorated.sort((a, b) => (a.rank - b.rank) || (a.i - b.i));
+    state.cuts = decorated.map((d) => d.c);
+    const afterOrder = state.cuts.map((c) => c.id).join('|');
+    let durApplied = 0; const low = []; const roleCount = { hook: 0, setup: 0, highlight: 0, ending: 0 };
+    state.cuts.forEach((c, i) => {
+      const b = c.basis || {};
+      const media = getMedia(c.mediaId);
+      if (b.recommendedSec != null) {
+        const maxDur = (media && media.isVideo) ? Math.min(8, Math.max(0.4, media.duration || 8)) : 8;
+        const nd = round(clamp(Number(b.recommendedSec) || c.duration, 0.4, maxDur), 1);
+        if (Math.abs(nd - c.duration) >= 0.05) { c.duration = nd; durApplied++; }
+        if (media && media.isVideo) c.inTime = clamp(c.inTime || 0, 0, Math.max(0, (media.duration || 0) - c.duration));
+        b.dur = round(c.duration, 1);
+      }
+      const sr = storyRoleOfCut(c); if (sr && roleCount[sr] != null) roleCount[sr]++;
+      if (b.qualityScore != null && b.qualityScore <= 2) low.push(i + 1);
+    });
+    if (state.cuts[0]) state.cuts[0].transition = 'cut';
+    state.time = 0; state.lastCutKey = null;
+    syncAutoScriptAfterReorder();
+    renderCuts(); updateTimeline(); render(); updateTransport();
+    const changed = beforeOrder !== afterOrder;
+    const flow = ['hook', 'setup', 'highlight', 'ending'].filter((k) => roleCount[k]).map((k) => STORY_ROLE_LABEL[k] + ' ' + roleCount[k]).join(' · ');
+    const statEl = $('#autoScriptStat');
+    if (statEl && asState.lastInfo) statEl.textContent = state.cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초 · 프레임 ' + (asState.lastInfo.frameCount || 0) + '장 · ' + AS_TONES[asState.tone].name + ' · Gemini Vision (' + (asState.lastInfo.modelNote || asState.lastInfo.model || '') + ') · 스토리보드 정렬됨';
+    visionStatus((changed ? '✓ 스토리보드 순서대로 컷을 재배열했어요' : '✓ 이미 스토리보드 순서예요') + (flow ? ' (' + flow + ')' : '') + (durApplied ? ' · 추천 길이 ' + durApplied + '컷 적용' : '') + (low.length ? ' · ⚠ 저품질 컷(2점 이하): #' + low.join(', #') : ' · 저품질 컷 없음') + (opts.silent ? '' : ' — 컷 카드에서 순서·길이를 확인하세요.'), 'ok');
+    toast((changed ? '🎬 스토리보드 순서로 ' + state.cuts.length + '컷 재배열' : '🎬 스토리보드 순서 확인') + (durApplied ? ' · 추천 길이 ' + durApplied + '컷 적용' : '') + (low.length ? ' · 저품질 ' + low.length + '컷 표시' : ''));
+    return { changed: changed, durApplied: durApplied, low: low, roleCount: roleCount };
   }
 
   async function generateVisionAutoScript(opts) {
@@ -1732,7 +2010,8 @@
       toast('Gemini API 키를 먼저 입력해 주세요');
       return;
     }
-    const model = geminiModelValue();
+    const selectedModel = geminiModelValue();
+    const fallbackOn = geminiFallbackOn();
     const tone = asState.tone;
     const topic = ($('#asTopic').value || '').trim().replace(/[\.\?!~…]+$/g, '');
     asState.topic = topic;
@@ -1740,7 +2019,8 @@
     if (btn) { btn.disabled = true; btn.textContent = '👁 프레임 추출 중…'; }
     visionStatus('👁 현재 타임라인의 컷에서 실제 대표 프레임을 뽑는 중…', 'soft');
     pause();
-    const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+    const t0 = now();
     try {
       const cuts = state.cuts; const n = cuts.length;
       const roles = asLocalRoles(cuts);
@@ -1769,45 +2049,99 @@
       } catch (e) { }
       render();
       if (!frameCount) throw { kind: 'empty', message: '추출된 프레임이 없어요. 미리보기에서 컷이 정상적으로 보이는지 확인해 주세요.' };
-      const payload = buildGeminiPayload(metaList, tone, topic);
-      const payloadKb = Math.max(1, Math.round(JSON.stringify(payload).length / 1024));
-      if (btn) btn.textContent = '👁 Gemini가 화면을 분석 중… (프레임 ' + frameCount + '장)';
-      visionStatus('👁 프레임 ' + frameCount + '장(' + n + '컷 · 영상 ' + videoCount + '개)을 실제로 추출해 Gemini ' + model + '에 분석을 요청했어요 (약 ' + payloadKb + 'KB). 잠시만 기다려 주세요…', 'soft');
-      const data = await callGemini(model, key, payload, VISION_TIMEOUT_MS);
-      const parsed = parseGeminiRows(data, n);
-      if (!parsed.length) throw { kind: 'parse', message: 'Gemini 응답에서 자막을 찾지 못했어요. 다시 시도해 주세요.' };
-      const byIdx = {}; parsed.forEach((r) => { if (!(r.cutIndex in byIdx)) byIdx[r.cutIndex] = r; });
+
+      // 컷이 5개 이상이면 4컷씩 배치로 나눠 요청(배치당 타임아웃 35초 · 90초 초과 대기 제거)
+      const batches = [];
+      for (let s = 0; s < n; s += VISION_BATCH_SIZE) batches.push(metaList.slice(s, s + VISION_BATCH_SIZE));
+      const totalBatches = batches.length;
+      let activeModel = selectedModel;
+      let lastUsedModel = selectedModel;
+      let switchedFrom = '';
+      let totalPayloadBytes = 0;
+      const byIdx = {};
+      const batchErrList = [];
+      for (let bi = 0; bi < totalBatches; bi++) {
+        const batch = batches[bi];
+        const firstNo = batch[0].cutIndex + 1, lastNo = batch[batch.length - 1].cutIndex + 1;
+        const bFrames = batch.reduce((a, m) => a + m.frames.length, 0);
+        const payload = buildGeminiPayload(batch, tone, topic, { index: bi + 1, total: totalBatches, cutTotal: n });
+        const payloadBytes = JSON.stringify(payload).length;
+        totalPayloadBytes += payloadBytes;
+        const payloadKb = Math.max(1, Math.round(payloadBytes / 1024));
+        const batchLbl = totalBatches > 1 ? ((bi + 1) + '/' + totalBatches + ' 배치 분석 중…') : '분석 중…';
+        if (btn) btn.textContent = '👁 ' + batchLbl;
+        visionStatus('👁 ' + batchLbl + ' (컷 ' + firstNo + '~' + lastNo + ' · 프레임 ' + bFrames + '장 · ' + activeModel + ' · 자동 폴백 ' + (fallbackOn ? 'ON' : 'OFF') + ' · 약 ' + payloadKb + 'KB / 배치 타임아웃 ' + Math.round(VISION_TIMEOUT_MS / 1000) + '초)', 'soft');
+        await wait(0);
+        try {
+          const res = await callGeminiWithFallback(activeModel, key, payload, VISION_TIMEOUT_MS, {
+            onSwitch: (sw) => {
+              const msg = geminiErrTag(sw.err) + ' → ' + sw.to + '로 자동 전환 중…' + (totalBatches > 1 ? (' (' + (bi + 1) + '/' + totalBatches + ' 배치)') : '');
+              visionStatus('⚠ ' + msg, 'soft');
+              if (btn) btn.textContent = '👁 ' + msg;
+              if (!switchedFrom) switchedFrom = sw.from;
+            }
+          });
+          activeModel = res.model; lastUsedModel = res.model;
+          const parsedRows = parseGeminiRows(res.data, n);
+          parsedRows.forEach((r) => { if (!(r.cutIndex in byIdx)) { r._model = res.model; byIdx[r.cutIndex] = r; } });
+        } catch (err) {
+          batchErrList.push({ batch: bi + 1, err: err });
+          console.warn('Gemini Vision 배치 실패:', { batch: bi + 1, kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
+          break; // 키 인증 실패·폴백 소진 등은 남은 배치도 같으므로 중단
+        }
+      }
+      const parsed = Object.keys(byIdx).map((k) => byIdx[k]);
+      if (!parsed.length) {
+        const e0 = batchErrList[0] ? batchErrList[0].err : { kind: 'parse', message: 'Gemini 응답에서 자막을 찾지 못했어요. 다시 시도해 주세요.' };
+        throw e0;
+      }
       const rows = []; const missing = [];
+      const localStoryMap = { hook: 'hook', body: 'setup', climax: 'highlight', outro: 'ending' };
       for (let i = 0; i < n; i++) {
         const r = byIdx[i]; const cut = cuts[i];
         const tc = asTargetChars(cut.duration, tone);
         if (!r) { missing.push(i + 1); continue; }
-        rows.push({ idx: i, text: r.caption, role: roles[i], dur: cut.duration, chars: asCharCount(r.caption), target: Math.round(tc.target), lo: tc.lo, hi: tc.hi, observed: r.observed, reason: r.reason, source: 'vision' });
+        const storyRole = r.storyRole || localStoryMap[roles[i]] || 'setup';
+        rows.push({
+          idx: i, text: r.caption, role: roles[i], storyRole: storyRole,
+          qualityScore: r.qualityScore, recommendedSec: r.recommendedSec,
+          dur: cut.duration, chars: asCharCount(r.caption), target: Math.round(tc.target), lo: tc.lo, hi: tc.hi,
+          observed: r.observed, reason: r.reason, source: 'vision', model: r._model || lastUsedModel
+        });
       }
       rows.forEach((r) => {
         const cut = cuts[r.idx];
         cut.text = r.text;
-        cut.basis = { mode: 'vision', role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed, reason: r.reason, model: model };
+        cut.basis = { mode: 'vision', role: r.role, storyRole: r.storyRole, qualityScore: r.qualityScore, recommendedSec: r.recommendedSec, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed, reason: r.reason, model: r.model, source: 'vision', tone: tone };
       });
       const scriptText = cuts.map((c) => c.text || '').join('\n');
       $('#scriptInput').value = scriptText;
       asState.has = true; asState.edited = false; asState.lastText = scriptText; asState.lastRows = rows; asState.lastMode = 'vision';
-      asState.lastInfo = { mode: 'vision', model: model, tone: tone, topic: topic, frameCount: frameCount, videoCount: videoCount };
+      const modelNote = switchedFrom ? (selectedModel + ' → ' + lastUsedModel + ' 자동 전환') : lastUsedModel;
+      const lowCount = rows.filter((r) => r.qualityScore != null && r.qualityScore <= 2).length;
+      const totalKb = Math.max(1, Math.round(totalPayloadBytes / 1024));
+      asState.lastInfo = { mode: 'vision', model: lastUsedModel, modelNote: modelNote, switchedFrom: switchedFrom, tone: tone, topic: topic, frameCount: frameCount, videoCount: videoCount, batchCount: totalBatches, payloadKb: totalKb, lowCount: lowCount };
       hideRescriptHint();
       renderCuts(); updateTimeline(); render(); updateTransport();
       renderAutoScriptList(rows, asState.lastInfo);
       const again = $('#autoScriptAgainBtn'); if (again) again.disabled = false;
-      const elapsed = (((window.performance && performance.now) ? performance.now() : Date.now()) - t0) / 1000;
+      setStorySortEnabled(rows.length > 0);
+      const elapsed = (now() - t0) / 1000;
       const statEl = $('#autoScriptStat');
-      if (statEl) statEl.textContent = rows.length + '/' + n + '컷 · ' + totalDuration().toFixed(1) + '초 · 프레임 ' + frameCount + '장 · ' + AS_TONES[tone].name + ' · Gemini Vision (' + model + ')';
-      if (missing.length) visionStatus('⚠️ ' + rows.length + '개 컷 자막을 반영했어요. 다만 컷 #' + missing.join(', #') + ' 응답이 빠져 그 컷은 이전 자막을 그대로 두었어요. 다시 시도해 주세요.', 'soft');
-      else visionStatus('✓ 실제 화면 프레임 ' + frameCount + '장을 Gemini ' + model + '가 분석해 ' + rows.length + '컷 자막을 만들었어요 (' + elapsed.toFixed(1) + '초 · ' + payloadKb + 'KB). 아래 컷별 👁 화면 관찰과 대본·컷 자막에 바로 반영됐어요 — 필요하면 직접 수정하세요.', 'ok');
-      toast('👁 영상 분석 완료 — ' + rows.length + '컷 자막에 반영했어요 (' + model + ')');
+      if (statEl) statEl.textContent = rows.length + '/' + n + '컷 · ' + totalDuration().toFixed(1) + '초 · 프레임 ' + frameCount + '장 · ' + AS_TONES[tone].name + ' · Gemini Vision (' + modelNote + ')' + (totalBatches > 1 ? (' · ' + totalBatches + '배치') : '');
+      const failNote = batchErrList.length ? (' ⚠ ' + batchErrList[0].batch + '배치 실패(' + geminiErrTag(batchErrList[0].err) + ') — 나머지 컷은 이전 자막을 그대로 두었어요.') : '';
+      if (missing.length) visionStatus('⚠️ ' + rows.length + '개 컷 자막을 반영했어요. 컷 #' + missing.join(', #') + ' 응답이 빠져 그 컷은 이전 자막을 그대로 두었어요.' + failNote + ' 다시 시도해 주세요.', 'soft');
+      else visionStatus('✓ 실제 화면 프레임 ' + frameCount + '장을 Gemini(' + modelNote + ')가 분석해 ' + rows.length + '컷 자막·스토리보드를 만들었어요 (' + elapsed.toFixed(1) + '초 · 배치 ' + totalBatches + '개 · 총 약 ' + totalKb + 'KB).' + (switchedFrom ? (' ⚠ ' + switchedFrom + ' 과부하로 ' + lastUsedModel + '로 자동 전환했어요.') : '') + (lowCount ? (' ⚠ 저품질 컷(2점 이하) ' + lowCount + '개가 표시됐어요.') : '') + ' 아래 컷별 스토리보드·품질 점수를 보고 [✨ 스토리보드 순서대로 정렬]을 눌러 보세요.', 'ok');
+      const autoSort = !!opts.autoSortAfter || !!($('#storyAutoSort') && $('#storyAutoSort').checked);
+      if (autoSort) applyStoryboardOrder({ silent: true });
+      toast('👁 영상 분석 완료 — ' + rows.length + '컷 자막에 반영했어요 (' + modelNote + ')');
     } catch (err) {
-      console.warn('Gemini Vision 호출 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status });
+      console.warn('Gemini Vision 호출 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
       const info = geminiErrorInfo(err);
+      const triedNote = (err && err._triedModels && err._triedModels.length > 1) ? (' (자동 폴백 시도: ' + err._triedModels.join(' → ') + ')') : '';
+      const fbOffNote = (!geminiFallbackOn() && isRetryableGeminiError(err)) ? ' · 자동 폴백이 OFF예요 — 켜면 다른 모델로 자동 재시도합니다.' : '';
       const detail = info.detail ? (' · ' + String(info.detail).slice(0, 180)) : '';
-      visionStatus('❌ ' + info.short + detail + ' — 이전 자막은 덮어쓰지 않았어요.', 'err');
+      visionStatus('❌ ' + info.short + detail + triedNote + fbOffNote + ' — 이전 자막은 덮어쓰지 않았어요.', 'err');
       toast('❌ ' + info.short);
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = idleLabel; }
@@ -2311,12 +2645,14 @@
     cut.inTime = clamp(cut.inTime || 0, 0, maxIn);
     const autoBadge = cut.autoTrim ? '<span class="badge auto" title="자동으로 고른 구간 (밝기·움직임·오디오 휴리스틱)">자동 컷 구간</span>' : '';
     const hlInfo = cut.autoTrim && cut.hl && cut.hl.highlight === false ? '<span class="badge vid">원본 구간</span>' : '';
+    const bLow = cut.basis && cut.basis.mode === 'vision' && cut.basis.qualityScore != null && cut.basis.qualityScore <= 2;
+    const lowBadge = bLow ? '<span class="badge lowq" title="AI 품질 점수 ' + cut.basis.qualityScore + '/5 — 교체·삭제를 권장해요">⚠ 저품질 ' + cut.basis.qualityScore + '/5</span>' : '';
     return '' +
       '<div class="cut-head">' +
         '<span class="drag-handle" draggable="true" title="드래그해서 순서 변경" aria-label="순서 변경 핸들">⋮⋮</span>' +
         '<img class="cut-thumb" alt="" src="' + PLACEHOLDER_THUMB + '">' +
         '<div class="cut-title">' +
-          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + '</div>' +
+          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + '</div>' +
           '<div class="cut-name">' + escHtml(media ? media.name : '삭제된 소스') + '</div>' +
         '</div>' +
         '<div class="cut-tools">' +
@@ -2346,12 +2682,19 @@
   function cutBasisHTML(cut) {
     const b = cut.basis; if (!b) return '';
     const vision = b.mode === 'vision';
+    const lowQ = vision && b.qualityScore != null && b.qualityScore <= 2;
+    const roleChip = (vision && b.storyRole && STORY_ROLE_LABEL[b.storyRole])
+      ? '<span class="as-chip story story-' + b.storyRole + '">' + STORY_ROLE_LABEL[b.storyRole] + '</span>'
+      : '<span class="as-chip ' + (b.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[b.role] || b.role || '') + '</span>';
+    const qChip = (vision && b.qualityScore != null) ? '<span class="as-chip quality' + (lowQ ? ' low' : '') + '">품질 ' + b.qualityScore + '/5' + (lowQ ? ' ⚠' : '') + '</span>' : '';
+    const recChip = (vision && b.recommendedSec != null && Math.abs((Number(b.recommendedSec) || 0) - cut.duration) >= 0.05) ? '<span class="as-chip rec" title="AI 추천 길이">추천 ' + Number(b.recommendedSec).toFixed(1) + 's</span>' : '';
     const chips = '<div class="cut-basis" title="' + escHtml(vision ? 'Gemini Vision이 실제 프레임에서 본 내용' : '기본 모드 자막 생성 근거') + '">' +
-      '<span class="as-chip ' + (b.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[b.role] || b.role || '') + '</span>' +
+      roleChip + qChip +
       '<span class="as-chip">' + Number(b.dur || cut.duration).toFixed(1) + 's</span>' +
       (vision
         ? '<span class="as-chip vision">👁 화면 관찰</span><span class="as-chip">' + escHtml(b.model || 'Gemini Vision') + '</span>'
         : '<span class="as-chip">' + escHtml(AS_SOURCE_LABEL[b.source] || '기본 문장') + '</span><span class="as-chip">기본 모드</span>') +
+      recChip +
       '<span class="as-chip count">' + (b.chars || asCharCount(cut.text || '')) + '자</span></div>';
     const obs = b.observed ? '<div class="cut-obs">' + (vision ? '<b>👁 화면 관찰</b>' : '') + escHtml(b.observed) + '</div>' : '';
     const reason = vision && b.reason ? '<div class="cut-reason">근거 · ' + escHtml(b.reason) + '</div>' : '';
@@ -2627,7 +2970,11 @@
     });
     if ($('#geminiKeySave')) $('#geminiKeySave').addEventListener('click', saveGeminiKey);
     if ($('#geminiKeyDel')) $('#geminiKeyDel').addEventListener('click', clearGeminiKey);
+    if ($('#geminiKeyTest')) $('#geminiKeyTest').addEventListener('click', testGeminiConnection);
     if ($('#geminiModel')) $('#geminiModel').addEventListener('change', () => { lsSet(GEMINI_MODEL_LS, geminiModelValue()); });
+    if ($('#geminiFallback')) $('#geminiFallback').addEventListener('change', (e) => { lsSet(GEMINI_FALLBACK_LS, e.target.checked ? '1' : '0'); });
+    if ($('#storyAutoSort')) $('#storyAutoSort').addEventListener('change', (e) => { lsSet(GEMINI_STORY_AUTO_LS, e.target.checked ? '1' : '0'); });
+    if ($('#storySortBtn')) $('#storySortBtn').addEventListener('click', () => applyStoryboardOrder());
     if ($('#visionBtn')) $('#visionBtn').addEventListener('click', () => generateVisionAutoScript());
 
     // auto script generator
@@ -2722,6 +3069,9 @@
     syncScriptToCuts, fillSampleSubs, render, totalDuration,
     generateAutoScript, generateLocalAutoScript, generateVisionAutoScript, setAutoScriptTone,
     extractCutFrames, buildGeminiPayload, parseGeminiRows, geminiErrorInfo, activeGeminiKey, geminiModelValue, updateVisionUI,
-    version: '0.3.0-vision'
+    testGeminiConnection, pingGeminiModel, geminiPingPayload, callGemini, callGeminiWithFallback, withThinkingConfig,
+    geminiModelChain, geminiFallbackOn, isRetryableGeminiError, geminiErrTag, applyStoryboardOrder,
+    GEMINI_CHAIN, GEMINI_DEFAULT_MODEL, VISION_FRAME_W, VISION_FRAME_H, VISION_JPEG_Q, VISION_BATCH_SIZE, VISION_TIMEOUT_MS, VISION_PING_TIMEOUT_MS,
+    version: '0.4.0-vision-storyboard'
   };
 })();
