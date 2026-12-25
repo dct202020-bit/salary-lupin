@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261225h">
+<link rel="stylesheet" href="styles.css?v=20261225i">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -139,6 +139,36 @@
           <h2>대본 &amp; 자동 자막</h2>
           <p class="sub">대본을 문장 단위로 나눠 컷 타임라인에 자동 싱크합니다. <b>*단어*</b>처럼 별표로 감싸면 강조색이 적용돼요.</p>
         </div>
+      </div>
+
+      <div id="autoScriptBox" class="autoscript">
+        <div class="as-head">
+          <h3 class="as-title">✨ 맞춤 대본 자동 생성</h3>
+          <span class="as-badge" title="현재 무료 시안은 브라우저 컷 분석과 규칙 기반 스마트 대본 엔진으로 동작합니다. 외부 AI API를 호출하지 않습니다.">무료 시안 · 브라우저 컷 분석 + 스마트 대본 엔진 · 0원 · API 호출 없음</span>
+        </div>
+        <p class="as-sub">현재 컷 타임라인의 <b>길이 · 밝기 · 색온도 · 움직임·소리 · 파일명 키워드</b>를 읽어, 컷 위치(도입 → 전개 → 클라이맥스 → 마무리)와 낭독 속도(공백 제외 초당 약 4~5자)에 맞는 문장을 만듭니다. 핵심 단어는 자동으로 <b>*강조*</b> 처리돼요.</p>
+        <div class="as-topic-row">
+          <label for="asTopic">한 줄 주제/상황 <span class="as-opt">선택 — 비워 두면 각 컷의 파일명·샘플 메타·시각 특성으로 자동 추론</span></label>
+          <input id="asTopic" class="as-topic" type="text" maxlength="60" autocomplete="off" placeholder="예) 크리스마스 가족 나들이 · 별내 카페 브이로그 · 신상 와인 후기">
+        </div>
+        <div class="as-tones" id="asTones" role="radiogroup" aria-label="말투/톤 선택">
+          <button type="button" class="as-tone on" data-tone="friendly" role="radio" aria-checked="true"><span class="as-tone-name">친근한 구어체</span><span class="as-tone-desc">브이로그·일상</span></button>
+          <button type="button" class="as-tone" data-tone="essay" role="radio" aria-checked="false"><span class="as-tone-name">담백한 에세이</span><span class="as-tone-desc">감성·잔잔한 톤</span></button>
+          <button type="button" class="as-tone" data-tone="info" role="radio" aria-checked="false"><span class="as-tone-name">정보·핵심 강조</span><span class="as-tone-desc">리뷰·꿀팁 쇼츠</span></button>
+          <button type="button" class="as-tone" data-tone="hype" role="radio" aria-checked="false"><span class="as-tone-name">유쾌한 훅 <em>(텐션 UP)</em></span><span class="as-tone-desc">쇼츠 초반 시선 집중</span></button>
+        </div>
+        <div class="row gap wrap mt8">
+          <button id="autoScriptBtn" class="btn grad sm" type="button">✨ 맞춤 대본 생성</button>
+          <button id="autoScriptAgainBtn" class="btn soft sm" type="button" disabled>↻ 다른 버전</button>
+          <span id="autoScriptStat" class="micro as-stat"></span>
+        </div>
+        <div id="rescriptHint" class="rescript-hint" hidden>
+          <span>새 컷에 맞춰 대본도 다시 생성할까요?</span>
+          <button id="rescriptBtn" class="btn soft sm" type="button">✨ 다시 생성</button>
+          <button id="rescriptDismiss" class="icon-btn sm-x" type="button" aria-label="닫기">✕</button>
+        </div>
+        <div id="autoScriptList" class="as-list" aria-live="polite"></div>
+        <p class="micro as-future">정식 버전: LLM(Gemini/Claude/GPT) 비전 연동 시 실제 영상 화면 사물·표정 인식 대본 생성 가능 · 지금은 브라우저 안에서만 계산하는 무료 시안(0원, API 호출 없음)입니다.</p>
       </div>
 
       <textarea id="scriptInput" class="script-area" rows="4" placeholder="예) 별내 카페 다녀왔어요. 라떼가 정말 맛있었어요. 주말엔 산책 코스로 추천!"></textarea>
@@ -287,6 +317,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261225h"></script>
+<script src="app.js?v=20261225i"></script>
 </body>
 </html>

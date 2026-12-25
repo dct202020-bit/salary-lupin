@@ -857,6 +857,7 @@
     state.media = createSampleMedia();
     state.cuts = []; state.time = 0; state.lastCutKey = null;
     $('#scriptInput').value = '';
+    resetAutoScriptState();
     renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
     toast('✨ 샘플 프로젝트를 불러왔어요. 이제 [AI 자동 컷편집]을 눌러 보세요!');
   }
@@ -917,16 +918,18 @@
   }
 
   function frameStats(data, n, prevArr) {
-    const lumArr = new Float32Array(n); let sum = 0, diff = 0;
+    const lumArr = new Float32Array(n); let sum = 0, diff = 0, sr = 0, sb = 0;
     for (let i = 0; i < n; i++) {
       const j = i * 4;
-      const l = (0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2]) / 255;
-      lumArr[i] = l; sum += l;
+      const r = data[j], g = data[j + 1], b = data[j + 2];
+      const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lumArr[i] = l; sum += l; sr += r; sb += b;
       if (prevArr) diff += Math.abs(l - prevArr[i]);
     }
     const lum = sum / n;
     const motion = prevArr ? clamp((diff / n) / 0.1, 0, 1) : 0.25;
-    return { lum, motion, arr: lumArr };
+    const warm = (sr - sb) / n / 255; // -1(찬 느낌) ~ +1(따뜻한 느낌)
+    return { lum, motion, warm, arr: lumArr };
   }
 
   async function analyzeMedia(media) {
@@ -947,12 +950,18 @@
         const base = Math.max(108 / el.videoWidth, 192 / el.videoHeight);
         const dw = el.videoWidth * base, dh = el.videoHeight * base;
         c2.drawImage(el, (108 - dw) / 2, (192 - dh) / 2, dw, dh);
+      } else if (media.kind === 'image' && media.el) {
+        const el = media.el;
+        const sw = el.naturalWidth || media.w || 108, sh = el.naturalHeight || media.h || 192;
+        const base = Math.max(108 / sw, 192 / sh);
+        const dw = sw * base, dh = sh * base;
+        c2.drawImage(el, (108 - dw) / 2, (192 - dh) / 2, dw, dh);
       }
       const data = c2.getImageData(0, 0, 108, 192).data;
       const st = frameStats(data, 108 * 192, prevArr);
       prevArr = st.arr;
       const audio = env && env.vals.length ? (env.vals[Math.min(env.vals.length - 1, Math.floor(t / env.step))] || 0) : 0;
-      samples.push({ t: round(t, 2), lum: round(st.lum, 3), motion: round(st.motion, 3), audio: round(audio, 3) });
+      samples.push({ t: round(t, 2), lum: round(st.lum, 3), motion: round(st.motion, 3), audio: round(audio, 3), warm: round(st.warm, 3) });
     }
     if (media.kind === 'video' && media.el) { try { media.el.currentTime = 0; } catch (e) { } }
     return { samples, duration: dur, hasAudio: !!env };
@@ -1061,9 +1070,11 @@
       log('⚡ 비트에 맞춰 ' + cuts.length + '컷 배치 완료 · 총 ' + total.toFixed(1) + '초', 'done');
       await wait(160);
       state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+      markCutsChangedForScript();
       const scriptText = $('#scriptInput').value.trim();
       if (scriptText) { syncScriptToCuts({ silent: true }); log('📝 입력한 대본을 컷에 자동 싱크했어요', 'done'); }
       else { fillSampleCaptionData(); log('📝 스타일 샘플 자막을 컷에 배치했어요 (대본을 넣고 [대본 자동 싱크]를 누르면 교체)', 'done'); }
+      log('✨ 새 컷에 맞춘 대본은 [맞춤 대본 자동 생성]에서 다시 생성할 수 있어요 (직접 쓴 대본은 덮어쓰지 않음)', 'done');
       renderCuts(); updateTimeline(); render(); updateTransport();
       toast('✨ ' + cuts.length + '컷 자동 편집 완료! ▶ 재생을 눌러 확인하세요');
     } catch (err) {
@@ -1119,8 +1130,9 @@
   function fillSampleCaptionData() {
     const style = STYLES[state.style]; const n = state.cuts.length;
     const lines = Array.from({ length: n }, (_, i) => style.samples[i % style.samples.length]);
-    state.cuts.forEach((c, i) => { c.text = lines[i]; });
+    state.cuts.forEach((c, i) => { c.text = lines[i]; delete c.basis; });
     $('#scriptInput').value = lines.join('\n');
+    asState.has = false; asState.edited = true; asState.lastText = '';
   }
   function fillSampleSubs() {
     if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 AI 자동 컷편집을 실행해 주세요'); return; }
@@ -1156,6 +1168,460 @@
     if (state.time > totalDuration()) state.time = totalDuration();
     renderCuts(); updateTimeline(); render(); updateTransport();
     if (!opts.silent) toast('⚡ 대본 ' + groups.filter(Boolean).length + '문장을 ' + n + '컷에 자동 싱크했어요');
+  }
+
+  // ============================================================
+  //  맞춤 대본 자동 생성 — 브라우저 컷 분석 + 스마트 대본 엔진 (0원 · API 호출 없음)
+  // ============================================================
+  const AS_TONES = {
+    friendly: { name: '친근한 구어체', desc: '브이로그·일상', speed: 4.6 },
+    essay: { name: '담백한 에세이', desc: '감성·잔잔한 톤', speed: 4.2 },
+    info: { name: '정보·핵심 강조', desc: '리뷰·꿀팁 쇼츠', speed: 4.8 },
+    hype: { name: '유쾌한 훅 (텐션 UP)', desc: '쇼츠 초반 시선 집중', speed: 4.8 }
+  };
+  const AS_ROLE_LABEL = { hook: '도입 훅', body: '전개', climax: '클라이맥스', outro: '마무리 CTA' };
+  const AS_MOOD_LABEL = { warm: '따뜻한 톤', cool: '차가운 톤', night: '야간 톤', bright: '밝은 톤' };
+  const AS_SCENE_KW = { sunset: '노을', sunsetVideo: '노을', latte: '라떼', cafeVideo: '카페', walk: '산책길', wine: '와인', night: '야경' };
+  const AS_KEYWORDS = [
+    ['카페', /카페|cafe|커피|coffee|바리스타/i],
+    ['라떼', /라떼|latte/i],
+    ['와인', /와인|wine|위스키|whisky|한\s*잔|칵테일/i],
+    ['노을', /노을|석양|sunset|황혼|저녁/i],
+    ['야경', /야경|밤거리|night|야간|불빛/i],
+    ['산책길', /산책|walk|공원|산길/i],
+    ['음식', /음식|먹방|food|맛집|디저트|케이크|빵|고기|피자|라면|초밥/i],
+    ['바다', /바다|해변|sea|ocean|파도|해수욕/i],
+    ['아이', /아이|아기|딸|가족|baby|kid|채아/i],
+    ['여행', /여행|travel|trip|나들이|휴가/i],
+    ['하늘', /하늘|구름|sky/i],
+    ['꽃', /꽃|flower|벚꽃/i],
+    ['숲', /숲|나무|forest|단풍/i],
+    ['운동', /운동|러닝|run|헬스|자전거/i],
+    ['강아지', /강아지|고양이|반려|dog|cat|댕댕/i],
+    ['크리스마스', /크리스마스|christmas|산타|트리/i],
+    ['책', /책|독서/i],
+    ['음악', /음악|노래|공연|콘서트|music/i],
+    ['선물', /선물|gift|쇼핑/i]
+  ];
+  const AS_KW_TYPE = { '카페': 'buy', '라떼': 'buy', '와인': 'buy', '음식': 'buy', '꽃': 'buy', '책': 'buy', '선물': 'buy', '크리스마스': 'buy' };
+
+  // 문장 은행 — {S}=주제/키워드, {K}=컷 키워드, m=무드 조건, kt=키워드 유형 조건, tails=컷이 길 때 뒤에 붙일 꼬리
+  const AS_BANK = {
+    friendly: {
+      hook: [
+        { t: '오늘은 *{S}* 다녀왔어요' }, { t: '지금부터 *{S}* 시작해요' }, { t: '드디어 *{S}* 왔어요' },
+        { t: '여기 *{S}* 좀 보세요' }, { t: '{S} *다녀왔어요*' }, { t: '*{S}* 같이 가요' },
+        { t: '자, 오늘 *시작해요*' }, { t: '여기 좀 *보세요*' }, { t: '오늘은 *이런 날*' },
+        { t: '오늘의 *브이로그*' }, { t: '드디어 *시작*합니다' }, { t: '잠깐 *만나요*' }
+      ],
+      body: [
+        { t: '{K} 보세요, *진짜* 예쁘죠' }, { t: '여기 *{K}* 완전 좋아요' }, { t: '*{K}* 분위기 미쳤어요' },
+        { t: '와, 이 *{K}* 좀 봐요' }, { t: '이 *{K}* 꼭 보세요' }, { t: '잠깐 *{K}* 좀 볼까요' },
+        { t: '*{K}* 하나만 찍어볼게요' }, { t: '{K} 가격도 *괜찮아요*', kt: 'buy' }, { t: '{K} 맛도 *완전 좋아요*', kt: 'buy' },
+        { t: '여기 *분위기* 너무 좋아요' }, { t: '완전 *내 취향*이에요' }, { t: '이거 *진짜* 예쁘죠' },
+        { t: '잠깐 보세요, *여기*요' }, { t: '너무 *좋은* 날이에요' }, { t: '이런 곳 *처음*이에요' },
+        { t: '분위기 *완전 내 스타일*' }, { t: '이런 *디테일* 좋아요' }, { t: '사진으로 *안 담겨요*' },
+        { t: '잠깐 쉬어가요, *여기*서' }, { t: '따뜻한 *빛*이 참 좋아요', m: 'warm' },
+        { t: '밤에도 *분위기* 좋아요', m: 'night' }, { t: '공기가 *참* 맑아요', m: 'cool' }, { t: '햇살이 *완전* 좋아요', m: 'bright' }
+      ],
+      climax: [
+        { t: '여기가 *하이라이트*예요' }, { t: '이건 *무조건* 가세요' }, { t: '이 순간 *진짜* 최고예요' },
+        { t: '*이거* 놓치면 안 돼요' }, { t: '와, 여기 *진짜* 대박이에요' }, { t: '이 장면은 *꼭* 저장해요' },
+        { t: '역시 *여기*가 최고네요' }, { t: '이게 *오늘의* 하이라이트' }, { t: '정말 *말로* 표현이 안 돼요' }
+      ],
+      outro: [
+        { t: '다음에 또 *올게요*' }, { t: '저장해 두고 *놀러 오세요*' }, { t: '오늘도 *수고*했어요' },
+        { t: '구독과 *좋아요* 부탁해요' }, { t: '다음 편에서 *또* 만나요' }, { t: '꼭 한 번 *가보세요*' },
+        { t: '오늘 영상은 *여기까지*' }, { t: '저장하고 *가보세요*' }, { t: '다음에 *또* 보여드릴게요' },
+        { t: '*{S}* 다음엔 또 와요' }, { t: '*{S}* 여기까지예요' }
+      ],
+      tails: ['다음에 또 올게요', '완전 추천해요', '정말 좋아요', '꼭 보세요', '너무 좋아요', '꼭 가보세요']
+    },
+    essay: {
+      hook: [
+        { t: '조용한 오후, *{S}*' }, { t: '오늘의 *{S}*' }, { t: '*{S}*의 한 장면' },
+        { t: '문득, *{S}*' }, { t: '*{S}*의 기억' }, { t: '천천히 *시작하는* 하루' },
+        { t: '오늘의 *한 장면*' }, { t: '잔잔한 *오후*' }, { t: '빛이 *머문* 자리' }, { t: '고요한 *시작*' }
+      ],
+      body: [
+        { t: '*{K}* 곁에 머물다' }, { t: '{K} 너머로 *노을*' }, { t: '손끝에 닿은 *{K}*' },
+        { t: '{K}의 *온기*가 좋다' }, { t: '*{K}* 사이로 부는 바람' }, { t: '{K} 빛이 *참* 고요하다' },
+        { t: '오래도록 *기억할* {K}' }, { t: '바람이 *부드럽게* 부는 날' }, { t: '빛이 *천천히* 흐른다' },
+        { t: '말없이 *바라보는* 시간' }, { t: '숨이 *잠시* 멈추는 순간' }, { t: '고요한 *공기*가 좋다' },
+        { t: '오래 머물고 *싶은* 곳' }, { t: '작은 *빛* 하나까지' }, { t: '계절의 *결*을 걷는다' },
+        { t: '따스한 *빛*이 내려앉았다', m: 'warm' }, { t: '어둠이 *포근하게* 내려앉는다', m: 'night' },
+        { t: '차가운 *공기*가 맑다', m: 'cool' }, { t: '햇살이 *잔잔하게* 내린다', m: 'bright' }
+      ],
+      climax: [
+        { t: '이 순간이 *가장* 빛났다' }, { t: '다시 *떠올릴* 장면' }, { t: '마음이 *잠시* 멈춘다' },
+        { t: '오늘의 *가장* 반짝인 순간' }, { t: '이 빛을 *오래* 기억할게' }, { t: '여기가 *오늘의* 클라이맥스' },
+        { t: '천천히, *가장* 아름다운 곳' }
+      ],
+      outro: [
+        { t: '천천히, *좋아하는* 것들 사이로' }, { t: '오늘도 *수고한* 나에게' }, { t: '이 하루를 *기록*해 둔다' },
+        { t: '다음 *계절*에 또 오면' }, { t: '마음에 *남은* 하루' }, { t: '조용히, *여기까지*' },
+        { t: '오늘의 *기억*을 남긴다' }, { t: '*{S}*, 오래 기억할게' }
+      ],
+      tails: ['오래 기억할게요', '참 고요하다', '마음이 편해진다', '오늘도 수고했어요', '여기까지']
+    },
+    info: {
+      hook: [
+        { t: '*{S}* 핵심만 정리합니다' }, { t: '{S}, *솔직 후기*' }, { t: '{S} *3줄* 요약' },
+        { t: '*{S}* 총정리합니다' }, { t: '*핵심만* 정리합니다' }, { t: '오늘의 *꿀팁* 3가지' },
+        { t: '*3줄* 요약 시작합니다' }, { t: '솔직하게 *말씀드립니다*' }, { t: '알고 가면 *좋은* 정보' }
+      ],
+      body: [
+        { t: '포인트는 *{K}* 한 곳' }, { t: '*{K}* 가격대는 5천원대', kt: 'buy' }, { t: '{K} *시그니처* 추천해요', kt: 'buy' },
+        { t: '여기 *{K}* 꼭 챙기세요' }, { t: '{K} *장점*만 세 가지' }, { t: '*{K}* 체크포인트입니다' },
+        { t: '{K} 위치는 *여기*입니다' }, { t: '주차는 *건물 뒤* 가능' }, { t: '가격대는 *5천원대*', kt: 'buy' },
+        { t: '*주차*도 가능합니다' }, { t: '*가격* 먼저 알려드려요' }, { t: '이건 *꼭* 챙기세요' },
+        { t: '*장점*만 세 가지입니다' }, { t: '포인트는 *딱* 한 가지' },
+        { t: '조명이 *따뜻*합니다', m: 'warm' }, { t: '야간엔 *조명*이 포인트', m: 'night' },
+        { t: '톤이 *차분*합니다', m: 'cool' }, { t: '화면이 *밝고* 선명해요', m: 'bright' }
+      ],
+      climax: [
+        { t: '이건 *무조건* 추천입니다' }, { t: '가성비 *최고*입니다' }, { t: '저장해 두면 *도움* 돼요' },
+        { t: '이게 *진짜* 핵심입니다' }, { t: '지금까지 *요약*하자면요' }, { t: '결론은 *여기*입니다' },
+        { t: '*무조건* 가볼 만한 곳' }
+      ],
+      outro: [
+        { t: '저장하고 *놓치지* 마세요' }, { t: '궁금하면 *저장* 고고' }, { t: '*팔로우* 하면 더 알려드려요' },
+        { t: '저장해 두면 *편해요*' }, { t: '다음 편에서 *더* 알려드릴게요' }, { t: '도움 됐다면 *저장* 한 번' },
+        { t: '오늘 영상은 *여기까지*' }
+      ],
+      tails: ['저장해 두세요', '꼭 확인하세요', '참고하세요', '도움 돼요']
+    },
+    hype: {
+      hook: [
+        { t: '잠깐! *{S}* 가요' }, { t: '*{S}* 등장!' }, { t: '*{S}* 시작합니다!' },
+        { t: '{S}, *갑니다*!' }, { t: '3초만 *보세요*' }, { t: '잠깐! *이것 좀* 보세요' },
+        { t: '이거 *역대급*입니다' }, { t: '드디어 *떴습니다*' }, { t: '지금 *바로* 갑니다' }, { t: '여기 *대박*인데요' }
+      ],
+      body: [
+        { t: '와, *{K}* 봐봐요' }, { t: '*{K}* 미쳤다 진짜' }, { t: '이 *{K}* 보세요' },
+        { t: '여기 *{K}* 대박인데요' }, { t: '*{K}* 레전드 갱신!' }, { t: '이게 *말이 돼요?*' },
+        { t: '분위기 *레전드*' }, { t: '와, *진짜* 대박' }, { t: '이거 *반칙*이에요' },
+        { t: '너무 *좋은데요?*' }, { t: '숨 *멈추게* 하는 곳' }, { t: '여기 *꼭* 보세요' },
+        { t: '이거 *말도 안 돼요*' }, { t: '이 *조명* 봐봐요', m: 'warm' }, { t: '야경 *미쳤다* 진짜', m: 'night' },
+        { t: '공기 *레전드*네요', m: 'cool' }, { t: '빛 *대박*인데요', m: 'bright' }
+      ],
+      climax: [
+        { t: '*무조건* 가야 됩니다' }, { t: '이건 *진짜* 반칙이에요' }, { t: '이 장면 *저장* 필수!' },
+        { t: '와! *이게* 진짜예요?' }, { t: '여기가 *오늘의* 피크!' }, { t: '이거 *놓치면* 후회해요' },
+        { t: '*절대* 지나치지 마세요' }
+      ],
+      outro: [
+        { t: '다음 편 *기대*하세요!' }, { t: '영상 *저장* 고고!' }, { t: '팔로우 *눌러주세요*!' },
+        { t: '댓글로 *알려주세요*!' }, { t: '다음에 *또* 갑니다!' }, { t: '저장하고 *또* 봐요!' },
+        { t: '놓치기 *전에* 저장!' }
+      ],
+      tails: ['진짜 대박!', '말도 안 돼요', '꼭 보세요!', '저장 필수!']
+    }
+  };
+
+  const asState = { tone: 'friendly', topic: '', variant: 0, has: false, edited: false, lastText: '', lastRows: null };
+
+  function asCharCount(s) { return stripStars(String(s || '')).replace(/\s+/g, '').length; }
+  function asRng(seedStr) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return seeded(h);
+  }
+  function detectTextKeyword(text) {
+    const s = String(text || '');
+    for (const pair of AS_KEYWORDS) { if (pair[1].test(s)) return pair[0]; }
+    return '';
+  }
+  function detectCutKeyword(media) {
+    if (!media) return '';
+    if (media.scene && AS_SCENE_KW[media.scene]) return AS_SCENE_KW[media.scene];
+    return detectTextKeyword(media.name || '');
+  }
+  function asKwType(kw) { return AS_KW_TYPE[kw] || (kw ? 'scene' : ''); }
+
+  function sampleStillStats(media, t) {
+    try {
+      const cv = document.createElement('canvas'); cv.width = 108; cv.height = 192;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, 108, 192);
+      if (media.kind === 'sample') media.drawFull(c2, 108, 192, t || 0);
+      else if (media.el) {
+        const sw = media.isVideo ? (media.el.videoWidth || 108) : (media.el.naturalWidth || media.w || 108);
+        const sh = media.isVideo ? (media.el.videoHeight || 192) : (media.el.naturalHeight || media.h || 192);
+        const base = Math.max(108 / sw, 192 / sh);
+        c2.drawImage(media.el, (108 - sw * base) / 2, (192 - sh * base) / 2, sw * base, sh * base);
+      }
+      const data = c2.getImageData(0, 0, 108, 192).data;
+      const st = frameStats(data, 108 * 192, null);
+      return { lum: round(st.lum, 3), warm: round(st.warm, 3) };
+    } catch (e) { return { lum: 0.5, warm: 0 }; }
+  }
+  async function ensureMediaAnalysis(media) {
+    if (!media) return null;
+    if (media.analysis && media.analysis.samples && media.analysis.samples.length) return media.analysis;
+    if (media.isVideo) { try { media.analysis = await analyzeMedia(media); } catch (e) { return null; } return media.analysis; }
+    return null;
+  }
+  async function cutFeatures(cut) {
+    const media = getMedia(cut.mediaId);
+    const f = { media, keyword: '', kwType: '', scene: (media && media.scene) || '', isVideo: !!(media && media.isVideo), lum: 0.5, warm: 0, motion: 0, audio: 0, hasAudio: false, mood: 'bright' };
+    if (!media) return f;
+    f.keyword = detectCutKeyword(media); f.kwType = asKwType(f.keyword);
+    if (media.isVideo) {
+      const A = await ensureMediaAnalysis(media);
+      if (A && A.samples && A.samples.length) {
+        const a = cut.inTime, b = cut.inTime + cut.duration;
+        let n = 0, lum = 0, warm = 0, motion = 0, audio = 0;
+        for (const s of A.samples) {
+          if (s.t < a - 0.15 || s.t > b + 0.15) continue;
+          lum += s.lum; motion += s.motion; audio += s.audio || 0; warm += (s.warm == null ? 0 : s.warm); n++;
+        }
+        if (!n) {
+          let best = A.samples[0], bd = Infinity; const mid = (a + b) / 2;
+          for (const s of A.samples) { const d = Math.abs(s.t - mid); if (d < bd) { bd = d; best = s; } }
+          lum = best.lum; motion = best.motion; audio = best.audio || 0; warm = best.warm == null ? 0 : best.warm; n = 1;
+        }
+        f.lum = lum / n; f.motion = motion / n; f.audio = audio / n; f.warm = warm / n; f.hasAudio = !!A.hasAudio;
+      } else {
+        const st = sampleStillStats(media, cut.inTime + cut.duration / 2) || { lum: 0.5, warm: 0 };
+        f.lum = st.lum; f.warm = st.warm;
+      }
+    } else {
+      if (!media._stillStats) media._stillStats = sampleStillStats(media, 0);
+      f.lum = media._stillStats.lum; f.warm = media._stillStats.warm;
+    }
+    f.mood = asMood(f);
+    return f;
+  }
+  function asMood(f) {
+    const kw = f.keyword || '';
+    if (kw === '야경') return 'night';
+    if (kw === '노을' && f.lum >= 0.22) return 'warm';
+    if (f.lum < 0.24 && f.warm < 0.08) return 'night';
+    if (f.warm >= 0.04) return 'warm';
+    if (f.warm <= -0.02) return 'cool';
+    return 'bright';
+  }
+  function asEnergy(f) {
+    let e = f.lum * 0.45 + f.motion * 0.35 + (f.hasAudio ? f.audio * 0.5 : 0);
+    if (f.isVideo) e += 0.06;
+    return e;
+  }
+  function asAssignRoles(features) {
+    const n = features.length; const roles = new Array(n).fill('body');
+    if (!n) return roles;
+    if (n === 1) { roles[0] = 'hook'; return roles; }
+    roles[0] = 'hook'; roles[n - 1] = 'outro';
+    if (n >= 3) {
+      let bi = 1, be = -Infinity;
+      for (let i = 1; i < n - 1; i++) { const e = asEnergy(features[i]); if (e > be + 1e-9) { be = e; bi = i; } }
+      roles[bi] = 'climax';
+    }
+    return roles;
+  }
+  function asTargetChars(dur, tone) {
+    const speed = (AS_TONES[tone] && AS_TONES[tone].speed) || 4.5;
+    const target = Math.max(4, Math.min(24, dur * speed));
+    const lo = Math.max(3, Math.round(target * 0.8));
+    const hi = Math.max(lo, Math.round(target * 1.25));
+    return { target, lo, hi, speed };
+  }
+  function asSubjectVariants(topic, kw) {
+    const out = [];
+    const add = (s) => { s = String(s || '').trim(); if (s.length >= 2 && out.indexOf(s) < 0) out.push(s); };
+    if (topic) {
+      add(topic);
+      const words = topic.split(/\s+/).filter(Boolean);
+      for (let k = words.length - 1; k >= 1; k--) add(words.slice(0, k).join(' '));
+      if (words.length) { const w0 = words[0]; for (const n of [8, 6, 4]) if (w0.length > n) add(w0.slice(0, n)); }
+      if (words.length > 1) { const wl = words[words.length - 1]; if (wl.length >= 2 && wl.length <= 8) add(wl); }
+    }
+    if (kw) add(kw);
+    return out;
+  }
+  function asFillTemplate(text, ctx) {
+    let s = text;
+    if (s.indexOf('{S}') >= 0) { if (!ctx.S) return null; s = s.split('{S}').join(ctx.S); }
+    if (s.indexOf('{K}') >= 0) { if (!ctx.K) return null; s = s.split('{K}').join(ctx.K); }
+    return s;
+  }
+  function asSharesWord(a, b) {
+    const wa = stripStars(a).split(/\s+/).filter((w) => w.length >= 2);
+    const wb = stripStars(b).split(/\s+/).filter((w) => w.length >= 2);
+    for (const x of wa) for (const y of wb) {
+      if (x === y || (x.length >= 3 && y.length >= 3 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0))) return true;
+    }
+    return false;
+  }
+  function asScoreText(text, target, lo, hi) {
+    const len = asCharCount(text);
+    let sc = 0;
+    if (len >= lo && len <= hi) sc += 100;
+    else sc -= Math.min(40, (len < lo ? lo - len : len - hi) * 10);
+    sc -= Math.abs(len - target) * 5;
+    const stars = ((text.match(/\*/g) || []).length) / 2;
+    if (stars >= 1 && stars <= 2) sc += 4;
+    return sc;
+  }
+  function highlightStars(s) {
+    return escHtml(s).replace(/\*([^*]+)\*/g, '<mark>$1</mark>');
+  }
+
+  function renderAutoScriptTones() {
+    $$('#asTones .as-tone').forEach((b) => {
+      const on = b.dataset.tone === asState.tone;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  function showRescriptHint() { const el = $('#rescriptHint'); if (el) el.hidden = false; }
+  function hideRescriptHint() { const el = $('#rescriptHint'); if (el) el.hidden = true; }
+  function resetAutoScriptState() {
+    asState.has = false; asState.edited = false; asState.lastText = ''; asState.lastRows = null; asState.variant = 0;
+    const list = $('#autoScriptList'); if (list) list.innerHTML = '';
+    hideRescriptHint();
+    const again = $('#autoScriptAgainBtn'); if (again) again.disabled = true;
+    const stat = $('#autoScriptStat'); if (stat) stat.textContent = '';
+  }
+  function markCutsChangedForScript() {
+    const list = $('#autoScriptList'); if (list) list.innerHTML = '';
+    asState.lastRows = null;
+    showRescriptHint();
+  }
+
+  function renderAutoScriptList(rows, features, topic, topicKw) {
+    const el = $('#autoScriptList');
+    if (!rows || !rows.length) { el.innerHTML = ''; return; }
+    const kws = [];
+    features.forEach((f) => { if (f.keyword && kws.indexOf(f.keyword) < 0) kws.push(f.keyword); });
+    const vids = features.filter((f) => f.isVideo).length;
+    const meta = '<div class="as-meta">컷 분석: 🖼 ' + (features.length - vids) + ' · 🎬 ' + vids +
+      (kws.length ? ' · 키워드 ' + escHtml(kws.join(' / ')) : ' · 키워드 없음') +
+      (topic ? ' · 주제 “' + escHtml(topic) + '”' : ' · 주제 자동 추론') +
+      (topicKw && kws.indexOf(topicKw) < 0 ? ' · 주제 키워드 ' + escHtml(topicKw) : '') + '</div>';
+    const html = rows.map((r) => {
+      const roleCls = r.role === 'climax' ? 'role climax' : 'role';
+      const chips = '<span class="as-chip ' + roleCls + '">' + AS_ROLE_LABEL[r.role] + '</span>' +
+        '<span class="as-chip">' + r.dur.toFixed(1) + 's</span>' +
+        '<span class="as-chip mood-' + r.mood + '">' + AS_MOOD_LABEL[r.mood] + '</span>' +
+        (r.kw ? '<span class="as-chip">' + escHtml(r.kw) + '</span>' : '') +
+        '<span class="as-chip count">' + r.chars + '자</span>';
+      return '<div class="as-row" data-as-idx="' + r.idx + '" title="이 컷으로 이동">' +
+        '<div class="as-row-top"><span class="as-no">#' + (r.idx + 1) + '</span>' + chips + '</div>' +
+        '<div class="as-line">' + highlightStars(r.text) + '</div>' +
+        '</div>';
+    }).join('');
+    el.innerHTML = meta + html;
+  }
+
+  async function generateAutoScript(opts) {
+    opts = opts || {};
+    if (!state.cuts.length) { toast('컷이 없어요. 먼저 소스를 불러오고 ✨ AI 자동 컷편집을 실행해 주세요'); return; }
+    if (state.exporting) return;
+    const btn = $('#autoScriptBtn'); const again = $('#autoScriptAgainBtn');
+    btn.disabled = true; btn.textContent = '🧠 컷 분석 중…';
+    try {
+      pause();
+      asState.variant = asState.has ? asState.variant + 1 : 0;
+      const tone = asState.tone;
+      const topic = ($('#asTopic').value || '').trim().replace(/[\.\?!~…]+$/g, '');
+      asState.topic = topic;
+      const features = [];
+      for (let i = 0; i < state.cuts.length; i++) {
+        const f = await cutFeatures(state.cuts[i]); f.idx = i; features.push(f);
+        await wait(0);
+      }
+      const roles = asAssignRoles(features);
+      const topicKw = detectTextKeyword(topic);
+      const used = new Set();
+      const lines = []; const rows = [];
+      const bank = AS_BANK[tone] || AS_BANK.friendly;
+      for (let i = 0; i < state.cuts.length; i++) {
+        const cut = state.cuts[i]; const f = features[i]; const role = roles[i];
+        const tc = asTargetChars(cut.duration, tone);
+        const SList = asSubjectVariants(topic, f.keyword);
+        const tpls = bank[role] || bank.body;
+        let cands = [];
+        for (let ti = 0; ti < tpls.length; ti++) {
+          const T = tpls[ti];
+          if (T.m && T.m !== f.mood) continue;
+          if (T.kt && T.kt !== f.kwType) continue;
+          const needsK = T.t.indexOf('{K}') >= 0, needsS = T.t.indexOf('{S}') >= 0;
+          if (needsK && !f.keyword) continue;
+          if (needsS && !SList.length) continue;
+          const sVars = needsS ? SList : [''];
+          for (let si = 0; si < sVars.length; si++) {
+            const sv = sVars[si];
+            const filled = asFillTemplate(T.t, { S: sv, K: f.keyword });
+            if (!filled || asCharCount(filled) < 2) continue;
+            const baseBonus = (needsS ? (sv === topic ? 12 : 4 - si) : 0) + (needsK ? 8 : 0) + (T.m ? 4 : 0);
+            cands.push({ text: filled, score: asScoreText(filled, tc.target, tc.lo, tc.hi) + baseBonus });
+            if (asCharCount(filled) < tc.target - 1.5) {
+              for (let k = 0; k < bank.tails.length; k++) {
+                const tail = bank.tails[k];
+                if (asSharesWord(filled, tail)) continue;
+                const comb = filled + ' ' + tail;
+                if (asCharCount(comb) > tc.hi + 1) continue;
+                cands.push({ text: comb, score: asScoreText(comb, tc.target, tc.lo, tc.hi) - 2 + baseBonus });
+              }
+            }
+          }
+        }
+        if (!cands.length) {
+          const fb = { hook: '오늘의 *순간*', body: '여기 *분위기* 좋아요', climax: '이 순간이 *최고*예요', outro: '다음에 *또* 봐요' };
+          cands.push({ text: fb[role] || fb.body, score: -100 });
+        }
+        const byText = new Map();
+        for (const c of cands) { const ex = byText.get(c.text); if (!ex || c.score > ex.score) byText.set(c.text, c); }
+        let list = Array.from(byText.values()).filter((c) => !used.has(c.text));
+        if (!list.length) list = Array.from(byText.values());
+        list.sort((a, b) => b.score - a.score);
+        const best = list[0].score;
+        let pool = list.filter((c) => c.score >= best - 10).slice(0, 8);
+        if (!pool.length) pool = list.slice(0, 1);
+        const rng = asRng(tone + '|' + topic + '|' + asState.variant + '|' + i + '|' + role + '|' + f.keyword + '|' + f.mood);
+        let pick = pool[Math.floor(rng() * pool.length) % pool.length];
+        const prevText = cut._asText || '';
+        if (asState.variant > 0 && pick.text === prevText && pool.length > 1) {
+          const alt = pool.filter((c) => c.text !== prevText);
+          pick = alt.length ? alt[Math.floor(rng() * alt.length) % alt.length] : pick;
+        }
+        used.add(pick.text);
+        lines.push(pick.text);
+        const chars = asCharCount(pick.text);
+        rows.push({ idx: i, text: pick.text, role, dur: cut.duration, mood: f.mood, kw: f.keyword, chars, target: Math.round(tc.target), lo: tc.lo, hi: tc.hi });
+        cut._asText = pick.text;
+      }
+      state.cuts.forEach((cut, i) => {
+        cut.text = lines[i];
+        cut.basis = { role: rows[i].role, dur: round(state.cuts[i].duration, 1), mood: rows[i].mood, kw: rows[i].kw, chars: rows[i].chars };
+      });
+      const scriptText = lines.join('\n');
+      $('#scriptInput').value = scriptText;
+      asState.has = true; asState.edited = false; asState.lastText = scriptText; asState.lastRows = rows;
+      hideRescriptHint();
+      renderCuts(); updateTimeline(); render(); updateTransport();
+      renderAutoScriptList(rows, features, topic, topicKw);
+      again.disabled = false;
+      const totalChars = lines.reduce((a, s) => a + asCharCount(s), 0);
+      const statEl = $('#autoScriptStat');
+      if (statEl) statEl.textContent = lines.length + '컷 · ' + totalDuration().toFixed(1) + '초 · ' + totalChars + '자(공백 제외) · ' + AS_TONES[tone].name;
+      toast('✨ ' + lines.length + '컷 맞춤 대본 생성 완료 (' + AS_TONES[tone].name + ') — 대본·컷 자막·TTS 낭독에 반영했어요');
+    } catch (err) {
+      console.error(err);
+      toast('맞춤 대본 생성 중 문제가 생겼어요. 다시 시도해 주세요.');
+    } finally {
+      btn.disabled = false; btn.textContent = '✨ 맞춤 대본 생성';
+    }
+  }
+
+  function setAutoScriptTone(tone) {
+    if (!AS_TONES[tone] || asState.tone === tone) return;
+    asState.tone = tone; renderAutoScriptTones();
+    if (asState.has && !asState.edited && state.cuts.length) {
+      generateAutoScript({ auto: true });
+    } else if (state.cuts.length) {
+      toast('말투 「' + AS_TONES[tone].name + '」 선택 — [✨ 맞춤 대본 생성]을 누르면 이 톤으로 만들어요');
+    }
   }
 
   // ============================================================
@@ -1665,7 +2131,13 @@
           '<div class="cut-field"><label>모션(켄번즈)</label><select data-field="motion">' + optionsHtml(MOTION_LABEL, cut.motion || 'zoomIn') + '</select></div>') +
         '<div class="cut-field wide"><label>컷 자막 <span style="font-weight:600;color:var(--muted)">*강조*</span></label>' +
           '<input type="text" data-field="text" value="' + escHtml(cut.text || '') + '" placeholder="이 컷에 표시할 자막 (비워 두면 자막 없음)"></div>' +
-      '</div>';
+      '</div>' +
+      (cut.basis ? '<div class="cut-basis" title="맞춤 대본 자동 생성 근거">' +
+        '<span class="as-chip ' + (cut.basis.role === 'climax' ? 'role climax' : 'role') + '">' + (AS_ROLE_LABEL[cut.basis.role] || cut.basis.role) + '</span>' +
+        '<span class="as-chip">' + Number(cut.basis.dur || cut.duration).toFixed(1) + 's</span>' +
+        '<span class="as-chip mood-' + cut.basis.mood + '">' + (AS_MOOD_LABEL[cut.basis.mood] || cut.basis.mood || '') + '</span>' +
+        (cut.basis.kw ? '<span class="as-chip">' + escHtml(cut.basis.kw) + '</span>' : '') +
+        '<span class="as-chip">✨ 자동 생성</span></div>' : '');
   }
   function renderCuts() {
     const list = $('#cutList'); const cuts = state.cuts;
@@ -1823,6 +2295,7 @@
       state.media.forEach((m) => { if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } } });
       state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
       $('#scriptInput').value = ''; $('#autoLog').innerHTML = '';
+      resetAutoScriptState();
       renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
       toast('초기화했어요');
     });
@@ -1884,7 +2357,7 @@
       const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
       if (field === 'transition') { cut.transition = e.target.value; render(); }
       else if (field === 'motion') { cut.motion = e.target.value; render(); }
-      else if (field === 'text') { cut.text = e.target.value; render(); updateTransport(); }
+      else if (field === 'text') { cut.text = e.target.value; delete cut.basis; asState.edited = true; render(); updateTransport(); }
       else if (field === 'duration' || field === 'inTime') {
         if (field === 'inTime') thumbCacheClear(cut.mediaId);
         renderCuts(); updateTimeline(); render(); updateTransport();
@@ -1914,9 +2387,27 @@
     list.addEventListener('dragend', () => { dragIdx = null; $$('#cutList .cut-card').forEach((c) => c.classList.remove('dragging', 'drop-target')); });
 
     // script & subtitles
-    $('#syncScriptBtn').addEventListener('click', () => syncScriptToCuts());
+    $('#syncScriptBtn').addEventListener('click', () => { asState.edited = true; syncScriptToCuts(); });
     $('#sampleSubsBtn').addEventListener('click', fillSampleSubs);
     $('#sttBtn').addEventListener('click', toggleSTT);
+    $('#scriptInput').addEventListener('input', () => {
+      const v = $('#scriptInput').value;
+      if (asState.has) asState.edited = (v !== asState.lastText);
+    });
+    // auto script generator
+    $('#autoScriptBtn').addEventListener('click', () => generateAutoScript());
+    $('#autoScriptAgainBtn').addEventListener('click', () => generateAutoScript({ again: true }));
+    $('#rescriptBtn').addEventListener('click', () => generateAutoScript());
+    $('#rescriptDismiss').addEventListener('click', hideRescriptHint);
+    $('#asTones').addEventListener('click', (e) => { const b = e.target.closest('[data-tone]'); if (b) setAutoScriptTone(b.dataset.tone); });
+    $('#asTopic').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); generateAutoScript(); } });
+    $('#autoScriptList').addEventListener('click', (e) => {
+      const row = e.target.closest('[data-as-idx]'); if (!row) return;
+      const idx = +row.dataset.asIdx; if (!state.cuts[idx]) return;
+      seekTo(cutStart(idx));
+      const card = document.querySelector('#cutList .cut-card[data-idx="' + idx + '"]');
+      if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) { } }
+    });
     $('#subPresetBtns').addEventListener('click', (e) => {
       const b = e.target.closest('[data-preset]'); if (!b) return;
       state.subPreset = b.dataset.preset; syncSubUI(); render();
@@ -1975,7 +2466,7 @@
   //  Init
   // ============================================================
   function init() {
-    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI();
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones();
     render(); refreshVoices(); bindEvents();
     setTimeout(refreshVoices, 600);
     if (document.fonts && document.fonts.load) {
@@ -1990,9 +2481,10 @@
 
   // QA / debug hook (read-mostly)
   window.CutFlow = {
-    state, STYLES, SUBS,
+    state, STYLES, SUBS, AS_TONES, asState,
     loadSample, runAutoCut, play, pause, seekTo, startExport, setStyle,
     syncScriptToCuts, fillSampleSubs, render, totalDuration,
-    version: '0.1.0-demo'
+    generateAutoScript, setAutoScriptTone, cutFeatures,
+    version: '0.2.0-demo'
   };
 })();
