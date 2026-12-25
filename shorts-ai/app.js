@@ -1567,7 +1567,7 @@
             const svObj = sVars[si]; const sv = svObj.s;
             const filled = asFillTemplate(T.t, { S: sv, K: f.keyword });
             if (!filled || asCharCount(filled) < 2) continue;
-            const sBonus = needsS ? (svObj.full ? 16 : (svObj.src === 'topic' ? 9 : 2)) : 0;
+            const sBonus = needsS ? (svObj.full ? 30 : (svObj.src === 'topic' ? 20 : 2)) : 0;
             const baseBonus = sBonus + (needsK ? 8 : 0) + (T.m ? 4 : 0);
             cands.push({ text: filled, score: asScoreText(filled, tc.target, tc.lo, tc.hi) + baseBonus });
             if (asCharCount(filled) < tc.target - 1.5) {
@@ -1593,7 +1593,7 @@
         if (!list.length) list = allCands;
         list.sort((a, b) => b.score - a.score);
         const best = list[0].score;
-        let pool = list.filter((c) => c.score >= best - 10).slice(0, 8);
+        let pool = list.filter((c) => c.score >= best - 6).slice(0, 8);
         if (!pool.length) pool = list.slice(0, 1);
         const rng = asRng(tone + '|' + topic + '|' + asState.variant + '|' + i + '|' + role + '|' + f.keyword + '|' + f.mood);
         let pick = pool[Math.floor(rng() * pool.length) % pool.length];
