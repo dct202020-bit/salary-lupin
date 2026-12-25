@@ -1495,8 +1495,8 @@
     const total = totalDuration();
     const qSel = $('#exportQuality');
     const qh = qSel && qSel.value === '720' ? 720 : 1080;
-    const ec = document.createElement('canvas'); ec.width = qh; ec.height = Math.round(qh * 16 / 9); const ex = ec.getContext('2d');
-    const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fctx = fc.getContext('2d');
+    const ec = document.createElement('canvas'); ec.width = qh; ec.height = Math.round(qh * 16 / 9); const ex = ec.getContext('2d', { willReadFrequently: true });
+    const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fctx = fc.getContext('2d', { willReadFrequently: true });
     // captureStream(0) + requestFrame(): 렌더 루프가 직접 프레임을 밀어 넣어,
     // 백그라운드/가상 디스플레이처럼 rAF·합성 주기가 느린 환경에서도 프레임이 빠지지 않는다.
     const vStream = ec.captureStream(0);
