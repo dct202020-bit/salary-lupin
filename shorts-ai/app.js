@@ -2341,7 +2341,7 @@
         '<div class="cut-field wide"><label>컷 자막 <span style="font-weight:600;color:var(--muted)">*강조*</span></label>' +
           '<input type="text" data-field="text" value="' + escHtml(cut.text || '') + '" placeholder="이 컷에 표시할 자막 (비워 두면 자막 없음)"></div>' +
       '</div>' +
-      cutBasisHTML(cut));
+      cutBasisHTML(cut);
   }
   function cutBasisHTML(cut) {
     const b = cut.basis; if (!b) return '';
