@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261225e">
+<link rel="stylesheet" href="styles.css?v=20261226a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -75,14 +75,37 @@
         <label class="mode-card" data-mode="debate3">
           <input type="radio" name="mode" value="debate3">
           <span class="mode-ico" aria-hidden="true">⚔️</span>
-          <span class="mode-text"><b>아이디어 → 역할 실행 → 3회 반박·보완 <span class="new-tag">NEW</span></b><span>각자 아이디어 → 강점 역할 실행 → 3회 반박·보완 교차 재검토 → PM 최종 정리.</span></span>
+          <span class="mode-text"><b>아이디어 → 역할 실행 → 반박·보완 <span class="new-tag">NEW</span></b><span>각자 아이디어 → 강점 역할 실행 → 반박·보완(1~3회 선택) → PM 최종 정리.</span></span>
         </label>
+      </div>
+
+      <div class="rebut-picker" id="rebutPicker" hidden>
+        <div class="rebut-head">⚔️ 반박·보완 횟수 <span class="muted small">1회가 평소 추천</span></div>
+        <div class="rebut-chips" id="rebutChips" role="radiogroup" aria-label="반박·보완 횟수">
+          <button type="button" class="rebut-chip" data-n="1" role="radio" aria-checked="true">
+            <b>1회 <span class="rc-tag">추천 · 평소용</span></b><span>핵심 구멍만 빠르게 — 가성비 최고</span>
+          </button>
+          <button type="button" class="rebut-chip" data-n="2" role="radio" aria-checked="false">
+            <b>2회 <span class="rc-tag">중요 안건</span></b><span>돈·법·출시 직전 2중 검증</span>
+          </button>
+          <button type="button" class="rebut-chip" data-n="3" role="radio" aria-checked="false">
+            <b>3회 <span class="rc-tag">풀 테스트</span></b><span>스트레스 테스트가 꼭 필요할 때만</span>
+          </button>
+        </div>
+        <div class="rebut-tip" id="rebutTip">💡 3회차부터는 사소한 트집으로 산만해질 수 있어요 — 보통은 1회, 중요한 안건만 2회가 실용적이에요.</div>
+      </div>
+
+      <div class="toggle-row lens-row">
+        <div><b>🎭 관점 엇갈리게 배치</b><div class="hint" id="lensHint">ON — ChatGPT 🚀 낙관 기획자 · Claude 🧱 구현 현실주의자 · Gemini 😈 악마의 대변인. 반박 단계에서 정반대 관점으로 정면 충돌해요.</div></div>
+        <label class="switch"><input type="checkbox" id="lensToggle" checked aria-label="관점 엇갈리게 배치"><span class="slider"></span></label>
       </div>
 
       <div class="toggle-row compress-row">
         <div><b>🗜 라운드 요약 압축</b><div class="hint" id="compressHint">ON — 이전 라운드 발언을 핵심 주장·반박·수정안 요약본(약 20%)으로만 전달해 입력 토큰을 약 60% 절감해요.</div></div>
         <label class="switch"><input type="checkbox" id="compressToggle" checked aria-label="라운드 요약 압축"><span class="slider"></span></label>
       </div>
+
+      <div class="estimate-row" id="estimateRow" aria-live="polite"></div>
 
       <div class="run-note" id="demoNotice">
         <b>데모 모의 회의</b>는 실제 AI 호출·과금 없이 미리 준비된 모의 응답으로 흐름을 체험해요.
@@ -227,7 +250,14 @@
             <option value="relay">순차 릴레이 토론</option>
             <option value="brainstorm">동시 브레인스토밍 + 비교</option>
             <option value="debate">반박·보완 2라운드 토론</option>
-            <option value="debate3">⚔️ 아이디어 → 역할 실행 → 3회 반박·보완</option>
+            <option value="debate3">⚔️ 아이디어 → 역할 실행 → 반박·보완</option>
+          </select>
+        </label>
+        <label class="ctl"><span>반박 횟수 (⚔️ 모드)</span>
+          <select id="costRebut">
+            <option value="1">1회 — 추천 · 평소용</option>
+            <option value="2">2회 — 중요 안건</option>
+            <option value="3">3회 — 풀 테스트</option>
           </select>
         </label>
         <label class="ctl"><span>하루 회의 횟수</span>
@@ -251,10 +281,12 @@
       <div class="cost-summary" id="costSummary"></div>
       <div class="cost-compare" id="costCompare"></div>
       <div class="cost-table-wrap" id="costTable"></div>
+      <div id="costRebutCompare"></div>
       <p class="hint" id="costNote">
         계산에는 <b>현재 켜져 있는 팀원과 선택한 모델</b>이 그대로 쓰여요. 단가는 100만 토큰당 USD(입력/출력) 기준이며, 실제 사용량과 다를 수 있어요.
         발언 1회 출력 450토큰(PM 600토큰 · ≈700~1,000자), 입력은 기본 400토큰(PM 650토큰) + 앞선 발언당 320토큰(최대 6,000토큰)으로 가정했어요.
-        「⚔️ 아이디어 → 역할 실행 → 3회 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3·R4 반박(직전 라운드 3건) → R5 3차 최종 검증(R2~R4 9건) → PM 최종 정리(전체 15건)를 문맥으로 잡았어요.
+        「⚔️ 아이디어 → 역할 실행 → 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3~R(2+N) 반박·보완(직전 라운드 3건, 마지막 3회차는 R2~R4 9건) → PM 최종 정리(전체 (2+N)×3건)를 문맥으로 잡았어요.
+        반박 횟수를 1회 / 2회 / 3회로 바꾸면 호출 수와 입력 토큰이 바로 달라지며, 아래 <b>1회 vs 2회 vs 3회 비교 표</b>에서 한눈에 볼 수 있어요.
         <b>요약 압축 ON</b>은 이전 발언을 발언당 64토큰(전문 320토큰의 약 20%)으로 요약해 전달한다고 가정합니다.
       </p>
     </div>
@@ -262,6 +294,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261225e"></script>
+<script src="app.js?v=20261226a"></script>
 </body>
 </html>

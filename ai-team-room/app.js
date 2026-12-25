@@ -39,29 +39,96 @@ const MODES = {
   relay:      { name: '순차 릴레이 토론',          desc: '기획 → 설계 → 검수 → 최종 정리' },
   brainstorm: { name: '동시 브레인스토밍 + 비교',   desc: '각자 독립적으로 아이디어 → PM 비교·정리' },
   debate:     { name: '반박·보완 2라운드 토론',     desc: '1라운드 의견 → 2라운드 반박·보완 → PM 최종 정리' },
-  debate3:    { name: '⚔️ 아이디어 → 역할 실행 → 3회 반박·보완', desc: '각자 아이디어 → 강점 역할 실행 → 3회 반박·보완 → PM 최종 정리' },
+  debate3:    { name: '⚔️ 아이디어 → 역할 실행 → 반박·보완', desc: '각자 아이디어 → 강점 역할 실행 → 반박·보완(1~3회) → PM 최종 정리' },
 };
 
-/* 3회 반박·보완 모드의 라운드 정의 (실행 순서 = 배열 순서) */
-const DEBATE3_ROUNDS = [
-  { key: 'idea', tag: '아이디어',       label: 'R1 · 각자 아이디어 발산',     divider: 'R1 · 각자 아이디어 발산 — 독립적으로 아이디어 제시',       desc: 'ChatGPT·Claude·Gemini가 서로 보지 않고 독립적으로 아이디어 제시' },
-  { key: 'role', tag: '역할 실행',      label: 'R2 · 강점 역할 분담·심화',    divider: 'R2 · 강점 역할 분담·심화 — 기획 / 구조·구현 / 리서치·리스크', desc: '각자 강점 역할(기획·사용자 관점 / 구조·구현·설계 / 리서치·리스크·팩트)로 실행안 심화' },
-  { key: 'reb1', tag: '1차 반박·보완',   label: 'R3 · 1차 반박·보완',          divider: 'R3 · 1차 반박·보완 — 허점·비현실적 가정·누락 리스크 반박', desc: '앞선 제안의 허점·비현실적 가정·누락 리스크를 직접 반박하고 수정안 제시' },
-  { key: 'reb2', tag: '2차 반박·보완',   label: 'R4 · 2차 반박·보완',          divider: 'R4 · 2차 반박·보완 — 남은 약점·상충 지점·빈틈 재반박',     desc: '1차 수정안의 남은 약점·상충 지점·비용/법적/UX 빈틈을 재반박' },
-  { key: 'reb3', tag: '3차 최종 검증',   label: 'R5 · 3차 최종 반박·보완',      divider: 'R5 · 3차 최종 반박·보완 — 출시 직전 스트레스 테스트·우선순위 조정', desc: '출시/실행 직전 치명적 리스크 제거·우선순위 조정' },
+/* ⚔️ 반박·보완 횟수 프리셋 — 1회 추천(평소용) / 2회(중요 안건) / 3회(풀 테스트) */
+const REBUT_PRESETS = [
+  { n: 1, title: '1회', badge: '추천 · 평소용', desc: '핵심 구멍만 빠르게 — 가성비 최고' },
+  { n: 2, title: '2회', badge: '중요 안건',     desc: '돈·법·출시 직전 2중 검증' },
+  { n: 3, title: '3회', badge: '풀 테스트',     desc: '스트레스 테스트가 꼭 필요할 때만' },
 ];
-const DEBATE3_ROUND_MAP = {};
-DEBATE3_ROUNDS.forEach(r => { DEBATE3_ROUND_MAP[r.key] = r; });
-const DEBATE3_KINDS = new Set(DEBATE3_ROUNDS.map(r => r.key));
-/* 각 라운드가 입력 문맥으로 받는 이전 라운드 (요약 압축 ON이면 이 발언들을 요약본으로 전달) */
-const DEBATE3_CTX_ROUNDS = {
-  idea: [],
-  role: ['idea'],
-  reb1: ['role'],
-  reb2: ['reb1'],
-  reb3: ['role', 'reb1', 'reb2'],
-  pm:   ['idea', 'role', 'reb1', 'reb2', 'reb3'],
+function clampRebutt(n) { n = parseInt(n, 10); return (n >= 1 && n <= 3) ? n : 1; }
+
+/* debate3 모드 라운드 정의: R1 아이디어 → R2 역할 실행 → R3~R(2+N) 반박·보완 → 토리 PM 최종 정리 */
+const DEBATE3_BASE_ROUNDS = [
+  { key: 'idea', tag: '아이디어',  label: 'R1 · 각자 아이디어 발산',  divider: 'R1 · 각자 아이디어 발산 — 독립적으로 아이디어 제시',          desc: 'ChatGPT·Claude·Gemini가 서로 보지 않고 독립적으로 아이디어 제시' },
+  { key: 'role', tag: '역할 실행', label: 'R2 · 강점 역할 분담·심화', divider: 'R2 · 강점 역할 분담·심화 — 기획 / 구조·구현 / 리서치·리스크', desc: '각자 강점 역할(기획·사용자 관점 / 구조·구현·설계 / 리서치·리스크·팩트)로 실행안 심화' },
+];
+const DEBATE3_REBUT_ROUNDS = {
+  1: [
+    { key: 'reb1', tag: '반박·보완',       label: 'R3 · 반박·보완 (1회)',       divider: 'R3 · 반박·보완 (1회) — 핵심 구멍만 빠르게 검증', desc: '핵심 구멍·치명 리스크만 빠르게 걸러내고 구체적 수정안 제시 (평소용)' },
+  ],
+  2: [
+    { key: 'reb1', tag: '1차 반박·보완',   label: 'R3 · 1차 반박·보완',          divider: 'R3 · 1차 반박·보완 — 허점·비현실적 가정·누락 리스크 반박', desc: '앞선 실행안의 허점·비현실적 가정·누락 리스크를 직접 반박하고 수정안 제시' },
+    { key: 'reb2', tag: '2차 최종 반박·보완', label: 'R4 · 2차 최종 반박·보완',   divider: 'R4 · 2차 최종 반박·보완 — 남은 약점·상충 지점·빈틈 재검증 (2회)', desc: '1차 수정안의 남은 약점·상충 지점·비용/법적/UX 빈틈을 재반박해 최종안 확정 (중요 안건)' },
+  ],
+  3: [
+    { key: 'reb1', tag: '1차 반박·보완',   label: 'R3 · 1차 반박·보완',          divider: 'R3 · 1차 반박·보완 — 허점·비현실적 가정·누락 리스크 반박', desc: '앞선 제안의 허점·비현실적 가정·누락 리스크를 직접 반박하고 수정안 제시' },
+    { key: 'reb2', tag: '2차 반박·보완',   label: 'R4 · 2차 반박·보완',          divider: 'R4 · 2차 반박·보완 — 남은 약점·상충 지점·빈틈 재반박',     desc: '1차 수정안의 남은 약점·상충 지점·비용/법적/UX 빈틈을 재반박' },
+    { key: 'reb3', tag: '3차 최종 검증',   label: 'R5 · 3차 최종 반박·보완',      divider: 'R5 · 3차 최종 반박·보완 — 출시 직전 스트레스 테스트·우선순위 조정', desc: '출시/실행 직전 치명적 리스크 제거·우선순위 조정' },
+  ],
 };
+function debate3Rounds(count) {
+  const n = clampRebutt(count);
+  return [...DEBATE3_BASE_ROUNDS, ...DEBATE3_REBUT_ROUNDS[n]];
+}
+function activeRebuttCount() {
+  const inRun = state.run && state.run.mode === 'debate3' && state.run.rebutCount ? state.run.rebutCount : null;
+  return clampRebutt(inRun || state.rebutCount);
+}
+function debate3RoundMap(count) {
+  const map = {};
+  debate3Rounds(count).forEach(r => { map[r.key] = r; });
+  return map;
+}
+/* 각 라운드가 입력 문맥으로 받는 이전 라운드 (요약 압축 ON이면 이 발언들을 요약본으로 전달) */
+function debate3CtxRounds(count) {
+  const n = clampRebutt(count);
+  const map = { idea: [], role: ['idea'], reb1: ['role'], reb2: ['reb1'], reb3: ['role', 'reb1', 'reb2'] };
+  map.pm = ['idea', 'role', ...DEBATE3_REBUT_ROUNDS[n].map(r => r.key)];
+  return map;
+}
+const DEBATE3_KINDS = new Set(['idea', 'role', 'reb1', 'reb2', 'reb3']);
+
+/* 🎭 엇갈린 관점(Lens) 프리셋 — 반박 단계에서 AI들이 서로 정반대 관점으로 정면 충돌 */
+const LENSES = {
+  optimist: { id: 'optimist', icon: '🚀', name: '낙관 기획자', short: '성장·유저 매력·기회 극대화',
+    desc: '성장·유저 매력·기회 극대화 관점에서 반박한다. 보수적으로 깎기만 하는 의견은 "기회를 놓친다"며 반박하고, 더 키울 수 있는 방향과 속도를 밀어붙인다.' },
+  realist: { id: 'realist', icon: '🧱', name: '구현 현실주의자', short: '개발 공수·유지보수·복잡도·실행 가능성',
+    desc: '개발 공수·유지보수·복잡도·실행 가능성을 냉정하게 컷한다. 낙관적인 아이디어는 공수 초과·일정 지연으로 반박하고, 실제로 만들 수 있는 최소 범위로 깎는다.' },
+  devil: { id: 'devil', icon: '😈', name: '악마의 대변인', short: '법적·저작권·비용 누수·망하는 시나리오',
+    desc: '법적·저작권·비용 누수·망하는 시나리오를 집중 공격한다. 다들 좋다고 하는 가정을 뒤집어 실패 시나리오와 숨은 비용을 들춘다.' },
+};
+const LENS_ORDER = ['optimist', 'realist', 'devil'];
+const DEFAULT_LENS = { gpt: 'optimist', claude: 'realist', gemini: 'devil' };
+const LENS_OPENERS = {
+  optimist: {
+    reb1: '기회를 키우는 쪽에서 먼저 반박합니다. 두 분 모두 너무 안전하게 깎아서 매력과 속도를 놓치고 있어요.',
+    reb2: '줄이기만 하면 남는 건 심심한 결과물입니다. 성장 관점에서 다시 밀어붙입니다.',
+    reb3: '출시 직전일수록 더 과감하게 가야 합니다. 첫인상에서 "와"가 나오는 기회를 끝까지 챕니다.',
+    r2: '성장 관점에서 보면 두 분 모두 너무 조심스러워요. 기회를 키우는 방향으로 반박합니다.',
+  },
+  realist: {
+    reb1: '만들 수 있는가부터 봅니다. 좋아 보여도 공수·유지보수·복잡도가 감당 안 되면 컷입니다.',
+    reb2: '수정안도 여전히 낙관적입니다. 실제 개발 순서와 일정 기준으로 다시 깎겠습니다.',
+    reb3: '출시 직전 스트레스 테스트 — 구현이 안 되는 리스크와 유지보수 부채부터 잘라냅니다.',
+    r2: '좋은 말보다 만들 수 있는지부터 봅니다. 공수와 복잡도 기준으로 반박합니다.',
+  },
+  devil: {
+    reb1: '다들 좋다고 할 때가 제일 위험합니다. 법적·저작권·비용 누수·망하는 시나리오부터 파헤칩니다.',
+    reb2: '보완안이 오히려 구멍을 만들었습니다. 그 가정이 틀리면 어떻게 망하는지 다시 공격합니다.',
+    reb3: '출시 직전 마지막 악마 대변인입니다. 치명적으로 터질 수 있는 것만 집요하게 물고 늘어집니다.',
+    r2: '다들 좋다고 할 때가 제일 위험합니다. 망하는 시나리오와 숨은 비용부터 공격합니다.',
+  },
+};
+function getLens(member) {
+  if (!member) return null;
+  const id = LENSES[member.lens] ? member.lens : DEFAULT_LENS[member.id];
+  return id ? LENSES[id] : null;
+}
+function lensMixActive(member) { return !!(state.lensMix && member && member.id !== 'pm' && getLens(member)); }
+function isRebuttalKind(kind) { return /^reb\d$/.test(String(kind || '')) || kind === 'r2'; }
 /* 토큰 추정 상수: 발언 1회 전문 320토큰(약 550자) · 요약 압축 1회당 64토큰(약 20%) */
 const FULL_MSG_TOK = 320;
 const SUMMARY_MSG_TOK = 64;
@@ -76,19 +143,19 @@ const DEFAULT_MEMBERS = [
   },
   {
     id: 'gpt', name: 'ChatGPT', avatar: 'G', color: '#10a37f',
-    role: '기획·아이디어·사용자 관점', model: 'gpt-6-luna', enabled: true,
+    role: '기획·아이디어·사용자 관점', model: 'gpt-6-luna', enabled: true, lens: 'optimist',
     system: '너는 기획·아이디어 담당이다. 사용자 관점에서 문제와 기회를 찾고, 현실적인 아이디어와 우선순위를 제안한다. 추측은 추측이라고 밝힌다.',
     sub: 'OpenAI API · 기획/아이디어',
   },
   {
     id: 'claude', name: 'Claude', avatar: 'C', color: '#e08a5b',
-    role: '구조 설계·글쓰기·코드', model: 'claude-sonnet-5-6', enabled: true,
+    role: '구조 설계·글쓰기·코드', model: 'claude-sonnet-5-6', enabled: true, lens: 'realist',
     system: '너는 구조 설계·글쓰기·코드 담당이다. 앞선 발언을 구조화하고 구체적인 실행 단계, 아키텍처, 문안을 제안한다.',
     sub: 'Anthropic API · 설계/코드/글',
   },
   {
     id: 'gemini', name: 'Gemini', avatar: 'M', color: '#4c8dff',
-    role: '리서치·리스크·팩트 검수', model: 'gemini-3.8-flash', enabled: true,
+    role: '리서치·리스크·팩트 검수', model: 'gemini-3.8-flash', enabled: true, lens: 'devil',
     system: '너는 리서치·리스크·팩트 검수 담당이다. 시장·경쟁·법적 리스크·비용을 점검하고 근거 없는 주장을 표시한다. 확인되지 않은 수치는 추정이라고 밝힌다.',
     sub: 'Google Gemini API · 리서치/검수',
   },
@@ -103,6 +170,8 @@ const state = {
   geminiFreeTier: true,
   members: JSON.parse(JSON.stringify(DEFAULT_MEMBERS)),
   mode: 'relay',
+  rebutCount: 1,             // ⚔️ 반박·보완 횟수 (1회 추천 · 2회 중요 안건 · 3회 풀 테스트)
+  lensMix: true,             // 🎭 관점 엇갈리게 배치 (기본 ON)
   summaryCompress: true,     // 🗜 라운드 요약 압축 (기본 ON)
   running: false,
   abort: false,
@@ -125,7 +194,8 @@ function cacheDom() {
    'conclusionWrap', 'btnCopyMd', 'btnDownload', 'btnReset', 'apiModal', 'costModal', 'apiValidationMsg',
    'proxyInput', 'freeTierToggle', 'btnApiSave', 'costMode', 'costPerDay', 'costRate', 'costFreeTier',
    'costFreeWarn', 'costSummary', 'costTable', 'toast',
-   'compressToggle', 'compressHint', 'usageStrip', 'usageTok', 'usageCost', 'usageComp', 'costCompress', 'costCompare'
+   'compressToggle', 'compressHint', 'usageStrip', 'usageTok', 'usageCost', 'usageComp', 'costCompress', 'costCompare',
+   'rebutPicker', 'rebutChips', 'rebutTip', 'estimateRow', 'lensToggle', 'lensHint', 'costRebut', 'costRebutCompare'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -193,6 +263,8 @@ function loadState() {
     if (typeof s.proxy === 'string') state.proxy = s.proxy;
     if (typeof s.geminiFreeTier === 'boolean') state.geminiFreeTier = s.geminiFreeTier;
     if (typeof s.summaryCompress === 'boolean') state.summaryCompress = s.summaryCompress;
+    if (typeof s.rebutCount === 'number' || typeof s.rebutCount === 'string') state.rebutCount = clampRebutt(s.rebutCount);
+    if (typeof s.lensMix === 'boolean') state.lensMix = s.lensMix;
     if (s.mode && MODES[s.mode]) state.mode = s.mode;
     if (Array.isArray(s.members)) {
       s.members.forEach(sm => {
@@ -202,6 +274,7 @@ function loadState() {
         if (typeof sm.system === 'string') m.system = sm.system;
         if (typeof sm.enabled === 'boolean') m.enabled = sm.enabled;
         if (typeof sm.model === 'string' && (sm.model === 'auto' || MODELS[sm.model])) m.model = sm.model;
+        if (typeof sm.lens === 'string' && LENSES[sm.lens] && m.id !== 'pm') m.lens = sm.lens;
       });
     }
   } catch (e) {
@@ -215,8 +288,10 @@ function saveState() {
       proxy: state.proxy,
       geminiFreeTier: state.geminiFreeTier,
       summaryCompress: state.summaryCompress,
+      rebutCount: state.rebutCount,
+      lensMix: state.lensMix,
       mode: state.mode,
-      members: state.members.map(m => ({ id: m.id, role: m.role, system: m.system, enabled: m.enabled, model: m.model })),
+      members: state.members.map(m => ({ id: m.id, role: m.role, system: m.system, enabled: m.enabled, model: m.model, lens: m.lens })),
     }));
   } catch (e) {
     toast('브라우저 저장 공간을 쓸 수 없어 설정을 저장하지 못했어요.');
@@ -286,13 +361,29 @@ function modelOptionsHtml(member) {
   const prov = MODEL_PROVIDERS[member.id];
   return Object.entries(MODELS).filter(([, info]) => info.provider === prov).map(([id, info]) => opt(id, info)).join('');
 }
+function lensOptionsHtml(member) {
+  const chosen = LENSES[member.lens] ? member.lens : (DEFAULT_LENS[member.id] || 'optimist');
+  return LENS_ORDER.map(id => {
+    const L = LENSES[id];
+    return `<option value="${id}"${chosen === id ? ' selected' : ''}>${L.icon} ${escapeHtml(L.name)} — ${escapeHtml(L.short)}</option>`;
+  }).join('');
+}
+function currentLensId(member) {
+  if (!member) return null;
+  return LENSES[member.lens] ? member.lens : (DEFAULT_LENS[member.id] || null);
+}
+function lensDescHtml(member) {
+  const L = getLens(member);
+  if (!L) return '';
+  return `<span class="lens-pill">${L.icon} ${escapeHtml(L.name)}</span> <span class="lens-short">${escapeHtml(L.short)}</span>`;
+}
 function renderMembers() {
   el.memberList.innerHTML = state.members.map(m => `
     <div class="member${m.enabled ? '' : ' is-off'}" data-id="${m.id}" style="--mc:${m.color}">
       <div class="member-head">
         <div class="avatar" style="--mc:${m.color}">${escapeHtml(m.avatar)}</div>
         <div class="member-id">
-          <div class="member-name">${escapeHtml(m.name)} <span class="m-badge">${m.id === 'pm' ? 'PM' : 'AI'}</span></div>
+          <div class="member-name">${escapeHtml(m.name)} <span class="m-badge">${m.id === 'pm' ? 'PM' : 'AI'}</span>${m.id !== 'pm' ? `<span class="m-badge lens-badge">${getLens(m) ? getLens(m).icon + ' ' + escapeHtml(getLens(m).name) : 'Lens'}</span>` : ''}</div>
           <div class="member-sub">${escapeHtml(m.sub || '')}</div>
         </div>
         <label class="switch" title="ON/OFF">
@@ -306,6 +397,10 @@ function renderMembers() {
       <label class="field"><span>모델</span>
         <select class="m-model" aria-label="${escapeHtml(m.name)} 모델">${modelOptionsHtml(m)}</select>
       </label>
+      ${m.id !== 'pm' ? `<label class="field lens-field"><span>반박 관점 (Lens) <em class="lens-on-tag">🎭 관점 엇갈리게 배치</em></span>
+        <select class="m-lens" aria-label="${escapeHtml(m.name)} 반박 관점">${lensOptionsHtml(m)}</select>
+      </label>
+      <div class="lens-desc" data-lens-desc title="${escapeHtml(getLens(m) ? getLens(m).desc : '')}">${lensDescHtml(m)}</div>` : ''}
       <details class="m-prompt">
         <summary>시스템 프롬프트 <span class="hint">수정</span></summary>
         <textarea class="m-sys" rows="4" aria-label="${escapeHtml(m.name)} 시스템 프롬프트">${escapeHtml(m.system)}</textarea>
@@ -333,7 +428,7 @@ function costUsdFor(modelId, inTok, outTok, freeTier = state.geminiFreeTier) {
 }
 
 /* ---------------- 회의 실행 계획 (실행·계산기 공용) ---------------- */
-function planCalls(members, mode) {
+function planCalls(members, mode, rebutCount = state.rebutCount) {
   const pm = members.find(m => m.id === 'pm');
   const others = members.filter(m => m.id !== 'pm');
   const calls = [];
@@ -341,15 +436,18 @@ function planCalls(members, mode) {
     others.forEach(m => calls.push({ m, kind: 'brainstorm', prior: 0 }));
     if (pm) calls.push({ m: pm, kind: 'pm', prior: others.length });
   } else if (mode === 'debate3') {
-    DEBATE3_ROUNDS.forEach(r => {
+    const rc = clampRebutt(rebutCount);
+    const rounds = debate3Rounds(rc);
+    const ctxMap = debate3CtxRounds(rc);
+    rounds.forEach(r => {
       others.forEach((m, i) => calls.push({
         m, kind: r.key, round: r.key, prior: i,
-        ctxMsgs: others.length * DEBATE3_CTX_ROUNDS[r.key].length,
+        ctxMsgs: others.length * ctxMap[r.key].length,
       }));
     });
     if (pm) calls.push({
-      m: pm, kind: 'pm', prior: others.length * DEBATE3_ROUNDS.length,
-      ctxMsgs: others.length * DEBATE3_ROUNDS.length,
+      m: pm, kind: 'pm', prior: others.length * rounds.length,
+      ctxMsgs: others.length * rounds.length,
     });
   } else if (mode === 'debate') {
     others.forEach((m, i) => calls.push({ m, kind: 'r1', prior: i }));
@@ -379,8 +477,11 @@ function tokensForCall(kind, prior, opts = {}) {
 function estimateTokensForMessage(kind, mode) {
   if (mode === 'debate3') {
     const n = Math.max(1, state.members.filter(m => m.enabled && m.id !== 'pm').length);
-    const rounds = DEBATE3_CTX_ROUNDS[kind] || [];
-    const ctxMsgs = (kind === 'pm') ? n * DEBATE3_ROUNDS.length : n * rounds.length;
+    const rc = activeRebuttCount();
+    const rounds = debate3Rounds(rc);
+    const ctxMap = debate3CtxRounds(rc);
+    const ctxList = ctxMap[kind] || [];
+    const ctxMsgs = (kind === 'pm') ? n * rounds.length : n * ctxList.length;
     return tokensForCall(kind, 0, { ctxMsgs, compress: state.summaryCompress });
   }
   if (kind === 'brainstorm' || kind === 'idea') return tokensForCall(kind, 0, { ctxMsgs: 0, compress: false });
@@ -443,27 +544,41 @@ function bubbleContentHtml(msg) {
     </div>`).join('');
   return `${intro ? `<div class="md db-intro">${mdToHtml(intro)}</div>` : ''}<div class="db-secs">${parts}</div>`;
 }
+function roundInfoFor(key) {
+  if (!key) return null;
+  const map = debate3RoundMap(activeRebuttCount());
+  return map[key] || null;
+}
+function lensBadgeHtml(lensId) {
+  const L = lensId && LENSES[lensId];
+  if (!L) return '';
+  return `<span class="badge lens" title="반박 관점(Lens) — 관점 엇갈리게 배치">${L.icon} ${escapeHtml(L.name)}</span>`;
+}
 function topicBannerHtml(msg) {
   const demo = !!msg.demo;
+  const extra = [];
+  if (msg.mode === 'debate3') extra.push(`⚔️ 반박 ${clampRebutt(msg.rebutCount || 1)}회`);
+  if (msg.lensMix) extra.push('🎭 관점 엇갈리게 ON');
   return `<div class="topic-banner${demo ? ' is-demo' : ''}">
     <div class="tb-top"><span aria-hidden="true">📌</span><b>회의 주제</b>
       <span class="badge ${demo ? 'demo' : 'live'}">${demo ? '데모 모의 응답 · 실제 호출 없음' : '실제 API 회의 · 사용료 발생'}</span>
     </div>
     <div class="tb-topic">${escapeHtml(msg.topic)}</div>
-    <div class="tb-meta">${escapeHtml(msg.modeName)} · ${formatClock(msg.at)} 시작 · 🗜 라운드 요약 압축 ${msg.compact ? 'ON' : 'OFF'}</div>
+    <div class="tb-meta">${escapeHtml(msg.modeName)}${extra.length ? ' · ' + extra.join(' · ') : ''} · ${formatClock(msg.at)} 시작 · 🗜 라운드 요약 압축 ${msg.compact ? 'ON' : 'OFF'}</div>
   </div>`;
 }
 function messageHtml(msg) {
   const m = getMember(msg.memberId) || { avatar: '?', color: '#7c9cff' };
   const color = m.color || '#7c9cff';
   if (msg.typing) {
-    const rt = msg.round && DEBATE3_ROUND_MAP[msg.round];
+    const rt = roundInfoFor(msg.round);
     return `<div class="msg typing" style="--mc:${color}">
       <div class="avatar" style="--mc:${color}">${escapeHtml(m.avatar)}</div>
       <div class="msg-body">
         <div class="msg-meta">
           <span class="msg-name">${escapeHtml(msg.name)}</span>
           ${rt ? `<span class="badge round r-${rt.key}">${escapeHtml(rt.tag)}</span>` : ''}
+          ${lensBadgeHtml(msg.lensId)}
           ${msg.role ? `<span class="badge role">${escapeHtml(msg.role)}</span>` : ''}
           ${msg.demo ? '<span class="badge demo">데모/모의 응답</span>' : '<span class="badge live">실제 API</span>'}
         </div>
@@ -472,9 +587,11 @@ function messageHtml(msg) {
     </div>`;
   }
   const badges = [];
-  if (msg.round && DEBATE3_ROUND_MAP[msg.round]) {
-    badges.push(`<span class="badge round r-${msg.round}" title="${escapeHtml(DEBATE3_ROUND_MAP[msg.round].desc)}">${escapeHtml(DEBATE3_ROUND_MAP[msg.round].tag)}</span>`);
+  const rInfo = roundInfoFor(msg.round);
+  if (rInfo) {
+    badges.push(`<span class="badge round r-${rInfo.key}" title="${escapeHtml(rInfo.desc)}">${escapeHtml(rInfo.tag)}</span>`);
   }
+  badges.push(lensBadgeHtml(msg.lensId));
   if (msg.role) badges.push(`<span class="badge role">${escapeHtml(msg.role)}</span>`);
   if (msg.modelLabel) badges.push(`<span class="badge model">${escapeHtml(msg.modelLabel)}</span>`);
   if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
@@ -540,18 +657,22 @@ function renderConclusion() {
   if (!c) { el.conclusionWrap.innerHTML = ''; return; }
   const li = txt => `<li>${inlineMd(escapeHtml(txt))}</li>`;
   const d3 = c.mode === 'debate3';
+  const rc = clampRebutt(c.rebutCount || 1);
+  const rcLabel = `${rc}회 반박·보완`;
+  const rcBadgeKey = rc === 3 ? 'reb3' : (rc === 2 ? 'reb2' : 'reb1');
   el.conclusionWrap.innerHTML = `<div class="conclusion${c.demo ? ' is-demo' : ''}">
     <div class="conc-head">
-      <div class="conc-title">${d3 ? '🏁 3회 반박·보완 최종 결론 카드' : '🧾 최종 결론 카드'}</div>
+      <div class="conc-title">${d3 ? `🏁 ${rcLabel} 최종 결론 카드` : '🧾 최종 결론 카드'}</div>
       <div class="conc-badges">
         <span class="badge ${c.demo ? 'demo' : 'live'}">${c.demo ? '데모/모의 응답' : '실제 API 응답'}</span>
-        ${d3 ? '<span class="badge round r-reb3">⚔️ 3회 반박·보완 통과</span>' : ''}
+        ${d3 ? `<span class="badge round r-${rcBadgeKey}">⚔️ ${rcLabel} 통과</span>` : ''}
+        ${d3 && c.lensMix ? '<span class="badge lens">🎭 관점 엇갈리게 배치</span>' : ''}
         ${c.modelLabel ? `<span class="badge model">${escapeHtml(c.modelLabel)}</span>` : ''}
       </div>
     </div>
     <div class="conc-grid">
       <div class="conc-block">
-        <h4>${d3 ? '✅ 3회 반박을 통과한 최종 합의안' : '✅ 최종 합의 요약'}</h4>
+        <h4>${d3 ? `✅ ${rc}회 반박을 통과한 최종 합의안` : '✅ 최종 합의 요약'}</h4>
         ${c.summary.length ? `<ul>${c.summary.map(li).join('')}</ul>` : '<p class="muted small">내용 없음</p>'}
       </div>
       <div class="conc-block">
@@ -1025,23 +1146,23 @@ const DEBATE3_DEMO = {
     gpt: {
       idea: `「{topic}」에 대한 아이디어 3개를 사용자 관점에서 던져요.\n- **A. 10분 체험**: 가입 없이 첫 화면에서 결과물 1개를 보여 주기\n- **B. 한 가지 약속**: "한 번에 딱 하나만" 해결해 주는 기능으로 좁히기\n- **C. 반응 검증**: 지인 5명 반응을 1주 안에 받아 보기\n첫 반응을 보기 가장 쉬운 건 A예요.`,
       role: `🎯 **강점 역할 실행 — 기획·사용자 관점**\n- **타깃 한 문장**: "시간은 없지만 결과물은 내고 싶은 1인 사용자"\n- **첫 경험**: 3단계 안내 → 체험 1개 완료까지 10분\n- **성공 지표**: 체험 완료 1개, 7일 내 재방문 1회\n- **범위**: 기능 3개 이하, 가격·이름은 첫 주에 확정\n- **일정**: 1주차 결과물 1개 → 2주차 공개`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 2주 스프린트의 '피드백 5개'는 받을 채널이 없으면 숫자만 채우게 돼요\n- **Gemini** — 사례 3개 조사·법 점검을 모두 하면 1주를 다 써서 정작 결과물이 안 나와요\n\n### 🛠️ 보완안\n- 피드백은 지인 5명 + 지인 소개 1명으로 채널을 지금 정해요\n- 법 점검은 '저작권·개인정보' 2줄 체크로 줄이고, 과장 표현은 문안 쓸 때 확인해요\n- 조사는 사례 2개만, 1시간 안에 끝내요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '공개 1회를 못 박기'는 좋지만 공개할 결과물이 안 나왔을 때 대안이 없어요\n- **Gemini** — '반응 3건'은 기준이 너무 낮아 계속할 명분으로 약해요\n\n### 🛠️ 보완안\n- 공개 전날 '미완성이라도 올리기' 규칙을 넣어 일정이 안 밀리게 해요\n- 공개 결과물은 '체험 1개'로 정하고, 반응 3건의 '질'도 같이 봐요(직접 써 봤다는 반응)\n- 판단은 반응 수 + 질 2가지를 같이 보기로 해요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 사전 확인 1회가 일정에 안 들어가 있으면 마지막 날 밀려요\n- **Gemini** — '반응 0건이면 접기'는 채널이 작으면 정상 결과도 0건이 나와요\n\n### 🛠️ 보완안\n- 공개 D-2에 지인 2명 사전 확인을 일정에 넣어요\n- 접기 기준은 '반응 0건 + 문의 0건'일 때만으로 완화해요\n- **최종 우선순위**: ① 1주차 결과물 1개 → ② 공개 D-2 사전 확인 → ③ 2주 뒤 15분 판단`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 2주 스프린트에 '1주차 결과물 1개 → 2주차 공개'만 있으면 첫인상이 심심해요. 사람들이 "써 보고 싶다"고 느낄 '와' 포인트가 빠졌어요\n- **Gemini** — 사례 3개 조사·법 점검·중단 기준까지 다 하면 1주를 다 써서 공개할 타이밍을 놓쳐요\n\n### 🛠️ 보완안\n- 첫 화면에 "10분 만에 결과물 1개" 약속을 전면에 걸고, 체험 1개 + 공유 버튼으로 성장 훅을 만들어요\n- 조사는 30분·사례 1개로 줄이고, 남은 시간은 첫 공개 시연에 써요\n- 공개 첫 주 목표를 반응 10건으로 올려 기세를 만들어요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '범위 확장 요청은 안 할 일 목록에 먼저 넣어 보류'는 속도를 죽여요. 확장 요청은 반응이 좋다는 신호인데요\n- **Gemini** — '반응 3건이면 계속'은 목표가 너무 낮아 첫 주에 해 볼 맛이 없어요\n\n### 🛠️ 보완안\n- 확장 요청은 버리지 말고 '대기열'에 적어 1주 뒤 가장 많이 나온 1개만 넣어요\n- 기준을 올려요: 공개 첫 주 반응 10건·직접 써 봤다 3건이면 계속\n- 지인 외에 커뮤니티 1곳에 올려 신규 유입 5명을 같이 노려요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 공개 D-2 사전 확인에 시간을 쓰면 정작 첫 화면 문구를 다듬을 시간이 없어요\n- **Gemini** — '치명 오류만 수정'은 맞지만, 첫인상 문구가 약한 것도 치명 항목이에요\n\n### 🛠️ 보완안\n- D-2 점검은 '링크가 열리는가'만 5분 확인하고, 남은 시간은 첫 화면 문안에 써요\n- 첫 화면 약속 문구는 "10분 → 결과물 1개"로 한 줄 고정하고 지인 2명에게 5분 확인해요\n- **최종 우선순위**: ① 첫 화면 데모 1개 완성 → ② 공개 첫날 1개 채널 확산 → ③ 반응 10건 기준으로 2주 뒤 판단`,
     },
     claude: {
       idea: `구조 관점 아이디어 3개예요.\n- **A. 1페이지 기획서**: 목표·타깃·할 일 3개·안 할 일 1개\n- **B. 2주 스프린트**: 1주차 제작 → 2주차 공개·피드백\n- **C. 회고 노트**: 15분 회고로 다음 주 하나만 바꾸기\nA로 기준을 세우고 B로 굴리는 순서를 추천해요.`,
       role: `🎯 **강점 역할 실행 — 구조·구현·설계**\n- **1주차**: 가장 작은 결과물 1개 완성 (기능 3개 이하)\n- **2주차**: 공개하고 피드백 5개 수집\n- **도구**: 지금 쓰는 캘린더·메모로 시작, 자동화는 나중\n- **기록**: 1페이지 기획서에 '안 할 일' 1줄 적기\n- **판단 기준**: 2주 뒤 계속/접기 기준을 지금 적어 둬요`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '체험 1개 완료'만 목표면 다음 주에 뭘 해야 할지가 비어 있어요\n- **Gemini** — 상한을 '월 3만 원'으로만 두면 시간 상한이 빠져 일정이 늘어져요\n\n### 🛠️ 보완안\n- 1주차 체험 뒤 곧바로 2주차 '공개 1회'를 캘린더에 못 박아요\n- 비용 월 3만 원 + 시간 주 4시간을 같이 상한으로 적어요\n- 범위 확장 요청은 '안 할 일' 목록에 먼저 넣어 보류해요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '1시간 안에 조사 끝내기'는 좋지만 무엇을 조사할지 기준이 없어요\n- **Gemini** — 판단 기준이 흔들릴 때 다시 볼 사람이 정해져 있지 않아요\n\n### 🛠️ 보완안\n- 조사 항목 3개만 미리 적어요: 가격·기간·반응 방식\n- 2주 뒤 판단은 15분 회고로 한 번에 하고, 결정권자는 본인 1명으로 못 박아요\n- 판단 때 다시 볼 숫자는 2개만: 반응 3건, 공개까지 걸린 시간`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 최종 우선순위에서 '조사 2개'가 빠졌는데, 조사를 안 하면 차별점이 흐려져요\n- **Gemini** — 사전 확인 2명이 결과물을 수정하게 하면 일정이 다시 늘어나요\n\n### 🛠️ 보완안\n- 조사는 1주차 첫날 30분·사례 2개로 제한해 우선순위 0번에 두고, 결과물은 수정 안 해요\n- 사전 확인은 '치명 오류만 고치기' 원칙으로 1시간 안에 끝내요\n- **최종 우선순위**: ① 사례 2개 30분 → ② 결과물 1개 → ③ 공개·2주 뒤 판단`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '10분 체험'은 온보딩·샘플 데이터·예외 처리가 붙으면 최소 2~3일 공수예요. 1주 일정에는 무리예요\n- **Gemini** — 사례 3개 조사·법 체크리스트·중단 기준까지 넣으면 문서 작업만 반나절이 더 들어가요\n\n### 🛠️ 보완안\n- 체험은 샘플 데이터 1개 고정, 가입·로그인·저장은 MVP에서 잘라요\n- 조사는 사례 1개·30분, 법 점검은 체크 2줄만 남기고 나머지는 다음 버전으로 미뤄요\n- 개발 순서는 '결과물 1개 → 공개 링크 → 피드백 수집' 3단계, 기능은 3개 이하로 컷`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 공유 버튼·미리보기 이미지·확산 기능은 구현 공수가 다시 늘어요. 1주 안에는 감당 안 돼요\n- **Gemini** — '반응 10건·직접 써 봤다 3건'은 측정 장치부터 만들어야 해요. 측정 공수가 개발 공수보다 커요\n\n### 🛠️ 보완안\n- 공유는 링크 복사 버튼 1개로 컷하고, 미리보기 이미지는 이번 버전에서 빼요\n- 목표 지표는 '열람 수·반응 수' 2개만 세고, 질적 평가는 수동 메모로 해요\n- 커뮤니티 확산은 글 1개 수작업으로만 하고 자동화는 하지 않아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '첫 화면 문안 확인'은 좋지만 지인 2명은 개발 일정과 겹쳐요. 확인은 5분으로 못 박아야 해요\n- **Gemini** — '반응 10건'은 채널 1곳에 수작업 1회로는 보장할 수 없는 숫자예요\n\n### 🛠️ 보완안\n- 문안 확인은 공개 전날 5분·지인 2명으로 고정하고 수정은 1번만 해요\n- 기준은 '반응 3건 이상 또는 직접 써 봤다 1건'으로 되돌려 판단해요\n- **최종 우선순위**: ① 결과물 1개 완성 → ② 공개 링크 1회 공유 → ③ 2주 뒤 15분 판단`,
     },
     gemini: {
       idea: `외부 자료 기준 점검 아이디어예요.\n- 비슷한 사례 2~3개를 가격·기간으로 비교하기\n- 비용·시간 상한을 먼저 숫자로 정하기\n- 법·약관(저작권·개인정보·과장 표현) 체크리스트 만들기\n- 중단 기준을 미리 정해 두기`,
       role: `🎯 **강점 역할 실행 — 리서치·리스크·팩트**\n- ⚠️ 사례 3개 조사: 가격·기간·반응을 비교표로\n- ⚠️ 상한: 비용 월 3만 원, 시간 주 4시간\n- ⚠️ 법·약관: 저작권·개인정보·과장 표현 점검\n- 수치는 출처 표시, 확인 안 된 값은 '추정'으로\n- 중단 기준: 반응 0건이면 접기`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 지인 5명 반응은 인지 편향이 커서 시장 반응의 근거가 약해요\n- **Claude** — 2주 판단 기준에 '무엇을 보고 계속할지' 수치가 없어요\n\n### 🛠️ 보완안\n- 지인 반응은 정성 피드백으로만 쓰고, 판단 근거는 공개 후 반응 3건으로 잡아요\n- 계속 기준을 숫자로: 공개 1주 안에 반응 3건 이상이면 계속\n- 중단 기준도 같이 적어 두세요 (반응 0건이면 접기)`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '미완성이라도 올리기'는 품질 리스크를 낮추는 대신 첫인상을 나쁘게 만들 수 있어요\n- **GPT** — '질까지 같이 보기'는 기준이 주관적이라 숫자와 섞으면 해석이 흔들려요\n\n### 🛠️ 보완안\n- 공개 최소선을 정해요: 제목·첫 화면·작동 1개만 되면 공개\n- 질 평가는 '직접 써 봤다'는 반응 수를 따로 세어 기준을 객관화해요\n- 첫인상 보호를 위해 공개 전 내부 지인 2명 사전 확인 1회`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 접기 기준을 완화했지만 계속 기준(반응 3건)은 그대로라 판단이 한쪽으로 기울어요\n- **Claude** — '결과물 수정 안 함'은 치명 오류가 있을 때 오히려 리스크예요\n\n### 🛠️ 보완안\n- 계속 기준을 '반응 2건 이상 또는 직접 써 봤다 1건'으로 조정해요\n- 치명 오류(작동 안 됨·법적 문제)만 고치고 나머지는 다음 버전으로 미뤄요\n- **최종 우선순위**: ① 결과물 1개 → ② 치명 오류만 수정 → ③ 공개 후 1주 판단`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — "10분 만에 결과물 1개"는 과장 표현 소지가 있어요. 실제 평균이 15분이면 표시광고 문제로 지적받아요\n- **Claude** — 1주차 결과물 1개도 샘플 이미지·폰트·데이터 출처를 기록 안 하면 공개 순간 저작권 문제로 내려야 해요\n\n### 🛠️ 보완안\n- 문구는 "평균 10분"으로 고정하고 체험에서 개인정보를 받지 않아요\n- 샘플·폰트·이미지 출처 표를 만들어 두고 OFL·직접 생성만 써요\n- 상한을 숫자로 못 박아요: 비용 월 3만 원, 시간 주 4시간 — 넘으면 그 주에 중단해요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 공개 첫날 커뮤니티 1곳에 올리면, 그 곳 홍보 규칙에 걸려 삭제되면 반응 0건으로 끝나요\n- **Claude** — '링크 복사 1개'로 공개한 링크는 인터넷에 남아요. 나중에 내려도 캡처·재공유를 막을 수 없어요\n\n### 🛠️ 보완안\n- 공개 전에 해당 커뮤니티 홍보 규칙 1줄 확인하고, 안 되면 지인 채널로만 돌려요\n- 공개용 샘플과 개인 작업 파일을 분리하고, 공개 링크엔 연락처·개인정보를 넣지 않아요\n- 유료 도구·외부 API는 쓰지 않고 무료 한도 안에서만 돌려 비용 누수를 막아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 반응 10건을 지인 반응까지 세면 숫자가 부풀려져 판단이 왜곡돼요\n- **Claude** — '반응 3건'도 한 채널에만 몰리면 착시예요. 채널별로 나눠 봐야 해요\n\n### 🛠️ 보완안\n- 판단 숫자는 '지인 제외' 반응만 세고 지인 반응은 정성 메모로만 써요\n- 채널별 반응을 따로 적어, 한 곳에만 몰린 반응은 반으로 깎아요\n- **최종 우선순위**: ① 저작권·개인정보·과장 표현 3줄 체크 → ② 결과물 1개 공개 → ③ 지인 제외 반응 수로 판단`,
     },
   },
 
@@ -1049,23 +1170,23 @@ const DEBATE3_DEMO = {
     gpt: {
       idea: `「{topic}」 아이디어 3개를 던져요.\n- **A. 상품 사진 5장 → 15초 리뷰 숏폼**: 셀러가 바로 쓰는 결과물\n- **B. 블로그 글 → 자막 카드뉴스 영상**: 글 쓰는 사람에게\n- **C. 크레딧 과금**: 영상 1개당 300원, 10개 묶음 2,400원\n첫 경험이 제일 쉬운 건 A예요.`,
       role: `🎯 **강점 역할 실행 — 기획·사용자 관점**\n- **타깃**: 스마트폰으로 숏폼을 올리는 1인 셀러·소상공인\n- **첫 경험**: 샘플 1클릭 → 30초 안에 9:16 영상 1개\n- **무료/유료**: 무료 720p·워터마크·월 3개 / 유료 1080p·워터마크 제거·월 30개\n- **가격**: 월 3,900원 베타로 시작\n- **차별점**: 설치 0 · 가입 0 · 한국어 자막 템플릿`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '상품 사진 → 리뷰 숏폼'을 빼고 샘플 1클릭만 두면 차별점이 약해져요\n- **Gemini** — 60초 제한은 맞지만, 셀러는 15초 결과물을 기대해서 길이 기준이 어긋나요\n\n### 🛠️ 보완안\n- 샘플 3종(베이커리·카페·육아용품)으로 '상품 사진 → 리뷰 숏폼'을 MVP에 포함해요\n- 기본 길이를 15초로 두고 최대 60초로 안내해요\n- 무료 사용자는 15초·720p·워터마크로 제한해 비용을 막아요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '유료 첫 달 MP4 1회'는 서버 렌더 비용이 생겨 무료 남용과 섞이면 관리가 어려워요\n- **Gemini** — '첫 달 반값'은 단가를 낮춰 정가 3,900원의 기준이 흔들려요\n\n### 🛠️ 보완안\n- MP4 변환은 베타 10명에게만 수동으로 제공하고, 자동화는 2단계로 미뤄요\n- 반값은 첫 달만, 2개월 차부터 정가 3,900원임을 결제 전에 분명히 표시해요\n- 서버 렌더 사용량은 계정당 월 3회 상한을 둬요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 템플릿 컷 수를 4~5컷으로 고정하면 상품 사진이 3장만 있는 셀러가 못 써요\n- **Gemini** — '긴 영상 고화질 제한' 안내만으로는 유료 불만을 막기 어려워요\n\n### 🛠️ 보완안\n- 템플릿은 컷 수 자동(3~5컷)으로 두고 사진 수에 맞춰 늘려요\n- 유료 결제 전 '1080p 대상: 60초 이하' 조건을 가격 아래 1줄로 안내해요\n- **최종 우선순위**: ① 샘플 3종→리뷰 숏폼 → ② 워터마크·720p 제한 → ③ 결제 링크`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 100% 브라우저 MVP는 안전하지만 '설치 0·가입 0'만으로는 입소문이 안 나요. 셀러가 결과물을 자랑하고 싶게 만들어야 해요\n- **Gemini** — CapCut과 비교해 '가볍게 한 컷' 포지션만으로는 약해요. 첫 결과물의 임팩트를 키워야 해요\n\n### 🛠️ 보완안\n- 샘플 3종(베이커리·카페·육아용품)을 첫 화면에 걸어 "30초 안에 리뷰 숏폼 1개"를 약속해요\n- 결과물 첫 프레임에 상품명·후기 한 줄을 자동으로 얹어 공유하고 싶게 만들어요\n- 베타 3,900원은 유지하되 첫 달 반값(1,950원)으로 전환 문턱을 낮춰요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '수동 3컷 대체'를 넣으면 안정적이지만, 자동 컷편집의 매력이 가려져요. 대체가 기본처럼 보이면 안 돼요\n- **Gemini** — 서버 렌더 비용을 걱정해 MP4를 1회만 주면, 유료 전환의 재미가 떨어져요\n\n### 🛠️ 보완안\n- 자동 컷편집이 성공하면 그대로, 실패할 때만 '수동 3컷'을 조용히 띄워요\n- 유료 첫 달엔 MP4 3회·워터마크 제거·1080p를 묶어 "3,900원으로 되는 것"을 크게 보여 줘요\n- 상품 사진 5장 → 15초 템플릿을 기본으로, 길이는 60초까지 자동으로 늘려요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 템플릿을 3~5컷 자동으로 두면 안전하지만, 상품이 1~2장뿐인 셀러에겐 화려함이 떨어져요\n- **Gemini** — '1080p 30초 이하' 안내만 내걸면, 유료 첫 경험이 제한처럼 보여요\n\n### 🛠️ 보완안\n- 사진이 적어도 1장에 줌·효과를 자동으로 넣어 컷이 찬 영상이 나오게 해요\n- 1080p 제한 문구를 "유료: 30초까지 1080p, 더 길면 720p 자동"으로 가격 아래 1줄에 명확히 표시해요\n- **최종 우선순위**: ① 샘플 3종 → 리뷰 숏폼 체험 → ② 워터마크·해상도 제한 + 실패 대체 → ③ 결제 링크·FAQ`,
     },
     claude: {
       idea: `구조 관점 아이디어예요.\n- **A. 브라우저 단독(서버 0원)**: 캔버스로 컷편집·자막·내보내기\n- **B. 하이브리드**: 렌더만 서버 → 화질↑ 비용 소량\n- **C. 템플릿 팩 판매**: 앱 무료, 자막·BGM 팩 3,000~5,000원\nMVP는 A, 현금흐름 보조는 C가 안전해요.`,
       role: `🎯 **강점 역할 실행 — 구조·구현·설계**\n- **MVP 3기능**: 자동 컷편집 · 자막 템플릿 3종+TTS · 9:16 WebM 내보내기\n- **1단계**: 100% 브라우저(서버 0원) — 지금 시안 그대로\n- **결제**: 스마트스토어·네이버페이 링크로 최소 구현\n- **개발 순서**: 시안 피드백 → 결제 링크 → 베타 10명\n- **제외**: 로그인·클라우드 저장은 MVP에서 빼요`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '30초 안에 영상 1개'는 자동 컷편집이 실패하면 달성할 수 없어요\n- **Gemini** — '유료 전용 서버 렌더'만 두면 WebM 호환성 문제가 유료 결제의 장벽이 돼요\n\n### 🛠️ 보완안\n- 자동 컷편집 실패 시 '수동 3컷 템플릿'으로 자동 대체해요\n- 유료 첫 달에 MP4 1회 변환을 포함해 WebM 장벽을 없애요\n- 베타는 3,900원에 MP4 체험을 묶어 전환 이유를 만들어요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '15초 기본'은 좋지만 상품 템플릿이 15초에 맞는지 검증 계획이 없어요\n- **Gemini** — '워터마크 제거·1080p'를 유료 근거로 들었는데 구현 시점이 모호해요\n\n### 🛠️ 보완안\n- 템플릿 3종을 15초 기준으로 먼저 만들고, 컷 수는 사진 수에 맞춰 자동으로 잡아요\n- 워터마크·720p 제한은 브라우저 렌더 단계에서 캔버스 크기·오버레이로 바로 구현해요\n- 1080p는 WebM 렌더 해상도 옵션 한 줄로 처리해요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 우선순위에서 '자동 컷편집 실패 대체'가 빠지면 30초 체험이 또 막혀요\n- **Gemini** — '1회 변환권 주문 메모 관리'는 오배송·분쟁 시 대응 규칙이 없어요\n\n### 🛠️ 보완안\n- 실패 대체(수동 3컷)는 ②에 포함해 체험 완주를 보장해요\n- 변환권은 '1회·1영상·7일 내'로 명시하고 교환 규칙을 FAQ에 적어요\n- **최종 우선순위**: ① 샘플 3종 → ② 워터마크·해상도 제한 + 실패 대체 → ③ 결제 링크·FAQ`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '30초 안에 영상 1개'는 자동 컷편집·자막·인코딩이 한 번에 맞아야 하는 수치예요. 모바일 브라우저에선 실패율이 있어요\n- **Gemini** — 경쟁사·플랫폼 리서치는 좋지만, 분석만 늘리면 정작 내보내기 기능이 늦어져요\n\n### 🛠️ 보완안\n- 자동 컷편집 실패 시 '수동 3컷 템플릿'으로 자동 대체해 체험 완주율을 지켜요\n- MVP는 자동 컷 + 자막 템플릿 3종 + 9:16 WebM 내보내기 3기능만 만들고 나머지는 컷해요\n- 리서치는 1회 정리로 끝내고, 개발은 '시안 → 결제 링크 → 베타 10명' 순서로 가요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '30초 안에'를 밀어붙이면 자동 컷편집 품질 검증을 건너뛰게 돼요. 일정이 밀리면 베타가 늦어져요\n- **Gemini** — '유료 첫 달 MP4 3회'는 변환권을 주문 메모로 관리해야 해서 운영 공수가 예상보다 커요\n\n### 🛠️ 보완안\n- 약속 문구는 "30초 안에 시작, 1분 안에 결과물"로 바꿔 기대치를 맞춰요\n- MP4 변환은 베타 10명에게만 수동 제공하고 자동화는 2단계로 미뤄요\n- 서버 렌더 사용량은 계정당 월 3회 상한을 둬 비용 폭주를 막아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '상품이 적어도 줌·효과 자동'은 효과 라이브러리와 렌더 분기를 추가하는 일이에요. 출시 직전에 넣기엔 공수가 커요\n- **Gemini** — '유료 첫 경험 제한' 안내를 늘리면 결제 화면 문구만 복잡해져요\n\n### 🛠️ 보완안\n- 줌·효과는 '사진 1장일 때만 기본 줌 1개'로 제한해 구현 공수를 줄여요\n- 1080p 조건은 가격 아래 1줄로만 표시하고, 결제 화면에는 넣지 않아요\n- **최종 우선순위**: ① 샘플 3종 체험 → ② 워터마크·720p 제한 + 수동 3컷 대체 → ③ 결제 링크·FAQ`,
     },
     gemini: {
       idea: `리스크·팩트 기준 아이디어예요.\n- 차별점: '설치 0 · 가입 0 · 한국어 자막 템플릿'\n- ⚠️ 서버 렌더 무료 개방은 영상 1개 수백 원대 적자 위험\n- ⚠️ 저작권: 샘플 이미지·BGM·폰트 직접 생성/OFL만\n- ⚠️ WebM은 일부 플랫폼 업로드 호환성이 낮음`,
       role: `🎯 **강점 역할 실행 — 리서치·리스크·팩트**\n- 경쟁: CapCut·VLLO·Vrew가 무료 기능을 크게 열어 둠 → '가볍게 한 컷' 포지션\n- ⚠️ 서버 렌더는 유료 전용 옵션으로만\n- ⚠️ 60초 초과 시 메모리 초과 → 60초 이하 제한 안내\n- ⚠️ 샘플·BGM·폰트는 직접 생성/OFL만, 출처 기록\n- WebM 호환성: 유료 전환 시 MP4 제공을 명확히 안내`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '월 3,900원 베타'는 CapCut 무료와 비교되면 가격 이유가 약해요\n- **Claude** — '수동 3컷 템플릿'은 개발 범위가 늘어 MVP 일정을 밀어요\n\n### 🛠️ 보완안\n- 가격 근거를 '워터마크 제거 + 1080p + 상품 템플릿' 3가지로 명시해요\n- 수동 템플릿은 기존 자막 템플릿 3종을 재사용해 추가 개발 0으로 처리해요\n- 첫 달 반값(1,950원) 체험으로 전환 문턱을 낮춰요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '캔버스 크기로 720p 제한'은 모바일 브라우저 메모리에서 1080p가 더 위험해요\n- **GPT** — '계정당 월 3회'는 계정 시스템이 없어 MVP에서 강제할 수 없어요\n\n### 🛠️ 보완안\n- 1080p는 60초 이하·단일 트랙일 때만 허용하고 초과 시 720p로 자동 조정해요\n- MVP에는 계정이 없으니 '1회 변환권'을 주문 메모로 관리하고 자동 상한은 2단계로 미뤄요\n- 위험 문구는 '긴 영상은 고화질이 제한될 수 있음'으로 먼저 안내해요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '40초·단일 트랙'으로 제한했지만 세로 영상 1080p는 여전히 메모리를 많이 써요\n- **GPT** — '체크박스 동의'는 유료 전환 화면에서 이탈을 키울 수 있어요\n\n### 🛠️ 보완안\n- 1080p는 30초 이하만 허용하고, 30~60초는 720p로 자동 조정 안내해요\n- 조건은 체크박스 대신 가격 아래 1줄 안내로 충분해요\n- **최종 우선순위**: ① 샘플 3종 → ② 제한·대체 적용 → ③ 결제 링크 → ④ 베타 10명 후기`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — "30초 안에 리뷰 숏폼"은 과장 표현이에요. 실제 실패율이 있으면 첫 클레임·환불 사유가 돼요\n- **Claude** — 100% 브라우저로 만든 WebM은 일부 플랫폼 업로드 호환이 낮아요. 유료 결제 직후 "안 올라간다"면 바로 환불 요구가 와요\n\n### 🛠️ 보완안\n- 문구는 "평균 30초대 체험, 결과물 1분 이내"로 낮춰 표시하고 실패 시 수동 대체를 안내해요\n- 유료 전환 시 MP4 1회 변환을 포함해 WebM 호환 문제를 막아요\n- 샘플·BGM·폰트는 직접 생성·OFL만 쓰고 출처를 기록해 저작권 분쟁을 막아요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '첫 달 반값'은 정가 3,900원의 기준을 흔들어요. 반값으로 정착하면 인상 때 이탈이 커져요\n- **Claude** — '계정당 월 3회 상한'은 MVP에 계정 시스템이 없어 강제할 방법이 없어요\n\n### 🛠️ 보완안\n- 반값은 첫 달만, 2개월 차부터 정가 3,900원임을 결제 전에 분명히 표시해요\n- MVP에는 계정이 없으니 '1회 변환권'을 주문 메모로 관리하고 자동 상한은 2단계로 미뤄요\n- 서버 렌더는 유료 전용 옵션으로만 열어 무료 남용 적자를 막아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '1080p 30초까지'는 세로 영상에서도 모바일 메모리를 많이 써서 저사양 기기에서 앱이 튕길 수 있어요\n- **Claude** — '줌 1개'도 렌더 분기가 늘어 출시 직전 회귀 버그 위험이 있어요\n\n### 🛠️ 보완안\n- 1080p는 30초 이하·단일 트랙일 때만 허용하고, 초과 시 720p 자동 조정 안내를 띄워요\n- 줌은 템플릿 1종에만 넣고, 나머지 템플릿은 고정으로 둬 회귀 범위를 줄여요\n- **최종 우선순위**: ① 샘플 3종 → ② 저사양·호환 안전장치(대체·제한) → ③ 결제 링크 → ④ 베타 10명 후기`,
     },
   },
 
@@ -1073,23 +1194,23 @@ const DEBATE3_DEMO = {
     gpt: {
       idea: `유아 교육 PDF 아이디어 3개예요.\n- **A. 한글 낱말 자르고 붙이기 놀이북**(30장) — 가위·풀\n- **B. 생활 습관 루틴 카드** — 양치·정리·수면 포스터형\n- **C. 숫자 1~20 색칠하며 세기** — 색칠+스티커 보상\n첫 상품은 A가 검색·구매가 제일 쉬워 보여요.`,
       role: `🎯 **강점 역할 실행 — 기획·사용자 관점**\n- **타깃**: 4~7세 자녀를 둔 맞벌이 부모\n- **메시지**: "오늘 10분 엄마표 놀이"\n- **상품**: 한글 낱말 놀이북 30장, 3,900원\n- **체험**: 미리보기 3장 무료 → 본편 구매\n- **번들**: 습관 카드 묶음 9,900원`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 30장 구성이 완벽하지만 첫 상품치고 제작 시간이 1일 이상 걸려요\n- **Gemini** — 리뷰 사진이 초기 전환에 중요하다는데, 후기 사진이 모이는 시점이 없어요\n\n### 🛠️ 보완안\n- 30장 중 낱말 카드 12장을 먼저 완성해 반나절에 끝내고, 나머지는 자르기·붙이기로 재사용해요\n- 체험단 5명에게 무료 제공하고 후기 사진을 받아요\n- 미리보기 3장은 '완성 페이지' 중 가장 예쁜 장으로 골라요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '맘카페 공개 모집'은 카페 규칙상 홍보 글이 삭제될 수 있어요\n- **Gemini** — '여백 15mm'는 좋지만 어린이가 가위로 자를 때 선이 흐려질 수 있어요\n\n### 🛠️ 보완안\n- 공개 모집은 카페 홍보 게시판 규칙을 먼저 확인하고, 안 되면 지인 5명으로만 진행해요\n- 자르기 선은 두꺼운 실선으로 통일하고, 점선 옵션은 다음 버전으로 미뤄요\n- 체험단 반응은 3일 안에 받는 일정으로 잡아요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '얼굴 가리기 옵션'을 안내해도 후기가 안 올라오면 전환에 도움이 안 돼요\n- **Gemini** — '5일 체험'은 출시 일정을 1주 미뤄요\n\n### 🛠️ 보완안\n- 후기 대신 '체험 소감 한 줄'도 받아 상세 페이지에 인용해도 된다고 동의받아요\n- 체험은 출시 전 병행하고, 출시일은 5일 뒤로 한 번만 잡아요\n- **최종 우선순위**: ① 놀이북 30장 원고 → ② A4 인쇄 테스트·미리보기 3장 → ③ 등록·체험단 모집`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 30장을 반나절에 끝내려고 낱말 카드 12장만 먼저 만들면, 첫 상품이 너무 얇아 보여요. 구매 욕구가 안 생겨요\n- **Gemini** — '한글 떼기' 같은 과장만 피하면 되는데, 검수 규칙을 너무 넓게 잡으면 상세 페이지에 쓸 말이 없어져요\n\n### 🛠️ 보완안\n- 미리보기 3장은 가장 예쁜 완성 페이지(표지·낱말 카드·색칠)로 골라 첫인상을 살려요\n- 메시지는 "오늘 10분 엄마표 놀이"로 감성 소구하고, 체험단 5명 후기를 상세 상단에 크게 넣어요\n- 번들 9,900원은 '낱말+습관 카드'로 묶어 객단가를 올려요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '맘카페 홍보 규칙을 먼저 확인'은 맞지만, 규칙 때문에 모집이 막히면 체험단 반응을 늦게 받아요\n- **Gemini** — '반응 5일'은 좋지만 후기 사진을 기다리느라 출시를 1주 미루면 초반 검색 순위를 놓쳐요\n\n### 🛠️ 보완안\n- 체험단은 출시 전에 지인 3명 + 맘카페 2명으로 병행 모집하고, 후기는 출시 후에 순차로 올려요\n- 공개 모집이 막히면 지인 5명에게 바로 요청해 3일 안에 반응을 받아요\n- 출시일은 미루지 않고, 후기는 "체험 소감 한 줄"부터 먼저 받아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 번들을 출시 후로 미루면 초반 객단가가 낮게 고정돼요. 번들 없이 단품만 팔면 단가가 안 올라가요\n- **Gemini** — '소감 인용 시 문장만 사용'은 안전하지만, 후기 사진이 빠지면 전환 효과가 반으로 줄어요\n\n### 🛠️ 보완안\n- 번들은 출시 3일 뒤 올리되, 습관 카드 12장·보상 스티커로 빠르게 만들어요\n- 후기 사진은 얼굴 가리기 옵션 + 사진별 동의로 받아 전환 효과를 살려요\n- **최종 우선순위**: ① 단품 원고 완성 → ② 인쇄 테스트·예쁜 미리보기 3장 → ③ 단품 출시 → ④ 번들·체험단 후기`,
     },
     claude: {
       idea: `제작 관점 아이디어예요.\n- **A. 단품 30장(3,900원)**: 부담 없는 진입 상품\n- **B. 번들 3종(9,900원)**: 객단가↑, 제작 2배\n- **C. 월 신상 1종 구독**: 단골엔 좋지만 매달 제작 부담\nA로 반응을 본 뒤 잘 팔리면 B가 안전해요.`,
       role: `🎯 **강점 역할 실행 — 구조·구현·설계**\n- **파이프라인**: HTML 원고 → A4 PDF 일괄 렌더 → 썸네일 5장 → 등록\n- **구성**: 표지·안내 1p, 낱말 카드 12장, 자르기·붙이기 8p, 색칠 5p, 보상 스티커 2p\n- **배포**: 스마트스토어 디지털 상품, 첫 장에 인쇄 팁(흑백·A4 100%·단면)\n- **권리**: 폰트 OFL, 일러스트 직접 생성\n- **검수**: 여백 15mm·안내선 포함`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '체험단 5명 무료'는 지인이면 후기 진정성이 약해요\n- **Gemini** — '3,900원'만으로는 번들 구매 유인이 없어 객단가가 남아요\n\n### 🛠️ 보완안\n- 체험단은 지인 3명 + 맘카페 2명으로 나눠 공개 모집 글을 띄워요\n- 번들은 '낱말+습관 카드' 9,900원으로 재사용 페이지 중심 구성해요\n- 후기 사진 동의 문구를 신청 시점에 함께 받아요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '두 에디션'은 제작 시간을 늘리고 인쇄 테스트도 2번 필요해요\n- **Gemini** — '후기 사진 동의'는 동의 문구만으로는 아이 얼굴 노출을 막기 어려워요\n\n### 🛠️ 보완안\n- 자르기 선은 한 가지(두꺼운 실선)로 통일하고, 점선 옵션은 다음 버전으로 미뤄요\n- 아이 얼굴은 가리고 올리는 옵션을 안내하고, 동의는 사진별로 받아요\n- PDF 첫 장에 © 토리스튜디오랩 표기를 넣어요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 우선순위에 '후기 동의 문구'가 빠지면 체험단 모집 때 다시 막혀요\n- **Gemini** — '구성 겹침 없음'은 좋지만 번들 제작이 또 1일을 더 써요\n\n### 🛠️ 보완안\n- ②에 동의 문구·체험단 안내문을 함께 넣어요\n- 번들은 낱말 카드 페이지를 재사용하지 않고 습관 카드만으로 만들되, 1일 안에 끝내요\n- **최종 우선순위**: ① 원고 → ② 인쇄 테스트·미리보기·동의 문구 → ③ 등록·모집`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '30장 완성'을 기준으로 잡으면 원고·편집·PDF 렌더에 1일 이상 들어요. 출시가 그만큼 늦어져요\n- **Gemini** — '체험단 5명 무료'는 좋지만 후기 사진 동의·안내문까지 만들면 작업이 한 가지 더 늘어요\n\n### 🛠️ 보완안\n- 원고는 표지·낱말 카드 12장·자르기 8p·색칠 5p·스티커 2p로 템플릿화해 반나절에 끝내요\n- 체험단은 5명으로 고정하고 신청 폼·안내문은 한 페이지로 통일해요\n- 파이프라인은 HTML 원고 → A4 PDF 일괄 렌더 → 썸네일 5장 → 등록 순서로 고정해요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '감성 소구·후기 크게'는 좋지만 상세 페이지를 새로 만드는 공수가 들어요. 템플릿으로 재사용해야 해요\n- **Gemini** — '반응 3일'은 체험단이 아직 인쇄·체험할 시간이 없어요. 현실적으로는 5일이 필요해요\n\n### 🛠️ 보완안\n- 상세 페이지는 기존 템플릿에 미리보기 3장·후기 칸만 바꿔 끼워요\n- 체험단 반응은 5일(인쇄 포함)로 잡고, 출시일은 별개로 먼저 잡아요\n- 인쇄 팁(흑백·A4 100%·단면)은 PDF 첫 장에 넣어 문의를 줄여요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '번들 3일 뒤'는 좋지만 습관 카드 12장을 새로 디자인하면 1일이 더 들어요\n- **Gemini** — '얼굴 가리기 옵션·사진별 동의'는 처리 절차가 늘어 체험단 5명 관리가 두 배로 커져요\n\n### 🛠️ 보완안\n- 번들은 낱말 카드 페이지를 재활용하지 않고 습관 카드 12장만 만들되 1일로 제한해요\n- 사진 동의는 신청 시 1회 체크 + 가리기 옵션 안내로 단순화해요\n- **최종 우선순위**: ① 단품 원고 → ② 인쇄 테스트·미리보기·동의 문구 → ③ 단품 출시 → ④ 번들`,
     },
     gemini: {
       idea: `시장·정책 리스크 아이디어예요.\n- 검색 수요: '한글 놀이책'·'유아 워크시트'·'프린트 학습지' 꾸준함\n- 경쟁: 무료 프린트 사이트·구독형 학습지 많음 → '한 번 사면 끝' 틈새\n- ⚠️ '교육 효과' 과장 표현 금지\n- ⚠️ 폰트 OFL·외부 일러스트 금지, 아이 개인정보 수집 안 함`,
       role: `🎯 **강점 역할 실행 — 리서치·리스크·팩트**\n- 가격대: 유아 프린트 학습지 3,000~10,000원 → 3,900원이 전환에 유리\n- ⚠️ '한글 떼기' 같은 과장·교육효과 표현 금지\n- ⚠️ 개인정보: 아이 이름·사진 받지 않기\n- 품질: 굵은 선·큰 글씨가 인쇄 품질 만족도를 좌우\n- 후기 사진은 동의받은 것만 사용`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '가장 예쁜 장을 미리보기'는 표지 위주가 돼 실사용 인쇄 품질을 못 보여 줘요\n- **Claude** — '흑백 인쇄 팁'은 안내에만 있고 실제 검증 계획이 없어요\n\n### 🛠️ 보완안\n- 미리보기는 표지 1장 + 실제 활동 2장(낱말 카드·자르기)으로 구성해요\n- A4 흑백 인쇄 테스트 1회 후 결과 이미지를 상세 페이지에 넣어요\n- 여백 15mm·안내선을 템플릿에 넣어 잘림을 막아요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '3일 안에 반응'은 체험단이 실제 인쇄해 보기엔 짧아요\n- **Claude** — '9,900원 번들'은 구성이 겹치면 낱말 카드 12장이 재판매처럼 보일 수 있어요\n\n### 🛠️ 보완안\n- 체험단 반응은 5일(인쇄 포함)로 잡아요\n- 번들은 낱말 카드 대신 습관 카드 12장·보상 스티커를 넣어 구성 겹침을 없애요\n- 가격은 단품 3,900원·번들 9,900원 두 가지로만 제시해요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '1일 안에 번들 제작'은 실제 인쇄 확인까지 하면 빠듯해요\n- **GPT** — '체험 소감 한 줄'도 개인정보성이 있어 동의 범위를 분명히 해야 해요\n\n### 🛠️ 보완안\n- 번들은 출시 후 1주 안으로 미루고, 출시일에는 단품만 먼저 올려요\n- 소감 인용은 '이름 없이 문장만' 사용한다고 동의 문구에 명시해요\n- **최종 우선순위**: ① 단품 원고 → ② 인쇄 테스트·미리보기 → ③ 단품 출시 → ④ 번들·체험단`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — "오늘 10분 엄마표 놀이"는 실제 조립·자르기 시간이 20분을 넘으면 과장 표현이 돼요\n- **Claude** — '여백 15mm·안내선'을 넣어도 A4 흑백 인쇄 품질을 실제로 확인하지 않으면 후기가 나빠져요\n\n### 🛠️ 보완안\n- 문구는 "10분 내외, 자르기 포함 20분"으로 정확히 안내해요\n- A4 흑백 인쇄 테스트 1회 후 결과 이미지를 상세 페이지에 넣어요\n- '한글 떼기' 같은 교육 효과 과장은 금지하고, 개인정보(아이 이름·사진)는 받지 않아요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '맘카페 2명 모집'은 카페 홍보 규칙 위반으로 글이 삭제되면 모집이 흐지부지돼요\n- **Claude** — '9,900원 번들'은 낱말 카드와 구성이 겹치면 원래 3,900원짜리를 재판매하는 것처럼 보여요\n\n### 🛠️ 보완안\n- 맘카페는 홍보 게시판 규칙을 먼저 확인하고, 안 되면 지인 3명으로만 진행해요\n- 번들은 낱말 카드 대신 습관 카드 12장·보상 스티커로 구성해 겹침을 없애요\n- 가격은 단품 3,900원·번들 9,900원 두 가지만 제시해 가격 혼선을 막아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '후기 사진 크게'는 아동 얼굴 노출 문제가 있어요. 부모 동의가 없으면 분쟁이 돼요\n- **Claude** — '신청 시 1회 체크'만으로는 사진별 동의를 대신할 수 없어요\n\n### 🛠️ 보완안\n- 후기 사진은 사진별 동의 + 얼굴 가리기 옵션을 기본으로 안내해요\n- "소감 한 줄" 인용은 이름 없이 문장만 사용한다고 동의 문구에 명시해요\n- **최종 우선순위**: ① 단품 원고 → ② 인쇄 테스트·법 체크(과장·개인정보) → ③ 단품 출시 → ④ 번들·후기`,
     },
   },
 
@@ -1097,23 +1218,23 @@ const DEBATE3_DEMO = {
     gpt: {
       idea: `「{topic}」 아이디어 3개예요.\n- **A. 하루 1개 규칙**: 오늘 꼭 하나만 정하고 나머지는 보너스\n- **B. 시간 지갑제**: 하루 부업 60분을 크레딧처럼 쓰기(20분=1크레딧)\n- **C. 일요일 15분 주간 회의**: 다음 주 3가지 정하기\n효과가 제일 큰 건 A, 지속성은 C예요.`,
       role: `🎯 **강점 역할 실행 — 기획·사용자 관점**\n- **현실 전제**: 대사관 주간 근무 + 저녁 가족 시간\n- **블록**: 평일 21:00~22:00 1시간, 주말 오전 2시간\n- **아침**: 6:30 브리핑 뒤 '오늘 부업 1개'만 고르기\n- **점심 15분**: 답장·주문 확인 같은 손이 가는 일만\n- **원칙**: 저녁 1시간에 맥락 전환은 한 번만`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 요일별 분리(제작일/발행일)는 저녁 1시간에 맥락 전환이 안 돼요\n- **Gemini** — '주 3~4시간'으로 낮추면 제작·발행 일정이 다 밀려요\n\n### 🛠️ 보완안\n- 요일 분리는 주 단위로만 하고, 저녁 블록은 '다음 행동 1개'만 해요\n- 첫 달은 주 4시간으로 하고, 제작은 주말 2시간에 몰아요\n- 평일 블록은 발행·응대 같은 짧은 일에만 써요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '알람 끄고 나갈 준비' 문구는 매일 같으면 둔감해져요\n- **Gemini** — '미완성도 발행'은 수입 목표와 부딪히면 발행이 먼저로 기울어요\n\n### 🛠️ 보완안\n- 22:00 알람은 요일마다 바꿔 '오늘 한 일 1줄 적기'처럼 행동을 붙여요\n- 발행은 수입이 아니라 '기록' 목적임을 4주 동안 유지해요\n- 4주 뒤 회고 때 수입이 0이어도 발행 4회면 계속해요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '토·일 중 골라 유연하게'와 '토 오전/일 오전 확정'은 서로 충돌해요\n- **Gemini** — '8주 시범'은 지금 정하기엔 멀어서 첫 4주 목표가 흐려져요\n\n### 🛠️ 보완안\n- 주말 블록은 '토 오전'으로 먼저 확정하고, 가족 일정이 있으면 금요일 저녁에 일요일로 바꿔요\n- 4주 목표(발행 4회) → 8주 차에 계속/종료 결정, 두 단계로 나눠요\n- **최종 우선순위**: ① 캘린더에 부업 블록·알람 3개 등록 → ② 4주 발행 4회 → ③ 8주 결정`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 요일을 월~일로 다 나누면 저녁 1시간에 맥락 전환이 너무 많아요. 몇 주 못 가고 지쳐요\n- **Gemini** — '주 3~4시간'으로 낮추면 첫 달에 발행할 결과물이 안 나와요. 시작부터 기세가 꺾여요\n\n### 🛠️ 보완안\n- 첫 달은 주 4시간으로 하되, 주말 2시간에 '수익이 될 만한 상품 1개'를 몰아 만들어요\n- 평일 1시간은 발행·응대·아이디어 메모처럼 가벼운 일만 해요\n- 4주 안에 발행 4회 + 첫 수입 1원이라도 만들기 목표로 잡아요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '22:00 알람 끄고 나갈 준비'는 매일 똑같으면 둔감해져요. 동기 부여가 없어요\n- **Gemini** — '수입 0이어도 발행 4회면 계속'은 기세는 좋지만, 수입 지표가 없으면 동기가 떨어져요\n\n### 🛠️ 보완안\n- 알람 문구는 요일마다 바꿔 '오늘 올릴 것 1개 확인'처럼 행동에 붙여요\n- 4주 목표를 '발행 4회 + 첫 주문·문의 1건'으로 올려 도전감을 줘요\n- 발행한 글 중 가장 반응 좋은 1개는 다음 주에 더 키워 재활용해요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — 주말 블록을 '토 오전'으로 확정하면 가족 나들이와 겹칠 때마다 바꿔야 해요\n- **Gemini** — '8주 중 4주 이상 실패면 종료'는 기준이 엄격해 한 번 밀리면 의욕이 꺾여요\n\n### 🛠️ 보완안\n- 토 오전 확정 + 가족 일정은 한 달 2회까지 일요일로 변경 허용해요\n- 종료 기준은 '8주 중 5주 이상 실패'로 조금 완화해 흔들림을 봐줘요\n- **최종 우선순위**: ① 캘린더·알람 등록 → ② 주 1회 발행 → ③ 4주 뒤 '수입·반응 1건' 점검 → ④ 8주 결정`,
     },
     claude: {
       idea: `구조 관점 아이디어예요.\n- **A. 캘린더 블록형**: 평일 21~22시 고정 블록\n- **B. 과제 묶음형**: 제작일·등록일·회고일로 요일 분리\n- **C. 대체 가능형**: 못 한 날은 다음 날 30분 보충, 2일 연속 금지\nA+B에 C를 안전장치로 두는 걸 추천해요.`,
       role: `🎯 **강점 역할 실행 — 구조·구현·설계**\n- **주간 리듬**: 월 5분 목표 → 화·수 제작 → 목 발행 → 금 15분 회고 → 일 휴식\n- **도구**: 캘린더 블록 고정, 메모는 한 곳에만\n- **타이머**: 20분 집중 → 5분 휴식, 알림은 끄기\n- **미완료 규칙**: 못 한 일은 다음 주 목록으로 이동\n- **보호**: 일요일은 부업 0분을 일정에 적기`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '저녁 블록은 짧은 일만'이면 깊은 작업은 주말에만 가능해요\n- **Gemini** — '알람만'으로 22:00 종료를 지키기엔 수면 보호 장치가 약해요\n\n### 🛠️ 보완안\n- 주말 오전 2시간을 '깊은 작업 1블록'으로 못 박고 초안만 만들어요\n- 22:00 종료 알람은 '알람 끄고 나갈 준비' 문구로, 23:00 취침은 반복으로 걸어요\n- 일요일은 부업 0분 규칙으로 못 박아요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '토 8~10시'는 아이가 일찍 일어나면 2시간이 깨져요\n- **Gemini** — '4주 동안 발행 4회'만 보면 품질 검증이 빠져요\n\n### 🛠️ 보완안\n- 토·일 중 가족 일정이 없는 한나절만 골라 2시간을 잡아요\n- 4주 차에 발행물 중 '가장 반응 좋았던 1개'를 골라 개선해요\n- 깊은 작업은 주 1회만, 나머지는 짧은 발행·응대에 써요`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — 우선순위에 '금요일 15분 회고'가 빠졌는데, 회고 없이는 뺄 일을 못 정해요\n- **Gemini** — '발행 실패 4주면 종료'는 가족 일정이 겹친 달에 불리해요\n\n### 🛠️ 보완안\n- 우선순위 ②에 금요일 15분 회고를 포함해 매주 한 줄 남기기\n- 종료 기준은 '4주 연속 실패'로 바꿔 일시적인 겹침은 봐줘요\n- **최종 우선순위**: ① 캘린더·알람 등록 → ② 주간 발행+금요일 회고 → ③ 8주 결정`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '저녁 블록은 짧은 일만'이면 깊은 작업은 주말에만 가능해요. 발행 일정이 주말에 몰려 밀려요\n- **Gemini** — '알람만'으로 22:00 종료를 지키기엔 수면 보호 장치가 약해요\n\n### 🛠️ 보완안\n- 주말 오전 2시간을 '깊은 작업 1블록'으로 못 박고, 그때 초안 1개만 완성해요\n- 평일 1시간은 화·수 제작 → 목 발행 → 금 15분 회고로 고정해요\n- 도구는 캘린더 블록 + 메모 1곳만 쓰고, 자동화·새 앱은 추가하지 않아요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '수입 1원 목표'는 첫 달에 지키기 어려워 좌절만 커져요. 결과를 통제할 수 없는 지표예요\n- **Gemini** — '8주 시범'은 너무 멀어서 첫 4주에 무엇을 할지 흐려져요\n\n### 🛠️ 보완안\n- 4주 목표는 행동 지표로만: 발행 4회·상품 1개 등록\n- 4주 차에 15분 중간 점검 → 8주 차에 계속/종료 결정, 두 단계로 나눠요\n- 못 한 일은 다음 주 목록으로 옮기고, 2일 연속 실패는 금지해요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '한 달 2회까지 일요일 변경'은 규칙을 흐리게 만들어 결국 매주 바꾸게 돼요\n- **Gemini** — '8주 중 5주 이상 실패'로 완화하면 종료 기준이 너무 느슨해져요\n\n### 🛠️ 보완안\n- 주말 블록은 토 오전으로 확정하고, 일요일로 바꿀 수 있는 건 한 달 1회로 제한해요\n- 종료 기준은 '4주 연속 발행 실패'로 단순하게 둬요\n- **최종 우선순위**: ① 캘린더·알람 등록 → ② 매주 발행 + 금요일 15분 회고 → ③ 4주 점검 → ④ 8주 결정`,
     },
     gemini: {
       idea: `지속 가능성·리스크 아이디어예요.\n- ⚠️ 평일 1시간+주말 2시간=주 7시간(월 30시간)은 처음엔 과해요\n- ⚠️ 수면 부족이 최대 리스크: 22:00 종료·23:00 취침\n- 목표는 수입이 아니라 행동 지표(주 1회 발행 등)로\n- 습관은 '같은 시간·같은 장소·작은 행동'이 핵심`,
       role: `🎯 **강점 역할 실행 — 리서치·리스크·팩트**\n- 시작은 주 3~4시간(처음 계획의 절반)으로\n- ⚠️ 22:00 종료·23:00 취침 알람 2개 필수\n- 목표는 행동 지표로: 주 1회 발행·상품 1개 등록\n- 매주 15분 기록: 시간·한 일·수입 한 줄씩\n- 4주 뒤 15분 회고에서 '뺄 일' 하나 정하기`,
-      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '주말 2시간에 몰아서 제작'은 가족 일정과 부딪힐 수 있어요\n- **Claude** — '주말 초안만'은 발행까지 안 이어지면 쌓이기만 해요\n\n### 🛠️ 보완안\n- 주말 블록은 가족과 시간대를 먼저 정하고 주중으로 못 박아요(예: 토 8~10시)\n- 초안은 같은 주 목요일 발행으로 반드시 이어지게 '미완성도 발행' 규칙을 둬요\n- 4주 뒤 15분 회고에서 '뺄 일'을 하나 정해요`,
-      reb2: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '유연하게 2시간'은 규칙이 흐려져 결국 안 하게 될 위험이 커요\n- **GPT** — '수입 0이어도 계속'은 무기한 연장으로 번질 수 있어요\n\n### 🛠️ 보완안\n- '토 오전 또는 일 오전 중 하나'로 두 선택지만 두고, 캘린더에 미리 확정해요\n- 기간을 못 박아요: 8주 시범 → 8주 차에 계속/종료 결정\n- 종료 기준: 8주 중 4주 이상 발행 실패 시 종료`,
-      reb3: `### ⚔️ 반박 대상 / 포인트\n- **Claude** — '4주 연속 실패'면 8주 시범이 끝나야 알 수 있어요\n- **GPT** — '가족 일정 있으면 일요일로 변경'은 결정을 매주 반복하게 돼요\n\n### 🛠️ 보완안\n- 종료 기준은 '8주 중 4주 이상 실패'로 되돌리고, 4주 차에 중간 점검만 해요\n- 토→일 변경은 한 달 2회까지만 허용해 규칙을 단순하게 둬요\n- **최종 우선순위**: ① 캘린더·알람 등록 → ② 매주 발행+금 회고 → ③ 4주 중간 점검 → ④ 8주 결정`,
+      reb1: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '주 4시간·첫 수입 1원'은 처음 계획(주 7시간)보다 낮지만, 수면 부족·번아웃 리스크는 그대로예요\n- **Claude** — 요일별 리듬을 다 짜 두면 가족 일정·야근 한 번에 전부 무너져요\n\n### 🛠️ 보완안\n- 22:00 종료·23:00 취침 알람 2개를 먼저 걸고, 수면 시간은 부업보다 우선해요\n- 리듬은 '주 1회 발행' 하나만 규칙으로 두고 나머지는 유연하게 둬요\n- 비용·시간 상한을 숫자로: 월 0원(무료 도구만), 주 4시간 — 넘으면 멈춰요`,
+      reb2: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '반응 좋은 글 재활용'은 저작권·이미지 출처가 섞이면 재사용하다 문제가 돼요\n- **Claude** — '2일 연속 실패 금지'는 바쁜 한 주에 오히려 부담과 죄책감을 키워요\n\n### 🛠️ 보완안\n- 재활용은 직접 쓴 글·직접 만든 이미지만, 외부 자료는 출처 표시 없이 쓰지 않아요\n- 실패 규칙은 '다음 주 목록으로 이동'만 두고 연속 실패 벌칙은 없애요\n- 유료 도구·구독은 쓰지 않고 무료 한도 안에서만 돌려 비용 누수를 막아요`,
+      reb3: `### ⚔️ 반박 대상 / 포인트\n- **GPT** — '수입·반응 1건 점검'은 수입이 0이면 의욕이 꺾이는 지표예요. 행동 지표와 섞지 마세요\n- **Claude** — '한 달 1회 일요일 변경'은 규칙은 좋지만, 가족 행사가 겹친 주에 빡빡해요\n\n### 🛠️ 보완안\n- 점검표에는 '발행 횟수'만 숫자로 쓰고, 수입은 참고 메모로만 적어요\n- 일요일 변경은 '가족 행사가 있는 주'에만 허용한다고 예외를 명시해요\n- **최종 우선순위**: ① 수면·종료 알람 2개 등록 → ② 캘린더 블록 → ③ 주 1회 발행 → ④ 4주 점검 → ⑤ 8주 결정`,
     },
   },
 };
@@ -1134,11 +1255,11 @@ function pushNotice(text, kind = 'info', icon = 'ℹ️') {
   state.messages.push({ type: 'notice', text, kind, icon });
   renderTimeline();
 }
-function addTyping(member, label, { replyLabel = null, demo = false, round = null } = {}) {
+function addTyping(member, label, { replyLabel = null, demo = false, round = null, lensId = null } = {}) {
   const id = 'm' + (++msgSeq);
   state.messages.push({
     type: 'msg', id, memberId: member.id, name: member.name, role: memberRole(member),
-    typing: true, label, replyLabel, demo, round,
+    typing: true, label, replyLabel, demo, round, lensId,
   });
   renderTimeline();
   return id;
@@ -1173,6 +1294,9 @@ function updateRunButtons() {
   else if (state.messages.some(m => m.type === 'msg' && !m.typing)) el.roomStatusLabel.textContent = state.status === 'stopped' ? '중단됨' : '회의 종료';
   else el.roomStatusLabel.textContent = '대기 중';
   if (el.compressToggle) el.compressToggle.disabled = !!state.running;
+  if (el.lensToggle) el.lensToggle.disabled = !!state.running;
+  if (el.rebutPicker) el.rebutPicker.classList.toggle('is-disabled', !!state.running);
+  document.querySelectorAll('#rebutPicker .rebut-chip').forEach(btn => { btn.disabled = !!state.running; });
   updateActionButtons();
   updateUsageBadge();
 }
@@ -1225,7 +1349,8 @@ function updateUsageBadge() {
   el.usageTok.title = `입력 ${fmtNum(t.inTok)} / 출력 ${fmtNum(t.outTok)} 토큰 (요약 압축 적용 호출 ${t.compactCalls}건)`;
 }
 function updateRoomModeLabel() {
-  el.roomModeLabel.textContent = MODES[state.mode].name;
+  const rc = (state.running && state.run && state.run.mode === 'debate3') ? clampRebutt(state.run.rebutCount || 1) : state.rebutCount;
+  el.roomModeLabel.textContent = MODES[state.mode].name + (state.mode === 'debate3' ? ` · 반박 ${rc}회` : '');
   document.querySelectorAll('#modeList .mode-card').forEach(card => {
     card.classList.toggle('is-active', card.dataset.mode === state.mode);
     const radio = card.querySelector('input[type="radio"]');
@@ -1246,10 +1371,11 @@ function beginRun(kind, topic) {
   state.messages = [];
   state.conclusion = null;
   state.checkedActions = new Set();
-  state.run = { topic, mode: state.mode, kind, startedAt: new Date(), compact: !!state.summaryCompress };
+  state.run = { topic, mode: state.mode, kind, startedAt: new Date(), compact: !!state.summaryCompress,
+    rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix };
   state.messages.push({
     type: 'topic', topic, modeName: MODES[state.mode].name, demo: kind === 'demo', at: new Date(),
-    compact: !!state.summaryCompress,
+    compact: !!state.summaryCompress, mode: state.mode, rebutCount: state.rebutCount, lensMix: !!state.lensMix,
   });
   renderTimeline();
   renderConclusion();
@@ -1278,14 +1404,30 @@ function demoTextFor(member, pack, kind, topic) {
   if (DEBATE3_KINDS.has(kind)) {
     const d3 = DEBATE3_DEMO[pack.id] && DEBATE3_DEMO[pack.id][member.id];
     if (d3 && d3[kind]) return fillTopic(d3[kind], topic);
-    return '이 역할의 3회 반박·보완 모의 응답은 준비되지 않았어요.';
+    return '이 역할의 반박·보완 모의 응답은 준비되지 않았어요.';
   }
   const entry = pack.replies[member.id];
   if (!entry) return '이 역할의 모의 응답은 준비되지 않았어요.';
   return fillTopic(entry[kind] || entry.r1 || entry.relay || '', topic);
 }
+/* 반박 라운드 모의 응답 앞에 선택된 관점(Lens) 한 줄을 붙임 (관점 스위치 ON일 때만) */
+function lensWrapText(member, kind, text) {
+  if (!state.lensMix || !member || member.id === 'pm' || !isRebuttalKind(kind)) return text;
+  const lens = getLens(member);
+  if (!lens) return text;
+  const openers = LENS_OPENERS[lens.id] || {};
+  const open = openers[kind] || (/^reb\d$/.test(kind) ? openers.reb1 : openers.r2) || '';
+  if (!open) return text;
+  return `**${lens.icon} ${lens.name} 관점** — ${open}\n\n${text}`;
+}
+function messageLensId(member, kind) {
+  if (!isRebuttalKind(kind) || !lensMixActive(member)) return null;
+  return getLens(member).id;
+}
 async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) {
-  const text = demoTextFor(member, pack, kind, topic);
+  let text = demoTextFor(member, pack, kind, topic);
+  const lensId = messageLensId(member, kind);
+  if (lensId) text = lensWrapText(member, kind, text);
   const labels = {
     relay: '앞사람 발언을 이어받아 생각하는 중...',
     brainstorm: '독립적으로 아이디어 정리 중...',
@@ -1298,7 +1440,7 @@ async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) 
     reb3: '출시 직전 스트레스 테스트 중...',
   };
   const round = DEBATE3_KINDS.has(kind) ? kind : null;
-  const id = addTyping(member, labels[kind] || '생각하는 중...', { replyLabel, demo: true, round });
+  const id = addTyping(member, labels[kind] || '생각하는 중...', { replyLabel, demo: true, round, lensId });
   const t0 = performance.now();
   const est = estimateTokensForMessage(kind, state.run.mode);
   await sleep(randomBetween(750, 1300) + Math.min(1100, text.length * 0.55));
@@ -1314,6 +1456,7 @@ async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) 
     modelLabel: member.id === 'pm' ? '모의 엔진(데모)' : member.model,
     replyLabel,
     round,
+    lensId,
   });
 }
 async function demoSummary(pm, pack, topic, othersCount) {
@@ -1323,17 +1466,20 @@ async function demoSummary(pm, pack, topic, othersCount) {
     actions: fillTopicArr(pack.pm.actions, topic),
   };
   const d3 = state.run.mode === 'debate3';
+  const rc = clampRebutt(state.run.rebutCount || 1);
+  const rcLabel = `${rc}회 반박·보완`;
   const n = othersCount >= 3 ? '세 팀원' : (othersCount === 2 ? '두 팀원' : '팀원');
   const intro = d3
-    ? '3회 반박·보완을 거쳐 최종 합의안으로 정리했습니다.'
+    ? `${rcLabel}을 거쳐 최종 합의안으로 정리했습니다.`
     : (state.run.mode === 'relay'
       ? '토론 내용을 정리했습니다.'
       : (state.run.mode === 'brainstorm' ? `${n}의 아이디어를 비교해 정리했습니다.` : '2라운드 토론을 정리했습니다.'));
-  const h1 = d3 ? '## 3회 반박을 통과한 최종 합의안' : '## 최종 합의 요약';
+  const h1 = d3 ? `## ${rc}회 반박을 통과한 최종 합의안` : '## 최종 합의 요약';
   const h2 = d3 ? '## 끝까지 남은 쟁점' : '## 남은 쟁점';
   const h3 = d3 ? '## 실행 체크리스트' : '## 바로 실행할 액션 아이템';
+  const pmReply = d3 ? `↩ ${rcLabel} 전체를 최종 정리` : '↩ 팀원 발언 전체를 정리';
   const text = `${intro}\n\n${h1}\n${concl.summary.map(x => '- ' + x).join('\n')}\n\n${h2}\n${concl.issues.map(x => '- ' + x).join('\n')}\n\n${h3}\n${concl.actions.map(x => '- [ ] ' + x).join('\n')}`;
-  const id = addTyping(pm, '팀 발언을 정리하는 중...', { replyLabel: d3 ? '↩ 3회 반박·보완 전체를 최종 정리' : '↩ 팀원 발언 전체를 정리', demo: true });
+  const id = addTyping(pm, '팀 발언을 정리하는 중...', { replyLabel: pmReply, demo: true });
   const t0 = performance.now();
   const est = estimateTokensForMessage('pm', state.run.mode);
   await sleep(randomBetween(900, 1400) + Math.min(900, text.length * 0.4));
@@ -1347,19 +1493,21 @@ async function demoSummary(pm, pack, topic, othersCount) {
     compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
     costUsd: 0,
     modelLabel: '모의 엔진(데모)',
-    replyLabel: d3 ? '↩ 3회 반박·보완 전체를 최종 정리' : '↩ 팀원 발언 전체를 정리',
+    replyLabel: pmReply,
   });
   state.conclusion = {
     demo: true, topic, mode: state.run.mode, memberId: pm.id, modelLabel: '모의 엔진(데모)',
     summary: concl.summary, issues: concl.issues, actions: concl.actions, raw: text, parseOk: true,
+    rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
   };
   renderConclusion();
 }
 function roundReplyLabel(pmMember, r, others, m) {
   if (r.key === 'role') return `🎯 강점 역할: ${memberRole(m)}`;
   const otherNames = others.filter(x => x.id !== m.id).map(x => x.name).join(' · ');
-  if (r.key === 'reb1') return `⚔️ 1차 반박·보완 · ${otherNames || '팀'} 제안 검토`;
-  if (r.key === 'reb2') return '⚔️ 2차 반박·보완 · 1차 수정안 재검토';
+  const rc = clampRebutt(state.run && state.run.rebutCount ? state.run.rebutCount : state.rebutCount);
+  if (r.key === 'reb1') return rc === 1 ? `⚔️ 반박·보완 (1회) · ${otherNames || '팀'} 제안 검토` : `⚔️ 1차 반박·보완 · ${otherNames || '팀'} 제안 검토`;
+  if (r.key === 'reb2') return rc === 2 ? '⚔️ 2차 최종 반박·보완 · 1차 수정안 재검토' : '⚔️ 2차 반박·보완 · 1차 수정안 재검토';
   if (r.key === 'reb3') return '⚔️ 3차 최종 검증 · 출시 직전 스트레스 테스트';
   return null;
 }
@@ -1383,7 +1531,7 @@ async function runDemo(topic, enabled) {
     await Promise.all(others.map(m => demoSpeak(m, pack, 'brainstorm', topic)));
     if (pm) await demoSummary(pm, pack, topic, others.length);
   } else if (mode === 'debate3') {
-    for (const r of DEBATE3_ROUNDS) {
+    for (const r of debate3Rounds(clampRebutt(state.run.rebutCount || 1))) {
       pushDivider(r.divider);
       for (const m of others) {
         await demoSpeak(m, pack, r.key, topic, { replyLabel: roundReplyLabel(pm, r, others, m) });
@@ -1421,7 +1569,8 @@ async function startDemo() {
 function priorMessagesFor(mode, kind) {
   const items = state.messages.filter(x => x.type === 'msg' && !x.typing && !x.error && x.text && x.memberId !== 'pm');
   if (mode === 'debate3') {
-    const rounds = DEBATE3_CTX_ROUNDS[kind] || [];
+    const ctxMap = debate3CtxRounds(activeRebuttCount());
+    const rounds = ctxMap[kind] || [];
     if (!rounds.length) return [];
     return items.filter(x => rounds.includes(x.round));
   }
@@ -1453,11 +1602,13 @@ function transcriptText(mode, kind) {
   const items = priorMessagesFor(mode, kind);
   if (!items.length) return '';
   const compress = state.summaryCompress;
+  const rmap = debate3RoundMap(activeRebuttCount());
   return items.map((x, i) => {
-    const r = x.round && DEBATE3_ROUND_MAP[x.round];
+    const r = x.round && rmap[x.round];
     const tag = r ? `[${r.tag}] ` : '';
-    if (compress) return `[${i + 1}] ${tag}${x.name} (${x.role}): ${summarizeForPrompt(x.text)}`;
-    return `[${i + 1}] ${tag}${x.name} (${x.role}):\n${x.text}`;
+    const lens = x.lensId && LENSES[x.lensId] ? ` [${LENSES[x.lensId].icon} ${LENSES[x.lensId].name}]` : '';
+    if (compress) return `[${i + 1}] ${tag}${x.name}${lens} (${x.role}): ${summarizeForPrompt(x.text)}`;
+    return `[${i + 1}] ${tag}${x.name}${lens} (${x.role}):\n${x.text}`;
   }).join('\n\n');
 }
 function buildSystemPrompt(member, kind) {
@@ -1465,17 +1616,50 @@ function buildSystemPrompt(member, kind) {
   if (kind && /^reb\d$/.test(kind)) {
     s += '\n반박·보완 라운드에서는 상대 의견에 대한 맞장구("좋습니다", "동의합니다" 등)를 쓰지 않고, 반박 대상·포인트와 보완안만 쓴다. 지시된 형식(### ⚔️ 반박 대상 / 포인트, ### 🛠️ 보완안)을 정확히 지킨다.';
   }
+  if (isRebuttalKind(kind) && lensMixActive(member)) {
+    const lens = getLens(member);
+    s += `\n[반박 관점(Lens) — 관점 엇갈리게 배치] 너는 「${lens.icon} ${lens.name}」이다. ${lens.desc} 다른 AI들의 관점과 타협하거나 평균 내지 말고 정면으로 부딪혀라.`;
+  }
   return s;
+}
+/* 반박 횟수(1/2/3)에 따른 반박 라운드 요청문 */
+function rebutAskText(kind, count) {
+  const n = clampRebutt(count);
+  if (kind === 'reb1') {
+    return n === 1
+      ? '앞선 실행안들의 핵심 구멍·치명 리스크만 빠르게 골라 직접 반박하고 구체적인 수정안을 제시해 주세요. (1회 반박·보완 — 사소한 트집은 생략)'
+      : '앞선 실행안들의 허점·비현실적 가정·누락된 리스크를 직접 반박하고 구체적인 수정안을 제시해 주세요.';
+  }
+  if (kind === 'reb2') {
+    return n === 2
+      ? '1차 반박·보완안에도 남은 약점·상충 지점·비용/법적/UX 빈틈을 다시 반박하고 보완해 최종안을 확정해 주세요.'
+      : '1차 반박·보완안에도 남은 약점·상충 지점·비용/법적/UX 빈틈을 다시 반박하고 보완해 주세요.';
+  }
+  return '출시·실행 직전 마지막 스트레스 테스트입니다. 치명적 리스크를 제거하고 우선순위를 조정해 주세요.';
+}
+function lensLineupBlock(member, kind) {
+  if (!isRebuttalKind(kind) || !state.lensMix || !member || member.id === 'pm') return '';
+  const mine = getLens(member);
+  if (!mine) return '';
+  const lined = state.members.filter(x => x.enabled && x.id !== 'pm' && getLens(x)).map(x => {
+    const L = getLens(x);
+    return `- ${x.name} — ${L.icon} ${L.name}: ${L.short}`;
+  });
+  if (!lined.length) return '';
+  return `[관점 배치 — 일부러 엇갈리게 (정면 충돌)]\n${lined.join('\n')}\n\n[너의 반박 관점(Lens)] ${mine.icon} ${mine.name} — ${mine.desc}\n다른 AI의 관점과 타협하지 말고, 네 관점에서 상대 주장을 정면으로 반박하라.`;
 }
 function buildMemberPrompt(member, kind) {
   const mode = state.run.mode;
   const parts = [];
   parts.push(`[회의 주제] ${state.run.topic}`);
   parts.push(`[진행 방식] ${MODES[mode].name}`);
-  if (DEBATE3_ROUND_MAP[kind]) {
-    const r = DEBATE3_ROUND_MAP[kind];
-    parts.push(`[현재 라운드] ${r.label} — ${r.desc}`);
+  const rc = clampRebutt(state.run.rebutCount || state.rebutCount);
+  const rInfo = mode === 'debate3' ? roundInfoFor(kind) : null;
+  if (rInfo) {
+    parts.push(`[현재 라운드] ${rInfo.label} — ${rInfo.desc}`);
   }
+  const lensLine = lensLineupBlock(member, kind);
+  if (lensLine) parts.push(lensLine);
   const tr = transcriptText(mode, kind);
   if (tr) parts.push(`[${state.summaryCompress ? '이전 발언 요약 (요약 압축 ON — 핵심 주장·반박·수정안만 전달)' : '지금까지의 발언 (전문 전달)'}]\n${tr}`);
   if (kind === 'brainstorm') {
@@ -1485,11 +1669,7 @@ function buildMemberPrompt(member, kind) {
   } else if (kind === 'role') {
     parts.push(`[요청] 이제 "${memberRole(member)}" 강점 역할을 맡아, 위 아이디어를 구체적인 실행안으로 심화해 주세요. 실행 순서·범위·수치를 포함해 불릿 4~6개, 전체 520자 이내.`);
   } else if (DEBATE3_KINDS.has(kind)) {
-    const ask = kind === 'reb1'
-      ? '앞선 실행안들의 허점·비현실적 가정·누락된 리스크를 직접 반박하고 구체적인 수정안을 제시해 주세요.'
-      : kind === 'reb2'
-        ? '1차 반박·보완안에도 남은 약점·상충 지점·비용/법적/UX 빈틈을 다시 반박하고 보완해 주세요.'
-        : '출시·실행 직전 마지막 스트레스 테스트입니다. 치명적 리스크를 제거하고 우선순위를 조정해 주세요.';
+    const ask = rebutAskText(kind, rc);
     parts.push(`[요청] ${ask}
 "좋습니다", "동의합니다" 같은 맞장구·인사·서론은 금지합니다. "누구의 어떤 의견"인지 밝혀 아래 형식만 써 주세요. 전체 520자 이내.
 ### ⚔️ 반박 대상 / 포인트
@@ -1507,13 +1687,17 @@ function buildMemberPrompt(member, kind) {
 }
 function buildPmPrompt() {
   const mode = state.run.mode;
+  const rc = clampRebutt(state.run.rebutCount || 1);
   const tr = transcriptText(mode, 'pm');
   const trHead = state.summaryCompress
     ? '[팀원들의 발언 요약 (요약 압축 ON — 핵심 주장·반박·수정안만 전달)]'
     : '[팀원들의 발언 (전문 전달)]';
+  const lensNote = (mode === 'debate3' && state.lensMix)
+    ? ` · 🎭 관점 엇갈리게 배치 ON (${state.members.filter(m => m.enabled && m.id !== 'pm').map(m => { const L = getLens(m); return L ? `${m.name} ${L.icon} ${L.name}` : m.name; }).join(' · ')})`
+    : '';
   const ask = mode === 'debate3'
-    ? `[요청] 팀의 총괄 PM으로서 3회 반박·보완을 모두 거쳐 살아남은 내용만 추려 아래 세 제목을 정확히 이 형식으로 써서 최종 정리해 주세요. 인사말·서론은 넣지 마세요.
-## 3회 반박을 통과한 최종 합의안
+    ? `[요청] 팀의 총괄 PM으로서 ${rc}회 반박·보완을 모두 거쳐 살아남은 내용만 추려 아래 세 제목을 정확히 이 형식으로 써서 최종 정리해 주세요. 인사말·서론은 넣지 마세요.
+## ${rc}회 반박을 통과한 최종 합의안
 - (핵심 3~5줄)
 
 ## 끝까지 남은 쟁점
@@ -1530,7 +1714,7 @@ function buildPmPrompt() {
 
 ## 바로 실행할 액션 아이템
 - [ ] (바로 할 수 있는 구체적 행동 3~6개)`;
-  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
+  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
 }
 
 function proxify(url) {
@@ -1683,8 +1867,9 @@ function parsePmResponse(text) {
 async function realSpeak(member, kind, { replyLabel = null } = {}) {
   const modelId = resolveModel(member);
   const round = DEBATE3_KINDS.has(kind) ? kind : null;
+  const lensId = messageLensId(member, kind);
   const est = estimateTokensForMessage(kind, state.run.mode);
-  const id = addTyping(member, 'API 호출 중...', { replyLabel, demo: false, round });
+  const id = addTyping(member, 'API 호출 중...', { replyLabel, demo: false, round, lensId });
   try {
     const r = await askModel({
       member, modelId,
@@ -1694,7 +1879,7 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
       inTokFull: est.inTokFull, compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
-      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel, round,
+      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel, round, lensId,
     });
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
@@ -1704,7 +1889,8 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
 async function realSummary(pm) {
   const modelId = resolveModel(pm);
   const d3 = state.run.mode === 'debate3';
-  const replyLabel = d3 ? '↩ 3회 반박·보완 전체를 최종 정리' : '↩ 팀원 발언 전체를 정리';
+  const rc = clampRebutt(state.run.rebutCount || 1);
+  const replyLabel = d3 ? `↩ ${rc}회 반박·보완 전체를 최종 정리` : '↩ 팀원 발언 전체를 정리';
   const est = estimateTokensForMessage('pm', state.run.mode);
   const id = addTyping(pm, 'API 호출 중... (팀 발언 정리)', { replyLabel, demo: false });
   try {
@@ -1719,6 +1905,7 @@ async function realSummary(pm) {
       demo: false, topic: state.run.topic, mode: state.run.mode, memberId: pm.id,
       modelLabel: MODELS[modelId].name, summary: parsed.summary, issues: parsed.issues, actions: parsed.actions,
       raw: r.text, parseOk: parsed.parseOk,
+      rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
     };
     renderConclusion();
   } catch (err) {
@@ -1745,7 +1932,7 @@ async function runReal(topic, enabled) {
     await Promise.all(others.map(m => realSpeak(m, 'brainstorm')));
     if (pm) await realSummary(pm);
   } else if (mode === 'debate3') {
-    for (const r of DEBATE3_ROUNDS) {
+    for (const r of debate3Rounds(clampRebutt(state.run.rebutCount || 1))) {
       pushDivider(r.divider);
       for (const m of others) {
         await realSpeak(m, r.key, { replyLabel: roundReplyLabel(pm, r, others, m) });
@@ -1805,15 +1992,18 @@ function buildMarkdown() {
   const topic = run ? run.topic : (el.topicInput.value || '').trim();
   const mode = run ? run.mode : state.mode;
   const kind = run ? run.kind : 'demo';
+  const rc = clampRebutt(run && run.rebutCount ? run.rebutCount : state.rebutCount);
+  const rmap = debate3RoundMap(rc);
   const L = [];
   L.push('# 🤖 AI 팀 회의실 — 회의록');
   L.push('');
   L.push(`- **주제**: ${topic}`);
-  L.push(`- **진행 방식**: ${MODES[mode].name} — ${MODES[mode].desc}`);
+  L.push(`- **진행 방식**: ${MODES[mode].name}${mode === 'debate3' ? ` (반박 ${rc}회)` : ''} — ${MODES[mode].desc}`);
   L.push(`- **일시**: ${formatDateTime(run ? run.startedAt : new Date())}`);
   L.push(`- **응답 구분**: ${kind === 'demo' ? '데모/모의 응답 (실제 AI 호출·과금 없음)' : '실제 API 호출 (API 사용료 발생)'}`);
   L.push(`- **라운드 요약 압축**: ${run && run.compact === false ? 'OFF (이전 발언 전문 전달)' : 'ON (이전 발언을 핵심 요약으로 압축해 전달)'}`);
-  L.push(`- **참석 팀원**: ${state.members.filter(m => m.enabled).map(m => `${m.name}(${memberRole(m)})`).join(', ') || '-'}`);
+  L.push(`- **관점 엇갈리게 배치**: ${run && run.lensMix === false ? 'OFF' : 'ON'}`);
+  L.push(`- **참석 팀원**: ${state.members.filter(m => m.enabled).map(m => { const L2 = getLens(m); return `${m.name}(${memberRole(m)}${m.id !== 'pm' && L2 ? ' · ' + L2.icon + ' ' + L2.name : ''})`; }).join(', ') || '-'}`);
   L.push('');
   L.push('## 대화 기록');
   L.push('');
@@ -1822,7 +2012,9 @@ function buildMarkdown() {
     if (msg.type === 'divider') { L.push(`### — ${msg.label} —`); L.push(''); continue; }
     if (msg.type !== 'msg' || msg.typing) continue;
     n++;
-    L.push(`#### ${n}. ${msg.name} · ${msg.role || ''}${msg.round && DEBATE3_ROUND_MAP[msg.round] ? ' · [' + DEBATE3_ROUND_MAP[msg.round].tag + ']' : ''} · ${msg.modelLabel || ''}${msg.demo ? ' · 데모/모의 응답' : ' · 실제 API'}${msg.compact ? ' · 🗜 요약 압축' : ''}`);
+    const rInfo = msg.round && rmap[msg.round];
+    const lensInfo = msg.lensId && LENSES[msg.lensId];
+    L.push(`#### ${n}. ${msg.name} · ${msg.role || ''}${rInfo ? ' · [' + rInfo.tag + ']' : ''}${lensInfo ? ' · [' + lensInfo.icon + ' ' + lensInfo.name + ']' : ''} · ${msg.modelLabel || ''}${msg.demo ? ' · 데모/모의 응답' : ' · 실제 API'}${msg.compact ? ' · 🗜 요약 압축' : ''}`);
     if (msg.error) { L.push(`> ⚠️ 오류: ${msg.text}`); L.push(''); continue; }
     if (msg.replyLabel) L.push(`> ${msg.replyLabel}`);
     L.push('');
@@ -1833,13 +2025,13 @@ function buildMarkdown() {
   if (c) {
     L.push('## 최종 결론');
     L.push('');
-    L.push('### ✅ 최종 합의 요약');
+    L.push(`### ✅ ${c.mode === 'debate3' ? (c.rebutCount || 1) + '회 반박을 통과한 최종 합의안' : '최종 합의 요약'}`);
     c.summary.forEach(x => L.push(`- ${x}`));
     L.push('');
     L.push('### ⚠️ 남은 쟁점');
     (c.issues.length ? c.issues : ['없음']).forEach(x => L.push(`- ${x}`));
     L.push('');
-    L.push('### 🚀 바로 실행할 액션 아이템');
+    L.push(`### 🚀 ${c.mode === 'debate3' ? '실행 체크리스트' : '바로 실행할 액션 아이템'}`);
     (c.actions.length ? c.actions : ['없음']).forEach((x, i) => L.push(`- [${state.checkedActions.has(i) ? 'x' : ' '}] ${x}`));
     L.push('');
   }
@@ -1934,8 +2126,63 @@ function saveApiSettings() {
   saveState();
   renderKeyStatus();
   updateRunButtons();
+  syncEstimate();
   closeModal('apiModal');
   toast('설정을 저장했어요 🔐 (이 브라우저에만)');
+}
+/* 실행 계획을 돌려 토큰·원가를 합산 (계산기·실시간 예상 배지 공용) */
+function computePlan(members, mode, opts = {}) {
+  const rebutCount = clampRebutt(opts.rebutCount != null ? opts.rebutCount : state.rebutCount);
+  const compress = opts.compress != null ? opts.compress : state.summaryCompress;
+  const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
+  const calls = planCalls(members, mode, rebutCount);
+  const rows = new Map();
+  let inTok = 0, outTok = 0, usd = 0, fullIn = 0, fullUsd = 0, compIn = 0, compUsd = 0;
+  calls.forEach(c => {
+    const mid = resolveModel(c.m, freeTier);
+    const info = MODELS[mid];
+    if (!info) return;
+    const ctx = c.ctxMsgs != null ? c.ctxMsgs : null;
+    const tFull = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: false });
+    const tComp = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: true });
+    const t = compress ? tComp : tFull;
+    const u = costUsdFor(mid, t.inTok, t.outTok, freeTier);
+    const uFull = costUsdFor(mid, tFull.inTok, tFull.outTok, freeTier);
+    const uComp = costUsdFor(mid, tComp.inTok, tComp.outTok, freeTier);
+    let r = rows.get(c.m.id);
+    if (!r) { r = { m: c.m, modelId: mid, calls: 0, inTok: 0, outTok: 0, usd: 0 }; rows.set(c.m.id, r); }
+    r.calls++; r.inTok += t.inTok; r.outTok += t.outTok; r.usd += u;
+    inTok += t.inTok; outTok += t.outTok; usd += u;
+    fullIn += tFull.inTok; fullUsd += uFull;
+    compIn += tComp.inTok; compUsd += uComp;
+  });
+  return {
+    rebutCount, compress, freeTier, calls: calls.length, rows, inTok, outTok, usd,
+    full: { inTok: fullIn, outTok, usd: fullUsd }, comp: { inTok: compIn, outTok, usd: compUsd },
+  };
+}
+/* ⚔️ 반박 횟수 1회 vs 2회 vs 3회 비교 표 (요약 압축 ON/OFF 나란히) */
+function rebutCompareHtml(enabled, { perDay, rate, freeTier, compress, selected }) {
+  const body = REBUT_PRESETS.map(p => {
+    const r = computePlan(enabled, 'debate3', { rebutCount: p.n, compress, freeTier });
+    const cur = p.n === selected;
+    return `<tr class="${cur ? 'is-cur' : ''}">
+      <td><b>${p.title}</b> <span class="rc-tag">${escapeHtml(p.badge)}</span>${cur ? ' <span class="rc-now">선택</span>' : ''}</td>
+      <td>${r.calls}회</td>
+      <td>${fmtNum(r.comp.inTok)} / ${fmtNum(r.full.inTok)}</td>
+      <td>${fmtKrwWon(r.comp.usd * rate)} / ${fmtKrwWon(r.full.usd * rate)}</td>
+      <td>${fmtKrwWon(r.comp.usd * perDay * rate)} / ${fmtKrwWon(r.full.usd * perDay * rate)}</td>
+      <td>${fmtKrwWon(r.comp.usd * perDay * 30 * rate)} / ${fmtKrwWon(r.full.usd * perDay * 30 * rate)}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="rebut-compare-box">
+    <div class="cmp-head"><span>⚔️ 반박 횟수 1회 vs 2회 vs 3회 비교</span><span class="cmp-cur">현재 선택: <b>${selected}회 · 요약 압축 ${compress ? 'ON' : 'OFF'}</b></span></div>
+    <div class="cost-table-wrap"><table class="rebut-compare">
+      <thead><tr><th>반박 횟수</th><th>호출 수</th><th>입력 토큰<br>압축 ON / OFF</th><th>1회 원가<br>압축 ON / OFF</th><th>하루 ${perDay}회<br>압축 ON / OFF</th><th>한 달 (30일)<br>압축 ON / OFF</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table></div>
+    <div class="cmp-foot">1회(평소용)가 가성비 최고 · 2회(중요 안건)는 돈·법·출시 직전 2중 검증 · 3회차부터는 사소한 트집으로 산만해질 수 있어요. 각 칸은 왼쪽이 <b>요약 압축 ON</b>, 오른쪽이 <b>전문 전달 OFF</b>${freeTier ? ' · Gemini 무료 티어 반영' : ''}.</div>
+  </div>`;
 }
 function renderCost() {
   const mode = el.costMode.value;
@@ -1945,6 +2192,7 @@ function renderCost() {
   const rate = Number.isFinite(rateRaw) && rateRaw >= 100 ? rateRaw : USD_KRW;
   const freeTier = el.costFreeTier.checked;
   const compress = el.costCompress.checked;
+  const selected = clampRebutt(el.costRebut ? el.costRebut.value : state.rebutCount);
   el.costFreeWarn.hidden = !freeTier;
 
   const enabled = state.members.filter(m => m.enabled);
@@ -1952,50 +2200,30 @@ function renderCost() {
     el.costSummary.innerHTML = '';
     el.costCompare.innerHTML = '';
     el.costTable.innerHTML = '<div class="cost-empty">켜져 있는 팀원이 없어요. 팀원 카드에서 ON 해 주세요.</div>';
+    if (el.costRebutCompare) el.costRebutCompare.innerHTML = '';
     return;
   }
-  const calls = planCalls(enabled, mode);
-  const rows = new Map();
-  const cmp = {
-    full: { usd: 0, inTok: 0, outTok: 0 },
-    comp: { usd: 0, inTok: 0, outTok: 0 },
-  };
-  let totalIn = 0, totalOut = 0;
-  calls.forEach(c => {
-    const mid = resolveModel(c.m, freeTier);
-    const info = MODELS[mid];
-    if (!info) return;
-    const ctx = c.ctxMsgs != null ? c.ctxMsgs : null;
-    const tFull = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: false });
-    const tComp = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: true });
-    const t = compress ? tComp : tFull;
-    const usd = costUsdFor(mid, t.inTok, t.outTok, freeTier);
-    let r = rows.get(c.m.id);
-    if (!r) { r = { m: c.m, modelId: mid, calls: 0, inTok: 0, outTok: 0, usd: 0 }; rows.set(c.m.id, r); }
-    r.calls++; r.inTok += t.inTok; r.outTok += t.outTok; r.usd += usd;
-    totalIn += t.inTok; totalOut += t.outTok;
-    cmp.full.usd += costUsdFor(mid, tFull.inTok, tFull.outTok, freeTier);
-    cmp.full.inTok += tFull.inTok; cmp.full.outTok += tFull.outTok;
-    cmp.comp.usd += costUsdFor(mid, tComp.inTok, tComp.outTok, freeTier);
-    cmp.comp.inTok += tComp.inTok; cmp.comp.outTok += tComp.outTok;
-  });
-  const totalUsd = Array.from(rows.values()).reduce((a, r) => a + r.usd, 0);
+  const plan = computePlan(enabled, mode, { rebutCount: selected, compress, freeTier });
+  const rows = plan.rows;
+  const cmp = { full: plan.full, comp: plan.comp };
+  const totalIn = plan.inTok, totalOut = plan.outTok, totalUsd = plan.usd;
+  const callsN = plan.calls;
 
   el.costSummary.innerHTML = `
-    <div class="sum-tile"><div class="sl">1회 회의</div><div class="sv">${fmtKrwWon(totalUsd * rate)}</div><div class="ss">${fmtUsd(totalUsd)} · 호출 ${calls.length}회 · 입력 ${fmtNum(totalIn)} tok</div></div>
+    <div class="sum-tile"><div class="sl">1회 회의${mode === 'debate3' ? ` · 반박 ${selected}회` : ''}</div><div class="sv">${fmtKrwWon(totalUsd * rate)}</div><div class="ss">${fmtUsd(totalUsd)} · 호출 ${callsN}회 · 입력 ${fmtNum(totalIn)} tok</div></div>
     <div class="sum-tile"><div class="sl">하루 ${perDay}회</div><div class="sv">${fmtKrwWon(totalUsd * perDay * rate)}</div><div class="ss">${fmtUsd(totalUsd * perDay)} · 입력 ${fmtNum(totalIn * perDay)} tok</div></div>
     <div class="sum-tile total"><div class="sl">한 달 (30일)</div><div class="sv">${fmtKrwWon(totalUsd * perDay * 30 * rate)}</div><div class="ss">${fmtUsd(totalUsd * perDay * 30)} · 입력 ${fmtNum(totalIn * perDay * 30)} tok</div></div>`;
 
   const inSave = cmp.full.inTok > 0 ? Math.round((1 - cmp.comp.inTok / cmp.full.inTok) * 100) : 0;
   const costSave = cmp.full.usd > 0 ? Math.round((1 - cmp.comp.usd / cmp.full.usd) * 100) : 0;
   el.costCompare.innerHTML = `
-    <div class="cmp-head"><span>🗜 라운드 요약 압축 비교</span><span class="cmp-cur">현재 계산: <b>${compress ? '요약 압축 ON' : '전문 전달 OFF'}</b></span></div>
+    <div class="cmp-head"><span>🗜 라운드 요약 압축 비교${mode === 'debate3' ? ` · 반박 ${selected}회` : ''}</span><span class="cmp-cur">현재 계산: <b>${compress ? '요약 압축 ON' : '전문 전달 OFF'}</b></span></div>
     <div class="cmp-cols">
-      <div class="cmp-item"><div class="cl">전문 전달 (OFF)</div><div class="cv">${fmtKrwWon(cmp.full.usd * rate)}</div><div class="cs">입력 ${fmtNum(cmp.full.inTok)} · 출력 ${fmtNum(cmp.full.outTok)} tok · 호출 ${calls.length}회</div></div>
+      <div class="cmp-item"><div class="cl">전문 전달 (OFF)</div><div class="cv">${fmtKrwWon(cmp.full.usd * rate)}</div><div class="cs">입력 ${fmtNum(cmp.full.inTok)} · 출력 ${fmtNum(cmp.full.outTok)} tok · 호출 ${callsN}회</div></div>
       <div class="cmp-arrow" aria-hidden="true">→</div>
-      <div class="cmp-item on"><div class="cl">요약 압축 (ON)</div><div class="cv">${fmtKrwWon(cmp.comp.usd * rate)}</div><div class="cs">입력 ${fmtNum(cmp.comp.inTok)} · 출력 ${fmtNum(cmp.comp.outTok)} tok · 호출 ${calls.length}회</div></div>
+      <div class="cmp-item on"><div class="cl">요약 압축 (ON)</div><div class="cv">${fmtKrwWon(cmp.comp.usd * rate)}</div><div class="cs">입력 ${fmtNum(cmp.comp.inTok)} · 출력 ${fmtNum(cmp.comp.outTok)} tok · 호출 ${callsN}회</div></div>
     </div>
-    <div class="cmp-foot">1회 회의 기준 · 입력 토큰 <b>-${inSave}%</b> · 원가 <b>-${costSave}%</b>${mode === 'debate3' ? ' · ⚔️ 3회 반박·보완 모드' : ''}</div>`;
+    <div class="cmp-foot">1회 회의 기준 · 입력 토큰 <b>-${inSave}%</b> · 원가 <b>-${costSave}%</b>${mode === 'debate3' ? ` · ⚔️ 아이디어 → 역할 실행 → 반박·보완 (반박 ${selected}회)` : ''}</div>`;
 
   let html = '<table class="cost-table"><thead><tr><th>팀원</th><th>호출</th><th>입력 토큰</th><th>출력 토큰</th><th>단가 (입력/출력, 100만 토큰)</th><th>1회 비용</th><th>한 달</th></tr></thead><tbody>';
   rows.forEach(r => {
@@ -2014,15 +2242,50 @@ function renderCost() {
       <td>${fmtKrwWon(r.usd * perDay * 30 * rate)}</td>
     </tr>`;
   });
-  html += `</tbody><tfoot><tr><td colspan="5">합계 · 팀원 ${rows.size}명 · 호출 ${calls.length}회 · 입력 ${fmtNum(totalIn)} / 출력 ${fmtNum(totalOut)} tok</td><td>${fmtKrwWon(totalUsd * rate)}</td><td>${fmtKrwWon(totalUsd * perDay * 30 * rate)}</td></tr></tfoot></table>`;
+  html += `</tbody><tfoot><tr><td colspan="5">합계 · 팀원 ${rows.size}명 · 호출 ${callsN}회 · 입력 ${fmtNum(totalIn)} / 출력 ${fmtNum(totalOut)} tok</td><td>${fmtKrwWon(totalUsd * rate)}</td><td>${fmtKrwWon(totalUsd * perDay * 30 * rate)}</td></tr></tfoot></table>`;
   el.costTable.innerHTML = html;
+  if (el.costRebutCompare) el.costRebutCompare.innerHTML = rebutCompareHtml(enabled, { perDay, rate, freeTier, compress, selected });
 }
 function openCostModal() {
   el.costMode.value = state.mode;
   el.costFreeTier.checked = state.geminiFreeTier;
   el.costCompress.checked = state.summaryCompress;
+  if (el.costRebut) el.costRebut.value = String(state.rebutCount);
   renderCost();
   showModal('costModal');
+}
+
+/* ---------------- 반박 횟수·관점 스위치 UI 동기화 · 실시간 예상 배지 ---------------- */
+function syncRebutUI() {
+  const isD3 = state.mode === 'debate3';
+  if (el.rebutPicker) el.rebutPicker.hidden = !isD3;
+  document.querySelectorAll('#rebutPicker .rebut-chip').forEach(btn => {
+    const on = Number(btn.dataset.n) === clampRebutt(state.rebutCount);
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  if (el.costRebut) el.costRebut.value = String(clampRebutt(state.rebutCount));
+  updateRoomModeLabel();
+}
+function syncLensUI() {
+  if (el.lensToggle) el.lensToggle.checked = !!state.lensMix;
+  if (el.lensHint) {
+    el.lensHint.textContent = state.lensMix
+      ? 'ON — ChatGPT 🚀 낙관 기획자 · Claude 🧱 구현 현실주의자 · Gemini 😈 악마의 대변인. 반박 단계에서 정반대 관점으로 정면 충돌해요.'
+      : 'OFF — 기본 역할 관점 그대로 반박해요 (관점 프리셋 미적용).';
+  }
+  const team = el.memberList ? el.memberList.closest('.team') : null;
+  if (team) team.classList.toggle('lens-off', !state.lensMix);
+}
+/* 설정 카드의 실시간 예상 배지 — 반박 횟수 · 요약 압축 · 팀원 ON/OFF · 모델 변경 즉시 반영 */
+function syncEstimate() {
+  if (!el.estimateRow) return;
+  const enabled = state.members.filter(m => m.enabled);
+  if (!enabled.length) { el.estimateRow.textContent = '📊 켜져 있는 팀원이 없어 예상 비용을 계산할 수 없어요.'; return; }
+  const r = computePlan(enabled, state.mode, { rebutCount: state.rebutCount, compress: state.summaryCompress });
+  const label = state.mode === 'debate3' ? ` · 반박 ${state.rebutCount}회` : '';
+  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(요약 압축 ${state.summaryCompress ? 'ON' : 'OFF'}${label} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
+  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·요약 압축 설정 기준 예상치예요. 🧮 비용 계산기에서 1회/2회/3회 비교를 볼 수 있어요.';
 }
 
 /* ---------------- 이벤트 연결 ---------------- */
@@ -2042,9 +2305,33 @@ function bindEvents() {
     if (!radio) return;
     state.mode = radio.value;
     saveState();
-    updateRoomModeLabel();
+    syncRebutUI();
+    syncEstimate();
     if (!el.costModal.hidden) { el.costMode.value = state.mode; renderCost(); }
   });
+
+  // ⚔️ 반박·보완 횟수 칩 (1회 / 2회 / 3회)
+  if (el.rebutChips) {
+    el.rebutChips.addEventListener('click', e => {
+      const btn = e.target.closest('.rebut-chip');
+      if (!btn || btn.disabled) return;
+      state.rebutCount = clampRebutt(btn.dataset.n);
+      saveState();
+      syncRebutUI();
+      syncEstimate();
+      if (!el.costModal.hidden) { el.costRebut.value = String(state.rebutCount); renderCost(); }
+      if (state.mode === 'debate3') toast(`⚔️ 반박·보완 ${state.rebutCount}회로 설정했어요 — 예상 ${computePlan(state.members.filter(m => m.enabled), 'debate3', { rebutCount: state.rebutCount }).calls}회 호출`, 2200);
+    });
+  }
+
+  // 🎭 관점 엇갈리게 배치 스위치
+  if (el.lensToggle) {
+    el.lensToggle.addEventListener('change', () => {
+      state.lensMix = el.lensToggle.checked;
+      saveState();
+      syncLensUI();
+    });
+  }
 
   // 팀원 카드
   el.memberList.addEventListener('change', e => {
@@ -2057,11 +2344,20 @@ function bindEvents() {
       card.classList.toggle('is-off', !m.enabled);
       saveState();
       updateRunButtons();
+      syncEstimate();
       if (!el.costModal.hidden) renderCost();
     } else if (e.target.classList.contains('m-model')) {
       m.model = e.target.value;
       saveState();
+      syncEstimate();
       if (!el.costModal.hidden) renderCost();
+    } else if (e.target.classList.contains('m-lens')) {
+      m.lens = LENSES[e.target.value] ? e.target.value : (DEFAULT_LENS[m.id] || 'optimist');
+      saveState();
+      const badge = card.querySelector('.lens-badge');
+      if (badge) badge.textContent = `${getLens(m).icon} ${getLens(m).name}`;
+      const desc = card.querySelector('[data-lens-desc]');
+      if (desc) { desc.innerHTML = lensDescHtml(m); desc.title = getLens(m).desc; }
     } else if (e.target.classList.contains('m-role')) {
       m.role = e.target.value;
       saveState();
@@ -2155,20 +2451,32 @@ function bindEvents() {
   el.costFreeTier.addEventListener('change', () => {
     state.geminiFreeTier = el.costFreeTier.checked;
     saveState();
+    syncEstimate();
     renderCost();
   });
   el.costCompress.addEventListener('change', () => {
     state.summaryCompress = el.costCompress.checked;
     saveState();
     syncCompressUI();
+    syncEstimate();
     renderCost();
   });
+  if (el.costRebut) {
+    el.costRebut.addEventListener('change', () => {
+      state.rebutCount = clampRebutt(el.costRebut.value);
+      saveState();
+      syncRebutUI();
+      syncEstimate();
+      renderCost();
+    });
+  }
 
   // 🗜 라운드 요약 압축 스위치
   el.compressToggle.addEventListener('change', () => {
     state.summaryCompress = el.compressToggle.checked;
     saveState();
     syncCompressUI();
+    syncEstimate();
     if (!el.costModal.hidden) { el.costCompress.checked = state.summaryCompress; renderCost(); }
     updateUsageBadge();
   });
@@ -2195,7 +2503,10 @@ function init() {
   renderMembers();
   renderKeyStatus();
   updateRoomModeLabel();
+  syncRebutUI();
+  syncLensUI();
   syncCompressUI();
+  syncEstimate();
   renderTimeline();
   renderConclusion();
   updateRunButtons();
