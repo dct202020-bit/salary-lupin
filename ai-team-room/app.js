@@ -3,8 +3,8 @@
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
-     [실제 API 회의 시작]을 누를 때만 각 제공자 API(또는 사용자가
-     입력한 프록시 URL)로 전송됩니다. 코드·서버·GitHub로 보내지 않습니다.
+     [실제 API 회의 시작]을 누를 때만 각 제공자 API(또는 기본 프록시
+     toriroom / 사용자가 입력한 프록시 URL)로 전송됩니다. 코드·서버·GitHub로 보내지 않습니다.
    · API 키가 없을 때 쓰는 [데모 모의 회의]는 실제 AI 호출이 없는
      미리 준비된 모의 응답이며, 모든 말풍선에 '데모/모의 응답' 배지가 붙습니다.
    ============================================================ */
@@ -13,6 +13,8 @@
 /* ---------------- 상수 ---------------- */
 const STORAGE_KEY = 'aiTeamRoom.v1';
 const USD_KRW = 1340;
+// 기본 프록시: 공개 Cloudflare Worker(시크릿·API 키 없음, GitHub Pages origin + AI 3사 호스트만 허용)
+const DEFAULT_PROXY_URL = 'https://toriroom.dct2020.workers.dev/?url={url}';
 
 const PROVIDER_LABEL = { openai: 'OpenAI', anthropic: 'Anthropic Claude', google: 'Google Gemini' };
 const MODEL_PROVIDERS = { gpt: 'openai', claude: 'anthropic', gemini: 'google' };
@@ -166,7 +168,8 @@ const DEFAULT_TOPIC = 'AI 숏폼 편집 앱 MVP 수익화 전략';
 /* ---------------- 상태 ---------------- */
 const state = {
   keys: { openai: '', anthropic: '', google: '' },
-  proxy: '',
+  proxy: DEFAULT_PROXY_URL,   // 빈 값이면 DEFAULT_PROXY_URL 사용
+  proxyDisabled: false,       // 사용자가 프록시 칸을 비워 저장한 경우 true (직접 연결)
   geminiFreeTier: true,
   members: JSON.parse(JSON.stringify(DEFAULT_MEMBERS)),
   mode: 'relay',
@@ -192,7 +195,7 @@ function cacheDom() {
   ['topicInput', 'exampleChips', 'modeList', 'memberList', 'btnDemo', 'btnReal', 'btnStop', 'realHint',
    'keyStatusChip', 'btnCost', 'btnApi', 'roomCard', 'roomModeLabel', 'roomStatusLabel', 'timeline',
    'conclusionWrap', 'btnCopyMd', 'btnDownload', 'btnReset', 'apiModal', 'costModal', 'apiValidationMsg',
-   'proxyInput', 'freeTierToggle', 'btnApiSave', 'costMode', 'costPerDay', 'costRate', 'costFreeTier',
+   'proxyInput', 'btnProxyDefault', 'freeTierToggle', 'btnApiSave', 'costMode', 'costPerDay', 'costRate', 'costFreeTier',
    'costFreeWarn', 'costSummary', 'costTable', 'toast',
    'compressToggle', 'compressHint', 'usageStrip', 'usageTok', 'usageCost', 'usageComp', 'costCompress', 'costCompare',
    'rebutPicker', 'rebutChips', 'rebutTip', 'estimateRow', 'lensToggle', 'lensHint', 'costRebut', 'costRebutCompare'
@@ -260,7 +263,18 @@ function loadState() {
     if (s && s.keys && typeof s.keys === 'object') {
       Object.keys(state.keys).forEach(k => { if (typeof s.keys[k] === 'string') state.keys[k] = s.keys[k]; });
     }
-    if (typeof s.proxy === 'string') state.proxy = s.proxy;
+    if (s.proxyDisabled === true) {
+      // 사용자가 일부러 비워 저장한 경우: 프록시 없이 직접 연결
+      state.proxyDisabled = true;
+      state.proxy = DEFAULT_PROXY_URL;
+    } else if (typeof s.proxy === 'string' && s.proxy.trim()) {
+      state.proxyDisabled = false;
+      state.proxy = s.proxy.trim();
+    } else {
+      // 저장된 값이 없거나 빈 값이면 기본 프록시
+      state.proxyDisabled = false;
+      state.proxy = DEFAULT_PROXY_URL;
+    }
     if (typeof s.geminiFreeTier === 'boolean') state.geminiFreeTier = s.geminiFreeTier;
     if (typeof s.summaryCompress === 'boolean') state.summaryCompress = s.summaryCompress;
     if (typeof s.rebutCount === 'number' || typeof s.rebutCount === 'string') state.rebutCount = clampRebutt(s.rebutCount);
@@ -286,6 +300,7 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       keys: state.keys,
       proxy: state.proxy,
+      proxyDisabled: state.proxyDisabled,
       geminiFreeTier: state.geminiFreeTier,
       summaryCompress: state.summaryCompress,
       rebutCount: state.rebutCount,
@@ -1717,8 +1732,12 @@ function buildPmPrompt() {
   return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
 }
 
+function effectiveProxy() {
+  if (state.proxyDisabled) return '';
+  return (state.proxy || '').trim() || DEFAULT_PROXY_URL;
+}
 function proxify(url) {
-  const proxy = (state.proxy || '').trim();
+  const proxy = effectiveProxy();
   if (!proxy) return url;
   if (proxy.includes('{url}')) return proxy.split('{url}').join(encodeURIComponent(url));
   return proxy.replace(/\/+$/, '') + '/?url=' + encodeURIComponent(url);
@@ -1750,7 +1769,7 @@ function wrapNetworkError(err, provider) {
     const extra = provider === 'openai'
       ? ' OpenAI API는 브라우저 직접 호출을 CORS로 막는 경우가 많아요(테스트에서도 차단 확인).'
       : '';
-    const e = new Error(`${label} API에 브라우저에서 직접 연결하지 못했어요. (CORS 또는 네트워크 차단)${extra} → API 설정에서 프록시 URL을 넣거나 [데모 모의 회의]로 체험해 보세요.`);
+    const e = new Error(`${label} API에 브라우저에서 직접 연결하지 못했어요. (CORS 또는 네트워크 차단)${extra} → API 설정에서 프록시 URL을 확인하거나 [데모 모의 회의]로 체험해 보세요.`);
     e.isNetwork = true; return e;
   }
   return err;
@@ -2112,7 +2131,7 @@ function openApiModal() {
     inp.type = 'password';
     updateKeyStatusText(row);
   });
-  el.proxyInput.value = state.proxy || '';
+  el.proxyInput.value = state.proxyDisabled ? '' : ((state.proxy || '').trim() || DEFAULT_PROXY_URL);
   el.freeTierToggle.checked = state.geminiFreeTier;
   showModal('apiModal');
 }
@@ -2121,14 +2140,28 @@ function saveApiSettings() {
     state.keys[row.dataset.provider] = row.querySelector('.key-input').value.trim();
     updateKeyStatusText(row);
   });
-  state.proxy = el.proxyInput.value.trim();
+  const proxyRaw = el.proxyInput.value.trim();
+  if (!proxyRaw) {
+    // 일부러 비워 저장: 프록시 끄고 직접 연결 (기본값으로 덮어쓰지 않음)
+    state.proxyDisabled = true;
+    state.proxy = DEFAULT_PROXY_URL;
+  } else {
+    state.proxyDisabled = false;
+    state.proxy = proxyRaw;
+  }
   state.geminiFreeTier = el.freeTierToggle.checked;
   saveState();
   renderKeyStatus();
   updateRunButtons();
   syncEstimate();
   closeModal('apiModal');
-  toast('설정을 저장했어요 🔐 (이 브라우저에만)');
+  toast(state.proxyDisabled
+    ? '설정을 저장했어요 🔐 프록시는 끄고 직접 연결로 저장했어요 (이 브라우저에만)'
+    : '설정을 저장했어요 🔐 (이 브라우저에만)');
+}
+function restoreDefaultProxy() {
+  el.proxyInput.value = DEFAULT_PROXY_URL;
+  toast('기본 프록시 주소를 채웠어요. 설정 저장을 누르면 반영돼요.');
 }
 /* 실행 계획을 돌려 토큰·원가를 합산 (계산기·실시간 예상 배지 공용) */
 function computePlan(members, mode, opts = {}) {
@@ -2443,6 +2476,7 @@ function bindEvents() {
     if (!el.costModal.hidden) { el.costFreeTier.checked = state.geminiFreeTier; renderCost(); }
   });
   el.btnApiSave.addEventListener('click', saveApiSettings);
+  el.btnProxyDefault.addEventListener('click', restoreDefaultProxy);
 
   // 비용 계산기
   el.costMode.addEventListener('change', renderCost);

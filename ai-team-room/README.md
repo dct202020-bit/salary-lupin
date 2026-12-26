@@ -65,7 +65,7 @@ ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM/정리)가 한 
 ## 보안·CORS 주의 (정직한 안내)
 - **API 키는 이 브라우저의 localStorage에만 저장**되며, 서버·코드·GitHub로 전송/커밋하지 않습니다.
   공용 PC에서는 저장하지 마세요. 본인 기기 전용입니다.
-- 실제 회의를 누를 때만 사용자의 브라우저에서 각 제공자 API로 직접 요청합니다.
+- 실제 회의를 누를 때만 사용자의 브라우저에서 각 제공자 API로 직접 요청합니다(프록시 URL이 설정되어 있으면 그 프록시를 경유).
   - OpenAI: `POST https://api.openai.com/v1/chat/completions`
   - Anthropic: `POST https://api.anthropic.com/v1/messages` (`anthropic-dangerous-direct-browser-access: true` 헤더로 브라우저 CORS 허용)
   - Gemini: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
@@ -73,7 +73,7 @@ ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM/정리)가 한 
   - Anthropic: 브라우저 직접 호출 성공(더미 키 → 401 키 오류 응답 수신) — `anthropic-dangerous-direct-browser-access: true` 헤더로 CORS 허용.
   - Gemini: 브라우저 직접 호출 성공(더미 키 → 400 "API key not valid" 응답 수신).
   - **OpenAI: 브라우저 직접 호출이 CORS/네트워크로 차단됨** — 프록시 URL이 필요합니다.
-- 차단·CORS 오류가 날 때는 API 설정의 **프록시 URL(선택)** 을 입력하세요.
+- 차단·CORS 오류가 날 때는 API 설정의 **프록시 URL** 칸을 확인하세요. 기본값으로 공개 프록시 `https://toriroom.dct2020.workers.dev/?url={url}`(시크릿·API 키 없음 · GitHub Pages origin과 AI 3사 호스트만 허용)이 미리 채워져 있어 별도 입력 없이 바로 쓸 수 있습니다. 칸을 비워 저장하면 프록시 없이 직접 연결하고, `기본값 복원` 버튼으로 기본 주소를 다시 채울 수 있습니다.
   - 프록시 주소에 `{url}`이 있으면 그 자리에 원본 URL을 넣고, 없으면 `?url=`로 붙여 보냅니다.
   - 프록시는 `Authorization` · `x-api-key` · `x-goog-api-key` 헤더를 그대로 전달해야 합니다.
 - 실패 시 친절한 에러 말풍선(401 키 오류 · 429 한도 초과 · 400/404 모델 미지원 또는 키 오류 · CORS/네트워크)이 뜨고, 모의 응답으로 대체해 속이지 않습니다.
