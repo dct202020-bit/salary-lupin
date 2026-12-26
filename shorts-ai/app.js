@@ -2289,9 +2289,7 @@
     step = dur / nWin;
     const env = media.kind === 'video' ? await computeAudioEnv(media) : null;
     const hasAudio = !!(env && env.vals && env.vals.length);
-    const raws = []; let prev = null;
-    for (let i = 0; i < nWin; i++) {
-      const t = clamp(i * step + step / 2, 0, Math.max(0, dur - 0.03));
+    const grabFrame = async (t) => {
       c2.fillStyle = '#000'; c2.fillRect(0, 0, EV_W, EV_H);
       if (media.kind === 'sample') media.drawFull(c2, EV_W, EV_H, t);
       else if (media.kind === 'video' && media.el && media.el.videoWidth) {
@@ -2299,7 +2297,15 @@
         const el = media.el; const base = Math.max(EV_W / el.videoWidth, EV_H / el.videoHeight);
         c2.drawImage(el, (EV_W - el.videoWidth * base) / 2, (EV_H - el.videoHeight * base) / 2, el.videoWidth * base, el.videoHeight * base);
       }
-      const data = c2.getImageData(0, 0, EV_W, EV_H).data;
+      return c2.getImageData(0, 0, EV_W, EV_H).data;
+    };
+    const raws = [];
+    // 기준 프레임(t=0)을 먼저 찍어 두어 첫 구간도 실제 프레임 차이로 측정한다
+    const baseM = evFrameMetrics(await grabFrame(0), EV_W * EV_H, null);
+    let prev = { lum: baseM.lumArr, data: baseM.data, hist: baseM.hist };
+    for (let i = 0; i < nWin; i++) {
+      const t = clamp(i * step + step / 2, 0, Math.max(0, dur - 0.03));
+      const data = await grabFrame(t);
       const m = evFrameMetrics(data, EV_W * EV_H, prev);
       prev = { lum: m.lumArr, data: m.data, hist: m.hist };
       raws.push({ t: round(t, 2), lum: m.lum, std: m.std, sharpRaw: m.sharpRaw, motionRaw: m.motionRaw, sceneRaw: m.sceneRaw });
@@ -2335,7 +2341,8 @@
     });
     windows.forEach((w) => {
       w.blur = !w.dead && w.sharpNorm < 0.34;
-      w.silence = hasAudio && !w.dead && w.audioAvg < 0.05 && w.audioMax < 0.09;
+      // 무음 제외 후보: 소리가 사실상 없고 시각적 움직임도 잔잔한 빈 구간 (소리는 없어도 움직임이 뚜렷한 B-roll은 유지)
+      w.silence = hasAudio && !w.dead && w.audioAvg < 0.05 && w.audioMax < 0.09 && w.motionNorm < 0.45;
       const lowMotion = w.motionNorm < 0.14 && w.motionRaw < motRef * 0.35;
       w.static = !w.dead && !w.sceneHere && !w.blur && lowMotion && (!hasAudio || w.audioAvg < 0.09);
       w.exclude = w.dead ? 'dead' : w.silence ? 'silence' : w.blur ? 'blur' : w.static ? 'static' : '';
@@ -2570,9 +2577,10 @@
       if (ending) items.push(mk(ending, 'ending', 3.6, '마무리 — 여운 남기기 (긴 호흡 배분)'));
     } else if (mode === 'highlight') {
       const pool = keep.slice().sort((a, b) => b.seg.score - a.seg.score);
+      const maxPick = Math.max(1, Math.min(8, Math.ceil(pool.length * 0.65)));
       const picked = []; const per = {};
       for (const x of pool) {
-        if (picked.length >= 10) break;
+        if (picked.length >= maxPick) break;
         const c = per[x.media.id] || 0;
         if (c >= (x.photo ? 1 : 2)) continue;
         per[x.media.id] = c + 1; picked.push(x);
@@ -2611,7 +2619,9 @@
         items.push(it);
       });
     } else if (mode === 'rhythm') {
-      const bpm = ({ pop: 128, lofi: 84, calm: 76 }[state.mood]) || style.bpm;
+      const moodBpmMap = { pop: 128, lofi: 84, calm: 76 };
+      const bpm = moodBpmMap[state.mood] || style.bpm;
+      const moodLabel = ({ pop: '경쾌한 팝', lofi: '로파이', calm: '잔잔한 피아노' }[state.mood]) || ('스타일 ' + style.name);
       const beat = 60 / bpm;
       const patt = [2, 3, 2, 4, 2, 3, 4, 2, 3, 2, 4, 2];
       const durs = patt.map((b) => round(clamp(b * beat, 1.0, 2.0), 2));
@@ -2634,7 +2644,7 @@
           const sliceDur = g.photo ? want : round(clamp(Math.min(want, seg.dur), 0.5, 2.0), 2);
           const it = sbMakeItem(g.media, seg, 'setup', sliceDur, null);
           if (g.photo) { it.duration = want; it.inTime = 0; }
-          it.reason = (seg.signalReason || '') + ' · ' + bpm + 'BPM 비트 스냅 ' + sliceDur.toFixed(2) + '초 임팩트 컷';
+          it.reason = (seg.signalReason || '') + ' · BGM ' + moodLabel + ' 리듬 ' + bpm + 'BPM 기준 ' + sliceDur.toFixed(2) + '초 임팩트 컷';
           it._sc = seg.score;
           slices.push(it);
         }
@@ -2643,13 +2653,13 @@
       const n = slices.length;
       if (n) {
         slices[0].arc = 'hook';
-        slices[0].reason = (slices[0].reason || '').replace(/ · \d+BPM.*$/, '') + ' · ' + bpm + 'BPM 비트 컷 · 도입 훅';
+        slices[0].reason = (slices[0].reason || '').replace(/ · BGM .*$/, '') + ' · BGM ' + moodLabel + ' ' + bpm + 'BPM 비트 컷 · 도입 훅';
         for (let i = 1; i < n - 1; i++) slices[i].arc = 'setup';
         if (n > 1) slices[n - 1].arc = 'ending';
         const mid = []; for (let i = 1; i < n - 1; i++) mid.push(i);
         mid.sort((a, b) => slices[b]._sc - slices[a]._sc).slice(0, Math.min(2, mid.length)).forEach((i) => {
           slices[i].arc = 'highlight';
-          slices[i].reason = (slices[i].reason || '').replace(/ · \d+BPM.*$/, '') + ' · ' + bpm + 'BPM 비트 컷 · 핵심 이벤트';
+          slices[i].reason = (slices[i].reason || '').replace(/ · BGM .*$/, '') + ' · BGM ' + moodLabel + ' ' + bpm + 'BPM 비트 컷 · 핵심 이벤트';
         });
         slices.forEach((s) => { delete s._sc; });
         items = sbSortByArc(slices);
@@ -2982,8 +2992,12 @@
     setStorySortEnabled(false);
     markCutsChangedForScript();
     const scriptText = $('#scriptInput').value.trim();
+    const lastAutoText = String(asState.lastText || '').trim();
+    // 자동 생성된 대본(스토리보드 적용 전 컷 기준)은 새 컷 길이에 맞춰 다시 만들고, 사용자가 직접 쓴 대본만 그대로 싱크한다
+    const isAutoScript = !scriptText || (asState.has && !asState.edited && scriptText === lastAutoText);
     const hasVisionCaption = vision && cuts.some((c) => c.text);
-    if (scriptText) {
+    if (isAutoScript) $('#scriptInput').value = '';
+    if (scriptText && !isAutoScript) {
       syncScriptToCuts({ silent: true });
     } else if (hasVisionCaption) {
       const rows = cuts.map((cut, i) => ({
@@ -3910,7 +3924,7 @@
         (vb ? '<span class="as-chip vision">👁 화면 관찰</span>' : '<span class="as-chip">🖥 로컬 신호</span>') +
         (b.qualityScore != null ? '<span class="as-chip quality' + (lowQ ? ' low' : '') + '">품질 ' + b.qualityScore + '/5' + (lowQ ? ' ⚠' : '') + '</span>' : '') +
         '<span class="as-chip">' + Number(cut.duration).toFixed(1) + 's</span>' +
-        '<span class="as-chip count">' + (b.chars != null ? b.chars : asCharCount(cut.text || '')) + '자</span></div>';
+        '<span class="as-chip count">' + ((cut.text || '').trim() ? asCharCount(cut.text) : 0) + '자</span></div>';
       const obs = b.observed ? '<div class="cut-obs"><b>👁 화면 관찰</b>' + escHtml(b.observed) + '</div>' : '';
       const reason = b.reason ? '<div class="cut-reason">선정 이유 · ' + escHtml(b.reason) + '</div>' : '';
       return chips + obs + reason;
