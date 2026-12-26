@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261226c">
+<link rel="stylesheet" href="styles.css?v=20261226e">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -37,6 +37,8 @@
     </div>
     <div class="top-actions">
       <span class="chip chip-status" id="keyStatusChip">🔑 저장된 키 0/3</span>
+      <button type="button" class="chip chip-saved" id="archiveSavedChip" hidden title="회의 기록 보관함 열기">💾 보관함에 자동 저장됨</button>
+      <button type="button" class="btn ghost" id="btnHistory" title="저장된 회의 기록 보관함 열기">📚 회의 기록 <span class="hist-count" id="histCount">(0)</span></button>
       <button type="button" class="btn ghost" id="btnCost">🧮 비용 계산기</button>
       <button type="button" class="btn ghost" id="btnApi">🔐 API 설정</button>
     </div>
@@ -53,6 +55,13 @@
         <button type="button" class="chip-btn" data-topic="AI 숏폼 편집 앱 MVP 수익화 전략">🎬 AI 숏폼 편집 앱 MVP 수익화 전략</button>
         <button type="button" class="chip-btn" data-topic="유아 교육 PDF 신규 상품 아이디어">🧸 유아 교육 PDF 신규 상품 아이디어</button>
         <button type="button" class="chip-btn" data-topic="개인 부업 시간 관리 루틴">⏰ 개인 부업 시간 관리 루틴</button>
+      </div>
+      <div class="cont-banner" id="continuationBanner" hidden>
+        <div class="cont-info">
+          <b>↩ 이전 회의 이어받기</b>
+          <span id="contTitle"></span>
+        </div>
+        <button type="button" class="btn ghost sm" id="btnClearContinuation" aria-label="이어받기 해제">✕ 해제</button>
       </div>
 
       <div class="card-title mt"><span class="step-no">2</span> 진행 방식</div>
@@ -303,7 +312,126 @@
   </div>
 </div>
 
+<!-- ===== 📚 회의 기록 보관함 (IndexedDB) 드로어 ===== -->
+<div class="modal-backdrop drawer-backdrop" id="historyBackdrop" hidden>
+  <div class="drawer" id="historyDrawer" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="drawer-head">
+      <h2 id="historyTitle">📚 회의 기록 보관함 <span class="tag small" id="histTotalTag">0건</span></h2>
+      <div class="drawer-head-actions">
+        <button type="button" class="btn ghost sm" id="btnDriveSettings">☁️ 드라이브 설정</button>
+        <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="drawer-drive-strip">
+      <span class="drive-status-badge" id="driveStatusBadge">미연결</span>
+      <span class="hint" id="driveStripHint">Google 드라이브를 연결하면 회의록을 자동으로 문서로 저장해요.</span>
+    </div>
+    <div class="drawer-tools">
+      <div class="hist-search-row">
+        <input type="search" id="histSearch" class="hist-search" placeholder="🔍 주제·발언·결론 검색" aria-label="회의 기록 검색" autocomplete="off">
+        <select id="histModeFilter" aria-label="진행 방식 필터">
+          <option value="all">전체 모드</option>
+          <option value="relay">순차 릴레이 토론</option>
+          <option value="brainstorm">동시 브레인스토밍 + 비교</option>
+          <option value="debate">반박·보완 2라운드 토론</option>
+          <option value="debate3">⚔️ 아이디어 → 역할 실행 → 반박·보완</option>
+        </select>
+        <select id="histKindFilter" aria-label="실제/데모 필터">
+          <option value="all">전체 (실제+데모)</option>
+          <option value="real">실제 API 회의</option>
+          <option value="demo">데모 회의</option>
+        </select>
+        <select id="histSort" aria-label="정렬">
+          <option value="new">최신순</option>
+          <option value="old">오래된순</option>
+        </select>
+      </div>
+      <div class="hist-util-row">
+        <button type="button" class="btn ghost sm" id="btnBackupJson">⬇ 전체 JSON 백업</button>
+        <button type="button" class="btn ghost sm" id="btnRestoreJson">⬆ JSON 복원</button>
+        <input type="file" id="histRestoreFile" accept="application/json,.json" hidden>
+        <button type="button" class="btn ghost sm" id="btnExportAllMd">⬇ 전체 MD 묶음</button>
+        <button type="button" class="btn ghost sm" id="btnDriveSyncAll">☁️ 드라이브 전체 동기화</button>
+      </div>
+      <div class="hist-options-row">
+        <div class="toggle-row compact">
+          <div><b>데모 회의도 자동 저장</b><span class="hint">OFF면 데모 모의 회의는 보관함에 저장하지 않아요</span></div>
+          <label class="switch"><input type="checkbox" id="histAutoSaveDemo" checked aria-label="데모 회의도 자동 저장"><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-body" id="histList" aria-live="polite"></div>
+    <div class="drawer-foot" id="histFoot"></div>
+  </div>
+</div>
+
+<!-- ===== ☁️ Google 드라이브 설정 모달 ===== -->
+<div class="modal-backdrop" id="driveModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="driveTitle">
+    <div class="modal-head">
+      <h2 id="driveTitle">☁️ Google 드라이브 자동 저장 <span class="tag small">drive.file 최소 권한</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="drive-status-row">
+        <span class="drive-status-badge" id="driveStatusBadgeModal">미연결</span>
+        <span class="hint" id="driveStatusHint">아직 Google 드라이브에 연결되지 않았어요.</span>
+      </div>
+      <div class="callout safe">
+        🔒 <b>drive.file</b> 최소 권한만 요청해요 — 이 앱이 직접 만든 파일·폴더만 접근할 수 있고, <b>기존 드라이브 파일은 열람할 수 없어요</b>.
+        OAuth Client ID는 공개용 식별자이며 이 브라우저(<code>localStorage</code>)에만 저장돼요. 외부 서버는 없어요.
+      </div>
+      <div class="field-block">
+        <label for="driveClientId">Google OAuth Client ID</label>
+        <div class="proxy-input-wrap">
+          <input type="text" id="driveClientId" placeholder="1234567890-abcdefg.apps.googleusercontent.com" autocomplete="off" spellcheck="false" aria-label="Google OAuth Client ID">
+          <button type="button" class="btn ghost sm" id="btnDriveGuide">1분 설정 가이드</button>
+        </div>
+        <p class="hint">발급받은 <code>…apps.googleusercontent.com</code> Client ID를 붙여넣고 <b>설정 저장</b>을 누르세요.</p>
+      </div>
+      <div class="drive-guide" id="driveGuide" hidden>
+        <b>⏱ 1분 설정 가이드 — Google OAuth Client ID 만들기</b>
+        <ol>
+          <li><code>console.cloud.google.com</code> 접속 → 상단 프로젝트 선택 → <b>새 프로젝트</b>(예: AI 팀 회의실) 만들기</li>
+          <li><b>API 및 서비스 → 라이브러리</b> → “Google Drive API” 검색 → <b>사용 설정</b></li>
+          <li><b>API 및 서비스 → OAuth 동의 화면</b> → 외부(External) → 앱 이름 <code>AI 팀 회의실</code>·지원 이메일(본인) 입력 → 저장. <b>테스트 사용자</b>에 본인 Gmail 추가 (테스트 모드에서는 등록한 계정만 로그인 가능)</li>
+          <li><b>API 및 서비스 → 사용자 인증 정보</b> → 사용자 인증 정보 만들기 → <b>OAuth 클라이언트 ID</b> → 애플리케이션 유형 <b>웹 애플리케이션</b></li>
+          <li><b>승인된 JavaScript 원본</b>에 <code>https://dct202020-bit.github.io</code> 추가 (끝에 <code>/</code> 없이) → 만들기</li>
+          <li>발급된 Client ID를 위 칸에 붙여넣기 → <b>설정 저장</b> → <b>Google 드라이브 연결</b></li>
+        </ol>
+        <p class="hint">· 요청 권한(scope): <code>https://www.googleapis.com/auth/drive.file</code> — 이 앱이 직접 만든 파일·폴더만 접근해요.<br>
+        · Client ID는 비밀번호가 아닌 공개 식별자예요. 코드·GitHub에는 어떤 키도 넣지 마세요.<br>
+        · 업로드 위치: 내 드라이브의 <b>「AI 팀 회의실 기록」</b> 폴더(없으면 자동 생성).</p>
+      </div>
+      <div class="toggle-row">
+        <div><b>자동으로 Google 드라이브에 저장</b><span class="hint">회의가 끝나 보관함에 저장될 때 연결된 드라이브에도 자동 업로드 · 연결 시 기본 ON</span></div>
+        <label class="switch"><input type="checkbox" id="driveAutoToggle" checked aria-label="자동으로 Google 드라이브에 저장"><span class="slider"></span></label>
+      </div>
+      <div class="field-block">
+        <label>드라이브 파일 포맷</label>
+        <div class="drive-format-list" id="driveFormatList" role="radiogroup" aria-label="드라이브 파일 포맷">
+          <label class="drive-format-card"><input type="radio" name="driveFormat" value="gdoc" checked>
+            <span><b>Google 문서(Doc)로 열람 <span class="rc-tag">기본</span></b><span>application/vnd.google-apps.document 변환 업로드 — 드라이브에서 문서로 바로 열려요</span></span>
+          </label>
+          <label class="drive-format-card"><input type="radio" name="driveFormat" value="md">
+            <span><b>마크다운(.md)</b><span>text/markdown 파일 그대로 업로드 (.md 확장자)</span></span>
+          </label>
+        </div>
+      </div>
+      <div class="drive-actions">
+        <button type="button" class="btn primary" id="btnDriveConnect">Google 드라이브 연결</button>
+        <button type="button" class="btn ghost" id="btnDriveDisconnect" hidden>연결 해제</button>
+      </div>
+      <p class="hint" id="driveLastMsg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" id="btnDriveSave">설정 저장</button>
+        <button type="button" class="btn ghost modal-close">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261226c"></script>
+<script src="app.js?v=20261226e"></script>
 </body>
 </html>

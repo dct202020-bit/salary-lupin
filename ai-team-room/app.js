@@ -192,11 +192,15 @@ const state = {
   conclusion: null,
   checkedActions: new Set(),
   run: null,                 // { topic, mode, kind: 'demo'|'real', startedAt }
+  autoSaveDemo: true,        // 📚 데모 회의도 자동 저장 (기본 ON)
+  continuation: null,        // ↩ 이어서 새 회의 — 이전 회의의 핵심 결론·쟁점
+  activeRecordId: null,      // 현재 화면이 보관함의 어느 기록인지
 };
 
 let msgSeq = 0;
 let toastTimer = null;
 let saveTimer = null;
+let histSavedFlashTimer = null;
 
 /* ---------------- DOM ---------------- */
 const el = {};
@@ -207,7 +211,13 @@ function cacheDom() {
    'proxyInput', 'btnProxyDefault', 'freeTierToggle', 'btnApiSave', 'costMode', 'costPerDay', 'costRate', 'costFreeTier',
    'costFreeWarn', 'costSummary', 'costTable', 'toast',
    'compressToggle', 'compressHint', 'usageStrip', 'usageTok', 'usageCost', 'usageComp', 'costCompress', 'costCompare',
-   'rebutPicker', 'rebutChips', 'rebutTip', 'estimateRow', 'lensToggle', 'lensHint', 'costRebut', 'costRebutCompare'
+   'rebutPicker', 'rebutChips', 'rebutTip', 'estimateRow', 'lensToggle', 'lensHint', 'costRebut', 'costRebutCompare',
+   'btnHistory', 'histCount', 'archiveSavedChip', 'continuationBanner', 'contTitle', 'btnClearContinuation',
+   'historyBackdrop', 'histList', 'histFoot', 'histSearch', 'histModeFilter', 'histKindFilter', 'histSort',
+   'btnBackupJson', 'btnRestoreJson', 'histRestoreFile', 'btnExportAllMd', 'btnDriveSyncAll', 'histAutoSaveDemo',
+   'btnDriveSettings', 'histTotalTag', 'driveStatusBadge', 'driveStripHint',
+   'driveModal', 'driveStatusBadgeModal', 'driveStatusHint', 'driveClientId', 'btnDriveGuide', 'driveGuide',
+   'driveAutoToggle', 'driveFormatList', 'btnDriveConnect', 'btnDriveDisconnect', 'btnDriveSave', 'driveLastMsg'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -288,6 +298,7 @@ function loadState() {
     if (typeof s.summaryCompress === 'boolean') state.summaryCompress = s.summaryCompress;
     if (typeof s.rebutCount === 'number' || typeof s.rebutCount === 'string') state.rebutCount = clampRebutt(s.rebutCount);
     if (typeof s.lensMix === 'boolean') state.lensMix = s.lensMix;
+    if (typeof s.autoSaveDemo === 'boolean') state.autoSaveDemo = s.autoSaveDemo;
     if (s.mode && MODES[s.mode]) state.mode = s.mode;
     if (Array.isArray(s.members)) {
       s.members.forEach(sm => {
@@ -314,6 +325,7 @@ function saveState() {
       summaryCompress: state.summaryCompress,
       rebutCount: state.rebutCount,
       lensMix: state.lensMix,
+      autoSaveDemo: state.autoSaveDemo,
       mode: state.mode,
       members: state.members.map(m => ({ id: m.id, role: m.role, system: m.system, enabled: m.enabled, model: m.model, lens: m.lens })),
     }));
@@ -324,6 +336,918 @@ function saveState() {
 function debounceSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveState, 350);
+}
+
+/* ============================================================
+   📚 회의 기록 보관함 (IndexedDB: ai-team-room-db / store: meetings)
+   ------------------------------------------------------------
+   · localStorage(5MB) 한계를 넘지 않도록 회의록 본문은 IndexedDB에 저장합니다.
+   · IndexedDB를 쓸 수 없는 환경(일부 시크릿 창·구형 브라우저)에서는
+     메모리 보관함으로 대체하고 경고를 표시합니다(새로고침 시 사라짐).
+   ============================================================ */
+const IDB_NAME = 'ai-team-room-db';
+const IDB_VERSION = 1;
+const IDB_STORE = 'meetings';
+const history = {
+  db: null,
+  mode: 'idb',          // 'idb' | 'memory'
+  records: [],          // 최신순 캐시
+  memory: new Map(),    // IndexedDB 불가 환경 fallback
+  ready: false,
+  warnShown: false,
+};
+
+function idbSupported() {
+  try { return typeof indexedDB !== 'undefined' && !!indexedDB; } catch (e) { return false; }
+}
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (!idbSupported()) { reject(new Error('IndexedDB unavailable')); return; }
+    let req;
+    try { req = indexedDB.open(IDB_NAME, IDB_VERSION); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        const store = db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+        store.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    req.onblocked = () => reject(new Error('IndexedDB blocked'));
+  });
+}
+function idbReq(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB request failed'));
+  });
+}
+function historyFallback(reason) {
+  if (history.mode !== 'memory') {
+    history.mode = 'memory';
+    console.warn('IndexedDB를 사용할 수 없어 메모리 보관함으로 동작합니다. (새로고침 시 기록이 사라져요)', reason);
+  }
+  if (!history.warnShown && el.toast) {
+    history.warnShown = true;
+    toast('⚠️ 이 브라우저에서는 IndexedDB를 쓸 수 없어 임시 메모리 보관함으로 저장해요. 새로고침하면 사라져요.', 4200);
+  }
+}
+async function historyInit() {
+  try {
+    history.db = await idbOpen();
+    history.db.onversionchange = () => { try { history.db.close(); } catch (e) { /* noop */ } };
+    history.mode = 'idb';
+  } catch (e) {
+    historyFallback(e);
+  }
+  await historyReload();
+  history.ready = true;
+  renderHistoryBadge();
+}
+async function historyReload() {
+  let list = [];
+  if (history.mode === 'idb' && history.db) {
+    try {
+      list = await idbReq(history.db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).getAll());
+    } catch (e) {
+      historyFallback(e);
+      list = Array.from(history.memory.values());
+    }
+  } else {
+    list = Array.from(history.memory.values());
+  }
+  history.records = (list || []).filter(Boolean).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  return history.records;
+}
+async function historyPut(rec) {
+  if (!rec || !rec.id) return;
+  if (history.mode === 'idb' && history.db) {
+    try {
+      await idbReq(history.db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(rec));
+    } catch (e) {
+      historyFallback(e);
+      history.memory.set(rec.id, rec);
+    }
+  } else {
+    history.memory.set(rec.id, rec);
+  }
+  await historyReload();
+  renderHistoryBadge();
+  if (isHistoryOpen()) renderHistoryList();
+}
+async function historyRemove(id) {
+  if (history.mode === 'idb' && history.db) {
+    try {
+      await idbReq(history.db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(id));
+    } catch (e) {
+      historyFallback(e);
+      history.memory.delete(id);
+    }
+  } else {
+    history.memory.delete(id);
+  }
+  await historyReload();
+  renderHistoryBadge();
+}
+function historyGet(id) {
+  return history.records.find(r => r.id === id) || (history.mode === 'memory' ? history.memory.get(id) : null) || null;
+}
+function newMeetingId() {
+  const d = new Date(); const p = x => String(x).padStart(2, '0');
+  return `mtg-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* ---------------- 기록 레코드 만들기 ---------------- */
+function snapshotParticipants() {
+  return state.members.filter(m => m.enabled).map(m => {
+    const L = (m.id !== 'pm' && getLens(m)) ? getLens(m) : null;
+    return {
+      id: m.id, name: m.name, role: memberRole(m),
+      model: m.model,
+      modelName: m.model === 'auto' ? '자동' : modelName(m.model),
+      lens: L ? `${L.icon} ${L.name}` : null,
+    };
+  });
+}
+function currentTokensAndCost() {
+  const t = usageTotals();
+  const costUsd = Number(t.costUsd) || 0;
+  const costKrw = Math.round(costUsd * USD_KRW * 10) / 10;
+  return {
+    tokens: { in: Math.round(t.inTok || 0), out: Math.round(t.outTok || 0), total: Math.round((t.inTok || 0) + (t.outTok || 0)), inFull: Math.round(t.fullIn || 0) },
+    costUsd,
+    costKrw,
+  };
+}
+function buildHistoryRecord({ status, endedAt } = {}) {
+  const run = state.run || {};
+  const iso = d => { const dt = d ? new Date(d) : new Date(); return isNaN(dt.getTime()) ? new Date().toISOString() : dt.toISOString(); };
+  const topic = run.topic || (el.topicInput ? (el.topicInput.value || '').trim() : '') || '(제목 없음)';
+  const msgs = state.messages.filter(m => !m.typing).map(m => { const c = Object.assign({}, m); delete c.typing; delete c.label; return c; });
+  const tc = currentTokensAndCost();
+  const now = new Date().toISOString();
+  const cont = run.continuation || state.continuation || null;
+  const rec = {
+    id: run.historyId || newMeetingId(),
+    createdAt: iso(run.startedAt),
+    updatedAt: now,
+    endedAt: iso(endedAt),
+    title: topic,
+    topic,
+    mode: MODES[run.mode] ? run.mode : state.mode,
+    rebRounds: run.mode === 'debate3' ? clampRebutt(run.rebutCount || state.rebutCount) : null,
+    participants: (run.participants && run.participants.length) ? run.participants : snapshotParticipants(),
+    isDemo: run.kind !== 'real',
+    tokens: tc.tokens,
+    costKrw: tc.costKrw,
+    costUsd: tc.costUsd,
+    status: status || 'done',
+    compact: run.compact !== false,
+    lensMix: run.lensMix !== false,
+    messages: msgs,
+    conclusion: state.conclusion ? JSON.parse(JSON.stringify(state.conclusion)) : null,
+    checkedActions: Array.from(state.checkedActions || []),
+    markdown: '',
+    driveFileId: null,
+    driveUrl: null,
+    driveSyncedAt: null,
+    driveFormat: null,
+    driveError: null,
+    continuedFrom: cont && cont.id ? { id: cont.id, title: cont.title || '' } : null,
+  };
+  rec.markdown = markdownForRecord(rec);
+  return rec;
+}
+
+/* 회의가 끝날 때마다 자동 저장 (데모 포함 · 토글 OFF면 데모 제외) */
+async function finalizeMeetingRecord(aborted) {
+  const hasMsg = state.messages.some(m => m.type === 'msg' && !m.typing && m.text);
+  if (!hasMsg) return;
+  const isDemo = !state.run || state.run.kind !== 'real';
+  if (isDemo && !state.autoSaveDemo) return;
+  let rec;
+  try {
+    rec = buildHistoryRecord({ status: aborted ? 'stopped' : 'done' });
+    await historyPut(rec);
+  } catch (e) {
+    console.warn('회의 기록 자동 저장 실패', e);
+    toast('⚠️ 보관함 자동 저장에 실패했어요 — 화면의 .md 저장을 이용해 주세요.', 3600);
+    return;
+  }
+  if (state.run) state.run.historyId = rec.id;
+  state.activeRecordId = rec.id;
+  showArchiveSavedIndicator();
+  toast('💾 보관함에 자동 저장됨', 2600);
+  if (shouldAutoUploadDrive()) {
+    uploadRecordToDrive(rec.id, { auto: true });
+  }
+}
+function showArchiveSavedIndicator() {
+  if (el.archiveSavedChip) {
+    el.archiveSavedChip.hidden = false;
+    el.archiveSavedChip.classList.remove('pulse');
+    void el.archiveSavedChip.offsetWidth;
+    el.archiveSavedChip.classList.add('pulse');
+    el.archiveSavedChip.title = `마지막 자동 저장: ${formatDateTime(new Date())} — 누르면 회의 기록 보관함 열기`;
+  }
+  if (el.btnHistory) {
+    el.btnHistory.classList.remove('pulse');
+    void el.btnHistory.offsetWidth;
+    el.btnHistory.classList.add('pulse');
+  }
+  clearTimeout(histSavedFlashTimer);
+  histSavedFlashTimer = setTimeout(() => {
+    if (el.archiveSavedChip) el.archiveSavedChip.classList.remove('pulse');
+    if (el.btnHistory) el.btnHistory.classList.remove('pulse');
+  }, 2600);
+}
+function renderHistoryBadge() {
+  const n = (history.records || []).length;
+  if (el.histCount) el.histCount.textContent = `(${n})`;
+  if (el.btnHistory) el.btnHistory.title = `저장된 회의 기록 ${n}건 — 보관함 열기`;
+}
+function isHistoryOpen() { return !!(el.historyBackdrop && !el.historyBackdrop.hidden); }
+
+/* ---------------- ↩ 이전 회의 이어서 새 회의 ---------------- */
+function syncContinuationUI() {
+  if (!el.continuationBanner) return;
+  const c = state.continuation;
+  el.continuationBanner.hidden = !c;
+  if (c && el.contTitle) {
+    const bits = [];
+    if (c.summary && c.summary.length) bits.push(`핵심 결론 ${c.summary.length}개`);
+    if (c.issues && c.issues.length) bits.push(`남은 쟁점 ${c.issues.length}개`);
+    el.contTitle.textContent = `「${c.title}」${bits.length ? ' — ' + bits.join(' · ') + '를 다음 회의 맥락으로 자동 첨부' : ' — 다음 회의 맥락으로 자동 첨부'}`;
+  }
+}
+function continuationBlock() {
+  const c = (state.run && state.run.continuation) ? state.run.continuation : state.continuation;
+  if (!c) return '';
+  const lines = [`[이전 회의 연속 맥락] 이전 회의 「${c.title}」의 핵심 결론·쟁점을 이어받아 계속하는 회의입니다. 이전과 같은 내용을 반복하지 말고 그 위에서 새로 발전시켜 주세요.`];
+  if (c.summary && c.summary.length) lines.push('▶ 이전 회의 핵심 결론:\n' + c.summary.map(x => '- ' + x).join('\n'));
+  if (c.issues && c.issues.length) lines.push('▶ 이전 회의 남은 쟁점:\n' + c.issues.map(x => '- ' + x).join('\n'));
+  if (c.actions && c.actions.length) lines.push('▶ 이전 회의 액션 아이템:\n' + c.actions.map(x => '- ' + x).join('\n'));
+  return lines.join('\n');
+}
+
+/* ---------------- 📚 보관함 UI ---------------- */
+async function openHistory() {
+  try { await historyReload(); } catch (e) { /* noop */ }
+  renderHistoryBadge();
+  updateDriveStatusUI();
+  syncHistoryOptions();
+  renderHistoryList();
+  showModal('historyBackdrop');
+}
+function syncHistoryOptions() {
+  if (el.histAutoSaveDemo) el.histAutoSaveDemo.checked = !!state.autoSaveDemo;
+}
+function histMatchesQuery(rec, q) {
+  if (!q) return true;
+  const c = rec.conclusion;
+  const hay = [
+    rec.title || '', rec.topic || '',
+    (rec.messages || []).filter(m => m.type === 'msg' && m.text).map(m => `${m.name || ''} ${m.text}`).join(' '),
+    (rec.messages || []).filter(m => m.type === 'notice' && m.text).map(m => m.text).join(' '),
+    c ? [].concat(c.summary || [], c.issues || [], c.actions || [], [c.raw || '']).join(' ') : '',
+    (rec.participants || []).map(p => `${p.name || ''} ${p.role || ''}`).join(' '),
+  ].join('\n').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
+}
+function driveBadgeHtml(rec) {
+  if (rec.driveFileId) {
+    const when = rec.driveSyncedAt ? ` · ${formatDateTime(rec.driveSyncedAt)}` : '';
+    return `<span class="badge drive on" title="Google 드라이브 저장됨${escapeHtml(when)}">☁️ 드라이브 저장됨</span>`;
+  }
+  if (rec.driveError === 'reauth') return `<span class="badge drive warn" title="로컬 보관함에는 저장됐어요. ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.">⚠️ 로컬 저장 완료 · 드라이브 재연결 필요</span>`;
+  if (rec.driveError) return `<span class="badge drive warn" title="${escapeHtml(rec.driveError)}">⚠️ 드라이브 업로드 실패 · 로컬 저장됨</span>`;
+  return `<span class="badge drive off" title="이 브라우저 보관함에만 저장됨 (드라이브 미동기화)">로컬 전용</span>`;
+}
+function historyCardHtml(rec) {
+  const modeName = (MODES[rec.mode] && MODES[rec.mode].name) || rec.mode || '-';
+  const rc = (rec.mode === 'debate3' && rec.rebRounds) ? ` · 반박 ${rec.rebRounds}회` : '';
+  const names = (rec.participants || []).map(p => p.name).filter(Boolean);
+  const tok = rec.tokens || {};
+  const cost = rec.isDemo
+    ? `${fmtKrwWon(rec.costKrw || 0)} (데모 · 과금 0)`
+    : fmtKrwWon(rec.costKrw || 0);
+  let snippet = '';
+  const c = rec.conclusion;
+  if (c && Array.isArray(c.summary) && c.summary.length) snippet = c.summary.slice(0, 2).join(' · ');
+  else {
+    const first = (rec.messages || []).find(m => m.type === 'msg' && m.text && !m.error);
+    snippet = first ? String(first.text).replace(/[#*`>\-]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  }
+  if (snippet.length > 150) snippet = snippet.slice(0, 150) + '…';
+  const safeUrl = /^https:\/\//i.test(String(rec.driveUrl || '')) ? rec.driveUrl : '';
+  const title = rec.topic || rec.title || '(제목 없음)';
+  return `<article class="hist-card${rec.isDemo ? ' is-demo' : ''}" data-id="${escapeHtml(rec.id)}">
+    <div class="hist-card-top">
+      <div class="hist-card-title">${escapeHtml(title)}</div>
+      <div class="hist-card-badges">
+        <span class="badge ${rec.isDemo ? 'demo' : 'live'}">${rec.isDemo ? '데모 회의' : '실제 API'}</span>
+        ${rec.status === 'stopped' ? '<span class="badge stopped">중단됨</span>' : ''}
+        ${driveBadgeHtml(rec)}
+      </div>
+    </div>
+    <div class="hist-meta">
+      <span>📅 ${escapeHtml(formatDateTime(rec.createdAt))}</span>
+      <span>🧭 ${escapeHtml(modeName)}${escapeHtml(rc)}</span>
+      ${names.length ? `<span>👥 ${escapeHtml(names.join(' · '))}</span>` : ''}
+      <span>💰 ${escapeHtml(cost)}</span>
+      <span>📊 ${fmtNum(tok.total || 0)} tok</span>
+    </div>
+    ${snippet ? `<div class="hist-snippet">${inlineMd(escapeHtml(snippet))}</div>` : ''}
+    <div class="hist-actions">
+      <button type="button" class="btn primary sm" data-act="open">열기</button>
+      <button type="button" class="btn ghost sm" data-act="continue" title="이 회의의 핵심 결론·쟁점을 다음 회의 입력 컨텍스트로 첨부">↩ 이어서 새 회의</button>
+      ${safeUrl
+        ? `<a class="btn ghost sm" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" data-act="drive-open">☁️ 드라이브에서 열기</a>`
+        : '<button type="button" class="btn ghost sm" data-act="upload">☁️ 드라이브 올리기</button>'}
+      <button type="button" class="btn danger sm" data-act="delete">삭제</button>
+    </div>
+  </article>`;
+}
+function renderHistoryList() {
+  if (!el.histList) return;
+  const q = (el.histSearch.value || '').trim();
+  const modeF = el.histModeFilter.value || 'all';
+  const kindF = el.histKindFilter.value || 'all';
+  const sort = el.histSort.value || 'new';
+  const all = history.records || [];
+  let list = all.filter(rec => {
+    if (modeF !== 'all' && rec.mode !== modeF) return false;
+    if (kindF === 'real' && rec.isDemo) return false;
+    if (kindF === 'demo' && !rec.isDemo) return false;
+    return histMatchesQuery(rec, q);
+  });
+  list = list.slice().sort((a, b) => {
+    const c = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    return sort === 'old' ? c : -c;
+  });
+  if (el.histTotalTag) el.histTotalTag.textContent = `${all.length}건`;
+  if (el.histFoot) {
+    el.histFoot.textContent = all.length
+      ? `표시 ${list.length}건 / 전체 ${all.length}건 · 저장소: ${history.mode === 'idb' ? 'IndexedDB (ai-team-room-db · meetings)' : '메모리(임시 — 새로고침 시 사라짐)'} · 자동 저장 ${state.autoSaveDemo ? 'ON (데모 포함)' : 'ON (데모 제외)'}`
+      : (history.mode === 'idb' ? '저장소: IndexedDB (ai-team-room-db · meetings)' : '저장소: 메모리(임시 — 새로고침 시 사라짐)');
+  }
+  if (!all.length) {
+    el.histList.innerHTML = `<div class="hist-empty"><div class="hist-empty-ico" aria-hidden="true">📚</div><b>저장된 회의가 아직 없어요</b><p>회의가 끝나면(데모 포함) 이 보관함에 자동으로 저장돼요.<br>주제를 정하고 <b>데모 모의 회의 시작</b>을 눌러 보세요.</p></div>`;
+    return;
+  }
+  if (!list.length) {
+    el.histList.innerHTML = `<div class="hist-empty"><div class="hist-empty-ico" aria-hidden="true">🔍</div><b>조건에 맞는 회의가 없어요</b><p>검색어나 필터를 바꿔 보세요.</p></div>`;
+    return;
+  }
+  el.histList.innerHTML = list.map(rec => historyCardHtml(rec)).join('');
+}
+function onHistoryListClick(e) {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  if (btn.dataset.act === 'drive-open') return; // <a> 링크가 새 탭으로 열림
+  const card = btn.closest('.hist-card');
+  const id = card && card.dataset.id;
+  if (!id) return;
+  if (btn.dataset.act === 'open') openRecordFromHistory(id);
+  else if (btn.dataset.act === 'continue') startContinuationFromRecord(id);
+  else if (btn.dataset.act === 'upload') uploadRecordToDrive(id, { manual: true });
+  else if (btn.dataset.act === 'delete') deleteRecordWithConfirm(id);
+}
+function openRecordFromHistory(id) {
+  const rec = historyGet(id);
+  if (!rec) { toast('회의 기록을 찾지 못했어요.'); return; }
+  if (state.running) { toast('회의가 진행 중일 때는 기록을 열 수 없어요.'); return; }
+  state.messages = JSON.parse(JSON.stringify(rec.messages || []));
+  state.conclusion = rec.conclusion ? JSON.parse(JSON.stringify(rec.conclusion)) : null;
+  state.checkedActions = new Set(rec.checkedActions || []);
+  state.status = rec.status === 'stopped' ? 'stopped' : 'done';
+  state.activeRecordId = rec.id;
+  state.continuation = null;
+  syncContinuationUI();
+  state.run = {
+    topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real',
+    startedAt: new Date(rec.createdAt), compact: rec.compact !== false, lensMix: rec.lensMix !== false,
+    rebutCount: rec.mode === 'debate3' ? clampRebutt(rec.rebRounds || 1) : null,
+    participants: rec.participants || [], historyId: rec.id, fromHistory: true,
+    continuation: null,
+  };
+  if (MODES[rec.mode]) state.mode = rec.mode;
+  if (rec.mode === 'debate3' && rec.rebRounds) state.rebutCount = clampRebutt(rec.rebRounds);
+  el.topicInput.value = rec.topic || '';
+  updateRoomModeLabel();
+  syncRebutUI();
+  syncEstimate();
+  renderTimeline();
+  renderConclusion();
+  updateRunButtons();
+  if (el.timeline) el.timeline.scrollTop = 0;
+  closeModal('historyBackdrop');
+  toast(`📚 저장된 회의를 열었어요 — ${rec.topic || rec.title}`, 2800);
+  if (isNarrow()) requestAnimationFrame(() => scrollIntoViewWithBar(el.roomCard));
+}
+function startContinuationFromRecord(id) {
+  const rec = historyGet(id);
+  if (!rec) { toast('회의 기록을 찾지 못했어요.'); return; }
+  if (state.running) { toast('회의가 진행 중일 때는 이어갈 수 없어요.'); return; }
+  const c = rec.conclusion || {};
+  state.continuation = {
+    id: rec.id, title: rec.topic || rec.title || '(제목 없음)',
+    summary: (c.summary || []).slice(0, 8),
+    issues: (c.issues || []).slice(0, 8),
+    actions: (c.actions || []).slice(0, 8),
+    at: rec.createdAt,
+  };
+  syncContinuationUI();
+  el.topicInput.value = rec.topic || rec.title || '';
+  closeModal('historyBackdrop');
+  toast('↩ 이전 회의의 핵심 결론·쟁점을 다음 회의에 자동 첨부했어요', 3200);
+  requestAnimationFrame(() => {
+    if (isNarrow()) scrollIntoViewWithBar(el.topicInput); else el.topicInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    try { el.topicInput.focus(); el.topicInput.select(); } catch (e) { /* noop */ }
+  });
+}
+async function deleteRecordWithConfirm(id) {
+  const rec = historyGet(id);
+  if (!rec) return;
+  const driveNote = rec.driveFileId ? '\n(드라이브에 올라간 파일은 Google 드라이브에서 직접 삭제해 주세요.)' : '';
+  const ok = window.confirm(`이 회의 기록을 보관함에서 삭제할까요?\n\n「${rec.topic || rec.title}」 (${formatDateTime(rec.createdAt)})${driveNote}`);
+  if (!ok) return;
+  await historyRemove(id);
+  if (state.activeRecordId === id) state.activeRecordId = null;
+  renderHistoryList();
+  toast('🗑 회의 기록을 삭제했어요');
+}
+
+/* ---------------- 백업 · 복원 · 전체 MD 묶음 ---------------- */
+function stampForFile(d = new Date()) {
+  const p = x => String(x).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function downloadBlob(text, filename, type) {
+  const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function downloadBackupJson() {
+  if (!history.records.length) { toast('백업할 회의 기록이 없어요.'); return; }
+  const payload = { app: 'ai-team-room', kind: 'meeting-history-backup', version: 1, exportedAt: new Date().toISOString(), count: history.records.length, meetings: history.records };
+  downloadBlob(JSON.stringify(payload, null, 2), `ai-team-room-history-${stampForFile()}.json`, 'application/json;charset=utf-8');
+  toast(`⬇ 회의 기록 ${history.records.length}건을 JSON으로 백업했어요`, 2800);
+}
+function downloadAllMarkdown() {
+  if (!history.records.length) { toast('내려받을 회의 기록이 없어요.'); return; }
+  const sorted = history.records.slice().sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  const parts = sorted.map((r, i) => `<!-- ===== ${i + 1}. ${String(r.topic || r.title || '').replace(/--+>/g, '')} (${formatDateTime(r.createdAt)}) ===== -->\n\n${r.markdown || markdownForRecord(r)}`);
+  const md = `# 📚 AI 팀 회의실 — 전체 회의록 묶음 (${sorted.length}건)\n\n- 내려받은 시각: ${formatDateTime(new Date())}\n\n---\n\n` + parts.join('\n\n---\n\n') + '\n';
+  downloadBlob(md, `ai-team-room-all-meetings-${stampForFile()}.md`, 'text/markdown;charset=utf-8');
+  toast(`⬇ 회의록 ${sorted.length}건을 하나의 .md로 저장했어요`, 2800);
+}
+function normalizeImportedRecord(raw) {
+  const now = new Date().toISOString();
+  const validDate = v => { const d = new Date(v); return isNaN(d.getTime()) ? now : d.toISOString(); };
+  const topic = String(raw.topic || raw.title || '(제목 없음)');
+  const rec = {
+    id: String(raw.id),
+    createdAt: validDate(raw.createdAt),
+    updatedAt: now,
+    endedAt: raw.endedAt ? validDate(raw.endedAt) : validDate(raw.createdAt),
+    title: topic,
+    topic,
+    mode: MODES[raw.mode] ? raw.mode : 'relay',
+    rebRounds: (raw.rebRounds != null && Number.isFinite(Number(raw.rebRounds))) ? clampRebutt(raw.rebRounds) : null,
+    participants: Array.isArray(raw.participants) ? raw.participants.filter(p => p && p.name).map(p => ({ id: String(p.id || ''), name: String(p.name), role: String(p.role || '팀원'), model: String(p.model || ''), modelName: String(p.modelName || ''), lens: p.lens ? String(p.lens) : null })) : [],
+    isDemo: raw.isDemo !== false,
+    tokens: (raw.tokens && typeof raw.tokens === 'object')
+      ? { in: Number(raw.tokens.in) || 0, out: Number(raw.tokens.out) || 0, total: Number(raw.tokens.total) || 0, inFull: Number(raw.tokens.inFull) || 0 }
+      : { in: 0, out: 0, total: 0, inFull: 0 },
+    costKrw: Number(raw.costKrw) || 0,
+    costUsd: Number(raw.costUsd) || 0,
+    status: raw.status === 'stopped' ? 'stopped' : 'done',
+    compact: raw.compact !== false,
+    lensMix: raw.lensMix !== false,
+    messages: Array.isArray(raw.messages) ? raw.messages.filter(m => m && typeof m === 'object' && m.type) : [],
+    conclusion: (raw.conclusion && typeof raw.conclusion === 'object') ? raw.conclusion : null,
+    checkedActions: Array.isArray(raw.checkedActions) ? raw.checkedActions.map(Number).filter(Number.isFinite) : [],
+    markdown: typeof raw.markdown === 'string' ? raw.markdown : '',
+    driveFileId: raw.driveFileId ? String(raw.driveFileId) : null,
+    driveUrl: /^https:\/\//i.test(String(raw.driveUrl || '')) ? String(raw.driveUrl) : null,
+    driveSyncedAt: raw.driveSyncedAt ? validDate(raw.driveSyncedAt) : null,
+    driveFormat: raw.driveFormat === 'md' ? 'md' : (raw.driveFormat === 'gdoc' ? 'gdoc' : null),
+    driveError: typeof raw.driveError === 'string' ? raw.driveError : null,
+    continuedFrom: (raw.continuedFrom && raw.continuedFrom.title) ? { id: String(raw.continuedFrom.id || ''), title: String(raw.continuedFrom.title) } : null,
+  };
+  if (!rec.markdown) rec.markdown = markdownForRecord(rec);
+  return rec;
+}
+async function restoreHistoryJson(file) {
+  let text = '';
+  try { text = await file.text(); } catch (e) { toast('⚠️ 파일을 읽지 못했어요.'); return; }
+  let data;
+  try { data = JSON.parse(text); } catch (e) { toast('⚠️ JSON 파일을 읽지 못했어요 — 올바른 백업 파일인지 확인해 주세요.', 3200); return; }
+  const incoming = Array.isArray(data) ? data : (data && Array.isArray(data.meetings) ? data.meetings : null);
+  if (!incoming) { toast('⚠️ 백업 형식이 아니에요 (meetings 배열이 없어요).', 3200); return; }
+  let added = 0, merged = 0, skipped = 0;
+  for (const raw of incoming) {
+    if (!raw || typeof raw !== 'object' || !raw.id || (!raw.topic && !raw.title) || !Array.isArray(raw.messages)) { skipped++; continue; }
+    const existing = historyGet(String(raw.id));
+    if (existing) {
+      // 중복 id 병합 — 기존 내용은 유지하고 비어 있는 필드만 채움
+      let changed = false;
+      ['conclusion', 'markdown', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
+        if (!existing[k] && raw[k] != null && raw[k] !== '') {
+          existing[k] = (k === 'driveUrl') ? (/^https:\/\//i.test(String(raw[k])) ? String(raw[k]) : null) : raw[k];
+          if (existing[k]) changed = true;
+        }
+      });
+      if (changed) { existing.updatedAt = new Date().toISOString(); await historyPut(existing); }
+      merged++;
+      continue;
+    }
+    const rec = normalizeImportedRecord(raw);
+    await historyPut(rec);
+    added++;
+  }
+  await historyReload();
+  renderHistoryBadge();
+  renderHistoryList();
+  toast(`⬆ JSON 복원 완료 — 추가 ${added}건 · 중복 id 병합 ${merged}건${skipped ? ` · 건너뜀 ${skipped}건` : ''}`, 3800);
+}
+
+/* ============================================================
+   ☁️ Google 드라이브 자동 저장 (GIS tokenClient + Drive API v3)
+   ------------------------------------------------------------
+   · scope: https://www.googleapis.com/auth/drive.file (최소 권한)
+     — 이 앱이 직접 만든 파일·폴더만 접근 (기존 드라이브 파일 열람 불가)
+   · Client ID는 localStorage, access token은 메모리에만 보관합니다.
+   · 외부 백엔드 없음 · 코드에 하드코딩된 키 없음.
+   ============================================================ */
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_FOLDER_NAME = 'AI 팀 회의실 기록';
+const DRIVE_LS_KEY = 'aiTeamRoom.drive.v1';
+const DRIVE_API = 'https://www.googleapis.com/drive/v3/files';
+const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
+const DOC_MIME = 'application/vnd.google-apps.document';
+const MD_MIME = 'text/markdown';
+const DRIVE_CLIENT_ID_RE = /^[0-9a-zA-Z_-]+\.apps\.googleusercontent\.com$/;
+const drive = {
+  clientId: '',
+  autoSave: true,
+  format: 'gdoc',     // 'gdoc' | 'md'
+  folderId: null,
+  linked: false,      // 이 브라우저에서 한 번이라도 연결에 성공했는지
+  token: null,        // 메모리에만 보관 (localStorage 저장 안 함)
+  tokenExp: 0,
+  tokenClient: null,
+  tokenClientId: '',
+  gisPromise: null,
+  connectedAt: null,
+  lastError: '',
+  busy: false,
+  _tokenWait: null,
+};
+
+function loadDriveConfig() {
+  try {
+    const raw = localStorage.getItem(DRIVE_LS_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && typeof s.clientId === 'string') drive.clientId = s.clientId.trim();
+    if (typeof s.autoSave === 'boolean') drive.autoSave = s.autoSave;
+    if (s.format === 'md' || s.format === 'gdoc') drive.format = s.format;
+    if (typeof s.folderId === 'string' && s.folderId) drive.folderId = s.folderId;
+    if (typeof s.linked === 'boolean') drive.linked = s.linked;
+  } catch (e) { console.warn('드라이브 설정을 불러오지 못했습니다.', e); }
+}
+function saveDriveConfig() {
+  try {
+    localStorage.setItem(DRIVE_LS_KEY, JSON.stringify({
+      clientId: drive.clientId || '', autoSave: !!drive.autoSave, format: drive.format === 'md' ? 'md' : 'gdoc',
+      folderId: drive.folderId || null, linked: !!drive.linked,
+    }));
+  } catch (e) { toast('브라우저 저장 공간을 쓸 수 없어 드라이브 설정을 저장하지 못했어요.'); }
+}
+function driveIsConnected() { return !!(drive.token && Date.now() < drive.tokenExp - 20000); }
+function shouldAutoUploadDrive() { return !!(drive.clientId && drive.autoSave && (driveIsConnected() || drive.linked)); }
+
+function loadGisScript() {
+  const ok = () => !!(window.google && window.google.accounts && window.google.accounts.oauth2 && window.google.accounts.oauth2.initTokenClient);
+  if (ok()) return Promise.resolve(true);
+  if (drive.gisPromise) return drive.gisPromise;
+  drive.gisPromise = new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (!done) { done = true; resolve(v); } };
+    try {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true; s.defer = true;
+      s.onload = () => finish(ok());
+      s.onerror = () => { drive.gisPromise = null; finish(false); };
+      document.head.appendChild(s);
+      setTimeout(() => finish(ok()), 12000);
+    } catch (e) { drive.gisPromise = null; finish(false); }
+  });
+  return drive.gisPromise;
+}
+function requestDriveToken({ interactive = true } = {}) {
+  return new Promise(async resolve => {
+    const loaded = await loadGisScript();
+    if (!loaded) { drive.lastError = 'Google 로그인 스크립트를 불러오지 못했어요. (네트워크·광고 차단 확인)'; resolve(false); return; }
+    const cid = (drive.clientId || '').trim();
+    if (!cid) { drive.lastError = 'Google OAuth Client ID를 먼저 입력해 주세요.'; resolve(false); return; }
+    try {
+      if (!drive.tokenClient || drive.tokenClientId !== cid) {
+        drive.tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: DRIVE_SCOPE,
+          callback: (resp) => {
+            const done = drive._tokenWait; drive._tokenWait = null;
+            if (resp && resp.access_token) {
+              drive.token = resp.access_token;
+              drive.tokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+              drive.connectedAt = new Date().toISOString();
+              drive.lastError = '';
+              if (done) done(true);
+            } else {
+              drive.lastError = (resp && (resp.error_description || resp.error)) || 'Google 인증이 취소되었어요.';
+              if (done) done(false);
+            }
+          },
+          error_callback: (err) => {
+            const done = drive._tokenWait; drive._tokenWait = null;
+            drive.lastError = (err && (err.message || err.type)) || 'Google 로그인 창이 닫혔어요.';
+            if (done) done(false);
+          },
+        });
+        drive.tokenClientId = cid;
+      }
+      drive._tokenWait = resolve;
+      if (interactive) drive.tokenClient.requestAccessToken({ prompt: '' });
+      else drive.tokenClient.requestAccessToken({ prompt: '' });
+    } catch (e) {
+      drive._tokenWait = null;
+      drive.lastError = (e && e.message) || String(e);
+      resolve(false);
+    }
+  });
+}
+async function driveEnsureToken() {
+  if (driveIsConnected()) return true;
+  if (!drive.clientId) return false;
+  // 액세스 토큰 만료 시 조용히 재인증 시도 (이미 동의한 적 있으면 팝업 없이 발급)
+  const ok = await requestDriveToken({ interactive: false });
+  updateDriveStatusUI();
+  return ok;
+}
+function setDriveBusy(b) {
+  drive.busy = !!b;
+  [el.btnDriveConnect, el.btnDriveDisconnect, el.btnDriveSave, el.btnDriveSyncAll].forEach(btn => { if (btn) btn.disabled = !!b; });
+  if (el.btnDriveConnect) el.btnDriveConnect.textContent = b ? '☁️ 처리 중...' : 'Google 드라이브 연결';
+  if (el.btnDriveSyncAll) el.btnDriveSyncAll.textContent = b ? '☁️ 동기화 중...' : '☁️ 드라이브 전체 동기화';
+}
+function updateDriveStatusUI() {
+  const connected = driveIsConnected();
+  const linked = !!(drive.clientId && drive.linked);
+  let text, cls, hint, hintModal;
+  if (connected) {
+    text = '연결됨 · AI 팀 회의실 기록'; cls = 'on';
+    hint = `자동 저장 ${drive.autoSave ? 'ON' : 'OFF'} · 포맷 ${drive.format === 'md' ? '마크다운(.md)' : 'Google 문서(Doc)'} — 회의가 끝나면 「${DRIVE_FOLDER_NAME}」 폴더에 자동 업로드돼요.`;
+    hintModal = `연결됨 — 회의가 끝날 때마다 「${DRIVE_FOLDER_NAME}」 폴더에 ${drive.format === 'md' ? '마크다운(.md) 파일' : 'Google 문서(Doc)'}로 자동 저장돼요.`;
+  } else if (linked) {
+    text = '연결 만료 · 다시 연결 필요'; cls = 'warn';
+    hint = 'Google 드라이브 토큰이 만료됐어요 — ☁️ 드라이브 설정에서 다시 연결하면 이어서 자동 저장돼요.';
+    hintModal = '토큰이 만료됐어요 — Google 드라이브 연결을 눌러 다시 연결해 주세요.';
+  } else if (drive.clientId) {
+    text = '미연결'; cls = 'off';
+    hint = 'Client ID가 저장돼 있어요 — ☁️ 드라이브 설정에서 Google 드라이브 연결을 누르면 바로 연결돼요.';
+    hintModal = 'Client ID가 저장돼 있어요 — Google 드라이브 연결을 눌러 주세요.';
+  } else {
+    text = '미연결'; cls = 'off';
+    hint = 'Google 드라이브를 연결하면 회의록을 자동으로 문서로 저장해요.';
+    hintModal = '아직 Google 드라이브에 연결되지 않았어요 — Client ID를 넣고 연결해 주세요.';
+  }
+  [el.driveStatusBadge, el.driveStatusBadgeModal].forEach(b => { if (b) { b.textContent = text; b.className = 'drive-status-badge ' + cls; } });
+  if (el.driveStripHint) el.driveStripHint.textContent = hint;
+  if (el.driveStatusHint) el.driveStatusHint.textContent = hintModal;
+  if (el.btnDriveConnect) el.btnDriveConnect.hidden = connected;
+  if (el.btnDriveDisconnect) el.btnDriveDisconnect.hidden = !(connected || linked);
+  if (el.driveLastMsg) el.driveLastMsg.textContent = drive.lastError ? `마지막 오류: ${drive.lastError}` : '';
+}
+function syncDriveForm() {
+  if (el.driveClientId) el.driveClientId.value = drive.clientId || '';
+  if (el.driveAutoToggle) el.driveAutoToggle.checked = !!drive.autoSave;
+  document.querySelectorAll('#driveModal input[name="driveFormat"]').forEach(r => { r.checked = (r.value === drive.format); });
+}
+function readDriveForm() {
+  if (el.driveClientId) drive.clientId = el.driveClientId.value.trim();
+  if (el.driveAutoToggle) drive.autoSave = !!el.driveAutoToggle.checked;
+  const sel = document.querySelector('#driveModal input[name="driveFormat"]:checked');
+  drive.format = (sel && sel.value === 'md') ? 'md' : 'gdoc';
+}
+function openDriveModal() {
+  syncDriveForm();
+  updateDriveStatusUI();
+  showModal('driveModal');
+}
+function saveDriveSettings() {
+  const prevId = drive.clientId;
+  readDriveForm();
+  if (drive.clientId && !DRIVE_CLIENT_ID_RE.test(drive.clientId)) {
+    toast('⚠️ Client ID 형식이 올바르지 않아요 — …apps.googleusercontent.com 으로 끝나야 해요.', 3400);
+    return;
+  }
+  if (prevId !== drive.clientId) { drive.tokenClient = null; drive.tokenClientId = ''; drive.token = null; drive.tokenExp = 0; }
+  saveDriveConfig();
+  updateDriveStatusUI();
+  toast('☁️ 드라이브 설정을 저장했어요 (이 브라우저에만 저장)');
+}
+async function driveConnect() {
+  readDriveForm();
+  const cid = (drive.clientId || '').trim();
+  if (!cid) { toast('Google OAuth Client ID를 먼저 입력해 주세요.'); if (el.driveClientId) el.driveClientId.focus(); return false; }
+  if (!DRIVE_CLIENT_ID_RE.test(cid)) { toast('⚠️ Client ID 형식이 올바르지 않아요 — …apps.googleusercontent.com 으로 끝나야 해요.', 3400); return false; }
+  if (drive.busy) return false;
+  drive.clientId = cid;
+  drive.lastError = '';
+  setDriveBusy(true);
+  const ok = await requestDriveToken({ interactive: true });
+  setDriveBusy(false);
+  if (!ok) {
+    updateDriveStatusUI();
+    toast('⚠️ Google 드라이브 연결에 실패했어요' + (drive.lastError ? ' — ' + drive.lastError : ''), 3800);
+    return false;
+  }
+  drive.linked = true;
+  drive.autoSave = true; // 연결 시 기본 ON
+  saveDriveConfig();
+  syncDriveForm();
+  updateDriveStatusUI();
+  toast('☁️ Google 드라이브에 연결됐어요 — AI 팀 회의실 기록', 3000);
+  return true;
+}
+function driveDisconnect() {
+  const t = drive.token;
+  drive.token = null; drive.tokenExp = 0; drive.connectedAt = null;
+  drive.folderId = null; drive.linked = false; drive.lastError = '';
+  saveDriveConfig();
+  if (t && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+    try { window.google.accounts.oauth2.revoke(t, () => {}); } catch (e) { /* noop */ }
+  }
+  updateDriveStatusUI();
+  toast('☁️ Google 드라이브 연결을 해제했어요 (저장된 Client ID는 유지)');
+}
+
+class DriveError extends Error {
+  constructor(message, code, status) { super(message); this.name = 'DriveError'; this.code = code || 'DRIVE'; this.status = status || 0; }
+}
+async function driveFetch(url, opts = {}) {
+  if (!drive.token) throw new DriveError('Google 드라이브 재인증이 필요해요.', 'REAUTH');
+  const headers = Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + drive.token });
+  let res;
+  try { res = await fetch(url, Object.assign({}, opts, { headers })); }
+  catch (e) { throw new DriveError('드라이브에 연결하지 못했어요. (네트워크 오류)', 'NETWORK'); }
+  if (res.status === 401) {
+    drive.token = null; drive.tokenExp = 0;
+    throw new DriveError('액세스 토큰이 만료됐어요. 다시 연결해 주세요.', 'REAUTH', 401);
+  }
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const j = await res.json();
+      detail = (j && j.error && (j.error.message || j.error.status)) || '';
+    } catch (e) { /* noop */ }
+    throw new DriveError(`드라이브 요청 실패 (HTTP ${res.status})${detail ? ' · ' + detail : ''}`, res.status === 404 ? 'NOT_FOUND' : 'HTTP', res.status);
+  }
+  return res;
+}
+async function driveEnsureFolder() {
+  if (drive.folderId) return drive.folderId;
+  const q = `name='${DRIVE_FOLDER_NAME.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+  const url = `${DRIVE_API}?q=${encodeURIComponent(q)}&spaces=drive&fields=${encodeURIComponent('files(id,name,webViewLink)')}&pageSize=10`;
+  const res = await driveFetch(url);
+  const data = await res.json().catch(() => ({}));
+  const hit = (data.files || [])[0];
+  if (hit && hit.id) { drive.folderId = hit.id; saveDriveConfig(); return hit.id; }
+  const cres = await driveFetch(DRIVE_API + '?fields=' + encodeURIComponent('id,name,webViewLink'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({ name: DRIVE_FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }),
+  });
+  const cdata = await cres.json().catch(() => ({}));
+  if (!cdata.id) throw new DriveError('드라이브에 「' + DRIVE_FOLDER_NAME + '」 폴더를 만들지 못했어요.', 'FOLDER');
+  drive.folderId = cdata.id; saveDriveConfig();
+  return cdata.id;
+}
+function driveSafeName(t) {
+  const s = String(t || '회의록').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70);
+  return s || '회의록';
+}
+function driveFileName(rec, format) {
+  const d = new Date(rec.createdAt || Date.now()); const p = x => String(x).padStart(2, '0');
+  const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}`;
+  const base = `AI 팀 회의실 - ${driveSafeName(rec.topic || rec.title)} - ${stamp}`;
+  return format === 'md' ? base + '.md' : base;
+}
+async function driveUploadMarkdown(md, name, format) {
+  const folderId = await driveEnsureFolder();
+  const isMd = format === 'md';
+  const boundary = '-------aitr' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const meta = { name, parents: [folderId], mimeType: isMd ? MD_MIME : DOC_MIME };
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${md}\r\n--${boundary}--`;
+  const url = `${DRIVE_UPLOAD_API}?uploadType=multipart&fields=${encodeURIComponent('id,name,mimeType,webViewLink,createdTime')}`;
+  const res = await driveFetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data.id) throw new DriveError('드라이브 업로드 응답에 파일 ID가 없어요.', 'UPLOAD');
+  return data;
+}
+async function uploadRecordToDrive(id, { manual = false, auto = false, quiet = false } = {}) {
+  const rec = historyGet(id);
+  if (!rec) return { ok: false, reason: 'not_found' };
+  if (!drive.clientId) {
+    if (manual) { toast('☁️ Google 드라이브 설정에서 Client ID를 먼저 입력해 주세요.'); openDriveModal(); }
+    return { ok: false, reason: 'no_client' };
+  }
+  if (drive.busy) {
+    if (manual) toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.', 1800);
+    return { ok: false, reason: 'busy' };
+  }
+  setDriveBusy(true);
+  try {
+    const tokenOk = await driveEnsureToken();
+    if (!tokenOk) {
+      rec.driveError = 'reauth';
+      rec.updatedAt = new Date().toISOString();
+      await historyPut(rec);
+      updateDriveStatusUI();
+      if (!quiet) toast('⚠️ 로컬 저장 완료 · 드라이브 재연결 필요 — ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.', 3800);
+      return { ok: false, reason: 'reauth' };
+    }
+    const md = rec.markdown || markdownForRecord(rec);
+    const format = drive.format === 'md' ? 'md' : 'gdoc';
+    const fname = driveFileName(rec, format);
+    let data;
+    try {
+      data = await driveUploadMarkdown(md, fname, format);
+    } catch (e) {
+      if (e && e.code === 'NOT_FOUND' && drive.folderId) {
+        // 캐시된 폴더가 드라이브에서 삭제된 경우 — 폴더를 다시 찾아 1회 재시도
+        drive.folderId = null; saveDriveConfig();
+        data = await driveUploadMarkdown(md, fname, format);
+      } else throw e;
+    }
+    rec.driveFileId = data.id;
+    rec.driveUrl = data.webViewLink || `https://drive.google.com/file/d/${data.id}/view`;
+    rec.driveSyncedAt = new Date().toISOString();
+    rec.driveFormat = format;
+    rec.driveError = null;
+    rec.updatedAt = new Date().toISOString();
+    await historyPut(rec);
+    if (!quiet) {
+      if (manual) toast(`☁️ 드라이브에 저장됐어요 — 「${rec.topic}」`, 3000);
+      else toast('☁️ Google 드라이브에도 자동 저장됨', 3000);
+    }
+    return { ok: true, rec };
+  } catch (e) {
+    if (e && e.code === 'REAUTH') {
+      drive.token = null; drive.tokenExp = 0;
+      rec.driveError = 'reauth';
+      rec.updatedAt = new Date().toISOString();
+      await historyPut(rec);
+      if (!quiet) toast('⚠️ 로컬 저장 완료 · 드라이브 재연결 필요 — ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.', 3800);
+      return { ok: false, reason: 'reauth' };
+    }
+    rec.driveError = (e && e.message) || '드라이브 업로드 실패';
+    rec.updatedAt = new Date().toISOString();
+    await historyPut(rec);
+    if (!quiet) toast('⚠️ 드라이브 업로드 실패 — 로컬에는 저장돼 있어요.' + (e && e.message ? ` (${e.message})` : ''), 3800);
+    return { ok: false, reason: 'error', error: e };
+  } finally {
+    setDriveBusy(false);
+    updateDriveStatusUI();
+  }
+}
+async function driveSyncAll() {
+  const targets = history.records.filter(r => !r.driveFileId);
+  if (!targets.length) { toast('모든 회의가 이미 드라이브에 저장돼 있어요 ☁️'); return; }
+  if (!drive.clientId) { openDriveModal(); toast('☁️ Google 드라이브 설정에서 Client ID를 먼저 입력해 주세요.'); return; }
+  if (drive.busy) { toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.'); return; }
+  let ok = 0, fail = 0;
+  for (let i = 0; i < targets.length; i++) {
+    toast(`☁️ 드라이브 전체 동기화 중... (${i + 1}/${targets.length})`, 2000);
+    const r = await uploadRecordToDrive(targets[i].id, { manual: false, quiet: true });
+    if (r && r.ok) ok++; else fail++;
+    if (r && r.reason === 'reauth') { fail += targets.length - i - 1; break; }
+    if (r && r.reason === 'busy') break;
+  }
+  renderHistoryList();
+  toast(`☁️ 드라이브 전체 동기화 — 성공 ${ok}건${fail ? ` · 실패/보류 ${fail}건` : ''}`, 3600);
 }
 
 /* ---------------- 마크다운-lite 렌더러 ---------------- */
@@ -1395,12 +2319,27 @@ function beginRun(kind, topic) {
   state.messages = [];
   state.conclusion = null;
   state.checkedActions = new Set();
+  const cont = state.continuation ? JSON.parse(JSON.stringify(state.continuation)) : null;
   state.run = { topic, mode: state.mode, kind, startedAt: new Date(), compact: !!state.summaryCompress,
-    rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix };
+    rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix,
+    participants: snapshotParticipants(), continuation: cont, historyId: null };
+  state.activeRecordId = null;
   state.messages.push({
     type: 'topic', topic, modeName: MODES[state.mode].name, demo: kind === 'demo', at: new Date(),
     compact: !!state.summaryCompress, mode: state.mode, rebutCount: state.rebutCount, lensMix: !!state.lensMix,
   });
+  if (cont) {
+    const lines = [];
+    if (cont.summary && cont.summary.length) lines.push('**핵심 결론**: ' + cont.summary.join(' / '));
+    if (cont.issues && cont.issues.length) lines.push('**남은 쟁점**: ' + cont.issues.join(' / '));
+    if (cont.actions && cont.actions.length) lines.push('**액션 아이템**: ' + cont.actions.join(' / '));
+    state.messages.push({
+      type: 'notice', icon: '↩',
+      text: `**이전 회의 「${cont.title}」에서 이어서 진행합니다.** 이전 회의의 핵심 결론·쟁점을 다음 회의 입력 컨텍스트로 자동 첨부했어요.\n` + lines.join('\n'),
+    });
+  }
+  state.continuation = null;
+  syncContinuationUI();
   renderTimeline();
   renderConclusion();
   updateRunButtons();
@@ -1421,6 +2360,9 @@ function endRun(aborted) {
   if (!aborted && state.conclusion && isNarrow()) {
     requestAnimationFrame(() => scrollIntoViewWithBar(el.conclusionWrap.querySelector('.conclusion')));
   }
+  if (state.run) state.run.endedAt = new Date();
+  // 📚 회의가 끝나면 보관함에 자동 저장 (데모 포함 · 데모 토글 OFF면 데모 제외)
+  finalizeMeetingRecord(aborted);
 }
 
 /* ---------------- 데모 모의 회의 ---------------- */
@@ -1677,6 +2619,8 @@ function buildMemberPrompt(member, kind) {
   const parts = [];
   parts.push(`[회의 주제] ${state.run.topic}`);
   parts.push(`[진행 방식] ${MODES[mode].name}`);
+  const contLine = continuationBlock();
+  if (contLine) parts.push(contLine);
   const rc = clampRebutt(state.run.rebutCount || state.rebutCount);
   const rInfo = mode === 'debate3' ? roundInfoFor(kind) : null;
   if (rInfo) {
@@ -1738,7 +2682,8 @@ function buildPmPrompt() {
 
 ## 바로 실행할 액션 아이템
 - [ ] (바로 할 수 있는 구체적 행동 3~6개)`;
-  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
+  const contLine = continuationBlock();
+  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}\n\n${contLine ? contLine + '\n\n' : ''}${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
 }
 
 function effectiveProxy() {
@@ -2174,29 +3119,36 @@ async function startReal() {
 }
 
 /* ---------------- 마크다운 내보내기 / 초기화 ---------------- */
-function buildMarkdown() {
-  const run = state.run;
-  const topic = run ? run.topic : (el.topicInput.value || '').trim();
-  const mode = run ? run.mode : state.mode;
-  const kind = run ? run.kind : 'demo';
-  const rc = clampRebutt(run && run.rebutCount ? run.rebutCount : state.rebutCount);
+/* 회의록 마크다운 — 현재 화면(state) 또는 보관함 레코드(rec) 어느 쪽으로도 만들 수 있게 공통화 */
+function buildMarkdownFromData(d) {
+  const run = d.run || null;
+  const topic = d.topic || '';
+  const mode = MODES[d.mode] ? d.mode : ((run && MODES[run.mode]) ? run.mode : 'relay');
+  const kind = d.kind || 'demo';
+  const rc = clampRebutt(d.rebutCount || (run && run.rebutCount) || 1);
   const rmap = debate3RoundMap(rc);
+  const messages = d.messages || [];
+  const conclusion = d.conclusion || null;
+  const checked = d.checkedActions || new Set();
+  const participants = d.participants || [];
   const L = [];
   L.push('# 🤖 AI 팀 회의실 — 회의록');
   L.push('');
   L.push(`- **주제**: ${topic}`);
   L.push(`- **진행 방식**: ${MODES[mode].name}${mode === 'debate3' ? ` (반박 ${rc}회)` : ''} — ${MODES[mode].desc}`);
-  L.push(`- **일시**: ${formatDateTime(run ? run.startedAt : new Date())}`);
+  L.push(`- **일시**: ${formatDateTime(run && run.startedAt ? run.startedAt : new Date())}`);
   L.push(`- **응답 구분**: ${kind === 'demo' ? '데모/모의 응답 (실제 AI 호출·과금 없음)' : '실제 API 호출 (API 사용료 발생)'}`);
   L.push(`- **라운드 요약 압축**: ${run && run.compact === false ? 'OFF (이전 발언 전문 전달)' : 'ON (이전 발언을 핵심 요약으로 압축해 전달)'}`);
   L.push(`- **관점 엇갈리게 배치**: ${run && run.lensMix === false ? 'OFF' : 'ON'}`);
-  L.push(`- **참석 팀원**: ${state.members.filter(m => m.enabled).map(m => { const L2 = getLens(m); return `${m.name}(${memberRole(m)}${m.id !== 'pm' && L2 ? ' · ' + L2.icon + ' ' + L2.name : ''})`; }).join(', ') || '-'}`);
+  L.push(`- **참석 팀원**: ${participants.length ? participants.map(p => `${p.name}(${p.role || '팀원'}${p.lens ? ' · ' + p.lens : ''})`).join(', ') : '-'}`);
+  if (d.continuation && d.continuation.title) L.push(`- **이전 회의 이어받기**: 「${d.continuation.title}」의 핵심 결론·쟁점을 맥락으로 첨부`);
   L.push('');
   L.push('## 대화 기록');
   L.push('');
   let n = 0;
-  for (const msg of state.messages) {
+  for (const msg of messages) {
     if (msg.type === 'divider') { L.push(`### — ${msg.label} —`); L.push(''); continue; }
+    if (msg.type === 'notice') { L.push(`> ${String(msg.text || '').replace(/\n/g, '\n> ')}`); L.push(''); continue; }
     if (msg.type !== 'msg' || msg.typing) continue;
     n++;
     const rInfo = msg.round && rmap[msg.round];
@@ -2208,23 +3160,51 @@ function buildMarkdown() {
     L.push(msg.text || '');
     L.push('');
   }
-  const c = state.conclusion;
-  if (c) {
+  if (conclusion) {
     L.push('## 최종 결론');
     L.push('');
-    L.push(`### ✅ ${c.mode === 'debate3' ? (c.rebutCount || 1) + '회 반박을 통과한 최종 합의안' : '최종 합의 요약'}`);
-    c.summary.forEach(x => L.push(`- ${x}`));
+    L.push(`### ✅ ${conclusion.mode === 'debate3' ? (conclusion.rebutCount || 1) + '회 반박을 통과한 최종 합의안' : '최종 합의 요약'}`);
+    (conclusion.summary || []).forEach(x => L.push(`- ${x}`));
     L.push('');
     L.push('### ⚠️ 남은 쟁점');
-    (c.issues.length ? c.issues : ['없음']).forEach(x => L.push(`- ${x}`));
+    ((conclusion.issues && conclusion.issues.length ? conclusion.issues : ['없음'])).forEach(x => L.push(`- ${x}`));
     L.push('');
-    L.push(`### 🚀 ${c.mode === 'debate3' ? '실행 체크리스트' : '바로 실행할 액션 아이템'}`);
-    (c.actions.length ? c.actions : ['없음']).forEach((x, i) => L.push(`- [${state.checkedActions.has(i) ? 'x' : ' '}] ${x}`));
+    L.push(`### 🚀 ${conclusion.mode === 'debate3' ? '실행 체크리스트' : '바로 실행할 액션 아이템'}`);
+    ((conclusion.actions && conclusion.actions.length ? conclusion.actions : ['없음'])).forEach((x, i) => L.push(`- [${checked.has(i) ? 'x' : ' '}] ${x}`));
     L.push('');
   }
   L.push('---');
   L.push('_AI 팀 회의실 시안 · API 키는 브라우저(localStorage)에만 저장 · 서버 없음_');
   return L.join('\n');
+}
+function buildMarkdown() {
+  const run = state.run;
+  const topic = run ? run.topic : (el.topicInput.value || '').trim();
+  const mode = run ? run.mode : state.mode;
+  const kind = run ? run.kind : 'demo';
+  const rc = clampRebutt(run && run.rebutCount ? run.rebutCount : state.rebutCount);
+  return buildMarkdownFromData({
+    run, topic, mode, kind, rebutCount: rc,
+    messages: state.messages,
+    conclusion: state.conclusion,
+    checkedActions: state.checkedActions,
+    participants: (run && run.participants && run.participants.length) ? run.participants : snapshotParticipants(),
+    continuation: (run && run.continuation) ? run.continuation : state.continuation,
+  });
+}
+function markdownForRecord(rec) {
+  if (!rec) return '';
+  const rc = rec.mode === 'debate3' ? clampRebutt(rec.rebRounds || 1) : null;
+  return buildMarkdownFromData({
+    run: { topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', startedAt: rec.createdAt, compact: rec.compact !== false, lensMix: rec.lensMix !== false, rebutCount: rc },
+    topic: rec.topic || rec.title || '',
+    mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', rebutCount: rc,
+    messages: rec.messages || [],
+    conclusion: rec.conclusion || null,
+    checkedActions: new Set(rec.checkedActions || []),
+    participants: rec.participants || [],
+    continuation: rec.continuedFrom || null,
+  });
 }
 async function copyMarkdown() {
   const md = buildMarkdown();
@@ -2260,6 +3240,7 @@ function resetConversation() {
   state.conclusion = null;
   state.checkedActions = new Set();
   state.run = null;
+  state.activeRecordId = null;
   state.status = 'idle';
   renderTimeline();
   renderConclusion();
@@ -2269,7 +3250,7 @@ function resetConversation() {
 
 /* ---------------- 모달 ---------------- */
 function updateBodyScrollLock() {
-  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden;
+  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden);
   document.body.style.overflow = anyOpen ? 'hidden' : '';
 }
 function showModal(id) {
@@ -2655,8 +3636,57 @@ function bindEvents() {
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (!el.driveModal.hidden) { closeModal('driveModal'); return; }
+    if (!el.historyBackdrop.hidden) { closeModal('historyBackdrop'); return; }
     if (!el.apiModal.hidden) closeModal('apiModal');
     if (!el.costModal.hidden) closeModal('costModal');
+  });
+
+  // 📚 회의 기록 보관함
+  el.btnHistory.addEventListener('click', openHistory);
+  el.archiveSavedChip.addEventListener('click', openHistory);
+  el.btnClearContinuation.addEventListener('click', () => {
+    state.continuation = null;
+    syncContinuationUI();
+    toast('↩ 이어받기를 해제했어요');
+  });
+  el.historyBackdrop.addEventListener('click', e => { if (e.target === el.historyBackdrop) closeModal('historyBackdrop'); });
+  el.histSearch.addEventListener('input', renderHistoryList);
+  el.histModeFilter.addEventListener('change', renderHistoryList);
+  el.histKindFilter.addEventListener('change', renderHistoryList);
+  el.histSort.addEventListener('change', renderHistoryList);
+  el.histList.addEventListener('click', onHistoryListClick);
+  el.histAutoSaveDemo.addEventListener('change', () => {
+    state.autoSaveDemo = !!el.histAutoSaveDemo.checked;
+    saveState();
+    renderHistoryList();
+    toast(state.autoSaveDemo ? '데모 회의도 자동 저장해요 💾' : '데모 회의는 자동 저장하지 않아요 (실제 API 회의만 저장)');
+  });
+  el.btnBackupJson.addEventListener('click', downloadBackupJson);
+  el.btnRestoreJson.addEventListener('click', () => { el.histRestoreFile.value = ''; el.histRestoreFile.click(); });
+  el.histRestoreFile.addEventListener('change', () => {
+    const f = el.histRestoreFile.files && el.histRestoreFile.files[0];
+    if (f) restoreHistoryJson(f);
+  });
+  el.btnExportAllMd.addEventListener('click', downloadAllMarkdown);
+  el.btnDriveSyncAll.addEventListener('click', driveSyncAll);
+
+  // ☁️ Google 드라이브 설정
+  el.btnDriveSettings.addEventListener('click', openDriveModal);
+  el.driveModal.addEventListener('click', e => { if (e.target === el.driveModal) closeModal('driveModal'); });
+  el.btnDriveGuide.addEventListener('click', () => { el.driveGuide.hidden = !el.driveGuide.hidden; });
+  el.btnDriveSave.addEventListener('click', saveDriveSettings);
+  el.btnDriveConnect.addEventListener('click', driveConnect);
+  el.btnDriveDisconnect.addEventListener('click', driveDisconnect);
+  el.driveAutoToggle.addEventListener('change', () => {
+    drive.autoSave = !!el.driveAutoToggle.checked;
+    saveDriveConfig();
+    updateDriveStatusUI();
+  });
+  el.driveFormatList.addEventListener('change', () => {
+    readDriveForm();
+    saveDriveConfig();
+    updateDriveStatusUI();
   });
 
   // API 설정 모달 내부
@@ -2744,6 +3774,7 @@ function syncCompressUI() {
 function init() {
   cacheDom();
   loadState();
+  loadDriveConfig();
   // 주제 초기값 (비어 있으면 기본 예시)
   if (!el.topicInput.value.trim()) el.topicInput.value = DEFAULT_TOPIC;
   renderMembers();
@@ -2753,11 +3784,19 @@ function init() {
   syncLensUI();
   syncCompressUI();
   syncEstimate();
+  syncContinuationUI();
+  syncDriveForm();
+  updateDriveStatusUI();
+  syncHistoryOptions();
   renderTimeline();
   renderConclusion();
   updateRunButtons();
   bindEvents();
+  historyInit();
 }
+
+/* 검증·디버그용 읽기 핸들 (같은 페이지 안에서만 보임) */
+window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList, uploadRecordToDrive, markdownForRecord, openHistory, openDriveModal };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
