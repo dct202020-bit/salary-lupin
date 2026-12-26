@@ -129,6 +129,7 @@
     subPreset: 'shorts', subPos: 'bottom', subSize: 1, accent: '#FFD84D', subsOn: true,
     voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
     mood: 'pop', bgmVol: 0.5,
+    editMode: 'story', storyboard: null, viewMode: 'cuts',
     exporting: false
   };
   const getMedia = (id) => state.media.find((m) => m.id === id);
@@ -847,7 +848,7 @@
         } else skipped++;
       } catch (err) { console.warn('파일 로드 실패:', f && f.name, err); skipped++; }
     }
-    renderMediaList(); updateEmptyHint();
+    renderMediaList(); renderSourceCards(); updateEmptyHint();
     if (added) toast('소스 ' + added + '개를 추가했어요' + (skipped ? ' (' + skipped + '개 건너뜀)' : '') + '. [✨ AI 자동 컷편집]을 눌러 주세요');
     else if (skipped) toast('불러오지 못한 파일이 있어요 (이미지 · MP4/WebM/MOV 영상만 지원)');
   }
@@ -856,10 +857,11 @@
     pause();
     state.media = createSampleMedia();
     state.cuts = []; state.time = 0; state.lastCutKey = null;
+    state.storyboard = null; state.viewMode = 'cuts';
     $('#scriptInput').value = '';
     resetAutoScriptState();
-    renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
-    toast('✨ 샘플 프로젝트를 불러왔어요. 이제 [AI 자동 컷편집]을 눌러 보세요!');
+    renderMediaList(); renderSourceCards(); renderStoryboard(); renderCuts(); updateTimeline(); render(); updateTransport();
+    toast('✨ 샘플 프로젝트를 불러왔어요. [🎬 영상 정밀 분석 & 스토리보드 짜기] 또는 [✨ AI 자동 컷편집]을 눌러 보세요!');
   }
 
   function removeMedia(id) {
@@ -867,8 +869,9 @@
     if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } }
     state.media = state.media.filter((x) => x.id !== id);
     state.cuts = state.cuts.filter((c) => c.mediaId !== id);
+    state.storyboard = null;
     if (state.time > totalDuration()) state.time = totalDuration();
-    renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
+    renderMediaList(); renderSourceCards(); renderStoryboard(); renderCuts(); updateTimeline(); render(); updateTransport();
   }
 
   function renderMediaList() {
@@ -1080,6 +1083,7 @@
       }
       log('✨ 새 컷에 맞춘 대본은 [✨ 맞춤 자막 생성 (기본 모드)] 또는 [✨ 영상 분석해서 맞춤 자막 생성]에서 다시 생성할 수 있어요 (직접 쓴 대본은 덮어쓰지 않음)', 'done');
       renderCuts(); updateTimeline(); render(); updateTransport();
+      setViewMode('cuts', true);
       toast('✨ ' + cuts.length + '컷 자동 편집 완료! ▶ 재생을 눌러 확인하세요');
     } catch (err) {
       console.error(err);
@@ -1334,6 +1338,7 @@
     }
     const toggle = $('#geminiKeyToggle'); const gk = $('#geminiKey');
     if (toggle && gk) toggle.textContent = gk.type === 'text' ? '🙈 숨기기' : '👁 보기';
+    updateEngineNote();
   }
   function saveGeminiKey() {
     const el = $('#geminiKey'); const v = el ? String(el.value || '').trim() : '';
@@ -1582,7 +1587,13 @@
     rows.forEach((r) => {
       const cut = state.cuts[r.idx]; if (!cut) return;
       cut.text = r.text;
-      cut.basis = { mode: info.mode, role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed || '', reason: r.reason || '', source: r.source || '', model: info.model || '', tone: info.tone || '' };
+      const prevB = cut.basis || {};
+      if (prevB.mode === 'storyboard') {
+        // 스토리보드 엔진이 배치한 메타(아크·태그·선정 이유)를 유지한 채 자막 근거만 붙인다
+        cut.basis = Object.assign({}, prevB, { localText: true, role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed || prevB.observed || '', source: r.source || '', tone: info.tone || '' });
+      } else {
+        cut.basis = { mode: info.mode, role: r.role, dur: round(cut.duration, 1), chars: r.chars, observed: r.observed || '', reason: r.reason || '', source: r.source || '', model: info.model || '', tone: info.tone || '' };
+      }
     });
     const scriptText = state.cuts.map((c) => c.text || '').join('\n');
     $('#scriptInput').value = scriptText;
@@ -2165,6 +2176,1213 @@
     }
   }
 
+
+  // ============================================================
+  //  v0.5 — Event analysis + Storyboard engine (CapCut/VLLO-style)
+  //  · 로컬: 실제 픽셀(장면 전환·움직임·선명도·단색/정지) + 오디오 RMS 신호 계산 (0원)
+  //  · Gemini Vision: 이벤트 후보 키프레임을 실제로 읽어 맥락 스토리보드 재구성
+  // ============================================================
+  const EDIT_MODES = {
+    highlight: { id: 'highlight', emoji: '🎯', name: '핵심 이벤트 하이라이트', desc: '오디오·움직임·선명도·중요도 점수가 높은 이벤트 구간만 압축', detail: '점수 상위 구간만 · 1.0~2.8초 컷' },
+    story: { id: 'story', emoji: '📖', name: '기승전결 스토리보드', desc: '도입 훅 → 전개 → 핵심 이벤트/클라이맥스 → 마무리 흐름으로 컷을 재배열', detail: '4아크 재배열 · 맥락별 길이 배분' },
+    silence: { id: 'silence', emoji: '✂️', name: '무음·지루한 구간 자동 컷', desc: '말소리/이벤트 없는 빈 구간과 흐림·흔들림 구간을 점프컷으로 자동 제거', detail: '제외 구간 삭제 · 남은 구간 연결' },
+    rhythm: { id: 'rhythm', emoji: '⚡', name: '리듬·비트 빠른 컷', desc: '선택한 BGM 분위기에 맞춘 1.0~2.0초 짧은 임팩트 컷 위주로 교차 편집', detail: '비트 스냅 · 소스 교차 · 1.0~2.0초' }
+  };
+  const ARC_LIST = ['hook', 'setup', 'highlight', 'ending'];
+  const ARC_LABEL = { hook: '🪝 도입 훅', setup: '🧭 전개', highlight: '🔥 핵심 이벤트', ending: '🎬 마무리' };
+  const ARC_NAME = { hook: '도입 훅', setup: '전개', highlight: '핵심 이벤트', ending: '마무리' };
+  const EXCLUDE_LABEL = { silence: '무음', blur: '흐림·흔들림', static: '정지·저움직임', dead: '검정·단색 화면', ai: 'AI 제외 추천', manual: '직접 제외' };
+  const SB_TAG = {
+    audioPeak: { e: '🔊', l: '소리 피크', c: 'audio' },
+    audio: { e: '🔊', l: '소리·음성', c: 'audio' },
+    motion: { e: '🏃', l: '움직임', c: 'motion' },
+    scene: { e: '🎬', l: '장면전환', c: 'scene' },
+    ai: { e: '👁', l: 'AI 사건', c: 'ai' },
+    still: { e: '🖼', l: '사진', c: 'still' },
+    visual: { e: '✨', l: '시각 변화', c: 'visual' }
+  };
+  const EV_W = 96, EV_H = 170;
+  const EV_MAX_SAMPLES = 36, EV_MAX_SEG_SEC = 4.0, SB_MAX_CUTS = 16, SB_MAX_CAND = 16, SB_MAX_STORY_CUTS = 12;
+  const EDIT_MODE_LS = 'cutflow_edit_mode_v1', SB_AUTO_APPLY_LS = 'cutflow_sb_autoapply_v1', VIEW_MODE_LS = 'cutflow_view_mode_v1';
+
+  // ---- 통계 helpers ----
+  function evSorted(arr) { return arr.slice().sort((a, b) => a - b); }
+  function evPercentile(arr, p) {
+    if (!arr || !arr.length) return 0;
+    const s = evSorted(arr); const k = (s.length - 1) * clamp(p, 0, 1);
+    const f = Math.floor(k), c = Math.min(s.length - 1, f + 1);
+    return lerp(s[f], s[c], k - f);
+  }
+  function evTopPct(arr, v) { // 값 v의 상위 백분위(작을수록 상위)
+    if (!arr || !arr.length) return 100;
+    let below = 0; for (const x of arr) if (x < v) below++;
+    return Math.max(1, Math.round(100 - (below / arr.length) * 100));
+  }
+
+  // ---- 프레임 1장의 실제 픽셀 지표: 밝기·분산·움직임(프레임 차)·장면전환(히스토그램+RGB 차)·선명도(라플라시안 분산) ----
+  function evFrameMetrics(data, n, prev) {
+    let sum = 0, sum2 = 0;
+    const hist = new Float32Array(64);
+    const lum = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = i * 4, r = data[j], g = data[j + 1], b = data[j + 2];
+      const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lum[i] = l; sum += l; sum2 += l * l;
+      hist[((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6)]++;
+    }
+    const mean = sum / n;
+    const std = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+    for (let k = 0; k < 64; k++) hist[k] /= n;
+    let motionRaw = 0, rgbDiff = 0, histDist = 0;
+    if (prev) {
+      for (let i = 0; i < n; i++) motionRaw += Math.abs(lum[i] - prev.lum[i]);
+      motionRaw /= n;
+      const pd = prev.data;
+      for (let i = 0; i < n; i++) { const j = i * 4; rgbDiff += Math.abs(data[j] - pd[j]) + Math.abs(data[j + 1] - pd[j + 1]) + Math.abs(data[j + 2] - pd[j + 2]); }
+      rgbDiff /= (n * 3 * 255);
+      for (let k = 0; k < 64; k++) histDist += Math.abs(hist[k] - prev.hist[k]);
+      histDist *= 0.5;
+    }
+    // 그레이스케일 라플라시안 분산(선명도) — 내부 픽셀
+    let lc = 0, cnt = 0;
+    for (let y = 1; y < EV_H - 1; y++) {
+      for (let x = 1; x < EV_W - 1; x++) {
+        const i = y * EV_W + x;
+        const v = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - EV_W] - lum[i + EV_W];
+        lc += v; cnt++;
+      }
+    }
+    lc /= Math.max(1, cnt);
+    let lvar = 0;
+    for (let y = 1; y < EV_H - 1; y++) {
+      for (let x = 1; x < EV_W - 1; x++) {
+        const i = y * EV_W + x;
+        const v = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - EV_W] - lum[i + EV_W] - lc;
+        lvar += v * v;
+      }
+    }
+    lvar /= Math.max(1, cnt);
+    return {
+      lum: mean, std, sharpRaw: lvar, motionRaw, sceneRaw: prev ? (0.65 * histDist + 0.35 * rgbDiff) : 0,
+      hist, lumArr: lum, data: new Uint8ClampedArray(data)
+    };
+  }
+
+  function evAudioAt(env, a, b) {
+    if (!env || !env.vals || !env.vals.length) return { avg: 0, max: 0 };
+    const s = Math.max(0, Math.floor(a / env.step));
+    const e = Math.min(env.vals.length - 1, Math.floor((b - 1e-6) / env.step));
+    let sum = 0, mx = 0, cnt = 0;
+    for (let i = s; i <= e; i++) { const v = env.vals[i] || 0; sum += v; if (v > mx) mx = v; cnt++; }
+    if (!cnt || s > e) { const v = env.vals[Math.min(env.vals.length - 1, Math.max(0, Math.floor(a / env.step)))] || 0; return { avg: v, max: v }; }
+    return { avg: sum / cnt, max: mx };
+  }
+
+  // ---- 영상 1개 멀티 이벤트·씬 분석 (0.5~0.8초 간격, 총 샘플 상한 36) ----
+  async function analyzeMediaEvents(media) {
+    const dur = Math.max(0.2, media.duration || 1);
+    const cv = document.createElement('canvas'); cv.width = EV_W; cv.height = EV_H;
+    const c2 = cv.getContext('2d', { willReadFrequently: true });
+    let step = clamp(dur / 28, 0.5, 0.8);
+    if (dur / step > EV_MAX_SAMPLES) step = dur / EV_MAX_SAMPLES;
+    const nWin = Math.max(1, Math.min(EV_MAX_SAMPLES, Math.round(dur / step)));
+    step = dur / nWin;
+    const env = media.kind === 'video' ? await computeAudioEnv(media) : null;
+    const hasAudio = !!(env && env.vals && env.vals.length);
+    const raws = []; let prev = null;
+    for (let i = 0; i < nWin; i++) {
+      const t = clamp(i * step + step / 2, 0, Math.max(0, dur - 0.03));
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, EV_W, EV_H);
+      if (media.kind === 'sample') media.drawFull(c2, EV_W, EV_H, t);
+      else if (media.kind === 'video' && media.el && media.el.videoWidth) {
+        await seekVideo(media.el, t);
+        const el = media.el; const base = Math.max(EV_W / el.videoWidth, EV_H / el.videoHeight);
+        c2.drawImage(el, (EV_W - el.videoWidth * base) / 2, (EV_H - el.videoHeight * base) / 2, el.videoWidth * base, el.videoHeight * base);
+      }
+      const data = c2.getImageData(0, 0, EV_W, EV_H).data;
+      const m = evFrameMetrics(data, EV_W * EV_H, prev);
+      prev = { lum: m.lumArr, data: m.data, hist: m.hist };
+      raws.push({ t: round(t, 2), lum: m.lum, std: m.std, sharpRaw: m.sharpRaw, motionRaw: m.motionRaw, sceneRaw: m.sceneRaw });
+      await wait(0);
+    }
+    if (media.kind === 'video' && media.el) { try { media.el.currentTime = 0; } catch (e) { } }
+
+    const windows = [];
+    for (let i = 0; i < nWin; i++) {
+      const start = round(i * step, 2), end = round(Math.min(dur, (i + 1) * step), 2);
+      const r = raws[i];
+      const au = hasAudio ? evAudioAt(env, start, end) : { avg: 0, max: 0 };
+      windows.push({ i: i, start: start, end: end, dur: round(end - start, 2), t: r.t, lum: r.lum, std: r.std, sharpRaw: r.sharpRaw, motionRaw: r.motionRaw, sceneRaw: r.sceneRaw, audioAvg: au.avg, audioMax: au.max });
+    }
+    // 클립 내 상대 기준으로 정규화 (긴 영상·다양한 밝기에도 대응)
+    const motVals = windows.map((w) => w.motionRaw);
+    const motRef = Math.max(evPercentile(motVals, 0.9), 0.0006);
+    const motPeakRef = Math.max(evPercentile(motVals, 0.8), 0.0012);
+    const sceneMed = evPercentile(windows.map((w) => w.sceneRaw), 0.5);
+    const sceneThr = Math.max(0.12, sceneMed * 2.4);
+    const sharpRef = Math.max(evPercentile(windows.map((w) => w.sharpRaw), 0.85), 1e-5);
+    const audVals = windows.map((w) => w.audioMax);
+    const audRef = hasAudio ? Math.max(evPercentile(audVals, 0.95), 0.12) : 0;
+    const audPeakRef = hasAudio ? Math.max(evPercentile(audVals, 0.8), 0.15) : 0;
+
+    windows.forEach((w, i) => {
+      w.motionNorm = clamp(w.motionRaw / motRef, 0, 1.25);
+      w.sharpNorm = clamp(w.sharpRaw / sharpRef, 0, 1.25);
+      w.sharpScore = clamp(Math.round(w.sharpNorm * 100), 0, 100);
+      w.audioNorm = hasAudio ? clamp(w.audioMax / (audRef || 1), 0, 1) : 0;
+      w.dead = w.lum < 0.045 || w.std < 0.012;
+      w.sceneHere = i > 0 && w.sceneRaw >= sceneThr && w.sceneRaw >= 0.08;
+    });
+    windows.forEach((w) => {
+      w.blur = !w.dead && w.sharpNorm < 0.34;
+      w.silence = hasAudio && !w.dead && w.audioAvg < 0.05 && w.audioMax < 0.09;
+      const lowMotion = w.motionNorm < 0.14 && w.motionRaw < motRef * 0.35;
+      w.static = !w.dead && !w.sceneHere && !w.blur && lowMotion && (!hasAudio || w.audioAvg < 0.09);
+      w.exclude = w.dead ? 'dead' : w.silence ? 'silence' : w.blur ? 'blur' : w.static ? 'static' : '';
+      w.audioPeak = hasAudio && !w.exclude && w.audioMax >= audPeakRef && w.audioMax >= audRef * 0.55;
+      w.motionPeak = !w.exclude && w.motionRaw >= motPeakRef && w.motionRaw > 0.0015;
+      const sx = w.sceneHere ? 1 : 0;
+      let sc;
+      if (hasAudio) sc = 0.36 * w.audioNorm + 0.30 * Math.min(1, w.motionNorm) + 0.20 * Math.min(1, w.sharpNorm) + 0.14 * sx;
+      else sc = 0.52 * Math.min(1, w.motionNorm) + 0.30 * Math.min(1, w.sharpNorm) + 0.18 * sx;
+      w.score = w.exclude ? round(sc * 18, 1) : round(clamp(sc, 0, 1) * 100, 1);
+    });
+
+    // ---- 세그먼트 분할: 제외 클래스 변화·장면 전환 경계에서 자름, 긴 유지 구간은 점수 계곡에서 분할 ----
+    const rawSegs = []; let cur = null;
+    for (let i = 0; i < windows.length; i++) {
+      const w = windows[i]; const cls = w.exclude || '';
+      if (cur && cur.cls === cls && !w.sceneHere) { cur.idxs.push(i); cur.end = w.end; }
+      else { if (cur) rawSegs.push(cur); cur = { cls: cls, idxs: [i], start: w.start, end: w.end, sceneAtStart: !!w.sceneHere }; }
+    }
+    if (cur) rawSegs.push(cur);
+    function evSplitLong(seg) {
+      const d = seg.end - seg.start;
+      if (seg.cls !== '' || d <= EV_MAX_SEG_SEC + 0.5 || seg.idxs.length < 4) return [seg];
+      const k = seg.idxs.length;
+      const lo = Math.max(1, Math.floor(k * 0.3)), hi = Math.min(k - 2, Math.ceil(k * 0.7));
+      let bi = -1, bv = Infinity;
+      for (let j = lo; j <= hi; j++) { const w = windows[seg.idxs[j]]; if (w.score < bv) { bv = w.score; bi = j; } }
+      if (bi < 0) return [seg];
+      const aIdx = seg.idxs.slice(0, bi), bIdx = seg.idxs.slice(bi);
+      const a = { cls: seg.cls, idxs: aIdx, start: windows[aIdx[0]].start, end: windows[aIdx[aIdx.length - 1]].end, sceneAtStart: seg.sceneAtStart };
+      const b = { cls: seg.cls, idxs: bIdx, start: windows[bIdx[0]].start, end: windows[bIdx[bIdx.length - 1]].end, sceneAtStart: !!windows[bIdx[0]].sceneHere };
+      return evSplitLong(a).concat(evSplitLong(b));
+    }
+    let rawSegs2 = [];
+    rawSegs.forEach((s) => { rawSegs2 = rawSegs2.concat(evSplitLong(s)); });
+
+    const segments = rawSegs2.map((s, si) => {
+      const ws = s.idxs.map((i) => windows[i]);
+      const mean = (f) => ws.reduce((a, w) => a + (f(w) || 0), 0) / ws.length;
+      const mx = (f) => ws.reduce((a, w) => Math.max(a, f(w) || 0), 0);
+      let peakW = ws[0]; for (const w of ws) if (w.score > peakW.score) peakW = w;
+      const endT = round(Math.min(dur, s.end), 2);
+      const seg = {
+        id: 'seg' + si, start: round(s.start, 2), end: endT, dur: round(endT - s.start, 2), idxs: s.idxs,
+        exclude: s.cls, keep: !s.cls, sceneAtStart: !!s.sceneAtStart,
+        audioAvg: round(mean((w) => w.audioAvg), 3), audioMax: round(mx((w) => w.audioMax), 3),
+        motionAvg: round(mean((w) => Math.min(1, w.motionNorm)), 3), motionMax: round(mx((w) => w.motionNorm), 3),
+        motionRawAvg: mean((w) => w.motionRaw),
+        sharp: Math.round(mean((w) => w.sharpScore)),
+        scoreRaw: mean((w) => w.score), scoreMax: mx((w) => w.score),
+        audioPeak: ws.some((w) => w.audioPeak), motionPeak: ws.some((w) => w.motionPeak),
+        blur: ws.some((w) => w.blur), silence: ws.some((w) => w.silence), dead: ws.some((w) => w.dead), static: ws.some((w) => w.static),
+        photo: false
+      };
+      seg.peakT = round(clamp(peakW.t, seg.start, seg.end), 2);
+      seg.score = round(clamp(seg.scoreRaw * 0.55 + seg.scoreMax * 0.45, 0, 100), 1);
+      return seg;
+    });
+
+    const keepSegs = segments.filter((s) => s.keep);
+    const keepWinMot = windows.filter((w) => !w.exclude).map((w) => w.motionRaw);
+    const keepSegAud = keepSegs.map((s) => s.audioMax);
+    segments.forEach((seg) => {
+      seg.tags = [];
+      if (seg.keep) {
+        if (seg.audioPeak) seg.tags.push('audioPeak');
+        else if (hasAudio && seg.audioAvg >= 0.08) seg.tags.push('audio');
+        if (seg.motionPeak) seg.tags.push('motion');
+        if (seg.sceneAtStart) seg.tags.push('scene');
+        if (!seg.tags.length) seg.tags.push('visual');
+        const parts = [];
+        if (seg.audioPeak) parts.push('소리 피크 상위 ' + evTopPct(keepSegAud, seg.audioMax) + '%');
+        else if (hasAudio && seg.audioAvg >= 0.08) parts.push('소리·음성 감지 (RMS ' + seg.audioAvg.toFixed(2) + ')');
+        if (seg.motionPeak) parts.push('움직임 상위 ' + evTopPct(keepWinMot, seg.motionRawAvg) + '%');
+        if (seg.sceneAtStart) parts.push('장면 전환 지점에서 시작');
+        parts.push('선명도 ' + seg.sharp);
+        seg.signalReason = parts.join(' · ');
+      } else {
+        seg.signalReason = (EXCLUDE_LABEL[seg.exclude] || '제외 후보') + ' 구간';
+      }
+    });
+
+    // ---- 감지 이벤트 목록(칩) ----
+    const events = [];
+    windows.forEach((w) => { if (w.sceneHere) events.push({ type: 'scene', start: round(w.start, 2), end: round(w.start, 2), label: '장면 전환', strength: round(w.sceneRaw, 2) }); });
+    if (hasAudio) {
+      let a = null;
+      windows.forEach((w) => {
+        const on = !w.exclude && (w.audioPeak || w.audioAvg >= 0.08);
+        if (on) { if (!a) a = { type: 'audioPeak', start: round(w.start, 2), end: round(w.end, 2), peak: false }; a.end = round(w.end, 2); if (w.audioPeak) a.peak = true; }
+        else if (a) { events.push(a); a = null; }
+      });
+      if (a) events.push(a);
+    }
+    {
+      let mm = null;
+      windows.forEach((w) => {
+        if (w.motionPeak) { if (!mm) mm = { type: 'motion', start: round(w.start, 2), end: round(w.end, 2) }; mm.end = round(w.end, 2); }
+        else if (mm) { events.push(mm); mm = null; }
+      });
+      if (mm) events.push(mm);
+    }
+    events.sort((a, b) => a.start - b.start);
+    const excludeEvents = segments.filter((s) => !s.keep).map((s) => ({ type: 'exclude', start: s.start, end: s.end, reason: s.exclude, label: EXCLUDE_LABEL[s.exclude] || '제외 후보' }));
+
+    const out = {
+      duration: dur, step: round(step, 3), n: nWin, hasAudio: hasAudio,
+      audioNote: hasAudio ? ('오디오 디코드 완료 (' + env.vals.length + '샘플 · RMS)') : (media.kind === 'sample' ? '샘플 클립 — 오디오 트랙 없음(시각 신호만)' : '오디오 트랙 없음 또는 분석 생략(80MB/90초 초과)'),
+      windows: windows, segments: segments, events: events, excludeEvents: excludeEvents,
+      stats: {
+        segCount: segments.length, keepCount: keepSegs.length, excludeCount: segments.length - keepSegs.length,
+        eventCount: events.length, sceneCount: events.filter((e) => e.type === 'scene').length,
+        audioPeakCount: keepSegs.filter((s) => s.audioPeak).length, motionPeakCount: keepSegs.filter((s) => s.motionPeak).length,
+        sharpRef: round(sharpRef, 5), motRef: round(motRef, 5), audRef: round(audRef, 3), sceneThr: round(sceneThr, 3)
+      }
+    };
+    media.eventAnalysis = out;
+    return out;
+  }
+
+  // ---- 사진 1장: 선명도·밝기 실제 계산 ----
+  function analyzeImageEvents(media) {
+    if (media.eventAnalysis) return media.eventAnalysis;
+    try {
+      const cv = document.createElement('canvas'); cv.width = EV_W; cv.height = EV_H;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      c2.fillStyle = '#000'; c2.fillRect(0, 0, EV_W, EV_H);
+      if (media.kind === 'sample') media.drawFull(c2, EV_W, EV_H, 0);
+      else if (media.el) {
+        const sw = media.el.naturalWidth || media.w || EV_W, sh = media.el.naturalHeight || media.h || EV_H;
+        const base = Math.max(EV_W / sw, EV_H / sh);
+        c2.drawImage(media.el, (EV_W - sw * base) / 2, (EV_H - sh * base) / 2, sw * base, sh * base);
+      }
+      const data = c2.getImageData(0, 0, EV_W, EV_H).data;
+      const m = evFrameMetrics(data, EV_W * EV_H, null);
+      // 선명도: 라플라시안 표준편차를 영상 프레임과 같은 스케일로 환산 (0~100)
+      const sharpScore = clamp(Math.round(Math.sqrt(m.sharpRaw) * 620), 10, 100);
+      const dead = m.lum < 0.045 || m.std < 0.012;
+      const seg = {
+        id: 'photo', start: 0, end: 0, dur: 0, idxs: [], exclude: dead ? 'dead' : '', keep: !dead, sceneAtStart: false, photo: true,
+        tags: dead ? [] : ['still'], score: dead ? 0 : round(clamp(46 + sharpScore * 0.44, 40, 90), 1), sharp: sharpScore,
+        signalReason: dead ? '단색/검정 화면 감지' : ('정지 사진 · 선명도 ' + sharpScore), peakT: 0,
+        audioAvg: 0, audioMax: 0, motionAvg: 0, motionMax: 0, motionRawAvg: 0, audioPeak: false, motionPeak: false, blur: false, silence: false, dead: dead, static: false
+      };
+      media.eventAnalysis = {
+        duration: 0, photo: true, hasAudio: false, audioNote: '사진(정지 이미지)', windows: [], segments: [seg], events: [],
+        excludeEvents: dead ? [{ type: 'exclude', start: 0, end: 0, reason: 'dead', label: '검정·단색 화면' }] : [],
+        stats: { segCount: 1, keepCount: dead ? 0 : 1, excludeCount: dead ? 1 : 0, eventCount: 0, sceneCount: 0, audioPeakCount: 0, motionPeakCount: 0 }
+      };
+      media.imageSignals = { lum: round(m.lum, 3), std: round(m.std, 3), sharp: sharpScore, dead: dead };
+      return media.eventAnalysis;
+    } catch (e) {
+      media.eventAnalysis = { duration: 0, photo: true, hasAudio: false, windows: [], segments: [], events: [], excludeEvents: [], stats: { keepCount: 0, excludeCount: 0, eventCount: 0 } };
+      return media.eventAnalysis;
+    }
+  }
+
+  // ============================================================
+  //  스토리보드 데이터 모델
+  // ============================================================
+  function sbArcRank(arc) { const i = ARC_LIST.indexOf(arc); return i < 0 ? 1 : i; }
+  function sbSortByArc(items) {
+    return items.map((it, i) => ({ it: it, i: i })).sort((a, b) => (sbArcRank(a.it.arc) - sbArcRank(b.it.arc)) || (a.i - b.i)).map((d) => d.it);
+  }
+  function sbChrono(a, b) {
+    return (state.media.indexOf(a.media) - state.media.indexOf(b.media)) || ((a.seg.start || 0) - (b.seg.start || 0));
+  }
+  function sbMakeItem(media, seg, arc, dur, extra) {
+    const maxDur = seg.dur ? Math.max(0.4, seg.dur) : Math.max(0.4, dur);
+    dur = round(clamp(dur, 0.4, maxDur), 2);
+    let inT = 0;
+    if (seg.dur) {
+      const center = seg.peakT != null ? seg.peakT : (seg.start + seg.dur / 2);
+      inT = round(clamp(center - dur / 2, seg.start, Math.max(seg.start, seg.end - dur)), 2);
+    }
+    const it = {
+      id: 'sb_' + uid(), mediaId: media.id, mediaName: media.name, inTime: inT, duration: dur,
+      segStart: seg.start, segEnd: seg.end, arc: arc, tags: (seg.tags || []).slice(),
+      reason: seg.signalReason || '', source: 'local', eventLabel: '', observed: '', caption: '',
+      qualityScore: null, recommendedSec: null, keep: true, score: seg.score || 0, sharp: seg.sharp || 0
+    };
+    if (extra) Object.assign(it, extra);
+    return it;
+  }
+  function collectEventSeeds() {
+    const seeds = [];
+    state.media.forEach((m) => {
+      const ea = m.eventAnalysis; if (!ea) return;
+      if (ea.photo) { const s = ea.segments[0]; if (s) seeds.push({ media: m, seg: s, photo: true }); }
+      else (ea.segments || []).forEach((s) => seeds.push({ media: m, seg: s, photo: false }));
+    });
+    return seeds;
+  }
+  function photoDur(arc) { return { hook: 1.6, setup: 2.4, highlight: 2.6, ending: 3.0 }[arc] || 2.4; }
+
+  // ---- 로컬 모드(0원): 실제 신호로 스토리보드 설계 — 편집 모드 4종 ----
+  function buildLocalStoryboard(mode) {
+    mode = EDIT_MODES[mode] ? mode : 'story';
+    const style = STYLES[state.style];
+    const all = collectEventSeeds();
+    const keep = all.filter((s) => s.seg.keep);
+    const excludedAuto = all.filter((s) => !s.seg.keep).map((s) => ({
+      id: 'ex_' + uid(), mediaId: s.media.id, mediaName: s.media.name, start: s.seg.start, end: s.seg.end,
+      dur: s.seg.dur || 0, reason: s.seg.exclude || 'static', label: EXCLUDE_LABEL[s.seg.exclude] || '제외 후보',
+      score: s.seg.score || 0, signalReason: s.seg.signalReason || '', tags: (s.seg.tags || []).slice(), sharp: s.seg.sharp || 0, mediaIsVideo: !!s.media.isVideo
+    }));
+    let items = [];
+
+    if (mode === 'story') {
+      // 도입 훅: 점수 + 움직임/장면전환 보너스가 가장 큰 장면
+      const hookScore = (x) => x.seg.score + (x.photo ? 0 : 8 * Math.min(1, x.seg.motionMax || 0)) + (x.seg.sceneAtStart ? 6 : 0);
+      let hook = null, hv = -Infinity;
+      keep.forEach((x) => { const v = hookScore(x); if (v > hv) { hv = v; hook = x; } });
+      // 마무리: 움직임이 잔잔한 장면(사진 가산) + 뒤쪽 소스 가산
+      const ord = new Map(); keep.forEach((x, i) => ord.set(x, i));
+      const endScore = (x) => (x.photo ? 20 : 26 * (1 - Math.min(1, x.seg.motionAvg || 0))) + (x.seg.audioPeak ? -6 : 0) + (ord.get(x) || 0) * 1.5;
+      let ending = null, ev = -Infinity;
+      if (keep.length > 1) keep.forEach((x) => { if (x === hook) return; const v = endScore(x); if (v > ev) { ev = v; ending = x; } });
+      const rest = keep.filter((x) => x !== hook && x !== ending).sort((a, b) => b.seg.score - a.seg.score);
+      const hiN = rest.length ? Math.min(3, Math.max(1, Math.ceil(rest.length / 2))) : 0;
+      const hi = rest.slice(0, hiN);
+      let setup = rest.slice(hiN);
+      while (1 + hi.length + setup.length + (ending ? 1 : 0) > SB_MAX_STORY_CUTS && setup.length) {
+        setup.sort((a, b) => a.seg.score - b.seg.score); setup.shift();
+      }
+      setup.sort(sbChrono);
+      hi.sort((a, b) => a.seg.score - b.seg.score); // 가장 강한 컷이 클라이맥스 정점(끝)에
+      const mk = (x, arc, want, sfx) => { const it = sbMakeItem(x.media, x.seg, arc, x.photo ? photoDur(arc) : Math.min(x.seg.dur, want), null); it.reason = (x.seg.signalReason || '') + ' · ' + sfx; return it; };
+      if (hook) items.push(mk(hook, 'hook', 1.6, '도입 훅 — 가장 강한 첫인상'));
+      setup.forEach((x) => items.push(mk(x, 'setup', 2.8, '전개 — 흐름 연결 (적정 2.8초 배분)')));
+      hi.forEach((x, k) => items.push(mk(x, 'highlight', 3.4, '핵심 이벤트 — 점수 상위' + (k === hi.length - 1 && hi.length > 1 ? ' · 클라이맥스' : ''))));
+      if (ending) items.push(mk(ending, 'ending', 3.6, '마무리 — 여운 남기기 (긴 호흡 배분)'));
+    } else if (mode === 'highlight') {
+      const pool = keep.slice().sort((a, b) => b.seg.score - a.seg.score);
+      const picked = []; const per = {};
+      for (const x of pool) {
+        if (picked.length >= 10) break;
+        const c = per[x.media.id] || 0;
+        if (c >= (x.photo ? 1 : 2)) continue;
+        per[x.media.id] = c + 1; picked.push(x);
+      }
+      if (picked.length) {
+        const hook = picked[0];
+        const ending = picked.length >= 4 ? picked[picked.length - 1] : null;
+        const rest = picked.slice(1, ending ? picked.length - 1 : picked.length);
+        const hiN = Math.min(4, Math.max(1, Math.ceil(rest.length * 0.6)));
+        const hi = rest.slice(0, hiN);
+        const setup = rest.slice(hiN).sort(sbChrono);
+        const mk = (x, arc, want, sfx) => { const it = sbMakeItem(x.media, x.seg, arc, x.photo ? photoDur(arc) : Math.min(x.seg.dur, want), null); it.reason = (x.seg.signalReason || '') + ' · ' + sfx; return it; };
+        items.push(mk(hook, 'hook', 1.8, '최고 점수 이벤트 (1위)'));
+        setup.forEach((x) => items.push(mk(x, 'setup', 2.4, '점수 상위 이벤트 · 짧게 압축')));
+        hi.forEach((x) => items.push(mk(x, 'highlight', 2.8, '핵심 이벤트 — 점수 상위')));
+        if (ending) items.push(mk(ending, 'ending', 2.6, '마무리 — 연결용'));
+      }
+    } else if (mode === 'silence') {
+      const list = keep.slice().sort(sbChrono).slice(0, 24);
+      const n = list.length;
+      const midIdx = [];
+      for (let i = 1; i < n - 1; i++) midIdx.push(i);
+      const hiN = n >= 4 ? 2 : (midIdx.length ? 1 : 0);
+      const hiSet = new Set(midIdx.slice().sort((a, b) => list[b].seg.score - list[a].seg.score).slice(0, hiN));
+      list.forEach((x, i) => {
+        let arc = 'setup';
+        if (i === 0) arc = 'hook'; else if (n > 1 && i === n - 1) arc = 'ending'; else if (hiSet.has(i)) arc = 'highlight';
+        let it;
+        if (x.photo) it = sbMakeItem(x.media, x.seg, arc, photoDur(arc), null);
+        else {
+          it = sbMakeItem(x.media, x.seg, arc, Math.min(x.seg.dur, 5.0), null);
+          it.inTime = round(x.seg.start, 2);
+          it.duration = round(clamp(x.seg.dur, 0.5, Math.min(5.0, Math.max(0.5, x.media.duration - it.inTime))), 2);
+        }
+        it.reason = (x.seg.signalReason || '') + ' · 무음·지루한 구간 제외 후 남은 구간 (점프컷)';
+        items.push(it);
+      });
+    } else if (mode === 'rhythm') {
+      const bpm = ({ pop: 128, lofi: 84, calm: 76 }[state.mood]) || style.bpm;
+      const beat = 60 / bpm;
+      const patt = [2, 3, 2, 4, 2, 3, 4, 2, 3, 2, 4, 2];
+      const durs = patt.map((b) => round(clamp(b * beat, 1.0, 2.0), 2));
+      const groups = [];
+      state.media.forEach((m) => {
+        const ea = m.eventAnalysis; if (!ea) return;
+        const segs = (ea.segments || []).filter((s) => s.keep).sort((a, b) => b.score - a.score);
+        if (segs.length) groups.push({ media: m, segs: segs, photo: !!ea.photo, ptr: 0 });
+      });
+      groups.sort((a, b) => b.segs[0].score - a.segs[0].score);
+      const slices = [];
+      let guard = 0;
+      while (slices.length < SB_MAX_CUTS && groups.length && guard++ < 200) {
+        let added = false;
+        for (const g of groups) {
+          if (slices.length >= SB_MAX_CUTS) break;
+          if (g.ptr >= g.segs.length) continue;
+          const seg = g.segs[g.ptr++]; added = true;
+          const want = durs[slices.length % durs.length];
+          const sliceDur = g.photo ? want : round(clamp(Math.min(want, seg.dur), 0.5, 2.0), 2);
+          const it = sbMakeItem(g.media, seg, 'setup', sliceDur, null);
+          if (g.photo) { it.duration = want; it.inTime = 0; }
+          it.reason = (seg.signalReason || '') + ' · ' + bpm + 'BPM 비트 스냅 ' + sliceDur.toFixed(2) + '초 임팩트 컷';
+          it._sc = seg.score;
+          slices.push(it);
+        }
+        if (!added) break;
+      }
+      const n = slices.length;
+      if (n) {
+        slices[0].arc = 'hook';
+        slices[0].reason = (slices[0].reason || '').replace(/ · \d+BPM.*$/, '') + ' · ' + bpm + 'BPM 비트 컷 · 도입 훅';
+        for (let i = 1; i < n - 1; i++) slices[i].arc = 'setup';
+        if (n > 1) slices[n - 1].arc = 'ending';
+        const mid = []; for (let i = 1; i < n - 1; i++) mid.push(i);
+        mid.sort((a, b) => slices[b]._sc - slices[a]._sc).slice(0, Math.min(2, mid.length)).forEach((i) => {
+          slices[i].arc = 'highlight';
+          slices[i].reason = (slices[i].reason || '').replace(/ · \d+BPM.*$/, '') + ' · ' + bpm + 'BPM 비트 컷 · 핵심 이벤트';
+        });
+        slices.forEach((s) => { delete s._sc; });
+        items = sbSortByArc(slices);
+      }
+    }
+    items = sbSortByArc(items);
+    return {
+      id: 'sb_' + uid(), mode: mode, engine: 'local', engineNote: '로컬 신호 분석 (0원)',
+      items: items, excluded: excludedAuto, createdAt: Date.now(),
+      stats: { totalDur: round(items.reduce((a, it) => a + it.duration, 0), 1), keep: items.length, excluded: excludedAuto.length }
+    };
+  }
+
+  // ============================================================
+  //  Gemini Vision 스토리보드 (키 있을 때): 이벤트 후보 키프레임 → 맥락 스토리보드
+  // ============================================================
+  function buildStorySystemPrompt() {
+    return [
+      '너는 한국어 쇼츠(9:16 숏폼) 영상의 편집 스토리보드 감독이다. 사용자가 제공한 "실제 영상 프레임 이미지"와 로컬 신호 요약(소리 피크·움직임·장면 전환·선명도)을 보고, 각 이벤트 후보 구간을 최종 스토리보드에 넣을지(keep)와 어떤 역할·길이로 배치할지 결정한다.',
+      '',
+      '[반드시 지킬 원칙]',
+      '1. 반드시 실제 이미지에 보이는 사물·장소·인물의 행동·색감만 근거로 말한다. 화면에 없는 가격·주소·날짜·사건·수치·브랜드명은 절대 지어내지 않는다.',
+      '2. keep=true는 실제로 쓸 가치가 있는 구간만. 같은 장면의 중복 컷, 맥락 없이 어색하게 잘린 구간, 가림·의미 없는 구간은 keep=false로 추천한다. 쓸 만한 컷이 부족하면 적극적으로 keep=true를 준다.',
+      '3. storyRole: hook(첫 컷 도입 훅 — 시선을 끄는 가장 강한 장면) / setup(전개 — 상황을 이어 주는 컷) / highlight(핵심 이벤트·클라이맥스) / ending(마무리 — 여운·정리 컷). 보통 hook 1컷, ending 1컷, 나머지는 setup/highlight.',
+      '4. editorialReason: 왜 이 구간을 이 역할로 배치했는지(또는 왜 keep=false인지) 실제 화면 내용을 근거로 한 문장.',
+      '5. eventLabel: 화면에서 실제로 일어나는 사건을 12자 이내 짧은 명사구로. (예: "창가에 놓인 라떼", "노을 지는 하늘", "웃으며 걷는 사람")',
+      '6. qualityScore는 1~5 정수. 5=선명하고 구도·내용이 좋은 대표 컷, 4=좋음, 3=보통, 2=아쉬움(흐림·어두움·의미 불명·실수 컷), 1=매우 나쁨.',
+      '7. recommendedSec은 그 구간을 쇼츠에서 보여 줄 추천 길이(초). 0.8~6.0 사이 0.1 단위, availableSec(원본 구간 길이)를 넘지 않게 제시한다.',
+      '8. observed: 화면에서 실제로 본 내용 한 줄(사물·배치·행동·색감·빛). caption: 그 구간에 어울리는 자막 문장(*강조* 1개 포함, 줄바꿈 없이, 공백 제외 초당 4~5자 내외).',
+      '9. 로컬 신호(소리 피크·움직임·선명도)는 참고 자료일 뿐이다. 이미지에서 보이는 내용과 어긋나면 이미지에 보이는 것을 우선한다.',
+      '',
+      '[출력 형식]',
+      '반드시 JSON 배열만 출력한다. 설명 문장이나 코드 펜스(```) 없이 배열만.',
+      '[{"cutIndex":0,"storyRole":"hook","eventLabel":"짧은 사건명","editorialReason":"배치/제외 이유 한 문장","keep":true,"qualityScore":4,"recommendedSec":1.8,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개)"}]',
+      '모든 cutIndex에 대해 빠짐없이, cutIndex 오름차순으로 반환한다.'
+    ].join('\n');
+  }
+
+  function buildStoryPayload(cands, mode, batchInfo) {
+    const parts = [];
+    const summary = cands.map((c) => ({
+      cutIndex: c.idx, mediaType: c.isVideo ? '영상' : '사진',
+      segment: c.isVideo ? (c.start.toFixed(1) + '~' + c.end.toFixed(1) + '초') : '사진',
+      availableSec: c.isVideo ? round(c.avail, 1) : null, signals: c.signal, tags: (c.tags || []).join(',')
+    }));
+    const M = EDIT_MODES[mode] || EDIT_MODES.story;
+    let intro = '아래 이벤트 후보 구간과 각 후보의 실제 프레임 이미지를 보고, 최종 스토리보드용으로 각 후보의 역할·유지 여부·추천 길이·사건명·자막을 판단해 JSON 배열로만 답해라.\n';
+    intro += '편집 모드: ' + M.name + ' — ' + M.desc + '\n';
+    if (batchInfo && batchInfo.total > 1) intro += '이 요청은 배치 ' + batchInfo.index + '/' + batchInfo.total + '다(전체 ' + batchInfo.candTotal + '개 후보 중 ' + (cands[0].idx + 1) + '~' + (cands[cands.length - 1].idx + 1) + '번). cutIndex는 전체 후보 기준 번호 그대로 써라.\n';
+    intro += '후보 목록: ' + JSON.stringify(summary) + '\n';
+    intro += '프레임 이미지는 후보 번호 순서대로 이어진다. 이미지 앞 라벨로 어느 후보의 프레임인지 확인해라.';
+    parts.push({ text: intro });
+    cands.forEach((c) => {
+      parts.push({ text: '\n[후보 ' + (c.idx + 1) + ' · cutIndex=' + c.idx + ' · ' + (c.isVideo ? ('영상 ' + c.start.toFixed(1) + '~' + c.end.toFixed(1) + '초 (원본 ' + round(c.avail, 1) + '초 구간)') : '사진') + ' · ' + c.mediaName + ' · 로컬 신호: ' + c.signal + ']' });
+      c.frames.forEach((f, k) => {
+        parts.push({ text: '후보 ' + (c.idx + 1) + ' 프레임 ' + (k + 1) + '/' + c.frames.length + ' (' + f.offset + '초 지점)' });
+        parts.push({ inlineData: { mimeType: f.mimeType || 'image/jpeg', data: f.data } });
+      });
+    });
+    return {
+      systemInstruction: { parts: [{ text: buildStorySystemPrompt() }] },
+      contents: [{ role: 'user', parts: parts }],
+      generationConfig: {
+        responseMimeType: 'application/json', temperature: 0.45, maxOutputTokens: 2048,
+        responseSchema: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              cutIndex: { type: 'INTEGER' },
+              storyRole: { type: 'STRING', enum: ['hook', 'setup', 'highlight', 'ending'] },
+              eventLabel: { type: 'STRING' },
+              editorialReason: { type: 'STRING' },
+              keep: { type: 'BOOLEAN' },
+              qualityScore: { type: 'INTEGER' },
+              recommendedSec: { type: 'NUMBER' },
+              observed: { type: 'STRING' },
+              caption: { type: 'STRING' }
+            },
+            required: ['cutIndex', 'storyRole', 'eventLabel', 'editorialReason', 'keep', 'qualityScore', 'recommendedSec', 'observed', 'caption']
+          }
+        }
+      }
+    };
+  }
+
+  function parseStoryRows(data, count) {
+    const cand = data && data.candidates && data.candidates[0];
+    if (!cand) {
+      const block = data && data.promptFeedback && data.promptFeedback.blockReason;
+      throw { kind: 'empty', message: block ? ('안전 정책으로 응답이 차단되었어요 (blockReason: ' + block + ').') : 'Gemini 응답에 결과가 없어요.' };
+    }
+    const parts = (cand.content && cand.content.parts) || [];
+    let text = parts.map((p) => p.text || '').join('').trim();
+    if (!text) throw { kind: 'empty', message: 'Gemini 응답이 비어 있어요' + (cand.finishReason ? ' (finishReason: ' + cand.finishReason + ')' : '') + '.' };
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    let arr = null;
+    try { arr = JSON.parse(text); } catch (e) {
+      const s = text.indexOf('['), t = text.lastIndexOf(']');
+      if (s >= 0 && t > s) { try { arr = JSON.parse(text.slice(s, t + 1)); } catch (e2) { arr = null; } }
+    }
+    if (!Array.isArray(arr)) throw { kind: 'parse', message: 'Gemini 응답을 JSON 배열로 해석하지 못했어요.' };
+    const rows = [];
+    arr.forEach((o) => {
+      if (!o || typeof o !== 'object') return;
+      const rawIdx = o.cutIndex != null ? o.cutIndex : o.cut_index;
+      const idx = Number(rawIdx);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= count) return;
+      const storyRaw = String(o.storyRole != null ? o.storyRole : (o.story_role != null ? o.story_role : '')).trim().toLowerCase();
+      const storyRole = STORY_ROLES.indexOf(storyRaw) >= 0 ? storyRaw : '';
+      const keepRaw = (o.keep != null) ? o.keep : o.keepCut;
+      const keep = !(keepRaw === false || keepRaw === 'false' || keepRaw === 0 || keepRaw === '0');
+      const qRaw = (o.qualityScore != null) ? o.qualityScore : o.quality_score;
+      let qs = (qRaw === null || qRaw === undefined || qRaw === '') ? null : Number(qRaw);
+      if (qs !== null) { if (!isFinite(qs)) qs = null; else qs = clamp(Math.round(qs), 1, 5); }
+      const rRaw = (o.recommendedSec != null) ? o.recommendedSec : o.recommended_sec;
+      let rec = (rRaw === null || rRaw === undefined || rRaw === '') ? null : Number(rRaw);
+      if (rec !== null) { if (!isFinite(rec) || rec <= 0) rec = null; else rec = round(clamp(rec, 0.4, 8), 1); }
+      let cap = String(o.caption == null ? '' : o.caption).replace(/\s+/g, ' ').trim();
+      if (cap) { cap = cap.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim(); cap = asNormalizeStars(cap); }
+      rows.push({
+        cutIndex: idx, storyRole: storyRole || 'setup', keep: keep, qualityScore: qs, recommendedSec: rec,
+        eventLabel: String(o.eventLabel != null ? o.eventLabel : (o.event_label != null ? o.event_label : '')).replace(/\s+/g, ' ').trim(),
+        editorialReason: String(o.editorialReason != null ? o.editorialReason : (o.editorial_reason != null ? o.editorial_reason : (o.reason != null ? o.reason : ''))).replace(/\s+/g, ' ').trim(),
+        observed: String(o.observed == null ? '' : o.observed).replace(/\s+/g, ' ').trim(),
+        caption: cap
+      });
+    });
+    return rows;
+  }
+
+  async function sbExtractFrames(media, start, end, peakT, isVideo) {
+    const out = [];
+    const grabAt = async (t, off) => {
+      const cv = frameCanvas(); const c2 = cv.getContext('2d');
+      c2.fillStyle = '#05060c'; c2.fillRect(0, 0, VISION_FRAME_W, VISION_FRAME_H);
+      if (media.kind === 'sample') media.drawFull(c2, VISION_FRAME_W, VISION_FRAME_H, t);
+      else if (isVideo && media.el) {
+        await seekVideo(media.el, t);
+        if (media.el.readyState >= 2) drawFrameCover(c2, media.el, media.el.videoWidth || VISION_FRAME_W, media.el.videoHeight || VISION_FRAME_H);
+      } else if (media.el) drawFrameCover(c2, media.el, media.el.naturalWidth || media.w, media.el.naturalHeight || media.h);
+      const b = canvasJpegB64(cv);
+      if (b) out.push({ offset: round(off, 2), mimeType: 'image/jpeg', data: b });
+    };
+    if (!isVideo) { await grabAt(0, 0); return out; }
+    const mid = clamp(peakT != null ? peakT : (start + end) / 2, start, end);
+    await grabAt(clamp(mid, 0, Math.max(0, media.duration - 0.04)), round(mid - start, 2));
+    if (end - start >= 2.4) {
+      await grabAt(clamp(start + (end - start) * 0.25, 0, Math.max(0, media.duration - 0.04)), round((end - start) * 0.25, 2));
+      await grabAt(clamp(start + (end - start) * 0.75, 0, Math.max(0, media.duration - 0.04)), round((end - start) * 0.75, 2));
+    }
+    return out;
+  }
+
+  function buildStoryCandidates() {
+    let cands = [];
+    state.media.forEach((m) => {
+      const ea = m.eventAnalysis; if (!ea) return;
+      if (ea.photo) {
+        const s = ea.segments[0]; if (!s || !s.keep) return;
+        cands.push({ mediaId: m.id, mediaName: m.name, isVideo: false, start: 0, end: 0, peakT: 0, avail: 0, score: s.score, signal: s.signalReason, tags: (s.tags || []).slice(), seg: s });
+      } else {
+        (ea.segments || []).filter((s) => s.keep).forEach((s) => {
+          cands.push({ mediaId: m.id, mediaName: m.name, isVideo: true, start: s.start, end: s.end, peakT: s.peakT, avail: s.dur, score: s.score, signal: s.signalReason, tags: (s.tags || []).slice(), seg: s });
+        });
+      }
+    });
+    if (cands.length > SB_MAX_CAND) {
+      // 낮은 점수의 영상 후보부터 덜어내 사진은 유지
+      const sorted = cands.slice().sort((a, b) => (a.isVideo === b.isVideo ? a.score - b.score : (a.isVideo ? -1 : 1)));
+      const drop = new Set();
+      let over = cands.length - SB_MAX_CAND;
+      for (const c of sorted) { if (over <= 0) break; if (c.isVideo) { drop.add(c); over--; } }
+      cands = cands.filter((c) => !drop.has(c));
+    }
+    cands.forEach((c, i) => { c.idx = i; c.frames = []; });
+    return cands;
+  }
+
+  async function generateVisionStoryboard(opts) {
+    opts = opts || {};
+    const key = activeGeminiKey(); if (!key) return null;
+    const mode = state.editMode;
+    const cands = buildStoryCandidates();
+    if (!cands.length) return null;
+    const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+    const t0 = now();
+    const selectedModel = geminiModelValue();
+    const fallbackOn = geminiFallbackOn();
+    const progress = (msg) => { if (opts.onProgress) { try { opts.onProgress(msg); } catch (e) { } } };
+    let frameCount = 0;
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i]; const m = getMedia(c.mediaId); if (!m) continue;
+      c.frames = await sbExtractFrames(m, c.start, c.end, c.peakT, c.isVideo);
+      frameCount += c.frames.length;
+      progress('👁 후보 키프레임 추출 중… ' + (i + 1) + '/' + cands.length);
+      await wait(0);
+    }
+    if (!frameCount) throw { kind: 'empty', message: '후보 프레임이 없어요.' };
+    // 키프레임 없는 후보 제외
+    const valid = cands.filter((c) => c.frames.length);
+    valid.forEach((c, i) => { if (c.idx !== i) c.idx = i; });
+    const n = valid.length;
+    const batches = [];
+    for (let s = 0; s < n; s += VISION_BATCH_SIZE) batches.push(valid.slice(s, s + VISION_BATCH_SIZE));
+    const totalBatches = batches.length;
+    const byIdx = {}; let activeModel = selectedModel, lastUsedModel = selectedModel, switchedFrom = '';
+    let totalPayloadBytes = 0; const batchErrList = [];
+    for (let bi = 0; bi < totalBatches; bi++) {
+      const batch = batches[bi];
+      const payload = buildStoryPayload(batch, mode, { index: bi + 1, total: totalBatches, candTotal: n });
+      const payloadBytes = JSON.stringify(payload).length;
+      totalPayloadBytes += payloadBytes;
+      const payloadKb = Math.max(1, Math.round(payloadBytes / 1024));
+      const batchLbl = totalBatches > 1 ? ((bi + 1) + '/' + totalBatches + ' 배치') : '';
+      progress('👁 Gemini Vision 스토리보드 분석 중… ' + batchLbl + ' (' + activeModel + ' · ' + payloadKb + 'KB)');
+      await wait(0);
+      try {
+        const res = await callGeminiWithFallback(activeModel, key, payload, VISION_TIMEOUT_MS, {
+          onSwitch: (sw) => { progress('⚠ ' + geminiErrTag(sw.err) + ' → ' + sw.to + '로 자동 전환 중…' + (totalBatches > 1 ? (' (' + (bi + 1) + '/' + totalBatches + ' 배치)') : '')); if (!switchedFrom) switchedFrom = sw.from; }
+        });
+        activeModel = res.model; lastUsedModel = res.model;
+        const parsedRows = parseStoryRows(res.data, n);
+        parsedRows.forEach((r) => { if (!(r.cutIndex in byIdx)) { r._model = res.model; byIdx[r.cutIndex] = r; } });
+      } catch (err) {
+        batchErrList.push({ batch: bi + 1, err: err });
+        console.warn('Gemini Vision 스토리보드 배치 실패:', { batch: bi + 1, kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
+        break;
+      }
+    }
+    const got = Object.keys(byIdx).map((k) => byIdx[k]);
+    if (!got.length) {
+      const e0 = batchErrList[0] ? batchErrList[0].err : { kind: 'parse', message: 'Gemini 응답에서 스토리보드 결과를 찾지 못했어요.' };
+      throw e0;
+    }
+    const items = []; const aiExcluded = {}; let missing = 0;
+    valid.forEach((c) => {
+      const r = byIdx[c.idx];
+      if (!r) { missing++; return; }
+      const m = getMedia(c.mediaId); if (!m) return;
+      const seg = c.seg;
+      if (!r.keep) {
+        aiExcluded[c.mediaId + ':' + c.start] = {
+          id: 'ex_' + uid(), mediaId: c.mediaId, mediaName: c.mediaName, start: c.start, end: c.end, dur: c.avail || 0,
+          reason: 'ai', label: EXCLUDE_LABEL.ai, signalReason: (r.eventLabel ? '👁 ' + r.eventLabel + ' — ' : '') + (r.editorialReason || 'AI가 중복·맥락 없음으로 판단'),
+          tags: (c.tags || []).slice(), sharp: seg.sharp || 0, mediaIsVideo: c.isVideo, score: c.score || 0
+        };
+        return;
+      }
+      const arc = STORY_ROLES.indexOf(r.storyRole) >= 0 ? r.storyRole : 'setup';
+      let want = r.recommendedSec != null ? r.recommendedSec : (c.isVideo ? Math.min(c.avail, 2.6) : 2.4);
+      if (c.isVideo) want = clamp(want, 0.8, Math.min(6, Math.max(0.8, c.avail)));
+      else want = clamp(want, 0.8, 4.0);
+      const it = sbMakeItem(m, seg, arc, c.isVideo ? want : 2.4, null);
+      if (!c.isVideo) { it.duration = round(want, 2); it.inTime = 0; }
+      else {
+        // 추천 길이(recommendedSec)를 원본 구간 안에 맞춰 중심(피크) 기준으로 다시 잡는다
+        it.duration = round(clamp(want, 0.4, Math.max(0.4, seg.dur)), 2);
+        const center = seg.peakT != null ? seg.peakT : (seg.start + seg.end) / 2;
+        it.inTime = round(clamp(center - it.duration / 2, seg.start, Math.max(seg.start, seg.end - it.duration)), 2);
+      }
+      if (it.tags.indexOf('ai') < 0) it.tags.push('ai');
+      it.source = 'vision'; it.eventLabel = r.eventLabel || ''; it.observed = r.observed || ''; it.caption = r.caption || '';
+      it.qualityScore = r.qualityScore; it.recommendedSec = r.recommendedSec; it.editorialReason = r.editorialReason || '';
+      it.reason = (r.editorialReason ? r.editorialReason : '') + (seg.signalReason ? ((r.editorialReason ? ' · ' : '') + seg.signalReason) : '');
+      it.model = r._model || lastUsedModel;
+      items.push(it);
+    });
+    if (!items.length) return null;
+    let ordered = sbSortByArc(items);
+    if (!ordered.some((it) => it.arc === 'hook')) ordered[0].arc = 'hook';
+    if (ordered.length > 1 && !ordered.some((it) => it.arc === 'ending')) ordered[ordered.length - 1].arc = 'ending';
+    ordered = sbSortByArc(ordered);
+    // 로컬 자동 제외 + AI 제외 추천 병합 (키: mediaId:start)
+    const localSb = state.storyboard && state.storyboard.engine === 'local' ? state.storyboard : buildLocalStoryboard(mode);
+    const exMap = {}; const excluded = [];
+    (localSb.excluded || []).forEach((e) => { const k = e.mediaId + ':' + e.start; if (!aiExcluded[k] && !exMap[k]) { exMap[k] = e; excluded.push(e); } });
+    Object.keys(aiExcluded).forEach((k) => { excluded.push(aiExcluded[k]); });
+    const lowCount = ordered.filter((it) => it.qualityScore != null && it.qualityScore <= 2).length;
+    const modelNote = switchedFrom ? (selectedModel + ' → ' + lastUsedModel + ' 자동 전환') : lastUsedModel;
+    const totalKb = Math.max(1, Math.round(totalPayloadBytes / 1024));
+    const sb = {
+      id: 'sb_' + uid(), mode: mode, engine: 'vision', engineNote: 'Gemini Vision 실제 프레임 분석 + 로컬 신호',
+      model: lastUsedModel, modelNote: modelNote, switchedFrom: switchedFrom, items: ordered, excluded: excluded, createdAt: Date.now(),
+      frameCount: frameCount, batchCount: totalBatches, payloadKb: totalKb, candCount: n, lowCount: lowCount, missing: missing,
+      batchErr: batchErrList.length ? geminiErrTag(batchErrList[0].err) : '', elapsedSec: round((now() - t0) / 1000, 1),
+      stats: { totalDur: round(ordered.reduce((a, it) => a + it.duration, 0), 1), keep: ordered.length, excluded: excluded.length }
+    };
+    return sb;
+  }
+
+  // ============================================================
+  //  스토리보드 → 타임라인 반영
+  // ============================================================
+  async function applyStoryboardToTimeline(opts) {
+    opts = opts || {};
+    const sb = state.storyboard;
+    if (!sb || !sb.items || !sb.items.length) { toast('먼저 스토리보드를 만들어 주세요 (🎬 영상 정밀 분석 & 스토리보드 짜기)'); return null; }
+    if (state.exporting) return null;
+    pause();
+    const style = STYLES[state.style];
+    const vision = sb.engine === 'vision';
+    const cuts = sb.items.map((it, i) => {
+      const media = getMedia(it.mediaId); if (!media) return null;
+      let dur = it.duration; let inT = it.inTime || 0;
+      if (media.isVideo) {
+        const hi = Math.min(8, Math.max(0.4, media.duration || 8));
+        dur = round(clamp(dur, 0.4, hi), 2);
+        inT = round(clamp(inT, 0, Math.max(0, (media.duration || 0) - dur)), 2);
+      } else { inT = 0; dur = round(clamp(dur, 0.4, 8), 2); }
+      return {
+        id: uid(), mediaId: it.mediaId, inTime: inT, duration: dur, motion: 'none', transition: 'cut', text: it.caption || '',
+        autoTrim: true, sbItemId: it.id,
+        basis: {
+          mode: 'storyboard', role: it.arc === 'hook' ? 'hook' : it.arc === 'ending' ? 'outro' : it.arc === 'highlight' ? 'climax' : 'body',
+          storyRole: it.arc, arc: it.arc, tags: (it.tags || []).slice(), reason: it.reason || '', observed: it.observed || '',
+          eventLabel: it.eventLabel || '', qualityScore: it.qualityScore, recommendedSec: it.recommendedSec,
+          source: it.source || 'local', engine: sb.engine, editorialReason: it.editorialReason || '', dur: round(dur, 1), chars: asCharCount(it.caption || ''), model: it.model || sb.model || ''
+        }
+      };
+    }).filter(Boolean);
+    if (!cuts.length) { toast('스토리보드에 적용할 컷이 없어요'); return null; }
+    cuts.forEach((c, i) => {
+      const m = getMedia(c.mediaId);
+      c.transition = i === 0 ? 'cut' : style.transitions[(i - 1) % style.transitions.length];
+      if (!m || !m.isVideo) c.motion = style.motions[i % style.motions.length];
+      else c.motion = c.basis.arc === 'hook' ? 'zoomIn' : 'none';
+    });
+    state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+    setStorySortEnabled(false);
+    markCutsChangedForScript();
+    const scriptText = $('#scriptInput').value.trim();
+    const hasVisionCaption = vision && cuts.some((c) => c.text);
+    if (scriptText) {
+      syncScriptToCuts({ silent: true });
+    } else if (hasVisionCaption) {
+      const rows = cuts.map((cut, i) => ({
+        idx: i, text: cut.text || '', role: cut.basis.role, storyRole: cut.basis.storyRole, qualityScore: cut.basis.qualityScore,
+        recommendedSec: cut.basis.recommendedSec, dur: cut.duration, chars: asCharCount(cut.text || ''),
+        observed: cut.basis.observed, reason: cut.basis.reason, source: 'vision'
+      }));
+      const scriptTxt = cuts.map((c) => c.text || '').join('\n');
+      $('#scriptInput').value = scriptTxt;
+      asState.has = true; asState.edited = false; asState.lastText = scriptTxt; asState.lastRows = rows; asState.lastMode = 'vision';
+      asState.lastInfo = { mode: 'vision', model: sb.model || '', modelNote: sb.modelNote || sb.model || '', frameCount: sb.frameCount || 0, videoCount: cuts.filter((c) => { const m = getMedia(c.mediaId); return m && m.isVideo; }).length, batchCount: sb.batchCount || 1, payloadKb: sb.payloadKb || 0, topic: asState.topic || '' };
+      hideRescriptHint();
+      renderAutoScriptList(rows, asState.lastInfo);
+      const again = $('#autoScriptAgainBtn'); if (again) again.disabled = false;
+    } else {
+      await generateLocalAutoScript({ auto: true, silent: true });
+    }
+    renderCuts(); updateTimeline(); render(); updateTransport(); renderStoryboard();
+    if (!opts.silent) toast('🎬 스토리보드를 타임라인에 반영했어요 — ' + cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초');
+    return { cuts: cuts.length, totalDur: totalDuration() };
+  }
+
+  // ============================================================
+  //  엔진 UI 렌더: 모드 카드 · 원본 소스 이벤트 타임바 · 스토리보드
+  // ============================================================
+  function engineStatus(msg, kind) {
+    const el = $('#engineStatus'); if (!el) return;
+    if (!msg || kind === 'hidden') { el.hidden = true; el.textContent = ''; el.className = 'notice'; return; }
+    el.hidden = false; el.className = 'notice ' + (kind || 'soft'); el.textContent = msg;
+  }
+  function updateEngineNote() {
+    const note = $('#engineEngineNote'); if (!note) return;
+    note.textContent = activeGeminiKey()
+      ? '👁 Gemini API 키 저장됨 → 분석할 때 실제 이벤트 후보 키프레임을 읽어 맥락 스토리보드를 함께 만듭니다 (자동 폴백 ' + (geminiFallbackOn() ? 'ON' : 'OFF') + ')'
+      : '🖥 Gemini 키 없음 → 실제 픽셀·오디오 신호 기반 로컬 스토리보드(0원). 키를 넣으면 화면 속 사물·행동까지 읽어 맥락을 더합니다.';
+  }
+  function renderEditModes() {
+    const el = $('#editModes'); if (!el) return;
+    el.innerHTML = Object.keys(EDIT_MODES).map((id) => {
+      const m = EDIT_MODES[id]; const on = state.editMode === id;
+      return '<button type="button" class="mode-card' + (on ? ' on' : '') + '" data-mode="' + id + '" role="radio" aria-checked="' + on + '">' +
+        '<span class="mc-check">✓</span>' +
+        '<span class="mc-emoji">' + m.emoji + '</span>' +
+        '<span class="mc-name">' + escHtml(m.name) + '</span>' +
+        '<span class="mc-desc">' + escHtml(m.desc) + '</span>' +
+        '<span class="mc-detail">' + escHtml(m.detail) + '</span>' +
+        '</button>';
+    }).join('');
+    const badge = $('#engineModeBadge'); if (badge) badge.textContent = EDIT_MODES[state.editMode].emoji + ' ' + EDIT_MODES[state.editMode].name;
+    updateEngineNote();
+  }
+  function setEditMode(id) {
+    if (!EDIT_MODES[id]) return;
+    state.editMode = id; lsSet(EDIT_MODE_LS, id);
+    renderEditModes();
+    if (state.media.length && state.media.some((m) => m.eventAnalysis)) {
+      state.storyboard = buildLocalStoryboard(id);
+      renderStoryboard(); setViewMode('storyboard', true);
+      toast('편집 모드 「' + EDIT_MODES[id].name + '」로 스토리보드를 다시 짰어요 — [이 스토리보드로 타임라인 적용]을 눌러 반영하세요');
+    } else {
+      toast('편집 모드 「' + EDIT_MODES[id].name + '」 선택 — [🎬 영상 정밀 분석 & 스토리보드 짜기]를 눌러 주세요');
+    }
+  }
+
+  function evTime(sec) { sec = Math.max(0, sec || 0); const m = Math.floor(sec / 60); const s = sec - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+  function evChipHTML(e) {
+    if (e.type === 'scene') return '<span class="ev-chip scene" title="색 히스토그램·RGB 차이 피크">🎬 장면 전환 ' + e.start.toFixed(1) + 's</span>';
+    if (e.type === 'audioPeak') return '<span class="ev-chip audio" title="오디오 RMS 피크 구간">🔊 소리 피크 ' + e.start.toFixed(1) + '–' + e.end.toFixed(1) + 's</span>';
+    if (e.type === 'motion') return '<span class="ev-chip motion" title="프레임 간 변화량 피크 구간">🏃 움직임 피크 ' + e.start.toFixed(1) + '–' + e.end.toFixed(1) + 's</span>';
+    return '';
+  }
+  function evBarHTML(ea) {
+    const dur = Math.max(0.1, ea.duration || 1);
+    const pct = (v) => (clamp(v / dur, 0, 1) * 100).toFixed(2) + '%';
+    let audioHTML = '', motionHTML = '', exclHTML = '', sceneHTML = '';
+    ea.windows.forEach((w) => {
+      const left = pct(w.start), width = pct(w.end - w.start);
+      if (ea.hasAudio && !w.exclude && (w.audioPeak || w.audioAvg >= 0.08)) {
+        const op = w.audioPeak ? 0.95 : clamp(0.3 + w.audioAvg * 1.4, 0.3, 0.7);
+        audioHTML += '<i class="ev-blk audio" style="left:' + left + ';width:' + width + ';opacity:' + op.toFixed(2) + '"></i>';
+      }
+      if (w.motionPeak) motionHTML += '<i class="ev-blk motion" style="left:' + left + ';width:' + width + '"></i>';
+      if (w.exclude) exclHTML += '<i class="ev-blk excl" style="left:' + left + ';width:' + width + '"></i>';
+      if (w.sceneHere) sceneHTML += '<i class="ev-tick" style="left:' + left + '"></i>';
+    });
+    return '<div class="ev-bar" aria-label="이벤트 타임바">' +
+      '<div class="ev-lane-lbl" style="left:4px;top:3px">소리</div>' +
+      audioHTML + motionHTML + sceneHTML + exclHTML +
+      (ea.hasAudio ? '' : '<span class="ev-noaudio">오디오 트랙 없음 — 시각 신호만</span>') +
+      '</div>';
+  }
+  function renderSourceCards() {
+    const el = $('#sourceCards'); if (!el) return;
+    if (!state.media.length) { el.innerHTML = ''; return; }
+    const html = state.media.map((m) => {
+      const ea = m.eventAnalysis;
+      const ico = m.isVideo ? '🎬' : '🖼';
+      if (!ea) {
+        return '<div class="ev-card pending" data-media="' + m.id + '">' +
+          '<div class="ev-head"><span class="ev-ico">' + ico + '</span><div class="ev-title"><b>' + escHtml(m.name) + '</b><span>' + (m.isVideo ? m.duration.toFixed(1) + '초 · 아직 분석 전' : '사진 · 아직 분석 전') + '</span></div><span class="ev-count">분석 대기</span></div></div>';
+      }
+      if (ea.photo) {
+        const s = ea.segments[0] || {};
+        return '<div class="ev-card photo" data-media="' + m.id + '">' +
+          '<div class="ev-head"><span class="ev-ico">🖼</span><div class="ev-title"><b>' + escHtml(m.name) + '</b><span>사진(정지 이미지) · ' + (ea.hasAudio ? '' : '오디오 없음') + '</span></div>' +
+          '<span class="ev-count">' + (s.keep ? '🖼 사진 1컷 후보' : '🚫 ' + escHtml(EXCLUDE_LABEL[s.exclude] || '제외 후보')) + '</span></div>' +
+          '<div class="ev-chips"><span class="ev-chip still">🖼 정지 사진</span>' + (s.keep ? '<span class="ev-chip visual">선명도 ' + s.sharp + ' · 점수 ' + s.score + '</span>' : '') + '</div></div>';
+      }
+      const st = ea.stats;
+      const chips = ea.events.map(evChipHTML).join('');
+      const exChips = ea.excludeEvents.map((e) => '<span class="ev-chip excl">🚫 ' + escHtml(e.label) + ' ' + e.start.toFixed(1) + '–' + e.end.toFixed(1) + 's</span>').join('');
+      const subs = (ea.segments || []).map((s, i) => {
+        if (s.keep) return '<span class="ev-sub keep" title="' + escHtml(s.signalReason) + '">#' + (i + 1) + ' ✓ ' + fmtTime(s.start) + '–' + fmtTime(s.end) + ' · ' + s.dur.toFixed(1) + '초 · 점수 ' + s.score + '</span>';
+        return '<span class="ev-sub excl" title="' + escHtml(s.signalReason) + '">🚫 ' + fmtTime(s.start) + '–' + fmtTime(s.end) + ' ' + escHtml(EXCLUDE_LABEL[s.exclude] || '제외 후보') + '</span>';
+      }).join('');
+      return '<div class="ev-card" data-media="' + m.id + '">' +
+        '<div class="ev-head"><span class="ev-ico">🎬</span>' +
+        '<div class="ev-title"><b>' + escHtml(m.name) + '</b><span>' + ea.duration.toFixed(1) + '초 · ' + ea.step.toFixed(2) + '초 간격 ' + ea.n + '프레임 훑음 · ' + escHtml(ea.audioNote) + '</span></div>' +
+        '<span class="ev-count">서브클립 ' + st.segCount + ' <em>(유지 ' + st.keepCount + ' · 제외 ' + st.excludeCount + ')</em></span></div>' +
+        evBarHTML(ea) +
+        '<div class="ev-time"><span>0:00</span><span>' + fmtTime(ea.duration / 2) + '</span><span>' + fmtTime(ea.duration) + '</span></div>' +
+        (chips || exChips ? '<div class="ev-chips">' + chips + exChips + '</div>' : '<div class="ev-chips"><span class="ev-chip visual">감지된 피크 이벤트 없음 — 시각 변화/선명도 기준</span></div>') +
+        '<div class="ev-subs">' + subs + '</div>' +
+        '</div>';
+    }).join('');
+    el.innerHTML = html;
+  }
+
+  function sbCardHTML(it, no) {
+    const media = getMedia(it.mediaId);
+    const isVid = !!(media && media.isVideo);
+    const range = isVid ? ((it.inTime.toFixed(1).length < 4 ? '0' : '') + it.inTime.toFixed(1) + 's → ' + ((it.inTime + it.duration).toFixed(1).length < 4 ? '0' : '') + (it.inTime + it.duration).toFixed(1) + 's') : '사진 (정지 이미지)';
+    const tags = (it.tags || []).map((t) => SB_TAG[t] ? '<span class="sb-tag ' + SB_TAG[t].c + '">' + SB_TAG[t].e + ' ' + SB_TAG[t].l + '</span>' : '').join('');
+    const q = (it.source === 'vision' && it.qualityScore != null) ? '<span class="sb-tag q' + (it.qualityScore <= 2 ? ' low' : '') + '">품질 ' + it.qualityScore + '/5' + (it.qualityScore <= 2 ? ' ⚠' : '') + '</span>' : '';
+    const rec = (it.source === 'vision' && it.recommendedSec != null) ? '<span class="sb-tag rec">추천 ' + Number(it.recommendedSec).toFixed(1) + 's</span>' : '';
+    const label = it.eventLabel ? '<span class="sb-tag ai">👁 ' + escHtml(it.eventLabel) + '</span>' : '';
+    const arcSel = '<select data-sb-arc="' + it.id + '" aria-label="아크 변경">' + ARC_LIST.map((a) => '<option value="' + a + '"' + (a === it.arc ? ' selected' : '') + '>' + ARC_LABEL[a] + '</option>').join('') + '</select>';
+    const obs = it.observed ? '<div class="sb-obs"><b>👁 화면 관찰</b> ' + escHtml(it.observed) + '</div>' : '';
+    const cap = it.caption ? '<div class="sb-cap">💬 ' + highlightStars(it.caption) + '</div>' : '';
+    return '<div class="sb-card" data-sb="' + it.id + '">' +
+      '<div class="sb-card-top">' +
+        '<img class="sb-thumb" data-sb-thumb="' + it.id + '" alt="' + escHtml(it.mediaName || (media ? media.name : '')) + '" src="' + PLACEHOLDER_THUMB + '">' +
+        '<div class="sb-info">' +
+          '<div class="sb-title">' + (no ? '#' + no + ' · ' : '') + escHtml(it.mediaName || (media ? media.name : '소스')) + '</div>' +
+          '<div class="sb-range">' + range + ' <span class="sb-dur">· ' + it.duration.toFixed(1) + '초</span></div>' +
+          '<div class="sb-tags">' + tags + q + rec + label + '</div>' +
+        '</div>' +
+        '<div class="sb-tools">' +
+          '<button type="button" class="icon-btn sm" data-sb-act="up" title="아크 안에서 위로" aria-label="위로 이동">↑</button>' +
+          '<button type="button" class="icon-btn sm" data-sb-act="down" title="아크 안에서 아래로" aria-label="아래로 이동">↓</button>' +
+        '</div>' +
+      '</div>' +
+      obs + cap +
+      '<div class="sb-reason"><b>선정 이유</b> · ' + escHtml(it.reason || '') + '</div>' +
+      '<div class="sb-ctrl-row">' + arcSel +
+        '<button type="button" class="btn ghost sm sb-x" data-sb-act="exclude" title="이 컷을 스토리보드에서 빼고 제외 목록으로">🚫 제외</button>' +
+        '<button type="button" class="btn ghost sm" data-sb-act="jump" title="타임라인에서 이 컷으로 이동">▶ 미리보기</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function sbExcludedHTML(e) {
+    return '<div class="sb-ex-item" data-sb-ex="' + e.id + '">' +
+      '<span class="sb-ex-badge">🚫 ' + escHtml(e.label || EXCLUDE_LABEL[e.reason] || '제외') + '</span>' +
+      '<span class="sb-ex-name">' + escHtml(e.mediaName || '') + '</span>' +
+      (e.mediaIsVideo ? '<span class="sb-ex-range">' + e.start.toFixed(1) + 's → ' + e.end.toFixed(1) + 's (' + Number(e.dur || 0).toFixed(1) + '초)</span>' : '') +
+      (e.signalReason ? '<span class="sb-ex-why">' + escHtml(e.signalReason) + '</span>' : '') +
+      '<button type="button" class="btn soft sm" data-sb-act="restore" data-ex="' + e.id + '">↩ 복원</button>' +
+      '</div>';
+  }
+  function hydrateSbThumbs() {
+    if (state.playing || state.exporting || !state.storyboard) return;
+    const items = state.storyboard.items || [];
+    $$('#sbArcs .sb-thumb').forEach((img) => {
+      const it = items.find((x) => x.id === img.dataset.sbThumb); if (!it) return;
+      const media = getMedia(it.mediaId); if (!media) return;
+      const t0 = media.isVideo ? (it.inTime + 0.05) : 0;
+      const key = media.id + ':' + (media.isVideo ? Math.round(t0 * 10) : 0);
+      if (thumbCache.has(key)) { img.src = thumbCache.get(key); return; }
+      if (media.kind === 'sample' || !media.isVideo) { const url = makeThumbFromMedia(media, t0); thumbCache.set(key, url); img.src = url; }
+      else {
+        captureVideoThumb(media, t0, (url) => { if (url) { thumbCache.set(key, url); img.src = url; } });
+      }
+    });
+  }
+  function applyViewVisibility() {
+    const sb = state.storyboard;
+    let view = state.viewMode;
+    if (view === 'storyboard' && (!sb || !sb.items || !sb.items.length)) view = 'cuts';
+    $$('#viewSeg button').forEach((b) => { const on = b.dataset.view === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const cutsSec = $('#secCuts');
+    const sbBody = $('#sbBody'), sbEmpty = $('#sbEmpty');
+    const hasSb = !!(sb && sb.items && sb.items.length);
+    if (cutsSec) cutsSec.hidden = view === 'storyboard';
+    if (sbBody) sbBody.hidden = !(view === 'storyboard' && hasSb);
+    if (sbEmpty) sbEmpty.hidden = !(view === 'storyboard' && !hasSb);
+  }
+  function setViewMode(view, silent) {
+    state.viewMode = view === 'storyboard' ? 'storyboard' : 'cuts';
+    lsSet(VIEW_MODE_LS, state.viewMode);
+    applyViewVisibility();
+    if (!silent && state.viewMode === 'storyboard') { try { var s = $('#secStoryboard'); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } }
+  }
+  function renderStoryboard() {
+    const sb = state.storyboard;
+    const body = $('#sbBody'), empty = $('#sbEmpty');
+    if (!sb) {
+      if (body) body.hidden = true;
+      if (empty) empty.hidden = false;
+      const sum0 = $('#sbSummary'); if (sum0) sum0.textContent = '아직 없음';
+      applyViewVisibility();
+      return;
+    }
+    const items = sb.items || [];
+    if (empty) empty.hidden = true;
+    if (body) body.hidden = false;
+    const sum = $('#sbSummary'); if (sum) sum.textContent = items.length + '컷 · ' + sb.stats.totalDur.toFixed(1) + '초 · ' + EDIT_MODES[sb.mode].name;
+    const badge = $('#sbEngineBadge');
+    if (badge) {
+      if (sb.engine === 'vision') { badge.textContent = '👁 Gemini Vision 실제 프레임 분석 + 로컬 신호'; badge.className = 'as-badge sb-engine-badge vision'; }
+      else { badge.textContent = '🖥 로컬 신호 분석 · 0원 (화면 내용 해석 없음)'; badge.className = 'as-badge sb-engine-badge local'; }
+    }
+    const meta = $('#sbMeta');
+    if (meta) {
+      meta.textContent = '편집 모드: ' + EDIT_MODES[sb.mode].name + ' · 유지 ' + items.length + '컷 / 제외 ' + (sb.excluded || []).length + '개' +
+        (sb.engine === 'vision' ? (' · 모델 ' + (sb.modelNote || sb.model) + ' · 프레임 ' + (sb.frameCount || 0) + '장 · 배치 ' + (sb.batchCount || 1) + '개(약 ' + (sb.payloadKb || 0) + 'KB) · 실제 화면 기반 사건명·이유·품질 점수 포함') : ' · 실제 픽셀·오디오 신호 기반');
+    }
+    const arcsEl = $('#sbArcs'); if (!arcsEl) return;
+    const noMap = {}; items.forEach((it, i) => { noMap[it.id] = i + 1; });
+    let html = '';
+    ARC_LIST.forEach((arc) => {
+      const list = items.filter((it) => it.arc === arc);
+      const dur = list.reduce((a, it) => a + it.duration, 0);
+      html += '<div class="sb-arc ' + arc + '" data-arc="' + arc + '">' +
+        '<div class="sb-arc-head"><span>' + ARC_LABEL[arc] + '</span><span class="sb-arc-count">' + list.length + '컷 · ' + dur.toFixed(1) + '초</span></div>' +
+        (list.length ? '<div class="sb-cards">' + list.map((it) => sbCardHTML(it, noMap[it.id])).join('') + '</div>' :
+          '<div class="sb-arc-empty">이 아크에 배치된 컷이 없어요 — 아래 제외 목록에서 복원하거나 컷 타임라인에서 옮길 수 있어요.</div>') +
+        '</div>';
+    });
+    arcsEl.innerHTML = html;
+    const exWrap = $('#sbExcludedWrap'), exList = $('#sbExcludedList'), exSum = $('#sbExcludedSummary');
+    const ex = sb.excluded || [];
+    if (exWrap) {
+      exWrap.hidden = !ex.length;
+      if (ex.length) {
+        const aiN = ex.filter((e) => e.reason === 'ai').length;
+        if (exSum) exSum.textContent = '🚫 자동 제외된 구간 ' + ex.length + '개' + (aiN ? (' (AI 제외 추천 ' + aiN + '개 · 무음/흐림/정지/AI)') : ' (무음·흐림·정지 화면)') + ' — 펼쳐서 범위를 보고 [↩ 복원]할 수 있어요';
+        if (exList) exList.innerHTML = ex.map(sbExcludedHTML).join('');
+      }
+    }
+    hydrateSbThumbs();
+    applyViewVisibility();
+  }
+  function sbTouch() {
+    const sb = state.storyboard; if (!sb) return;
+    sb.items = sbSortByArc(sb.items);
+    sb.stats = Object.assign({}, sb.stats, { totalDur: round(sb.items.reduce((a, it) => a + it.duration, 0), 1), keep: sb.items.length, excluded: sb.excluded.length });
+    renderStoryboard();
+  }
+  function sbRestore(exId) {
+    const sb = state.storyboard; if (!sb) return;
+    const i = (sb.excluded || []).findIndex((x) => x.id === exId); if (i < 0) return;
+    const e = sb.excluded[i]; sb.excluded.splice(i, 1);
+    const media = getMedia(e.mediaId);
+    if (e._item) { sb.items.push(e._item); }
+    else if (media) {
+      const isVid = !!media.isVideo;
+      const seg = { start: e.start, end: e.end, dur: e.dur || 0, peakT: (e.start + e.end) / 2, keep: true, tags: (e.tags && e.tags.length ? e.tags : (isVid ? ['visual'] : ['still'])), signalReason: e.signalReason || '', score: e.score || 50, sharp: e.sharp || 0 };
+      const want = isVid ? clamp(e.dur || 1.0, 0.6, 4.0) : 2.4;
+      const it = sbMakeItem(media, seg, 'setup', want, null);
+      if (isVid) { it.inTime = round(e.start, 2); it.duration = round(clamp(want, 0.5, Math.max(0.5, e.dur || 0.5)), 2); }
+      it.reason = (e.signalReason || (EXCLUDE_LABEL[e.reason] || '')) + ' · 제외 목록에서 직접 복원';
+      sb.items.push(it);
+    }
+    sbTouch(); toast('제외 목록에서 복원했어요');
+  }
+  function onStoryboardClick(e) {
+    const btn = e.target.closest('[data-sb-act]'); if (!btn) return;
+    const act = btn.dataset.sbAct;
+    const sb = state.storyboard; if (!sb) return;
+    if (act === 'restore') { sbRestore(btn.dataset.ex); return; }
+    const card = btn.closest('.sb-card'); if (!card) return;
+    const id = card.dataset.sb;
+    const idx = sb.items.findIndex((x) => x.id === id); if (idx < 0) return;
+    const it = sb.items[idx];
+    if (act === 'exclude') {
+      sb.items.splice(idx, 1);
+      sb.excluded.unshift({ id: 'ex_' + uid(), mediaId: it.mediaId, mediaName: it.mediaName, start: it.inTime, end: round(it.inTime + it.duration, 2), dur: it.duration, reason: 'manual', label: EXCLUDE_LABEL.manual, signalReason: it.reason || '', mediaIsVideo: !!((getMedia(it.mediaId) || {}).isVideo), _item: it });
+      sbTouch(); toast('스토리보드에서 제외했어요 — 아래 [🚫 자동 제외된 구간]에서 되돌릴 수 있어요');
+    } else if (act === 'up' || act === 'down') {
+      const dir = act === 'up' ? -1 : 1;
+      let j = idx + dir;
+      while (j >= 0 && j < sb.items.length && sb.items[j].arc !== it.arc) j += dir;
+      if (j < 0 || j >= sb.items.length) { toast(act === 'up' ? '이미 이 아크의 맨 위예요' : '이미 이 아크의 맨 아래예요'); return; }
+      const tmp = sb.items[j]; sb.items[j] = sb.items[idx]; sb.items[idx] = tmp;
+      sbTouch();
+    } else if (act === 'jump') {
+      const ci = state.cuts.findIndex((c) => c.sbItemId === it.id);
+      if (ci < 0) { toast('먼저 [이 스토리보드로 타임라인 적용]을 눌러 주세요'); return; }
+      seekTo(cutStart(ci)); toast('타임라인 #' + (ci + 1) + ' 컷으로 이동했어요');
+    }
+  }
+  function onStoryboardChange(e) {
+    const sel = e.target.closest('[data-sb-arc]'); if (!sel) return;
+    const sb = state.storyboard; if (!sb) return;
+    const it = sb.items.find((x) => x.id === sel.dataset.sbArc); if (!it) return;
+    if (!ARC_LIST.includes(sel.value)) return;
+    it.arc = sel.value;
+    it.reason = (it.reason || '').replace(/ · 아크 변경\(직접\)$/, '') + ' · 아크 변경(직접)';
+    sbTouch();
+    toast('아크를 「' + ARC_NAME[sel.value] + '」로 옮겼어요');
+  }
+
+  // ============================================================
+  //  원클릭: 🎬 영상 정밀 분석 & 스토리보드 짜기
+  // ============================================================
+  async function runStoryboardEngine(opts) {
+    opts = opts || {};
+    if (!state.media.length) { toast('먼저 샘플 프로젝트를 불러오거나 영상·사진을 올려 주세요'); return null; }
+    if (state.exporting) return null;
+    pause();
+    const btn = $('#engineRunBtn'); const idle = '🎬 영상 정밀 분석 & 스토리보드 짜기';
+    if (btn) { btn.disabled = true; btn.textContent = '🧠 영상 정밀 분석 중…'; }
+    const logEl = $('#engineLog'); if (logEl) logEl.innerHTML = '';
+    const logEach = (msg, cls) => { if (!logEl) return; const d = document.createElement('div'); d.className = 'line ' + (cls || ''); d.textContent = msg; logEl.appendChild(d); };
+    const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+    const t0 = now();
+    engineStatus('', 'hidden');
+    try {
+      logEach('🎬 편집 모드 「' + EDIT_MODES[state.editMode].name + '」 · 소스 ' + state.media.length + '개');
+      await wait(40);
+      const vids = state.media.filter((m) => m.isVideo);
+      let vi = 0;
+      for (const m of state.media) {
+        if (m.isVideo) {
+          vi++;
+          if (btn) btn.textContent = '🔎 이벤트 분석 중… ' + vi + '/' + vids.length;
+          logEach('🔎 「' + m.name + '」 ' + m.duration.toFixed(1) + '초 훑는 중… (장면 전환·움직임·선명도' + (m.kind === 'video' ? '·오디오 RMS' : '') + ')');
+          await wait(16);
+          const ea = await analyzeMediaEvents(m);
+          logEach('✓ 「' + m.name + '」 이벤트 ' + ea.stats.eventCount + '개 · 서브클립 ' + ea.stats.segCount + '개 (유지 ' + ea.stats.keepCount + ' · 제외 후보 ' + ea.stats.excludeCount + ') · ' + ea.audioNote, 'done');
+          renderSourceCards();
+        } else {
+          analyzeImageEvents(m);
+        }
+        await wait(0);
+      }
+      renderSourceCards();
+      for (const m of state.media) if (!m.isVideo && !m.eventAnalysis) analyzeImageEvents(m);
+      logEach('🧩 「' + EDIT_MODES[state.editMode].name + '」 모드로 스토리보드 설계 중…');
+      await wait(30);
+      const sbLocal = buildLocalStoryboard(state.editMode);
+      state.storyboard = sbLocal;
+      renderStoryboard();
+      logEach('✓ 로컬 스토리보드: ' + sbLocal.items.length + '컷 · ' + sbLocal.stats.totalDur.toFixed(1) + '초 · 자동 제외 ' + sbLocal.excluded.length + '개 (실제 신호 기반 · 0원)', 'done');
+      let finalSb = sbLocal;
+      const key = activeGeminiKey();
+      if (key) {
+        logEach('👁 Gemini Vision으로 이벤트 후보 키프레임 심층 분석 중…');
+        if (btn) btn.textContent = '👁 Gemini Vision 분석 중…';
+        try {
+          const vsb = await generateVisionStoryboard({ onProgress: (msg) => { if (btn) btn.textContent = msg; engineStatus(msg, 'soft'); } });
+          if (vsb && vsb.items.length) {
+            finalSb = vsb; state.storyboard = vsb; renderStoryboard();
+            logEach('✓ Gemini Vision 스토리보드: ' + vsb.items.length + '컷 · AI 제외 추천 ' + vsb.excluded.filter((e) => e.reason === 'ai').length + '개 · 프레임 ' + vsb.frameCount + '장 · 배치 ' + vsb.batchCount + '개 · 모델 ' + vsb.modelNote + ' · ' + vsb.elapsedSec + '초', 'done');
+            engineStatus('✓ 실제 이벤트 후보 프레임 ' + vsb.frameCount + '장을 Gemini Vision(' + vsb.modelNote + ')이 읽어 맥락 스토리보드를 만들었어요 (' + ((now() - t0) / 1000).toFixed(1) + '초 · 배치 ' + vsb.batchCount + '개 · 약 ' + vsb.payloadKb + 'KB)' + (vsb.lowCount ? ' · ⚠ 저품질 컷(2점 이하) ' + vsb.lowCount + '개' : '') + (vsb.batchErr ? ' · ⚠ 일부 배치 실패(' + vsb.batchErr + ')' : '') + (vsb.missing ? ' · 후보 ' + vsb.missing + '개 응답 누락' : ''), 'ok');
+          } else {
+            engineStatus('ℹ Gemini Vision이 유지할 컷을 찾지 못해 로컬 신호 스토리보드를 그대로 사용합니다.', 'soft');
+            logEach('ℹ Gemini 응답에서 유지할 컷이 없어 로컬 스토리보드를 유지했어요.', 'warn');
+          }
+        } catch (err) {
+          console.warn('Gemini Vision 스토리보드 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
+          const info = geminiErrorInfo(err);
+          const triedNote = (err && err._triedModels && err._triedModels.length > 1) ? (' (자동 폴백 시도: ' + err._triedModels.join(' → ') + ')') : '';
+          const detail = info.detail ? (' · ' + String(info.detail).slice(0, 160)) : '';
+          logEach('⚠ Gemini Vision 분석 실패: ' + info.short + triedNote + ' — 로컬 신호 스토리보드를 유지했어요.', 'warn');
+          engineStatus('⚠ Gemini Vision 분석은 실패했지만 로컬 신호 스토리보드(0원)는 정상입니다 — ' + info.short + detail + triedNote, 'err');
+        }
+      } else {
+        engineStatus('🖥 로컬 모드(0원): 실제 픽셀·오디오 신호(장면 전환·움직임·소리 RMS·선명도)로 스토리보드를 설계했어요. 이 모드에서는 화면 속 사물·행동을 해석하지 않습니다 — Gemini 키를 넣으면 실제 프레임 내용까지 읽어 맥락을 더해요.', 'soft');
+      }
+      const autoEl = $('#sbAutoApply');
+      const autoApply = (autoEl ? !!autoEl.checked : true) || !!opts.autoApply;
+      if (autoApply && finalSb.items.length) {
+        await applyStoryboardToTimeline({ silent: true, fromEngine: true });
+        logEach('🎞 스토리보드를 타임라인에 자동 반영했어요 (' + state.cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초)', 'done');
+      }
+      setViewMode('storyboard', true);
+      toast('🎬 스토리보드 완성 — ' + finalSb.items.length + '컷 · ' + finalSb.stats.totalDur.toFixed(1) + '초 (' + (finalSb.engine === 'vision' ? 'Gemini Vision + 로컬 신호' : '로컬 신호') + ')');
+      return finalSb;
+    } catch (err) {
+      console.error(err);
+      logEach('⚠ 분석 중 오류: ' + (err && err.message ? err.message : err), 'warn');
+      toast('분석 중 문제가 생겼어요. 다시 시도해 주세요.');
+      return null;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = idle; }
+    }
+  }
+
   // ============================================================
   //  Timeline bar & transport
   // ============================================================
@@ -2643,7 +3861,8 @@
     const isVid = !!(media && media.isVideo);
     const maxIn = isVid ? Math.max(0, round((media.duration || 0) - cut.duration, 2)) : 0;
     cut.inTime = clamp(cut.inTime || 0, 0, maxIn);
-    const autoBadge = cut.autoTrim ? '<span class="badge auto" title="자동으로 고른 구간 (밝기·움직임·오디오 휴리스틱)">자동 컷 구간</span>' : '';
+    const sbBasis = cut.basis && cut.basis.mode === 'storyboard';
+    const autoBadge = cut.autoTrim ? '<span class="badge auto" title="' + (sbBasis ? '스토리보드 엔진이 고른 구간 (이벤트 분석 기반)' : '자동으로 고른 구간 (밝기·움직임·오디오 휴리스틱)') + '">' + (sbBasis ? '스토리보드 컷' : '자동 컷 구간') + '</span>' : '';
     const hlInfo = cut.autoTrim && cut.hl && cut.hl.highlight === false ? '<span class="badge vid">원본 구간</span>' : '';
     const bLow = cut.basis && cut.basis.mode === 'vision' && cut.basis.qualityScore != null && cut.basis.qualityScore <= 2;
     const lowBadge = bLow ? '<span class="badge lowq" title="AI 품질 점수 ' + cut.basis.qualityScore + '/5 — 교체·삭제를 권장해요">⚠ 저품질 ' + cut.basis.qualityScore + '/5</span>' : '';
@@ -2681,6 +3900,21 @@
   }
   function cutBasisHTML(cut) {
     const b = cut.basis; if (!b) return '';
+    if (b.mode === 'storyboard') {
+      const arc = b.storyRole || b.arc || 'setup';
+      const vb = b.source === 'vision' || b.engine === 'vision';
+      const lowQ = vb && b.qualityScore != null && b.qualityScore <= 2;
+      const tagChips = (b.tags || []).map((t) => SB_TAG[t] ? '<span class="sb-tag ' + SB_TAG[t].c + '">' + SB_TAG[t].e + ' ' + SB_TAG[t].l + '</span>' : '').join('');
+      const chips = '<div class="cut-basis" title="스토리보드 엔진이 배치한 컷">' +
+        '<span class="as-chip story story-' + arc + '">' + (ARC_NAME[arc] || arc) + '</span>' + tagChips +
+        (vb ? '<span class="as-chip vision">👁 화면 관찰</span>' : '<span class="as-chip">🖥 로컬 신호</span>') +
+        (b.qualityScore != null ? '<span class="as-chip quality' + (lowQ ? ' low' : '') + '">품질 ' + b.qualityScore + '/5' + (lowQ ? ' ⚠' : '') + '</span>' : '') +
+        '<span class="as-chip">' + Number(cut.duration).toFixed(1) + 's</span>' +
+        '<span class="as-chip count">' + (b.chars != null ? b.chars : asCharCount(cut.text || '')) + '자</span></div>';
+      const obs = b.observed ? '<div class="cut-obs"><b>👁 화면 관찰</b>' + escHtml(b.observed) + '</div>' : '';
+      const reason = b.reason ? '<div class="cut-reason">선정 이유 · ' + escHtml(b.reason) + '</div>' : '';
+      return chips + obs + reason;
+    }
     const vision = b.mode === 'vision';
     const lowQ = vision && b.qualityScore != null && b.qualityScore <= 2;
     const roleChip = (vision && b.storyRole && STORY_ROLE_LABEL[b.storyRole])
@@ -2855,9 +4089,11 @@
       pause(); try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
       state.media.forEach((m) => { if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } } });
       state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
-      $('#scriptInput').value = ''; $('#autoLog').innerHTML = '';
+      state.storyboard = null; state.viewMode = 'cuts';
+      $('#scriptInput').value = ''; $('#autoLog').innerHTML = ''; if ($('#engineLog')) $('#engineLog').innerHTML = '';
+      engineStatus('', 'hidden');
       resetAutoScriptState();
-      renderMediaList(); renderCuts(); updateTimeline(); render(); updateTransport();
+      renderMediaList(); renderSourceCards(); renderStoryboard(); renderCuts(); updateTimeline(); render(); updateTransport();
       toast('초기화했어요');
     });
 
@@ -3022,6 +4258,23 @@
     });
     $('#bgmVol').addEventListener('input', (e) => { state.bgmVol = parseFloat(e.target.value) || 0; $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%'; Bgm.setVolume(state.bgmVol); });
 
+    // v0.5 event/storyboard engine
+    const modeEl = $('#editModes');
+    if (modeEl) modeEl.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) setEditMode(b.dataset.mode); });
+    const runBtn = $('#engineRunBtn');
+    if (runBtn) runBtn.addEventListener('click', () => runStoryboardEngine());
+    const autoChk = $('#sbAutoApply');
+    if (autoChk) autoChk.addEventListener('change', (e) => lsSet(SB_AUTO_APPLY_LS, e.target.checked ? '1' : '0'));
+    const applyBtn = $('#sbApplyBtn');
+    if (applyBtn) applyBtn.addEventListener('click', () => applyStoryboardToTimeline());
+    const viewSeg = $('#viewSeg');
+    if (viewSeg) viewSeg.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setViewMode(b.dataset.view); });
+    const sbSec = $('#secStoryboard');
+    if (sbSec) {
+      sbSec.addEventListener('click', onStoryboardClick);
+      sbSec.addEventListener('change', onStoryboardChange);
+    }
+
     // cost modal
     const modal = $('#costModal');
     const openCost = () => { modal.hidden = false; };
@@ -3049,7 +4302,11 @@
   //  Init
   // ============================================================
   function init() {
+    try { const em = lsGet(EDIT_MODE_LS); if (EDIT_MODES[em]) state.editMode = em; } catch (e) { }
+    const autoEl = $('#sbAutoApply'); if (autoEl) autoEl.checked = lsGet(SB_AUTO_APPLY_LS) !== '0';
+    state.viewMode = 'cuts';
     renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones(); initVisionUI();
+    renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     render(); refreshVoices(); bindEvents();
     setTimeout(refreshVoices, 600);
     if (document.fonts && document.fonts.load) {
@@ -3072,6 +4329,10 @@
     testGeminiConnection, pingGeminiModel, geminiPingPayload, callGemini, callGeminiWithFallback, withThinkingConfig,
     geminiModelChain, geminiFallbackOn, isRetryableGeminiError, geminiErrTag, applyStoryboardOrder,
     GEMINI_CHAIN, GEMINI_DEFAULT_MODEL, VISION_FRAME_W, VISION_FRAME_H, VISION_JPEG_Q, VISION_BATCH_SIZE, VISION_TIMEOUT_MS, VISION_PING_TIMEOUT_MS,
-    version: '0.4.0-vision-storyboard'
+    EDIT_MODES, ARC_LIST, ARC_LABEL, EDIT_MODE_LS, SB_AUTO_APPLY_LS, VIEW_MODE_LS, SB_MAX_CUTS, EV_MAX_SAMPLES,
+    analyzeMediaEvents, analyzeImageEvents, buildLocalStoryboard, buildStoryCandidates, buildStoryPayload, buildStorySystemPrompt, parseStoryRows,
+    generateVisionStoryboard, applyStoryboardToTimeline, runStoryboardEngine, setEditMode, setViewMode, renderStoryboard, renderSourceCards, renderEditModes,
+    onStoryboardClick, onStoryboardChange, sbRestore, sbSortByArc, evPercentile, evTopPct,
+    version: '0.5.0-event-storyboard'
   };
 })();

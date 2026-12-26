@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261226a">
+<link rel="stylesheet" href="styles.css?v=20261226b">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       </div>
     </div>
     <div class="top-chips">
-      <span class="chip chip-free">✓ 무료 시안: 브라우저 TTS · 합성 BGM · Gemini 무료 키로 실제 화면 분석 자막</span>
+      <span class="chip chip-free">✓ 무료 시안: 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키로 실제 화면 분석</span>
       <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스</span>
       <button class="btn ghost sm" id="costBtn" type="button">💰 API 원가 계산기</button>
     </div>
@@ -43,7 +43,7 @@
   <!-- LEFT: 9:16 preview stage -->
   <section class="card stage" aria-label="9:16 미리보기">
     <div class="stage-head">
-      <div class="flow-hint"><b>①</b> 샘플 불러오기 <i>→</i> <b>②</b> AI 자동 컷편집 <i>→</i> <b>③</b> 재생 · 내보내기</div>
+      <div class="flow-hint"><b>①</b> 샘플 불러오기 <i>→</i> <b>②</b> 영상 정밀 분석·스토리보드 <i>→</i> <b>③</b> 타임라인 적용 · 재생 · 내보내기</div>
       <span class="pill-tiny">9:16 · 1080×1920</span>
     </div>
 
@@ -115,26 +115,85 @@
       <button id="autoCutBtn" class="btn grad big" type="button">✨ AI 자동 컷편집 실행</button>
       <div id="autoLog" class="auto-log" aria-live="polite"></div>
 
-      <p class="micro">※ 이 시안의 ‘AI 자동 컷편집’은 <b>브라우저 내 휴리스틱</b>(장면 밝기·움직임 변화, 오디오 에너지, 비트 그리드)으로 동작합니다. 외부 AI 서버를 호출하지 않으며, 정식 버전에서 LLM/비전 모델 기반 컷 선정으로 교체됩니다.</p>
+      <p class="micro">※ 위 [✨ AI 자동 컷편집 실행]은 스타일 페르소나(비트 그리드) 기반 <b>빠른 자동 컷</b>입니다. 영상 하나하나를 훑어 이벤트를 뽑고 스토리보드를 짜려면 바로 아래 <b>2. AI 편집 모드 &amp; 영상 정밀 분석</b>의 [🎬 영상 정밀 분석 &amp; 스토리보드 짜기]를 눌러 주세요.</p>
     </section>
 
-    <!-- 2. Cut timeline -->
-    <section class="card panel" id="secCuts">
+    <!-- 2. AI edit mode & event analyzer -->
+    <section class="card panel" id="secEngine">
       <div class="panel-head">
         <span class="step-no">2</span>
         <div>
+          <h2>🎬 AI 편집 모드 &amp; 영상 정밀 분석 <span id="engineModeBadge" class="pill-tiny">📖 기승전결 스토리보드</span></h2>
+          <p class="sub">캡컷·블로처럼 <b>영상 하나하나를 훑어 이벤트(소리 피크·움직임·장면 전환·무음/흐림)를 뽑고</b>, 고른 편집 모드에 맞춰 스토리보드를 설계합니다. 키 없이도 실제 픽셀·오디오 신호로 동작(0원)하고, Gemini 키가 있으면 실제 프레임 내용까지 읽어 맥락 스토리보드를 만듭니다.</p>
+        </div>
+      </div>
+
+      <div id="editModes" class="mode-cards" role="radiogroup" aria-label="AI 편집 모드"></div>
+
+      <div class="row gap wrap align-center mt8 engine-opts">
+        <label class="chk"><input id="sbAutoApply" type="checkbox" checked> 분석 직후 이 스토리보드로 타임라인 자동 반영</label>
+        <span id="engineEngineNote" class="micro engine-note">…</span>
+      </div>
+
+      <button id="engineRunBtn" class="btn grad big" type="button">🎬 영상 정밀 분석 &amp; 스토리보드 짜기</button>
+      <div id="engineLog" class="auto-log" aria-live="polite"></div>
+      <div id="engineStatus" class="notice" hidden></div>
+
+      <div class="legend-row" aria-label="이벤트 타임바 색상 범례">
+        <span class="lg"><i class="sw sw-audio"></i>소리·음성 피크 (오디오 RMS)</span>
+        <span class="lg"><i class="sw sw-motion"></i>움직임 하이라이트 (프레임 차)</span>
+        <span class="lg"><i class="sw sw-scene"></i>장면 전환 (히스토그램 차)</span>
+        <span class="lg"><i class="sw sw-excl"></i>무음/흐림/정지 제외 후보</span>
+      </div>
+      <div id="sourceCards" class="source-cards"></div>
+      <p class="micro">※ 로컬 분석은 <b>장면 전환(색 히스토그램·RGB 차이)·움직임(프레임 간 차이)·오디오 RMS·선명도(그레이스케일 라플라시안 분산)·검정/단색·정지 화면</b>을 실제로 계산합니다. 화면에 무엇이 있는지(사물·행동)는 해석하지 않으므로 Gemini 키가 없을 때는 장면 묘사를 지어내지 않습니다.</p>
+    </section>
+
+    <!-- 3. Storyboard view -->
+    <section class="card panel" id="secStoryboard">
+      <div class="panel-head">
+        <span class="step-no">3</span>
+        <div class="sb-head-main">
+          <h2>📋 스토리보드 <span id="sbSummary" class="pill-tiny">아직 없음</span></h2>
+          <p class="sub">🪝 도입 훅 → 🧭 전개 → 🔥 핵심 이벤트(클라이맥스) → 🎬 마무리 흐름으로 배치된 컷 보드입니다. 카드에서 아크 변경·순서 이동·제외/복원을 한 뒤 <b>이 스토리보드로 타임라인 적용</b>을 누르면 미리보기·타임라인·자막이 함께 갱신됩니다.</p>
+        </div>
+        <div class="seg view-seg" id="viewSeg" role="group" aria-label="보기 전환">
+          <button type="button" data-view="storyboard">📋 스토리보드</button>
+          <button type="button" data-view="cuts" class="on">🎞 컷 타임라인</button>
+        </div>
+      </div>
+      <div id="sbEmpty" class="empty-box" hidden>아직 스토리보드가 없어요. 위 <b>2. AI 편집 모드 &amp; 영상 정밀 분석</b>에서 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>를 실행해 주세요.</div>
+      <div id="sbBody" hidden>
+        <div class="sb-top">
+          <span id="sbEngineBadge" class="as-badge sb-engine-badge local">…</span>
+          <span id="sbMeta" class="micro sb-meta"></span>
+          <button id="sbApplyBtn" class="btn grad sm" type="button">이 스토리보드로 타임라인 적용</button>
+        </div>
+        <div id="sbArcs" class="sb-arcs"></div>
+        <details id="sbExcludedWrap" class="sb-excluded" hidden>
+          <summary id="sbExcludedSummary">🚫 자동 제외된 구간 0개</summary>
+          <div id="sbExcludedList" class="sb-excluded-list"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 4. Cut timeline -->
+    <section class="card panel" id="secCuts">
+      <div class="panel-head">
+        <span class="step-no">4</span>
+        <div>
           <h2>컷 타임라인 <span id="cutSummary" class="pill-tiny">0컷 · 0.0초</span></h2>
-          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·모션·자막을 컷별로 조정할 수 있어요.</p>
+          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·모션·자막을 컷별로 조정할 수 있어요. 위 <b>📋 스토리보드</b> 보기로 전환하면 아크별 카드로도 편집할 수 있어요.</p>
         </div>
       </div>
       <div id="cutList" class="cut-list"></div>
-      <div id="cutEmpty" class="empty-box">아직 컷이 없어요. 위에서 소스를 불러오고 <b>✨ AI 자동 컷편집</b>을 실행해 보세요.</div>
+      <div id="cutEmpty" class="empty-box">아직 컷이 없어요. 위에서 소스를 불러오고 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>(또는 <b>✨ AI 자동 컷편집</b>)를 실행해 보세요.</div>
     </section>
 
-    <!-- 3. Script & subtitles -->
+    <!-- 5. Script & subtitles -->
     <section class="card panel" id="secScript">
       <div class="panel-head">
-        <span class="step-no">3</span>
+        <span class="step-no">5</span>
         <div>
           <h2>대본 &amp; 자동 자막</h2>
           <p class="sub">대본을 문장 단위로 나눠 컷 타임라인에 자동 싱크합니다. <b>*단어*</b>처럼 별표로 감싸면 강조색이 적용돼요.</p>
@@ -268,10 +327,10 @@
       </div>
     </section>
 
-    <!-- 4. Voice & BGM -->
+    <!-- 6. Voice & BGM -->
     <section class="card panel" id="secVoice">
       <div class="panel-head">
-        <span class="step-no">4</span>
+        <span class="step-no">6</span>
         <div>
           <h2>AI 보이스(TTS) &amp; BGM 리듬</h2>
           <p class="sub">브라우저 내장 한국어 음성으로 대본을 컷 재생에 맞춰 읽어 주고, 합성 BGM이 비트에 맞춰 깔립니다.</p>
@@ -369,6 +428,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261226a"></script>
+<script src="app.js?v=20261226b"></script>
 </body>
 </html>
