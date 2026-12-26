@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e17">
-<title>AI 팀 회의실 — ChatGPT · Claude · Gemini · 토리 (시안)</title>
-<meta name="description" content="ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM)가 한 방에서 토론하고 최종 결론·액션 아이템까지 정리하는 개인용 AI 팀 회의실 웹 시안. API 키 없이 모의 토론으로 체험하고, 키를 넣으면 실제 API로 회의합니다.">
+<title>AI 팀 회의실 — ChatGPT · Gemini · Claude · 토리 (시안)</title>
+<meta name="description" content="ChatGPT(발산 기획·시사점) → Gemini(리서치·팩트 검수) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고 최종 추천안·비교표·바로 쓰는 실행 산출물까지 정리하는 개인용 AI 팀 회의실.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="AI 팀 회의실 — 멀티 AI 팀 토론 시안">
-<meta property="og:description" content="기획(ChatGPT) → 설계(Claude) → 검수(Gemini) → 정리(토리 PM). API 키 없이 모의 토론으로 체험하는 개인용 AI 팀 회의실.">
+<meta property="og:title" content="AI 팀 회의실 — 멀티 AI 팀 토론">
+<meta property="og:description" content="발산(ChatGPT) → 리서치·검수(Gemini) → 구조·산출물(Claude) → 최종 정리(토리 PM). 실사용자 강점 기반 배치.">
 <meta property="og:url" content="https://dct202020-bit.github.io/salary-lupin/ai-team-room/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261226g">
+<link rel="stylesheet" href="styles.css?v=20261226h">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">시안 v0.1</span></h1>
-        <p>ChatGPT · Claude · Gemini · 토리(PM)가 한 방에서 토론하고 결론까지 정리해요</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.4 · 품질 개편</span></h1>
+        <p>ChatGPT(발산) → Gemini(리서치·검수) → Claude(구조·산출물) → 토리(PM) · 실사용자 강점 기반 배치</p>
       </div>
     </div>
     <div class="top-actions">
@@ -64,12 +64,38 @@
         <button type="button" class="btn ghost sm" id="btnClearContinuation" aria-label="이어받기 해제">✕ 해제</button>
       </div>
 
+      <!-- 🧷 현실 맥락·제약·참고 자료 (입력한 항목만 모든 팀원·PM 프롬프트에 공통 전달) -->
+      <details class="context-panel" id="contextPanel">
+        <summary>
+          <span class="ctx-title">🧷 현실 맥락·제약·참고 자료 <span class="muted small">(선택 — 적을수록 답이 구체적이에요)</span></span>
+          <span class="ctx-badge" id="ctxBadge" hidden>입력 0/4</span>
+        </summary>
+        <div class="ctx-grid">
+          <label class="ctx-field"><span>🎯 목표 / 성공 기준</span>
+            <textarea id="ctxGoal" rows="2" maxlength="600" placeholder="예: 베타 2주 안에 유료 전환 10명 · 1주 안에 결과물 1개"></textarea>
+          </label>
+          <label class="ctx-field"><span>💰 예산 · 시간 제약</span>
+            <textarea id="ctxBudget" rows="2" maxlength="600" placeholder="예: 월 3만 원·주 5시간, 서버비 0원으로 시작"></textarea>
+          </label>
+          <label class="ctx-field"><span>🧭 현재 상황 / 타깃</span>
+            <textarea id="ctxSituation" rows="2" maxlength="600" placeholder="예: 스마트스토어 매출 0원, 타깃 30~40대 부모"></textarea>
+          </label>
+          <label class="ctx-field"><span>📎 참고 자료·초안 붙여넣기 (선택)</span>
+            <textarea id="ctxRefs" rows="3" maxlength="3000" placeholder="링크·기존 기획 초안·고객 후기·경쟁사 메모 등을 붙여넣기"></textarea>
+          </label>
+        </div>
+        <div class="ctx-actions">
+          <span class="hint">입력한 항목만 <b>[배경·제약·참고 자료]</b> 블록으로 모든 팀원과 PM에게 공통 전달되고, 회의 기록에도 함께 저장돼요.</span>
+          <button type="button" class="btn ghost sm" id="btnCtxClear">비우기</button>
+        </div>
+      </details>
+
       <div class="card-title mt"><span class="step-no">2</span> 진행 방식</div>
       <div class="mode-list" id="modeList" role="radiogroup" aria-label="토론 방식">
         <label class="mode-card" data-mode="relay">
           <input type="radio" name="mode" value="relay" checked>
           <span class="mode-ico" aria-hidden="true">🔗</span>
-          <span class="mode-text"><b>순차 릴레이 토론</b><span>기획 → 설계 → 검수 → 최종 정리. 앞사람 말을 이어받아요.</span></span>
+          <span class="mode-text"><b>순차 릴레이 토론</b><span>발산(ChatGPT) → 리서치·검수(Gemini) → 구조·산출물(Claude) → 최종 정리. 앞사람 말을 이어받아요.</span></span>
         </label>
         <label class="mode-card" data-mode="brainstorm">
           <input type="radio" name="mode" value="brainstorm">
@@ -109,9 +135,22 @@
         <label class="switch"><input type="checkbox" id="lensToggle" checked aria-label="관점 엇갈리게 배치"><span class="slider"></span></label>
       </div>
 
+      <div class="depth-row">
+        <div class="depth-head"><b>🧠 답변 깊이</b><span class="muted small">깊게가 기본·추천</span></div>
+        <div class="depth-chips" id="depthChips" role="radiogroup" aria-label="답변 깊이">
+          <button type="button" class="depth-chip" data-depth="deep" role="radio" aria-checked="true">
+            <b>🧠 깊게 <span class="rc-tag">기본·추천</span></b><span>팀원 1,000~1,600자 · PM 2,000~3,500자 · 표·수치·반례까지</span>
+          </button>
+          <button type="button" class="depth-chip" data-depth="fast" role="radio" aria-checked="false">
+            <b>⚡ 빠르게 <span class="rc-tag">요약</span></b><span>팀원 500~700자 · PM 1,000~1,400자 · 빠르게 훑기</span>
+          </button>
+        </div>
+        <div class="hint" id="depthHint">🧠 깊게 — 팀원 1,000~1,600자 · PM 2,000~3,500자 — 표·수치·반례까지 깊게 씁니다.</div>
+      </div>
+
       <div class="toggle-row compress-row">
-        <div><b>🗜 라운드 요약 압축</b><div class="hint" id="compressHint">ON — 이전 라운드 발언을 핵심 주장·반박·수정안 요약본(약 20%)으로만 전달해 입력 토큰을 약 60% 절감해요.</div></div>
-        <label class="switch"><input type="checkbox" id="compressToggle" checked aria-label="라운드 요약 압축"><span class="slider"></span></label>
+        <div><b>🗜 라운드 요약 압축 <span class="rc-tag">전문 전달이 기본</span></b><div class="hint" id="compressHint">OFF (기본·추천) — 이전 발언 전문을 그대로 전달해 논리·수치·근거가 사라지지 않아요.</div></div>
+        <label class="switch"><input type="checkbox" id="compressToggle" aria-label="라운드 요약 압축"><span class="slider"></span></label>
       </div>
 
       <div class="estimate-row" id="estimateRow" aria-live="polite"></div>
@@ -158,9 +197,9 @@
         <div class="empty-state">
           <div class="empty-ico" aria-hidden="true">🛋️</div>
           <div class="empty-title">아직 회의가 시작되지 않았어요</div>
-          <p>주제를 고르고 <b>데모 모의 회의 시작</b>을 누르면<br>기획 → 설계 → 검수 → 정리 흐름을 바로 체험할 수 있어요.</p>
+          <p>주제를 고르고 <b>데모 모의 회의 시작</b>을 누르면<br>발산 → 리서치·검수 → 구조·산출물 → 최종 정리 흐름을 바로 체험할 수 있어요.</p>
           <div class="empty-flow">
-            <span>ChatGPT 기획</span><i>→</i><span>Claude 설계</span><i>→</i><span>Gemini 검수</span><i>→</i><span>토리 정리</span>
+            <span>ChatGPT 발산</span><i>→</i><span>Gemini 리서치·검수</span><i>→</i><span>Claude 구조·산출물</span><i>→</i><span>토리 최종 정리</span>
           </div>
         </div>
       </div>
@@ -279,6 +318,12 @@
             <option value="3">3회 — 풀 테스트</option>
           </select>
         </label>
+        <label class="ctl"><span>답변 깊이</span>
+          <select id="costDepth">
+            <option value="deep">🧠 깊게 (기본·추천)</option>
+            <option value="fast">⚡ 빠르게 (요약)</option>
+          </select>
+        </label>
         <label class="ctl"><span>하루 회의 횟수</span>
           <input id="costPerDay" type="number" min="1" max="50" step="1" value="3" inputmode="numeric">
         </label>
@@ -294,19 +339,21 @@
         ⚠️ Gemini 무료 티어는 <b>입력 내용이 모델 개선에 사용될 수 있어요</b>. 민감한 업무·개인정보는 입력하지 마세요.
       </div>
       <div class="toggle-row">
-        <div><b>🗜 라운드 요약 압축으로 계산</b><div class="hint">ON이면 이전 발언을 발언당 64토큰(전문 320토큰의 약 20%)으로 요약해 전달한다고 가정해요</div></div>
-        <label class="switch"><input type="checkbox" id="costCompress" checked aria-label="라운드 요약 압축으로 계산"><span class="slider"></span></label>
+        <div><b>🗜 라운드 요약 압축으로 계산</b><div class="hint">ON이면 이전 발언을 핵심 주장·수치·근거·반박 대상만 남겨 발언당 약 500토큰(700~900자)으로 압축해 전달한다고 가정해요 (깊게 전문 850토큰/건 기준 약 41% 절감 · 기본은 OFF)</div></div>
+        <label class="switch"><input type="checkbox" id="costCompress" aria-label="라운드 요약 압축으로 계산"><span class="slider"></span></label>
       </div>
       <div class="cost-summary" id="costSummary"></div>
       <div class="cost-compare" id="costCompare"></div>
+      <div id="costDepthCompare"></div>
       <div class="cost-table-wrap" id="costTable"></div>
       <div id="costRebutCompare"></div>
       <p class="hint" id="costNote">
         계산에는 <b>현재 켜져 있는 팀원과 선택한 모델</b>이 그대로 쓰여요. 단가는 100만 토큰당 USD(입력/출력) 기준이며, 실제 사용량과 다를 수 있어요.
-        발언 1회 출력 450토큰(PM 600토큰 · ≈700~1,000자), 입력은 기본 400토큰(PM 650토큰) + 앞선 발언당 320토큰(최대 6,000토큰)으로 가정했어요.
+        <b>깊게 모드</b> 기본 가정: 팀원 출력 900토큰(≈1,530자) · PM 출력 1,900토큰(≈3,200자) — 출력 상한은 팀원 2,400토큰·PM 4,200토큰이라 길게 써도 잘리지 않아요.
+        <b>빠르게 모드</b>: 팀원 출력 400토큰(≈680자) · PM 출력 800토큰(≈1,360자) — 상한 팀원 1,200·PM 2,000토큰.
+        입력은 기본 지시문(팀원 700·PM 1,100토큰, 품질 규칙·5섹션 형식 포함) + 이전 발언(전문 1건당 850토큰≈1,450자) + 입력한 <b>배경·제약·참고 자료</b> 토큰으로 계산했어요.
         「⚔️ 아이디어 → 역할 실행 → 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3~R(2+N) 반박·보완(직전 라운드 3건, 마지막 3회차는 R2~R4 9건) → PM 최종 정리(전체 (2+N)×3건)를 문맥으로 잡았어요.
-        반박 횟수를 1회 / 2회 / 3회로 바꾸면 호출 수와 입력 토큰이 바로 달라지며, 아래 <b>1회 vs 2회 vs 3회 비교 표</b>에서 한눈에 볼 수 있어요.
-        <b>요약 압축 ON</b>은 이전 발언을 발언당 64토큰(전문 320토큰의 약 20%)으로 요약해 전달한다고 가정합니다.
+        <b>요약 압축 ON</b>은 이전 발언을 발언당 약 500토큰(700~900자)으로 압축해 전달한다고 가정합니다.
       </p>
     </div>
   </div>
@@ -432,6 +479,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261226g"></script>
+<script src="app.js?v=20261226h"></script>
 </body>
 </html>
