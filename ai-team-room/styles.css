@@ -1151,6 +1151,11 @@ a { color: var(--accent); }
 }
 .drive-format-card:has(input:checked) { border-color: rgba(124, 156, 255, 0.65); background: rgba(124, 156, 255, 0.12); }
 .drive-format-card input { margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+.drive-format-card input[type="radio"] {
+  width: auto; height: auto; padding: 0; margin: 3px 0 0; min-width: 0; flex: 0 0 auto;
+  border: none; background: none; box-shadow: none; accent-color: var(--accent);
+}
+.drive-format-card input[type="radio"]:focus { box-shadow: none; }
 .drive-format-card > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .drive-format-card b { font-size: 12px; }
 .drive-format-card > span > span { color: var(--muted); font-size: 10.5px; line-height: 1.4; }
