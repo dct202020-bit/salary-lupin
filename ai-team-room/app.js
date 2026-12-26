@@ -47,6 +47,19 @@ function modelName(id) { const i = modelInfo(id); return i ? i.name : String(id 
 const GEMINI_FALLBACK_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
 const GEMINI_TIMEOUT_MS = 45000;
 
+/* 🌐 실시간 웹검색(Grounding with Google Search) — Gemini가 1차 웹 리서치 + 실제 출처 확보 → ChatGPT·Claude·PM에 전달
+   · Gemini 3 이상 모델은 '모델이 실행한 검색 쿼리마다' 과금 (2026-12 Google AI Studio 문서 확인)
+   · 월 5,000건 무료(전체 Gemini 3+ 모델 공용), 이후 $14 / 1,000 검색 쿼리 · 유료 티어 기본 하루 1,500 요청(RPD) 한도
+   · 무료 티어 가격표에는 Grounding with Google Search가 'Not available' → 무료 티어에서 도구가 거부(400)되면 도구 없이 자동 재시도 */
+const WEB_SEARCH_PRICING = {
+  freePerMonth: 5000,
+  usdPer1000: 14,
+  dailyCapRpd: 1500,
+  estQueriesPerCall: 1.5,
+  docUrl: 'https://ai.google.dev/gemini-api/docs/google-search',
+  priceUrl: 'https://ai.google.dev/gemini-api/docs/pricing',
+};
+
 const MODES = {
   relay:      { name: '순차 릴레이 토론',          desc: '발산 → 리서치·검수 → 구조·산출물 → 최종 정리' },
   brainstorm: { name: '동시 브레인스토밍 + 비교',   desc: '각자 독립적으로 아이디어 → PM 비교·정리' },
@@ -254,6 +267,7 @@ const state = {
   lensMix: true,             // 🎭 관점 엇갈리게 배치 (기본 ON)
   summaryCompress: false,    // 🗜 라운드 요약 압축 (기본 OFF — 이전 발언 전문 전달)
   depth: 'deep',             // 🧠 답변 깊이 (deep 깊게·기본 / fast 빠르게)
+  webSearch: true,           // 🌐 실시간 웹검색 (Gemini Google Search grounding · 출처 포함 · 기본 ON)
   context: { goal: '', budget: '', situation: '', refs: '' },  // 🧷 현실 맥락·제약·참고 자료
   running: false,
   abort: false,
@@ -289,7 +303,7 @@ function cacheDom() {
    'driveModal', 'driveStatusBadgeModal', 'driveStatusHint', 'driveClientId', 'btnDriveGuide', 'driveGuide',
    'driveAutoToggle', 'driveFormatList', 'btnDriveConnect', 'btnDriveDisconnect', 'btnDriveSave', 'driveLastMsg',
    'depthChips', 'depthHint', 'contextPanel', 'ctxGoal', 'ctxBudget', 'ctxSituation', 'ctxRefs', 'ctxBadge', 'btnCtxClear',
-   'costDepth', 'costDepthCompare'
+   'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -315,6 +329,83 @@ function fmtKrwWon(won) {
 function estimateTokens(text) {
   // 한국어 위주 텍스트의 대략적 토큰 추정 (≈1.7자 / 토큰)
   return Math.max(1, Math.ceil(String(text || '').length / 1.7));
+}
+
+/* ---------------- 🌐 웹검색 출처(groundingMetadata) 도우미 ---------------- */
+function normalizeSourceUrl(u) {
+  const s = String(u || '').trim();
+  if (!/^https?:\/\//i.test(s)) return '';   // http/https 링크만 출처로 인정 (javascript: 등 차단)
+  return s;
+}
+function hostOfUrl(u) {
+  try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (e) { return ''; }
+}
+/* 출처 배열 정리 — http/https만, URL 기준 중복 제거, 제목 정리 */
+function sanitizeSources(list) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(x => {
+    if (!x) return;
+    const rawUrl = typeof x === 'string' ? x : (x.url || x.uri);
+    const url = normalizeSourceUrl(rawUrl);
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    const rawTitle = typeof x === 'string' ? '' : (x.title || x.name || '');
+    const title = String(rawTitle || '').replace(/\s+/g, ' ').trim().slice(0, 140) || hostOfUrl(url) || url;
+    out.push({ title, url });
+  });
+  return out;
+}
+/* 검색어 목록 정리 — 공백 정리 · 빈값/중복 제거 · 최대 8개 */
+function normalizeQueries(list) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach(q => {
+    const s = String(q || '').replace(/\s+/g, ' ').trim();
+    if (!s || seen.has(s)) return;
+    seen.add(s);
+    if (out.length < 8) out.push(s);
+  });
+  return out;
+}
+/* Gemini 응답의 groundingMetadata → { sources:[{title,url}], webSearchQueries:[] } (정상/빈 값/중복 모두 안전) */
+function parseGroundingMetadata(meta) {
+  const out = { sources: [], webSearchQueries: [] };
+  if (!meta || typeof meta !== 'object') return out;
+  const chunks = Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
+  const seen = new Set();
+  chunks.forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    const w = c.web || c.retrievedContext || c.maps || null;
+    if (!w) return;
+    const url = normalizeSourceUrl(w.uri || w.url);
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    const title = String(w.title || w.name || '').replace(/\s+/g, ' ').trim().slice(0, 140) || hostOfUrl(url);
+    out.sources.push({ title: title || url, url });
+  });
+  out.webSearchQueries = normalizeQueries(meta.webSearchQueries);
+  return out;
+}
+/* 회의 전체 발언 + 결론에서 출처를 모아 URL 기준 중복 제거 */
+function collectSources(messages, conclusion) {
+  const all = [];
+  if (conclusion && Array.isArray(conclusion.sources)) all.push(...conclusion.sources);
+  (messages || []).forEach(m => { if (m && m.type === 'msg' && Array.isArray(m.sources)) all.push(...m.sources); });
+  return sanitizeSources(all);
+}
+/* 출처 칩 HTML — 말풍선 하단 · PM 결론 카드 · 보관함 공용 */
+function sourcesChipsHtml(sources, opts = {}) {
+  const list = sanitizeSources(sources);
+  if (!list.length) return '';
+  const label = opts.label || `🔗 출처 ${list.length}개`;
+  const items = list.map((s, i) => `<a class="src-chip" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(s.title + ' — ' + s.url)}"><span class="src-no">${i + 1}</span><span class="src-title">${escapeHtml(s.title)}</span></a>`).join('');
+  const queries = normalizeQueries(opts.queries);
+  return `<div class="src-box${opts.demo ? ' is-demo' : ''}${opts.cls ? ' ' + opts.cls : ''}">
+      <span class="src-label">${escapeHtml(label)}${opts.demo ? ' <small>데모 예시</small>' : ''}</span>
+      <div class="src-chips">${items}</div>
+      ${queries.length ? `<div class="src-queries" title="Google 검색에 보낸 검색어">🔎 ${escapeHtml(queries.join(' · '))}</div>` : ''}
+    </div>`;
 }
 function formatClock(d) {
   const dt = d instanceof Date ? d : new Date(d || Date.now());
@@ -375,6 +466,7 @@ function loadState() {
     if (typeof s.geminiFreeTier === 'boolean') state.geminiFreeTier = s.geminiFreeTier;
     if (typeof s.rebutCount === 'number' || typeof s.rebutCount === 'string') state.rebutCount = clampRebutt(s.rebutCount);
     if (typeof s.lensMix === 'boolean') state.lensMix = s.lensMix;
+    if (typeof s.webSearch === 'boolean') state.webSearch = s.webSearch;
     if (typeof s.autoSaveDemo === 'boolean') state.autoSaveDemo = s.autoSaveDemo;
     if (s.mode && MODES[s.mode]) state.mode = s.mode;
     if (s.context && typeof s.context === 'object') {
@@ -428,6 +520,7 @@ function saveState() {
       geminiFreeTier: state.geminiFreeTier,
       summaryCompress: state.summaryCompress,
       depth: state.depth,
+      webSearch: state.webSearch,
       context: state.context,
       rebutCount: state.rebutCount,
       lensMix: state.lensMix,
@@ -612,6 +705,7 @@ function buildHistoryRecord({ status, endedAt } = {}) {
     compact: run.compact === true,
     lensMix: run.lensMix !== false,
     depth: DEPTH_MODES[run.depth] ? run.depth : state.depth,
+    webSearch: !!run.webSearch,
     context: (run.context && typeof run.context === 'object') ? JSON.parse(JSON.stringify(run.context)) : null,
     messages: msgs,
     conclusion: state.conclusion ? JSON.parse(JSON.stringify(state.conclusion)) : null,
@@ -624,6 +718,7 @@ function buildHistoryRecord({ status, endedAt } = {}) {
     driveError: null,
     continuedFrom: cont && cont.id ? { id: cont.id, title: cont.title || '' } : null,
   };
+  rec.sources = collectSources(rec.messages, rec.conclusion);
   rec.markdown = markdownForRecord(rec);
   return rec;
 }
@@ -767,6 +862,16 @@ function syncDepthUI() {
     el.depthHint.innerHTML = `<b>${D.icon} ${D.name}</b> — ${escapeHtml(D.hint)}`;
   }
 }
+/* 🌐 실시간 웹검색 토글 UI 동기화 */
+function syncWebSearchUI() {
+  if (el.webSearchToggle) el.webSearchToggle.checked = !!state.webSearch;
+  if (el.costWebSearchToggle) el.costWebSearchToggle.checked = !!state.webSearch;
+  if (el.webSearchHint) {
+    el.webSearchHint.textContent = state.webSearch
+      ? 'ON — Gemini가 Google 검색으로 최신 사실·가격·날짜·경쟁사를 확인하고 출처 링크를 말풍선·결론 카드에 붙여요. 그 출처를 ChatGPT·Claude·PM에게도 그대로 전달해요.'
+      : 'OFF — 웹검색 없이 모델 지식만으로 답해요 (출처 없음).';
+  }
+}
 
 /* ---------------- 📚 보관함 UI ---------------- */
 async function openHistory() {
@@ -789,6 +894,7 @@ function histMatchesQuery(rec, q) {
     (rec.messages || []).filter(m => m.type === 'notice' && m.text).map(m => m.text).join(' '),
     c ? [].concat(c.summary || [], c.issues || [], c.actions || [], [c.raw || '']).join(' ') : '',
     (rec.participants || []).map(p => `${p.name || ''} ${p.role || ''}`).join(' '),
+    (rec.sources || []).map(s => `${s.title || ''} ${s.url || ''}`).join(' '),
   ].join('\n').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
 }
@@ -824,6 +930,7 @@ function historyCardHtml(rec) {
       <div class="hist-card-title">${escapeHtml(title)}</div>
       <div class="hist-card-badges">
         <span class="badge ${rec.isDemo ? 'demo' : 'live'}">${rec.isDemo ? '데모 회의' : '실제 API'}</span>
+        ${(rec.sources && rec.sources.length) ? `<span class="badge web" title="이 회의에서 확보한 참고 출처 ${rec.sources.length}개">🌐 출처 ${rec.sources.length}</span>` : ''}
         ${rec.status === 'stopped' ? '<span class="badge stopped">중단됨</span>' : ''}
         ${driveBadgeHtml(rec)}
       </div>
@@ -906,6 +1013,7 @@ function openRecordFromHistory(id) {
     topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real',
     startedAt: new Date(rec.createdAt), compact: rec.compact !== false, lensMix: rec.lensMix !== false,
     depth: DEPTH_MODES[rec.depth] ? rec.depth : null,
+    webSearch: rec.webSearch === true,
     context: rec.context ? JSON.parse(JSON.stringify(rec.context)) : null,
     rebutCount: rec.mode === 'debate3' ? clampRebutt(rec.rebRounds || 1) : null,
     participants: rec.participants || [], historyId: rec.id, fromHistory: true,
@@ -988,6 +1096,12 @@ function downloadAllMarkdown() {
   downloadBlob(md, `ai-team-room-all-meetings-${stampForFile()}.md`, 'text/markdown;charset=utf-8');
   toast(`⬇ 회의록 ${sorted.length}건을 하나의 .md로 저장했어요`, 2800);
 }
+function normalizeImportedConclusion(c) {
+  if (!c || typeof c !== 'object') return null;
+  const out = Object.assign({}, c);
+  if (out.sources != null) out.sources = sanitizeSources(out.sources);
+  return out;
+}
 function normalizeImportedRecord(raw) {
   const now = new Date().toISOString();
   const validDate = v => { const d = new Date(v); return isNaN(d.getTime()) ? now : d.toISOString(); };
@@ -1012,14 +1126,20 @@ function normalizeImportedRecord(raw) {
     compact: raw.compact !== false,
     lensMix: raw.lensMix !== false,
     depth: (typeof raw.depth === 'string' && DEPTH_MODES[raw.depth]) ? raw.depth : null,
+    webSearch: typeof raw.webSearch === 'boolean' ? raw.webSearch : null,
     context: (raw.context && typeof raw.context === 'object') ? {
       goal: String(raw.context.goal || '').slice(0, CTX_MAX.goal),
       budget: String(raw.context.budget || '').slice(0, CTX_MAX.budget),
       situation: String(raw.context.situation || '').slice(0, CTX_MAX.situation),
       refs: String(raw.context.refs || '').slice(0, CTX_MAX.refs),
     } : null,
-    messages: Array.isArray(raw.messages) ? raw.messages.filter(m => m && typeof m === 'object' && m.type) : [],
-    conclusion: (raw.conclusion && typeof raw.conclusion === 'object') ? raw.conclusion : null,
+    messages: Array.isArray(raw.messages) ? raw.messages.filter(m => m && typeof m === 'object' && m.type).map(m => {
+      const c = Object.assign({}, m);
+      if (c.sources != null) c.sources = sanitizeSources(c.sources);
+      if (Array.isArray(c.webSearchQueries)) c.webSearchQueries = normalizeQueries(c.webSearchQueries);
+      return c;
+    }) : [],
+    conclusion: normalizeImportedConclusion(raw.conclusion),
     checkedActions: Array.isArray(raw.checkedActions) ? raw.checkedActions.map(Number).filter(Number.isFinite) : [],
     markdown: typeof raw.markdown === 'string' ? raw.markdown : '',
     driveFileId: raw.driveFileId ? String(raw.driveFileId) : null,
@@ -1029,6 +1149,7 @@ function normalizeImportedRecord(raw) {
     driveError: typeof raw.driveError === 'string' ? raw.driveError : null,
     continuedFrom: (raw.continuedFrom && raw.continuedFrom.title) ? { id: String(raw.continuedFrom.id || ''), title: String(raw.continuedFrom.title) } : null,
   };
+  rec.sources = sanitizeSources([...(Array.isArray(raw.sources) ? raw.sources : []), ...collectSources(rec.messages, rec.conclusion)]);
   if (!rec.markdown) rec.markdown = markdownForRecord(rec);
   return rec;
 }
@@ -1046,9 +1167,11 @@ async function restoreHistoryJson(file) {
     if (existing) {
       // 중복 id 병합 — 기존 내용은 유지하고 비어 있는 필드만 채움
       let changed = false;
-      ['conclusion', 'markdown', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
+      ['conclusion', 'markdown', 'sources', 'webSearch', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
         if (!existing[k] && raw[k] != null && raw[k] !== '') {
-          existing[k] = (k === 'driveUrl') ? (/^https:\/\//i.test(String(raw[k])) ? String(raw[k]) : null) : raw[k];
+          if (k === 'sources') existing[k] = sanitizeSources(raw[k]);
+          else if (k === 'webSearch') existing[k] = raw[k] === true;
+          else existing[k] = (k === 'driveUrl') ? (/^https:\/\//i.test(String(raw[k])) ? String(raw[k]) : null) : raw[k];
           if (existing[k]) changed = true;
         }
       });
@@ -1757,6 +1880,7 @@ function topicBannerHtml(msg) {
   if (msg.lensMix) extra.push('🎭 관점 엇갈리게 ON');
   const D = DEPTH_MODES[msg.depth] || null;
   if (D) extra.push(`${D.icon} ${D.name} 모드`);
+  extra.push(`🌐 웹검색 ${msg.webSearch ? 'ON' : 'OFF'}`);
   if (msg.ctxCount) extra.push(`🧷 맥락 ${msg.ctxCount}항목`);
   return `<div class="topic-banner${demo ? ' is-demo' : ''}">
     <div class="tb-top"><span aria-hidden="true">📌</span><b>회의 주제</b>
@@ -1794,6 +1918,14 @@ function messageHtml(msg) {
   badges.push(lensBadgeHtml(msg.lensId));
   if (msg.role) badges.push(`<span class="badge role">${escapeHtml(msg.role)}</span>`);
   if (msg.modelLabel) badges.push(`<span class="badge model${msg.fallback ? ' fallback' : ''}"${msg.fallback ? ` title="과부하·일시 오류로 ${escapeHtml(msg.fallbackFrom || '선택한 모델')} 대신 자동 전환된 모델이 응답했어요"` : ''}>${escapeHtml(msg.modelLabel)}</span>`);
+  if (msg.webSearchFallback) {
+    badges.push('<span class="badge web warn" title="선택한 모델·티어에서 Google 검색 도구가 거부(400)되어 웹검색 없이 일반 응답으로 자동 재시도했어요">⚠ 웹검색 미지원 모델 → 일반 응답</span>');
+  } else if (msg.webSearchUsed) {
+    const nSrc = Array.isArray(msg.sources) ? msg.sources.length : 0;
+    badges.push(`<span class="badge web" title="Gemini Google Search 실시간 웹검색${nSrc ? ' — 출처 ' + nSrc + '개 확보' : ' — 인용 출처 없음'}">🌐 웹검색${nSrc ? ' · 출처 ' + nSrc + '개' : ''}</span>`);
+  } else if (Array.isArray(msg.sources) && msg.sources.length) {
+    badges.push(`<span class="badge web" title="응답에 포함된 인용 주석(url_citation)에서 추출한 출처">🔗 인용 출처 ${msg.sources.length}개</span>`);
+  }
   if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
   else if (msg.modelLabel) badges.push('<span class="badge live">실제 API</span>');
 
@@ -1815,6 +1947,9 @@ function messageHtml(msg) {
   } else {
     bubble = `<div class="bubble">${bubbleContentHtml(msg)}</div>`;
   }
+  const srcBlock = (!msg.error && Array.isArray(msg.sources) && msg.sources.length)
+    ? sourcesChipsHtml(msg.sources, { demo: !!msg.demo, queries: msg.webSearchQueries || [] })
+    : '';
   return `<div class="msg${msg.error ? ' is-error' : ''}" style="--mc:${color}">
     <div class="avatar" style="--mc:${color}">${escapeHtml(m.avatar)}</div>
     <div class="msg-body">
@@ -1822,6 +1957,7 @@ function messageHtml(msg) {
       ${stats.length ? `<div class="msg-stats">${stats.join(' · ')}</div>` : ''}
       ${msg.replyLabel ? `<div class="reply-to">${escapeHtml(msg.replyLabel)}</div>` : ''}
       ${bubble}
+      ${srcBlock}
     </div>
   </div>`;
 }
@@ -1931,6 +2067,11 @@ function renderConclusion() {
   const rcBadgeKey = rc === 3 ? 'reb3' : (rc === 2 ? 'reb2' : 'reb1');
   const v2 = isV2Conclusion(c);
   const D = c.depth && DEPTH_MODES[c.depth] ? DEPTH_MODES[c.depth] : null;
+  // 🔗 참고 출처 — 이 결론이 참조한 출처(결론 자체의 출처 + 회의 발언에서 확보된 출처)를 URL 기준 중복 제거
+  const srcList = sanitizeSources((Array.isArray(c.sources) ? c.sources : []).concat(collectSources(state.messages, null)));
+  const srcHtml = srcList.length
+    ? `<div class="conc-sources">${sourcesChipsHtml(srcList, { demo: !!c.demo, label: '🔗 참고 출처 ' + srcList.length + '개', cls: 'conc' })}</div>`
+    : '';
   el.conclusionWrap.innerHTML = `<div class="conclusion${c.demo ? ' is-demo' : ''}${v2 ? ' is-v2' : ''}">
     <div class="conc-head">
       <div class="conc-title">${v2 ? '🏆 최종 결론 카드 — 바로 쓰는 산출물' : (d3 ? `🏁 ${rcLabel} 최종 결론 카드` : '🧾 최종 결론 카드')}</div>
@@ -1943,6 +2084,7 @@ function renderConclusion() {
       </div>
     </div>
     ${v2 ? conclusionV2Html(c) : conclusionLegacyHtml(c, d3, rc)}
+    ${srcHtml}
   </div>`;
   updateActionButtons();
 }
@@ -2636,6 +2778,46 @@ const DEBATE3_DEMO = {
   },
 };
 
+/* ---------------- 🌐 데모 모의 회의용 예시 출처 (모의 표시) ----------------
+   · 실제로 열리는 공식 홈페이지·기관 도메인만 사용하지만, 회의 내용과의 연결은 데모용 예시입니다.
+   · 실제 API 회의에서는 Gemini groundingMetadata의 실제 출처가 붙습니다. */
+const DEMO_SOURCES = {
+  generic: [
+    { title: 'Gemini API 문서 — Google AI Studio', url: 'https://ai.google.dev/gemini-api/docs' },
+    { title: 'Gemini API 가격 — Google AI Studio', url: 'https://ai.google.dev/gemini-api/docs/pricing' },
+    { title: '국가법령정보센터', url: 'https://www.law.go.kr/' },
+  ],
+  shorts: [
+    { title: 'CapCut 공식 홈페이지', url: 'https://www.capcut.com/' },
+    { title: 'Canva 공식 홈페이지', url: 'https://www.canva.com/' },
+    { title: 'Vrew 공식 홈페이지 (보이저엑스)', url: 'https://vrew.voyagerx.com/' },
+    { title: 'YouTube Shorts', url: 'https://www.youtube.com/shorts' },
+  ],
+  kids: [
+    { title: '교육부', url: 'https://www.moe.go.kr/' },
+    { title: '공정거래위원회', url: 'https://www.ftc.go.kr/' },
+    { title: '개인정보보호위원회', url: 'https://www.pipc.go.kr/' },
+    { title: '한국저작권위원회', url: 'https://www.copyright.or.kr/' },
+  ],
+  routine: [
+    { title: '고용노동부', url: 'https://www.moel.go.kr/' },
+    { title: '질병관리청', url: 'https://www.kdca.go.kr/' },
+    { title: '세계보건기구 (WHO)', url: 'https://www.who.int/' },
+    { title: '보건복지부', url: 'https://www.mohw.go.kr/' },
+  ],
+};
+const DEMO_WEB_QUERIES = {
+  generic: ['AI 서비스 최신 가격 비교', '국내 법적 리스크 체크리스트'],
+  shorts: ['숏폼 편집 앱 무료 요금 비교', 'CapCut Vrew Canva 기능 가격', '유튜브 숏츠 세로 영상 규격'],
+  kids: ['유아 프린트 학습지 가격', '표시광고 교육 효과 과장 표현 기준', '아동 개인정보 수집 동의 기준'],
+  routine: ['습관 형성 루틴 연구', '수면 부족 건강 영향', '부업 시간 관리 권장 기준'],
+};
+function demoSourcesFor(packId, memberId) {
+  if (memberId !== 'gemini') return [];
+  const list = DEMO_SOURCES[packId] || DEMO_SOURCES.generic;
+  return list.map(s => Object.assign({}, s));
+}
+
 function pickPack(topic) {
   for (const p of DEMO_PACKS) { if (p.match.test(topic)) return p; }
   return GENERIC_PACK;
@@ -2692,6 +2874,7 @@ function updateRunButtons() {
   else el.roomStatusLabel.textContent = '대기 중';
   if (el.compressToggle) el.compressToggle.disabled = !!state.running;
   if (el.lensToggle) el.lensToggle.disabled = !!state.running;
+  if (el.webSearchToggle) el.webSearchToggle.disabled = !!state.running;
   document.querySelectorAll('#depthChips .depth-chip').forEach(btn => { btn.disabled = !!state.running; });
   if (el.rebutPicker) el.rebutPicker.classList.toggle('is-disabled', !!state.running);
   document.querySelectorAll('#rebutPicker .rebut-chip').forEach(btn => { btn.disabled = !!state.running; });
@@ -2778,14 +2961,14 @@ function beginRun(kind, topic) {
     return `${f.label} ${v.length > 34 ? v.slice(0, 34) + '…' : v}`;
   }).join(' · ');
   state.run = { topic, mode: state.mode, kind, startedAt: new Date(), compact: !!state.summaryCompress,
-    depth: state.depth, context: JSON.parse(JSON.stringify(state.context)), ctxCount,
+    depth: state.depth, webSearch: !!state.webSearch, context: JSON.parse(JSON.stringify(state.context)), ctxCount,
     rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix,
     participants: snapshotParticipants(), continuation: cont, historyId: null };
   state.activeRecordId = null;
   state.messages.push({
     type: 'topic', topic, modeName: MODES[state.mode].name, demo: kind === 'demo', at: new Date(),
     compact: !!state.summaryCompress, mode: state.mode, rebutCount: state.rebutCount, lensMix: !!state.lensMix,
-    depth: state.depth, ctxCount, contextSummary: ctxSummary,
+    depth: state.depth, webSearch: !!state.webSearch, ctxCount, contextSummary: ctxSummary,
   });
   if (cont) {
     const lines = [];
@@ -2869,6 +3052,8 @@ async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) 
   const t0 = performance.now();
   const est = estimateTokensForMessage(kind, state.run.mode);
   await sleep(randomBetween(750, 1300) + Math.min(1100, text.length * 0.55));
+  const wsOn = !!(state.run && state.run.webSearch);
+  const demoSrc = wsOn ? demoSourcesFor(pack.id, member.id) : [];
   finishMessage(id, {
     demo: true,
     text,
@@ -2882,6 +3067,10 @@ async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) 
     replyLabel,
     round,
     lensId,
+    sources: demoSrc,
+    webSearchQueries: demoSrc.length ? (DEMO_WEB_QUERIES[pack.id] || []).slice() : [],
+    webSearchUsed: !!(wsOn && member.id === 'gemini'),
+    webSearchFallback: false,
   });
 }
 async function demoSummary(pm, pack, topic, othersCount) {
@@ -2943,6 +3132,8 @@ async function demoSummary(pm, pack, topic, othersCount) {
     summary: conclusion.summary, issues: conclusion.issues, actions: conclusion.actions, raw: text, parseOk: true,
     rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
     depth: state.run.depth || state.depth,
+    webSearch: !!(state.run && state.run.webSearch),
+    sources: collectSources(state.messages, null),
   };
   renderConclusion();
 }
@@ -3086,6 +3277,37 @@ function transcriptText(mode, kind) {
     return `[${i + 1}] ${tag}${x.name}${lens} (${x.role}):\n${x.text}`;
   }).join('\n\n');
 }
+/* ---------------- 🌐 웹검색 프롬프트 블록 ---------------- */
+const WEB_SEARCH_RULES = `[🌐 실시간 웹검색 규칙 — Google Search grounding ON]
+- 가능하면 최신 사실·가격·날짜·경쟁사를 검색해 확인하고 근거로 쓴다.
+- 검색으로 확인되지 않은 내용은 지어내지 말고 '확인 불가' 또는 '추정'으로 표시한다.
+- 출처 링크는 앱이 말풍선·결론 카드에 자동으로 붙이므로 본문에 긴 URL을 나열하지 말고, 검색으로 확인한 사실을 자연스럽게 인용한다.`;
+const WEB_SOURCE_RULES = `[🔗 검증된 출처 사용 규칙]
+- 위 [🌐 웹검색으로 확보한 출처]의 사실·수치는 Gemini가 방금 웹 검색으로 확인한 자료이므로 근거로 인용해도 된다.
+- 출처에 없는 최신 수치·가격·날짜는 지어내지 말고 '추정' 또는 '확인 불가'로 표시한다.`;
+function memberProvider(member) {
+  if (!member) return null;
+  if (member.id === 'pm') { const info = modelInfo(resolveModel(member)); return info ? info.provider : null; }
+  return MODEL_PROVIDERS[member.id] || null;
+}
+function webSearchActive() { return !!(state.run && state.run.webSearch); }
+function priorSourcesFor(mode, kind) {
+  const out = [];
+  const qs = [];
+  priorMessagesFor(mode, kind).forEach(m => {
+    if (Array.isArray(m.sources)) out.push(...m.sources);
+    if (Array.isArray(m.webSearchQueries)) m.webSearchQueries.forEach(q => { if (q && qs.indexOf(q) < 0) qs.push(q); });
+  });
+  return { sources: sanitizeSources(out), queries: qs.slice(0, 8) };
+}
+/* 직전 Gemini 발언에서 확보한 검증 출처를 다음 팀원·PM 프롬프트에 그대로 전달 */
+function webResearchBlock(mode, kind) {
+  if (!webSearchActive()) return '';
+  const { sources, queries } = priorSourcesFor(mode, kind);
+  if (!sources.length) return '';
+  const lines = sources.slice(0, 12).map((s, i) => `${i + 1}. ${s.title} — ${s.url}`);
+  return `[🌐 웹검색으로 확보한 출처 — Gemini Google 검색 결과에서 확인된 자료]\n${lines.join('\n')}${queries.length ? `\n검색어: ${queries.join(' · ')}` : ''}\n${WEB_SOURCE_RULES}`;
+}
 /* 공통 품질 규칙 — 빈말·일반론 금지, 구체적 대상·수치·근거·예시, 추정 표시 */
 const QUALITY_RULES = `[품질 규칙 — 반드시 지킬 것]
 1. 일반론·빈말 금지: "마케팅이 중요하다", "시장 조사가 필요하다", "사용자 경험이 중요하다", "꾸준히 해야 한다" 같은 누구나 하는 말은 쓰지 않는다.
@@ -3112,6 +3334,7 @@ function buildSystemPrompt(member, kind) {
   const isPm = kind === 'pm';
   let s = `${member.system}\n\n한국어로 마크다운으로 답한다. 이전 발언을 그대로 반복하지 말고 새 내용 위주로 쓴다.\n\n${QUALITY_RULES}`;
   if (isPm) s += `\n\n${PM_RULES}`;
+  if (webSearchActive() && memberProvider(member) === 'google') s += `\n\n${WEB_SEARCH_RULES}`;
   if (isRebuttalKind(kind)) {
     s += `\n\n${REBUT_RULES}\n반박·보완 라운드에서는 맞장구 없이 지시된 형식(### ⚔️ 반박 대상 / 포인트, ### 🛠️ 보완안)만 쓴다.`;
     const focus = REBUT_FOCUS[member.id];
@@ -3171,6 +3394,11 @@ function buildMemberPrompt(member, kind) {
   if (lensLine) parts.push(lensLine);
   const tr = transcriptText(mode, kind);
   if (tr) parts.push(`[${state.summaryCompress ? '이전 발언 요약 (요약 압축 ON — 핵심 주장·수치·근거·반박 대상만 전달)' : '지금까지의 발언 (전문 전달)'}]\n${tr}`);
+  const webBlock = webResearchBlock(mode, kind);
+  if (webBlock) parts.push(webBlock);
+  if (webSearchActive() && memberProvider(member) === 'google') {
+    parts.push('[🌐 웹검색 ON] 가능하면 최신 사실·가격·날짜·경쟁사를 검색해 확인하고, 검색으로 확인되지 않은 내용은 \'확인 불가\'로 표시하라. (출처 링크는 앱이 말풍선에 자동 첨부)');
+  }
   if (kind === 'brainstorm') {
     parts.push(`[요청] 다른 팀원의 발언은 보지 못한 상태로, "${memberRole(member)}" 역할로서 주제에 대한 아이디어를 독립적으로 제시해 주세요. 서로 다른 방향 3~4개를 골라 각각 (누구에게·무엇을·왜 되는지)를 수치·근거와 함께 구체적으로. 전체 ${D.teamChars} 목표.`);
   } else if (kind === 'idea') {
@@ -3209,6 +3437,10 @@ function buildPmPrompt() {
     : '';
   const ctxBlock = contextBlock(state.run.context);
   const contLine = continuationBlock();
+  const webBlock = webResearchBlock(mode, 'pm');
+  const webAskNote = (webSearchActive() && memberProvider(pmMemberSafe()) === 'google')
+    ? `\n\n[🌐 웹검색 ON] 가능하면 최신 사실·가격·날짜·경쟁사를 검색해 확인하고, 검색으로 확인되지 않은 내용은 '확인 불가'로 표시하라.`
+    : '';
   const debNote = mode === 'debate3' ? `${rc}회 반박·보완을 모두 거친 팀 발언` : '팀 발언 전체';
   const ask = `[요청] 팀의 총괄 PM(토리)으로서 ${debNote}을 모두 읽고, 아래 다섯 제목을 정확히 이 순서·형식으로 써서 최종 결론을 내 주세요. 인사말·서론·"요약하면" 같은 도입 문장은 금지합니다. 전체 ${D.pmChars} 목표.
 
@@ -3235,7 +3467,11 @@ function buildPmPrompt() {
 
 ## ❓ 추가 확인 필요 (추정·미검증)
 - (아직 모르는 사실과 확인 방법 2~4개 — 없으면 "없음")`;
-  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}\n\n${ask}`;
+  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}${webBlock ? '\n\n' + webBlock : ''}${webAskNote}\n\n${ask}`;
+}
+/* PM 프롬프트용 — 현재 PM이 실제로 쓸 제공자 확인 */
+function pmMemberSafe() {
+  return state.members.find(m => m.id === 'pm') || { id: 'pm', name: '토리', model: 'auto' };
 }
 
 function effectiveProxy() {
@@ -3349,14 +3585,26 @@ async function callOpenAI(modelId, system, user, key, signal, opts = {}) {
     ({ res, data } = await attempt());
   }
   if (!res.ok) throw apiHttpError(res, data, 'openai');
-  const text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
+  const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+  const text = (msg && msg.content || '').trim();
   if (!text) throw new Error('OpenAI가 빈 응답을 보냈어요. 다시 시도해 주세요.');
   const u = (data && data.usage) || {};
+  // (확장) OpenAI 응답에 url_citation 주석이 있으면 출처로 파싱해 둔다 — 기본은 Gemini가 1차 웹 리서치 담당(비용·호환성 안전), OpenAI 검색 도구는 쓰지 않는다
+  const citations = [];
+  const anns = (msg && Array.isArray(msg.annotations)) ? msg.annotations : [];
+  anns.forEach(a => {
+    const c = a && (a.url_citation || (a.type === 'url_citation' ? a : null));
+    if (c && c.url) citations.push({ title: c.title || hostOfUrl(c.url), url: c.url });
+  });
   return {
     text,
     inTok: (typeof u.prompt_tokens === 'number' ? u.prompt_tokens : null),
     outTok: (typeof u.completion_tokens === 'number' ? u.completion_tokens : null),
     modelId,
+    sources: sanitizeSources(citations),
+    webSearchQueries: [],
+    webSearchUsed: false,
+    webSearchFallback: false,
   };
 }
 
@@ -3405,24 +3653,32 @@ async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
   };
 }
 
-/* Gemini 한 모델 호출 — thinkingConfig가 미지원이면 400에서 즉시 빼고 같은 모델로 재시도 */
+/* Gemini 한 모델 호출
+   · thinkingConfig가 미지원이면 400에서 즉시 빼고 같은 모델로 재시도
+   · opts.webSearch면 tools:[{google_search:{}}] (Grounding with Google Search)를 붙이고 groundingMetadata에서 실제 출처를 뽑는다
+   · 해당 모델·티어가 400으로 google_search 도구를 거부하면 도구를 떼고 같은 모델로 자동 재시도 ("웹검색 미지원 모델 → 일반 응답") */
 async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
   const maxOut = (opts && opts.maxTokens) || 2400;
   const endpoint = proxify(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
   const generationConfig = { temperature: 0.7, maxOutputTokens: maxOut };
   // 과부하·지연 최소화: thinkingLevel을 minimal로 (미지원 모델이면 400 → 제거 후 재시도)
   if (!opts.noThinking) generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+  const wantWebSearch = !!opts.webSearch;
+  let toolsOn = wantWebSearch;
+  let webSearchFallback = false;
   const attempt = async () => {
     const ctrl = makeAttemptController(signal, opts.timeoutMs || GEMINI_TIMEOUT_MS);
     try {
+      const body = {
+        system_instruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig,
+      };
+      if (toolsOn) body.tools = [{ google_search: {} }];
       const res = await fetch(endpoint, {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts: [{ text: user }] }],
-          generationConfig,
-        }),
+        body: JSON.stringify(body),
       });
       const data = await readJsonSafe(res);
       return { res, data };
@@ -3433,12 +3689,17 @@ async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
     }
   };
   let { res, data } = await attempt();
-  if (res.status === 400 && generationConfig.thinkingConfig) {
+  for (let retry = 0; retry < 3 && res.status === 400; retry++) {
     const detail = apiErrorDetail(data);
-    if (/thinking|thinkingLevel|thinkingConfig/i.test(detail)) {
-      delete generationConfig.thinkingConfig;
-      ({ res, data } = await attempt());
+    let changed = false;
+    if (generationConfig.thinkingConfig && /thinking|thinkingLevel|thinkingConfig/i.test(detail)) {
+      delete generationConfig.thinkingConfig; changed = true;
+    } else if (toolsOn) {
+      // 400으로 웹검색 도구(google_search)를 거부 → 도구를 떼고 일반 응답으로 자동 재시도 (회의가 깨지지 않게)
+      toolsOn = false; webSearchFallback = true; changed = true;
     }
+    if (!changed) break;
+    ({ res, data } = await attempt());
   }
   if (!res.ok) throw apiHttpError(res, data, 'google');
   if (data && data.promptFeedback && data.promptFeedback.blockReason) {
@@ -3448,11 +3709,17 @@ async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
   const text = (cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts.map(p => p && p.text ? p.text : '').join('') : '').trim();
   if (!text) throw new Error('Gemini가 빈 응답을 보냈어요. (안전 필터로 차단됐을 수 있어요) 다시 시도해 주세요.');
   const u = (data && data.usageMetadata) || {};
+  const gr = parseGroundingMetadata(cand && cand.groundingMetadata);
+  const usedSearch = wantWebSearch && !webSearchFallback;
   return {
     text,
     inTok: (typeof u.promptTokenCount === 'number' ? u.promptTokenCount : null),
     outTok: (typeof u.candidatesTokenCount === 'number' ? u.candidatesTokenCount : null),
     modelId,
+    webSearchUsed: usedSearch,
+    webSearchFallback,
+    sources: usedSearch ? gr.sources : [],
+    webSearchQueries: usedSearch ? gr.webSearchQueries : [],
   };
 }
 function geminiModelsToTry(requestedModelId) {
@@ -3493,14 +3760,14 @@ async function callGemini(requestedModelId, system, user, key, signal, opts = {}
   throw lastErr || new Error('Gemini 호출에 실패했어요.');
 }
 
-async function askModel({ member, modelId, system, user, maxTokens }) {
+async function askModel({ member, modelId, system, user, maxTokens, webSearch }) {
   const info = modelInfo(modelId);
   if (!info) throw new Error('선택한 모델 정보를 찾을 수 없어요.');
   const provider = info.provider;
   const key = (state.keys[provider] || '').trim();
   if (!key) throw new Error(`${PROVIDER_LABEL[provider]} API 키가 저장돼 있지 않아요. API 설정에서 키를 저장해 주세요.`);
   const t0 = performance.now();
-  const opts = { maxTokens: maxTokens || depthMode(state.run && state.run.depth).teamOutTok };
+  const opts = { maxTokens: maxTokens || depthMode(state.run && state.run.depth).teamOutTok, webSearch: !!webSearch && provider === 'google' };
   try {
     let r;
     if (provider === 'openai') r = await callOpenAI(modelId, system, user, key, undefined, opts);
@@ -3515,6 +3782,9 @@ async function askModel({ member, modelId, system, user, maxTokens }) {
     if (r.inTok == null) r.inTok = estimateTokens(system) + estimateTokens(user);
     if (r.outTok == null) r.outTok = estimateTokens(r.text);
     r.costUsd = costUsdFor(usedId, r.inTok, r.outTok);
+    if (provider !== 'google') { r.webSearchUsed = false; r.webSearchFallback = false; }
+    if (!Array.isArray(r.sources)) r.sources = [];
+    if (!Array.isArray(r.webSearchQueries)) r.webSearchQueries = [];
     return r;
   } catch (err) {
     throw wrapNetworkError(err, provider);
@@ -3621,6 +3891,7 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
       system: buildSystemPrompt(member, kind),
       user: buildMemberPrompt(member, kind),
       maxTokens: maxOutTokensFor(kind),
+      webSearch: webSearchActive() && memberProvider(member) === 'google',
     });
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
@@ -3628,6 +3899,8 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
       costUsd: r.costUsd, modelLabel: r.modelLabel || MODELS[modelId].name,
       fallback: !!r.fallback, fallbackFrom: r.fallback ? MODELS[modelId].name : null,
       replyLabel, round, lensId,
+      webSearchUsed: !!r.webSearchUsed, webSearchFallback: !!r.webSearchFallback,
+      sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
     });
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
@@ -3642,13 +3915,15 @@ async function realSummary(pm) {
   const est = estimateTokensForMessage('pm', state.run.mode);
   const id = addTyping(pm, 'API 호출 중... (팀 발언 정리)', { replyLabel, demo: false });
   try {
-    const r = await askModel({ member: pm, modelId, system: buildSystemPrompt(pm, 'pm'), user: buildPmPrompt(), maxTokens: maxOutTokensFor('pm') });
+    const r = await askModel({ member: pm, modelId, system: buildSystemPrompt(pm, 'pm'), user: buildPmPrompt(), maxTokens: maxOutTokensFor('pm'), webSearch: webSearchActive() && memberProvider(pm) === 'google' });
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
       inTokFull: est.inTokFull, compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
       costUsd: r.costUsd, modelLabel: r.modelLabel || MODELS[modelId].name,
       fallback: !!r.fallback, fallbackFrom: r.fallback ? MODELS[modelId].name : null,
       replyLabel,
+      webSearchUsed: !!r.webSearchUsed, webSearchFallback: !!r.webSearchFallback,
+      sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
     });
     const parsed = parsePmResponse(r.text);
     state.conclusion = {
@@ -3660,6 +3935,8 @@ async function realSummary(pm) {
       raw: r.text, parseOk: parsed.parseOk,
       rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
       depth: state.run.depth || state.depth,
+      webSearch: webSearchActive(),
+      sources: collectSources(state.messages, null),
     };
     renderConclusion();
   } catch (err) {
@@ -3762,6 +4039,9 @@ function buildMarkdownFromData(d) {
   L.push(`- **응답 구분**: ${kind === 'demo' ? '데모/모의 응답 (실제 AI 호출·과금 없음)' : '실제 API 호출 (API 사용료 발생)'}`);
   L.push(`- **라운드 요약 압축**: ${run && run.compact === false ? 'OFF — 이전 발언 전문 전달 (기본)' : 'ON — 이전 발언을 핵심 주장·수치·근거만 남겨 700~900자로 압축해 전달'}`);
   L.push(`- **관점 엇갈리게 배치**: ${run && run.lensMix === false ? 'OFF' : 'ON'}`);
+  if (run && typeof run.webSearch === 'boolean') {
+    L.push(`- **🌐 실시간 웹검색**: ${run.webSearch ? 'ON — Gemini Google Search grounding으로 확인한 실제 출처를 발언·결론에 첨부' : 'OFF — 웹검색 없이 모델 지식만 사용'}`);
+  }
   const depthId = (run && DEPTH_MODES[run.depth]) ? run.depth : (d.depth && DEPTH_MODES[d.depth] ? d.depth : null);
   if (depthId) {
     const D = DEPTH_MODES[depthId];
@@ -3798,6 +4078,13 @@ function buildMarkdownFromData(d) {
     L.push('');
     L.push(msg.text || '');
     L.push('');
+    const mSrc = sanitizeSources(msg.sources || []);
+    if (mSrc.length) {
+      L.push(`**🔗 출처 ${mSrc.length}개${msg.demo ? ' (데모 예시)' : ''}**:`);
+      mSrc.forEach(s => L.push(`- [${String(s.title || '').replace(/\]/g, ')')}](${s.url})`));
+      if (Array.isArray(msg.webSearchQueries) && msg.webSearchQueries.length) L.push(`- 🔎 검색어: ${msg.webSearchQueries.join(' · ')}`);
+      L.push('');
+    }
   }
   if (conclusion) {
     L.push('## 최종 결론');
@@ -3829,6 +4116,12 @@ function buildMarkdownFromData(d) {
       ((conclusion.actions && conclusion.actions.length ? conclusion.actions : ['없음'])).forEach((x, i) => L.push(`- [${checked.has(i) ? 'x' : ' '}] ${x}`));
       L.push('');
     }
+    const cSrc = sanitizeSources((Array.isArray(conclusion.sources) ? conclusion.sources : []).concat(collectSources(messages, null)));
+    if (cSrc.length) {
+      L.push('### 🔗 참고 출처');
+      cSrc.forEach(s => L.push(`- [${String(s.title || '').replace(/\]/g, ')')}](${s.url})`));
+      L.push('');
+    }
   }
   L.push('---');
   L.push('_AI 팀 회의실 시안 · API 키는 브라우저(localStorage)에만 저장 · 서버 없음_');
@@ -3843,6 +4136,7 @@ function buildMarkdown() {
   return buildMarkdownFromData({
     run, topic, mode, kind, rebutCount: rc,
     depth: (run && run.depth) ? run.depth : state.depth,
+    webSearch: run ? run.webSearch : undefined,
     context: (run && run.context) ? run.context : state.context,
     messages: state.messages,
     conclusion: state.conclusion,
@@ -3855,7 +4149,7 @@ function markdownForRecord(rec) {
   if (!rec) return '';
   const rc = rec.mode === 'debate3' ? clampRebutt(rec.rebRounds || 1) : null;
   return buildMarkdownFromData({
-    run: { topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', startedAt: rec.createdAt, compact: rec.compact !== false, lensMix: rec.lensMix !== false, rebutCount: rc, depth: rec.depth || null, context: rec.context || null },
+    run: { topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', startedAt: rec.createdAt, compact: rec.compact !== false, lensMix: rec.lensMix !== false, webSearch: typeof rec.webSearch === 'boolean' ? rec.webSearch : null, rebutCount: rc, depth: rec.depth || null, context: rec.context || null },
     topic: rec.topic || rec.title || '',
     mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', rebutCount: rc,
     depth: rec.depth || null,
@@ -4100,6 +4394,65 @@ function depthCompareHtml(enabled, { mode, rebutCount, perDay, rate, freeTier, c
     <div class="cmp-foot">깊게 모드는 빠르게보다 1회당 <b>${sign}${fmtKrwWon(Math.abs(diff) * rate)}</b> (${sign}${fmtUsd(Math.abs(diff))}) · 출력 토큰 ${outDiff >= 0 ? '+' : '−'}${fmtNum(Math.abs(outDiff))} tok. 깊게는 팀원 1,000~1,600자·PM 2,000~3,500자(출력 추정 900·1,900토큰, 상한 2,400·4,200), 빠르게는 팀원 500~700자·PM 1,000~1,400자(추정 400·800토큰, 상한 1,200·2,000)로 계산해요.${freeTier ? ' · Gemini 무료 티어 반영' : ''}</div>
   </div>`;
 }
+/* 🌐 웹검색(Grounding) 예상 비용 — Gemini 호출 수 × 평균 검색 쿼리(추정) → 월 5,000건 무료 초과분 $14/1,000 */
+function webSearchPlanStats(enabled, mode, opts = {}) {
+  const rebutCount = clampRebutt(opts.rebutCount != null ? opts.rebutCount : state.rebutCount);
+  const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
+  const perDay = Math.max(1, Number(opts.perDay) || 1);
+  const webSearch = opts.webSearch != null ? !!opts.webSearch : !!state.webSearch;
+  const calls = planCalls(enabled, mode, rebutCount);
+  let geminiCalls = 0, groundedCalls = 0;
+  calls.forEach(c => {
+    const info = modelInfo(resolveModel(c.m, freeTier));
+    if (info && info.provider === 'google') { geminiCalls++; if (webSearch) groundedCalls++; }
+  });
+  const P = WEB_SEARCH_PRICING;
+  const perMeeting = Math.ceil(groundedCalls * P.estQueriesPerCall);
+  const perDayQ = perMeeting * perDay;
+  const perMonth = perDayQ * 30;
+  const paidQ = Math.max(0, perMonth - P.freePerMonth);
+  const usdMonth = paidQ / 1000 * P.usdPer1000;
+  const usdPerMeeting = perMeeting / 1000 * P.usdPer1000;
+  const daysToExhaust = perDayQ > 0 ? Math.ceil(P.freePerMonth / perDayQ) : null;
+  return { geminiCalls, groundedCalls, perMeeting, perDayQ, perMonth, paidQ, usdMonth, usdPerMeeting, daysToExhaust, webSearch, perDay };
+}
+function webSearchCostHtml(enabled, opts = {}) {
+  const s = webSearchPlanStats(enabled, opts.mode, opts);
+  const P = WEB_SEARCH_PRICING;
+  const rate = opts.rate || USD_KRW;
+  const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
+  const head = `<div class="cmp-head"><span>🌐 웹검색(Grounding) 예상 비용</span><span class="cmp-cur">현재 계산: <b>${s.webSearch ? 'ON' : 'OFF'} · Gemini 호출 ${s.geminiCalls}회</b></span></div>`;
+  if (!s.geminiCalls) {
+    return `<div class="web-cost-box off">${head}<div class="cmp-foot">켜져 있는 팀원 중 <b>Gemini 모델</b>로 호출하는 팀원이 없어 웹검색(Grounding) 비용이 발생하지 않아요. Gemini를 켜면 1차 웹 리서치로 실제 출처를 확보해서 ChatGPT·Claude·PM에 전달해요.</div></div>`;
+  }
+  if (!s.webSearch) {
+    return `<div class="web-cost-box off">${head}<div class="cmp-foot">웹검색 OFF — Gemini 호출 ${s.geminiCalls}회가 검색을 실행하지 않아요. 웹검색을 켜면 Gemini가 Google 검색으로 최신 사실·가격·경쟁사 출처를 확인해요(1회 약 ~${Math.ceil(s.geminiCalls * P.estQueriesPerCall)}검색 쿼리 추정).</div></div>`;
+  }
+  const monthKrw = s.usdMonth * rate;
+  const freeTierWarn = freeTier
+    ? `<div class="web-warn">⚠️ Gemini 무료 티어로 계산 중 — 공식 가격표상 <b>무료 티어에는 Grounding with Google Search가 없어요</b>. 무료 티어 키로 웹검색을 켜면 Gemini가 도구를 거부(400)할 수 있고, 그때는 자동으로 <b>웹검색 없이 일반 응답</b>으로 폴백돼요(과금 0).</div>`
+    : '';
+  const freeNote = s.perDayQ > 0
+    ? (s.daysToExhaust && s.daysToExhaust <= 30
+      ? `무료 <b>${fmtNum(P.freePerMonth)}건/월</b>(전체 Gemini 3+ 모델 공용)을 하루 ${s.perDay}회면 약 <b>${s.daysToExhaust}일째</b>에 다 써요. 초과분 ${fmtNum(s.paidQ)}건 × $${P.usdPer1000}/1,000건 = <b>${fmtUsd(s.usdMonth)}</b> (${fmtKrwWon(monthKrw)}).`
+      : `무료 <b>${fmtNum(P.freePerMonth)}건/월</b>(전체 Gemini 3+ 모델 공용) 한도 안이에요 — 한 달 약 ${fmtNum(s.perMonth)}건 사용(남음 ${fmtNum(Math.max(0, P.freePerMonth - s.perMonth))}건) → <b>추가 요금 ₩0</b>. 한도 초과 시 $${P.usdPer1000}/1,000건이면 이 사용량 기준 ${fmtUsd(s.usdMonth)} (${fmtKrwWon(monthKrw)}).`)
+    : '';
+  const capWarn = s.perDayQ > P.dailyCapRpd
+    ? `<div class="web-warn">⚠️ 하루 검색 쿼리 추정 ${fmtNum(s.perDayQ)}건이 유료 티어 기본 일일 한도 <b>${fmtNum(P.dailyCapRpd)}건/일(RPD)</b>을 넘어요 — 한도 초과 시 429가 날 수 있어요(Google AI Studio에서 한도 상향 요청 가능).</div>`
+    : '';
+  return `<div class="web-cost-box">
+    ${head}
+    <div class="cost-summary web-tiles">
+      <div class="sum-tile"><div class="sl">1회 회의 · 검색 쿼리 ~${fmtNum(s.perMeeting)}건 (추정)</div><div class="sv">${fmtKrwWon(s.usdPerMeeting * rate)}</div><div class="ss">${fmtUsd(s.usdPerMeeting)} · Gemini 호출 ${s.groundedCalls}회 × 평균 ${P.estQueriesPerCall}쿼리</div></div>
+      <div class="sum-tile"><div class="sl">하루 ${s.perDay}회</div><div class="sv">~${fmtNum(s.perDayQ)}건</div><div class="ss">한 달(30일) ~${fmtNum(s.perMonth)}건</div></div>
+      <div class="sum-tile total"><div class="sl">한 달 무료 한도 초과분</div><div class="sv">${s.paidQ > 0 ? fmtKrwWon(monthKrw) : '₩0'}</div><div class="ss">${s.paidQ > 0 ? `${fmtUsd(s.usdMonth)} · 초과 ${fmtNum(s.paidQ)}건` : `무료 ${fmtNum(P.freePerMonth)}건 한도 안`}</div></div>
+    </div>
+    <div class="cmp-foot">${freeNote}</div>
+    ${freeTierWarn}
+    ${capWarn}
+    <div class="web-src">📄 근거: Google AI Studio — Gemini Developer API pricing · Grounding with Google Search 문서(2026-12 확인). Gemini 3 이상 모델은 <b>모델이 실행한 검색 쿼리마다</b> 과금 — 월 5,000건 무료(3+ 모델 공용), 이후 <b>$14/1,000건</b>, 유료 티어 기본 <b>1,500건/일</b> 한도. 실제 청구는 모델이 실행한 검색 쿼리 수(인용 안 된 쿼리 포함)에 따라 달라질 수 있어 <b>추정</b>이에요. 위 토큰 원가 합계에는 포함하지 않았어요.</div>
+  </div>`;
+}
 function renderCost() {
   const mode = el.costMode.value;
   const perDayRaw = parseInt(el.costPerDay.value, 10);
@@ -4120,6 +4473,7 @@ function renderCost() {
     el.costTable.innerHTML = '<div class="cost-empty">켜져 있는 팀원이 없어요. 팀원 카드에서 ON 해 주세요.</div>';
     if (el.costRebutCompare) el.costRebutCompare.innerHTML = '';
     if (el.costDepthCompare) el.costDepthCompare.innerHTML = '';
+    if (el.costWebSearch) el.costWebSearch.innerHTML = '';
     return;
   }
   const plan = computePlan(enabled, mode, { rebutCount: selected, compress, freeTier, depth: depthSel });
@@ -4164,6 +4518,7 @@ function renderCost() {
   });
   html += `</tbody><tfoot><tr><td colspan="5">합계 · 팀원 ${rows.size}명 · 호출 ${callsN}회 · 입력 ${fmtNum(totalIn)} / 출력 ${fmtNum(totalOut)} tok</td><td>${fmtKrwWon(totalUsd * rate)}</td><td>${fmtKrwWon(totalUsd * perDay * 30 * rate)}</td></tr></tfoot></table>`;
   el.costTable.innerHTML = html;
+  if (el.costWebSearch) el.costWebSearch.innerHTML = webSearchCostHtml(enabled, { mode, rebutCount: selected, perDay, rate, freeTier, webSearch: state.webSearch });
   if (el.costDepthCompare) el.costDepthCompare.innerHTML = depthCompareHtml(enabled, { mode, rebutCount: selected, perDay, rate, freeTier, compress });
   if (el.costRebutCompare) el.costRebutCompare.innerHTML = rebutCompareHtml(enabled, { perDay, rate, freeTier, compress, selected, depth: depthSel });
 }
@@ -4171,6 +4526,7 @@ function openCostModal() {
   el.costMode.value = state.mode;
   el.costFreeTier.checked = state.geminiFreeTier;
   el.costCompress.checked = state.summaryCompress;
+  if (el.costWebSearchToggle) el.costWebSearchToggle.checked = !!state.webSearch;
   if (el.costDepth) el.costDepth.value = state.depth;
   if (el.costRebut) el.costRebut.value = String(state.rebutCount);
   renderCost();
@@ -4208,7 +4564,7 @@ function syncEstimate() {
   const r = computePlan(enabled, state.mode, { rebutCount: state.rebutCount, compress: state.summaryCompress });
   const label = state.mode === 'debate3' ? ` · 반박 ${state.rebutCount}회` : '';
   const ctxN = contextFilledCount(state.context);
-  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(r.ctxTok)} tok` : ''} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
+  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(r.ctxTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
   el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락. 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
 }
 /* ---------------- 이벤트 연결 ---------------- */
@@ -4502,6 +4858,29 @@ function bindEvents() {
     if (!el.costModal.hidden) { el.costCompress.checked = state.summaryCompress; renderCost(); }
     updateUsageBadge();
   });
+
+  // 🌐 실시간 웹검색 스위치 (설정 카드 · 비용 계산기 공용)
+  if (el.webSearchToggle) {
+    el.webSearchToggle.addEventListener('change', () => {
+      state.webSearch = el.webSearchToggle.checked;
+      saveState();
+      syncWebSearchUI();
+      syncEstimate();
+      if (!el.costModal.hidden) { if (el.costWebSearchToggle) el.costWebSearchToggle.checked = state.webSearch; renderCost(); }
+      toast(state.webSearch
+        ? '🌐 웹검색 ON — Gemini가 Google 검색으로 확인한 출처를 말풍선·결론에 붙여요'
+        : '🌐 웹검색 OFF — 모델 지식만으로 답해요 (출처 없음)', 2600);
+    });
+  }
+  if (el.costWebSearchToggle) {
+    el.costWebSearchToggle.addEventListener('change', () => {
+      state.webSearch = el.costWebSearchToggle.checked;
+      saveState();
+      syncWebSearchUI();
+      syncEstimate();
+      renderCost();
+    });
+  }
 }
 /* 압축 스위치·힌트·계산기 토글을 현재 상태에 맞춤 */
 function syncCompressUI() {
@@ -4530,6 +4909,7 @@ function init() {
   syncRebutUI();
   syncLensUI();
   syncCompressUI();
+  syncWebSearchUI();
   // 🧷 저장된 배경·제약·참고 자료를 입력 칸에 채움 (문서가 아직 없으면 비어 있음)
   CONTEXT_FIELDS.forEach(f => {
     const inp = el['ctx' + f.key.charAt(0).toUpperCase() + f.key.slice(1)];
@@ -4550,7 +4930,8 @@ function init() {
 
 /* 검증·디버그용 읽기 핸들 (같은 페이지 안에서만 보임) */
 window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList, uploadRecordToDrive, markdownForRecord, openHistory, openDriveModal,
-  depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI };
+  depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI,
+  parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown };
 
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

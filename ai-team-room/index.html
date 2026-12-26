@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e17">
 <title>AI 팀 회의실 — ChatGPT · Gemini · Claude · 토리 (시안)</title>
-<meta name="description" content="ChatGPT(발산 기획·시사점) → Gemini(리서치·팩트 검수) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고 최종 추천안·비교표·바로 쓰는 실행 산출물까지 정리하는 개인용 AI 팀 회의실.">
+<meta name="description" content="ChatGPT(발산 기획·시사점) → Gemini(🌐 실시간 웹검색 리서치·팩트 검수, 출처 인용) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고 최종 추천안·비교표·바로 쓰는 실행 산출물까지 정리하는 개인용 AI 팀 회의실.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI 팀 회의실 — 멀티 AI 팀 토론">
 <meta property="og:description" content="발산(ChatGPT) → 리서치·검수(Gemini) → 구조·산출물(Claude) → 최종 정리(토리 PM). 실사용자 강점 기반 배치.">
@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261226i">
+<link rel="stylesheet" href="styles.css?v=20261227a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.4 · 품질 개편</span></h1>
-        <p>ChatGPT(발산) → Gemini(리서치·검수) → Claude(구조·산출물) → 토리(PM) · 실사용자 강점 기반 배치</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.5 · 웹검색·출처</span></h1>
+        <p>ChatGPT(발산) → Gemini(🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -146,6 +146,11 @@
           </button>
         </div>
         <div class="hint" id="depthHint">🧠 깊게 — 팀원 1,000~1,600자 · PM 2,000~3,500자 — 표·수치·반례까지 깊게 씁니다.</div>
+      </div>
+
+      <div class="toggle-row web-row">
+        <div><b>🌐 웹검색 <span class="rc-tag">출처 포함 · 기본 ON</span></b><div class="hint" id="webSearchHint">ON — Gemini가 Google 검색으로 최신 사실·가격·날짜·경쟁사를 확인하고 출처 링크를 말풍선·결론 카드에 붙여요. 그 출처를 ChatGPT·Claude·PM에게도 그대로 전달해요.</div></div>
+        <label class="switch"><input type="checkbox" id="webSearchToggle" checked aria-label="실시간 웹검색 (출처 포함)"><span class="slider"></span></label>
       </div>
 
       <div class="toggle-row compress-row">
@@ -342,7 +347,12 @@
         <div><b>🗜 라운드 요약 압축으로 계산</b><div class="hint">ON이면 이전 발언을 핵심 주장·수치·근거·반박 대상만 남겨 발언당 약 500토큰(700~900자)으로 압축해 전달한다고 가정해요 (깊게 전문 850토큰/건 기준 약 41% 절감 · 기본은 OFF)</div></div>
         <label class="switch"><input type="checkbox" id="costCompress" aria-label="라운드 요약 압축으로 계산"><span class="slider"></span></label>
       </div>
+      <div class="toggle-row">
+        <div><b>🌐 웹검색(Gemini Google Search grounding) 비용 포함</b><div class="hint">ON이면 Gemini 호출마다 검색 쿼리가 실행된다고 보고 예상 요금을 계산해요 — 월 5,000건 무료(전체 Gemini 3+ 모델 공용) → 초과분 $14/1,000건. 토큰 합계에는 넣지 않고 아래 별도 상자에 표시해요.</div></div>
+        <label class="switch"><input type="checkbox" id="costWebSearchToggle" aria-label="웹검색 비용 포함" checked><span class="slider"></span></label>
+      </div>
       <div class="cost-summary" id="costSummary"></div>
+      <div id="costWebSearch"></div>
       <div class="cost-compare" id="costCompare"></div>
       <div id="costDepthCompare"></div>
       <div class="cost-table-wrap" id="costTable"></div>
@@ -479,6 +489,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261226i"></script>
+<script src="app.js?v=20261227a"></script>
 </body>
 </html>

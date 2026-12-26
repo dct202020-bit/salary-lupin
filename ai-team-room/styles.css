@@ -1308,6 +1308,34 @@ a { color: var(--accent); }
 .depth-compare-box .cost-table-wrap { border-color: rgba(124, 156, 255, 0.28); }
 .depth-compare td { white-space: normal; }
 
+/* 🌐 실시간 웹검색 · 출처 칩 */
+.web-row { margin-top: 10px; align-items: flex-start; }
+.web-row .switch { margin-top: 2px; }
+.web-row .hint { line-height: 1.5; }
+.badge.web { border-color: rgba(34, 211, 238, 0.55); color: #b6f3ff; background: rgba(34, 211, 238, 0.12); font-weight: 800; }
+.badge.web.warn { border-color: rgba(251, 191, 36, 0.55); color: #ffe2a0; background: rgba(251, 191, 36, 0.12); white-space: normal; text-align: left; line-height: 1.35; }
+.src-box { margin-top: 5px; border: 1px solid rgba(34, 211, 238, 0.28); border-radius: 11px; background: rgba(34, 211, 238, 0.055); padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.src-box.is-demo { border-color: rgba(251, 191, 36, 0.3); background: rgba(251, 191, 36, 0.05); }
+.src-label { font-size: 10.5px; font-weight: 800; color: #a8efff; }
+.src-label small { font-weight: 600; color: var(--muted); margin-left: 3px; }
+.src-box.is-demo .src-label { color: #ffe2a0; }
+.src-chips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.src-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; font-size: 11px; line-height: 1.35; color: var(--ink-2); text-decoration: none; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 9px 3px 4px; background: rgba(255, 255, 255, 0.04); }
+.src-chip:hover { color: var(--ink); border-color: rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.1); }
+.src-no { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; background: rgba(34, 211, 238, 0.18); color: #b6f3ff; }
+.src-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.src-queries { font-size: 10px; color: var(--faint); line-height: 1.45; overflow-wrap: anywhere; }
+.conc-sources { margin-top: 10px; min-width: 0; }
+.conc-sources .src-box { background: rgba(8, 11, 20, 0.42); }
+
+/* 비용 계산기 — 웹검색(Grounding) 예상 비용 */
+.web-cost-box { display: flex; flex-direction: column; gap: 8px; border-radius: 14px; border: 1px solid rgba(34, 211, 238, 0.42); background: linear-gradient(135deg, rgba(34, 211, 238, 0.09), rgba(124, 156, 255, 0.06)); padding: 11px 12px; min-width: 0; }
+.web-cost-box.off { border-color: var(--line-2); background: rgba(255, 255, 255, 0.03); }
+.web-cost-box .web-tiles { gap: 8px; }
+.web-warn { font-size: 11px; line-height: 1.5; color: #ffe2a0; border: 1px solid rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.08); border-radius: 10px; padding: 7px 9px; }
+.web-src { font-size: 11px; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.web-src b { color: var(--ink-2); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1040px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
@@ -1351,6 +1379,8 @@ a { color: var(--accent); }
   .rebut-chip > span { flex: 1 1 100%; }
   .cmp-cols { grid-template-columns: minmax(0, 1fr); }
   .cmp-arrow { display: none; }
+  .src-title { max-width: 170px; }
+  .src-chip { font-size: 10.5px; }
   .usage-strip { padding: 8px 10px; }
   .usage-badge { font-size: 10.5px; padding: 3px 8px; }
   .db-sec { padding: 7px 9px; }
