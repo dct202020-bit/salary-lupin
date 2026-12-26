@@ -117,7 +117,20 @@
   const PRESET_PREVIEW = {
     shorts: '쇼츠 <b>강조</b>', minimal: '미니멀 흰글씨', neon: '<span>네온 <b>박스</b></span>', serif: '감성 명조'
   };
-  const TRANS_LABEL = { cut: '컷 (즉시)', fade: '페이드', slide: '슬라이드', zoom: '줌인' };
+  // v0.6 — 자연스러운 컷 전환 프리셋 (자동 자연 전환이 기본)
+  const TRANS_LABEL = {
+    auto: '✨ 자동 자연 전환 (기본)',
+    dissolve: '크로스 디졸브 (프레임 블렌딩)',
+    dip: '부드러운 페이드 (블랙)',
+    softzoom: '소프트 줌 디졸브',
+    slide: '슬라이드',
+    cut: '하드컷 (전환 없음)'
+  };
+  const TRANS_TYPES = ['auto', 'dissolve', 'dip', 'softzoom', 'slide', 'cut'];
+  const TRANS_SHORT = { auto: '자동 자연 전환', dissolve: '크로스 디졸브', dip: '블랙 페이드', dipwhite: '화이트 페이드', softzoom: '소프트 줌 디졸브', slide: '슬라이드', cut: '하드컷' };
+  const TRANS_ICON = { auto: '✨', dissolve: '🌫', dip: '⬛', dipwhite: '⬜', softzoom: '🔍', slide: '➡', cut: '✂' };
+  const TRANS_DUR_CHOICES = [0.25, 0.4, 0.6];
+  const TRANS_LS = 'cutflow_transition_v1', TRANS_DUR_LS = 'cutflow_trans_dur_v1';
   const MOTION_LABEL = { none: '없음 (고정)', zoomIn: '줌인', zoomOut: '줌아웃', panLeft: '팬 왼쪽', panRight: '팬 오른쪽', panUp: '팬 위로', panDown: '팬 아래로' };
 
   // ============================================================
@@ -130,6 +143,8 @@
     voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
     mood: 'pop', bgmVol: 0.5,
     editMode: 'story', storyboard: null, viewMode: 'cuts',
+    transition: 'auto', transDur: 0.4,
+    storyBeats: [], storyTpl: '',
     exporting: false
   };
   const getMedia = (id) => state.media.find((m) => m.id === id);
@@ -549,16 +564,136 @@
       default: return { s: 1, ox: 0, oy: 0 };
     }
   }
+  // ---- v0.6 자연 전환 해석: 자동 프리셋은 장면 계열·아크·분위기를 보고 전환 종류와 길이를 고른다 ----
+  function rawTransType(t) {
+    t = String(t || '').trim().toLowerCase();
+    if (t === 'fade' || t === 'fadeblack' || t === 'black') return 'dip'; // 구버전 이름 호환
+    if (t === 'zoom') return 'softzoom';
+    if (t === 'auto') return 'auto';
+    return TRANS_TYPES.indexOf(t) >= 0 ? t : null;
+  }
+  function normTransType(t) {
+    const r = rawTransType(t);
+    return (r && r !== 'auto') ? r : null;
+  }
+  function trimSec(v) { return (Math.round(v * 100) / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + 's'; }
+  function toneFamily(t) {
+    const lum = (t && t.lum) || 0, warm = (t && t.warm) || 0;
+    return (lum < 0.28 ? 'dark' : lum > 0.62 ? 'bright' : 'mid') + '|' + (warm > 0.04 ? 'warm' : warm < -0.04 ? 'cool' : 'neutral');
+  }
+  function mediaTone(m) {
+    if (!m) return { lum: 0.5, warm: 0 };
+    if (m._tone) return m._tone;
+    let lum = null, warm = null;
+    try {
+      if (m.analysis && m.analysis.samples && m.analysis.samples.length) {
+        const ss = m.analysis.samples;
+        lum = ss.reduce((a, s) => a + (s.lum || 0), 0) / ss.length;
+        warm = ss.reduce((a, s) => a + (s.warm || 0), 0) / ss.length;
+      } else if (m.eventAnalysis && m.eventAnalysis.windows && m.eventAnalysis.windows.length) {
+        const ws = m.eventAnalysis.windows;
+        lum = ws.reduce((a, w) => a + (w.lum || 0), 0) / ws.length;
+        warm = 0;
+      } else if (m.imageSignals && m.imageSignals.lum != null) {
+        lum = m.imageSignals.lum; warm = 0;
+      } else {
+        // 아직 분석 전인 사진·샘플 씬도 작은 캔버스로 밝기·색온도를 즉석 계산(동기 · 저비용)
+        const cv = document.createElement('canvas'); cv.width = 54; cv.height = 96;
+        const c2 = cv.getContext('2d', { willReadFrequently: true });
+        c2.fillStyle = '#000'; c2.fillRect(0, 0, 54, 96);
+        if (m.kind === 'sample') m.drawFull(c2, 54, 96, m.isVideo ? 0.5 : 0);
+        else if (m.el && !m.isVideo) {
+          const sw = m.el.naturalWidth || m.w || 54, sh = m.el.naturalHeight || m.h || 96;
+          const base = Math.max(54 / sw, 96 / sh);
+          c2.drawImage(m.el, (54 - sw * base) / 2, (96 - sh * base) / 2, sw * base, sh * base);
+        }
+        const st = frameStats(c2.getImageData(0, 0, 54, 96).data, 54 * 96, null);
+        lum = st.lum; warm = st.warm;
+      }
+    } catch (e) { lum = null; }
+    if (lum == null) return { lum: 0.5, warm: 0 };
+    m._tone = { lum: clamp(lum, 0, 1), warm: clamp(warm || 0, -1, 1) };
+    return m._tone;
+  }
+  function cutTone(cut) {
+    const m = getMedia(cut.mediaId); if (!m) return { lum: 0.5, warm: 0 };
+    const t = mediaTone(m);
+    if (m.isVideo && m.eventAnalysis && m.eventAnalysis.windows && m.eventAnalysis.windows.length) {
+      const ws = m.eventAnalysis.windows.filter((w) => w.end > (cut.inTime || 0) + 0.01 && w.start < (cut.inTime || 0) + cut.duration - 0.01);
+      if (ws.length) return { lum: ws.reduce((a, w) => a + (w.lum || 0), 0) / ws.length, warm: t.warm };
+    }
+    return t;
+  }
+  function cutRole(cut, idx, total) {
+    const b = cut && cut.basis;
+    if (b) {
+      if (b.storyRole && STORY_ROLE_RANK[b.storyRole] != null) return b.storyRole;
+      const m = { hook: 'hook', body: 'setup', climax: 'highlight', outro: 'ending' };
+      if (b.role && m[b.role]) return m[b.role];
+    }
+    if (idx === 0) return 'hook';
+    if (idx === total - 1) return 'ending';
+    return 'setup';
+  }
+  function resolveTransition(idx) {
+    const cuts = state.cuts; const cut = cuts[idx];
+    if (!cut) return { type: 'cut', dur: 0, auto: false, first: true, label: '시작 컷', why: '' };
+    if (idx === 0) return { type: 'cut', dur: 0, auto: false, first: true, label: '시작 컷', why: '첫 컷은 전환 없이 바로 시작' };
+    const prev = cuts[idx - 1];
+    const cutRaw = normTransType(cut.transition);
+    const gRaw = normTransType(state.transition);
+    const raw = cutRaw || gRaw || 'auto';
+    const baseDur = clamp(Number(cut.transDur) > 0 ? Number(cut.transDur) : (Number(state.transDur) || 0.4), 0.15, 0.9);
+    const maxDur = Math.min(0.9, Math.max(0.12, prev.duration * 0.65), Math.max(0.12, cut.duration * 0.65));
+    const fit = (d) => Math.max(0.12, Math.round(clamp(d, 0.12, maxDur) * 100) / 100);
+    if (raw === 'cut') return { type: 'cut', dur: 0, auto: false, label: '하드컷', why: (cutRaw ? '컷별 직접 선택' : '전역 전환 스타일') + ' · 전환 효과 없음' };
+    if (raw !== 'auto') {
+      const dur = fit(baseDur);
+      return { type: raw, dur: dur, auto: false, label: TRANS_SHORT[raw] + ' ' + trimSec(dur), why: (cutRaw ? '컷별 직접 선택' : '전역 전환 스타일') + ' · 길이 ' + trimSec(dur) };
+    }
+    // ✨ 자동 자연 전환
+    const role = cutRole(cut, idx, cuts.length), pRole = cutRole(prev, idx - 1, cuts.length);
+    const t = cutTone(cut), pt = cutTone(prev);
+    const sameMedia = cut.mediaId === prev.mediaId;
+    const lumDiff = Math.abs((t.lum || 0) - (pt.lum || 0));
+    const warmDiff = Math.abs((t.warm || 0) - (pt.warm || 0));
+    const sameFamily = sameMedia || (toneFamily(t) === toneFamily(pt) && lumDiff < 0.24 && warmDiff < 0.28);
+    let type = 'dissolve', dur = baseDur, why = '같은 장면 계열 → 부드러운 크로스 디졸브';
+    if (role === 'highlight' && pRole !== 'highlight') {
+      type = 'softzoom'; dur = Math.min(0.32, baseDur); why = '하이라이트 진입 → 짧은 소프트 줌 디졸브';
+    } else if (role === 'ending' && pRole !== 'ending') {
+      type = 'dip'; dur = baseDur + 0.15; why = '마무리 단계 진입 → 여유 있는 블랙 페이드';
+    } else if (!sameFamily) {
+      if (lumDiff >= 0.28 || warmDiff >= 0.3) {
+        type = (t.lum - pt.lum) > 0.12 ? 'dipwhite' : 'dip';
+        dur = baseDur + 0.1; why = type === 'dipwhite' ? '밝은 장면으로 분위기 전환 → 화이트 글로우 페이드' : '어두운 장면으로 분위기 전환 → 블랙 페이드';
+      } else {
+        type = 'dissolve'; dur = baseDur + 0.1; why = '다른 장면 계열 → 살짝 긴 크로스 디졸브';
+      }
+    } else if (pRole !== role) {
+      type = 'dissolve'; dur = baseDur + 0.1; why = '아크 전환 → 살짝 긴 크로스 디졸브';
+    }
+    dur = fit(dur);
+    return { type: type, dur: dur, auto: true, label: TRANS_SHORT[type] + ' ' + trimSec(dur), why: why };
+  }
+  function transBadgeHTML(i) {
+    const tr = resolveTransition(i);
+    if (tr.first) return '<span class="badge trans cut" title="첫 컷은 전환 없음">▶ 시작 컷</span>';
+    const cls = tr.type === 'cut' ? 'cut' : (tr.auto ? 'auto' : '');
+    return '<span class="badge trans ' + cls + '" title="' + escHtml((tr.auto ? '✨ 자동 판단: ' : '') + (tr.why || '')) + '">' + TRANS_ICON[tr.type] + ' ' + (tr.auto ? '자동 → ' : '') + escHtml(tr.label) + '</span>';
+  }
+
+  // local 을 컷 길이 밖(전환 중 이전 컷의 켄번즈 연장)까지 허용해 모션이 끊기지 않게 한다
   function drawCutMedia(c, cut, local) {
     const media = getMedia(cut.mediaId);
     if (!media) { c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H); return; }
-    const p = clamp(local / Math.max(0.01, cut.duration), 0, 1);
+    const p = clamp(local / Math.max(0.01, cut.duration), 0, 1.4);
     if (media.isVideo) {
       const mt = clamp(cut.inTime + Math.max(0, local), 0, Math.max(0, media.duration - 0.02));
       if (media.kind === 'sample') { media.drawFull(c, W, H, mt); return; }
       const el = media.el;
       if (el && el.readyState >= 2 && el.videoWidth) {
-        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, p) : { s: 1, ox: 0, oy: 0 };
+        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, Math.min(1.4, p)) : { s: 1, ox: 0, oy: 0 };
         drawCoverTransformed(c, el, el.videoWidth, el.videoHeight, m);
       } else {
         c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H);
@@ -566,7 +701,7 @@
         c.fillText('영상 준비 중…', W / 2, H / 2);
       }
     } else {
-      const m = motionTransform(cut.motion || 'zoomIn', p);
+      const m = motionTransform(cut.motion || 'zoomIn', Math.min(1.4, p));
       if (media.kind === 'sample') {
         c.save();
         c.translate(W / 2 + m.ox * W, H / 2 + m.oy * H); c.scale(m.s, m.s); c.translate(-W / 2, -H / 2);
@@ -577,24 +712,39 @@
       }
     }
   }
-  function drawTransition(c, prev, cut, q) {
-    const e = easeInOut(clamp(q, 0, 1));
-    if (cut.transition === 'fade') {
-      drawCutMedia(c, prev, prev.duration - 0.001);
-      c.save(); c.globalAlpha = e; drawCutMedia(c, cut, 0); c.restore();
-    } else if (cut.transition === 'slide') {
-      c.save(); c.translate(-W * e, 0); drawCutMedia(c, prev, prev.duration - 0.001); c.restore();
-      c.save(); c.translate(W * (1 - e), 0); drawCutMedia(c, cut, 0); c.restore();
-    } else if (cut.transition === 'zoom') {
-      c.save(); c.globalAlpha = 1 - e * 0.45;
-      c.translate(W / 2, H / 2); c.scale(1 + e * 0.14, 1 + e * 0.14); c.translate(-W / 2, -H / 2);
-      drawCutMedia(c, prev, prev.duration - 0.001); c.restore();
-      c.save(); c.globalAlpha = e;
-      const s = 1.3 - 0.3 * e;
-      c.translate(W / 2, H / 2); c.scale(s, s); c.translate(-W / 2, -H / 2);
-      drawCutMedia(c, cut, 0); c.restore();
+  // 실제 프레임 블렌딩 전환: 이전 컷의 마지막 켄번즈 모션을 이어 가며 새 컷과 겹친다
+  function drawTransition(c, prev, cut, q, tr) {
+    const raw = clamp(q, 0, 1);
+    const e = easeInOut(raw);
+    const type = (tr && tr.type) || 'cut';
+    const dur = (tr && tr.dur) || 0.34;
+    const prevLocal = prev.duration - 0.001 + raw * dur;
+    const nextLocal = raw * dur;
+    if (type === 'dissolve' || type === 'softzoom' || type === 'dipwhite') {
+      if (type === 'softzoom') {
+        c.save(); const s1 = 1 + 0.045 * e; c.translate(W / 2, H / 2); c.scale(s1, s1); c.translate(-W / 2, -H / 2); drawCutMedia(c, prev, prevLocal); c.restore();
+        c.save(); c.globalAlpha = e; const s2 = 1 + 0.07 * (1 - e); c.translate(W / 2, H / 2); c.scale(s2, s2); c.translate(-W / 2, -H / 2); drawCutMedia(c, cut, nextLocal); c.restore();
+      } else {
+        drawCutMedia(c, prev, prevLocal);
+        c.save(); c.globalAlpha = e; drawCutMedia(c, cut, nextLocal); c.restore();
+        if (type === 'dipwhite') {
+          const w = Math.sin(Math.PI * raw);
+          c.save(); c.fillStyle = 'rgba(255,250,240,' + (w * 0.55).toFixed(3) + ')'; c.fillRect(0, 0, W, H); c.restore();
+        }
+      }
+    } else if (type === 'dip') {
+      // 블랙 페이드: 앞 절반은 이전 컷→블랙, 뒤 절반은 블랙→새 컷
+      c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+      if (raw < 0.5) {
+        c.save(); c.globalAlpha = clamp(1 - easeInOut(raw / 0.5), 0, 1); drawCutMedia(c, prev, prevLocal); c.restore();
+      } else {
+        c.save(); c.globalAlpha = clamp(easeInOut((raw - 0.5) / 0.5), 0, 1); drawCutMedia(c, cut, nextLocal); c.restore();
+      }
+    } else if (type === 'slide') {
+      c.save(); c.translate(-W * e, 0); drawCutMedia(c, prev, prevLocal); c.restore();
+      c.save(); c.translate(W * (1 - e), 0); drawCutMedia(c, cut, nextLocal); c.restore();
     } else {
-      drawCutMedia(c, cut, 0);
+      drawCutMedia(c, cut, nextLocal);
     }
   }
   function drawGrade(c) {
@@ -687,7 +837,7 @@
     });
   }
 
-  function drawSubtitle(c, cut, local) {
+  function drawSubtitle(c, cut, local, tr) {
     if (!state.subsOn) return;
     const raw = (cut.text || '').trim();
     if (!raw) return;
@@ -702,7 +852,14 @@
     const lh = fs * P.lh;
     const blockH = lines.length * lh;
     const maxW = Math.max.apply(null, lines.map((l) => l.w));
-    const aIn = easeOut(clamp(local / 0.2, 0, 1));
+    // v0.6 — 전환 타이밍에 맞춘 부드러운 fade-in / fade-out + 미세 슬라이드 업
+    const cd = Math.max(0.1, cut.duration || 0.1);
+    const finDur = Math.min(cd * 0.4, Math.max(0.18, (tr && tr.dur > 0) ? tr.dur : 0.22));
+    const foutDur = Math.min(cd * 0.32, 0.22);
+    const aIn = easeOut(clamp(local / finDur, 0, 1));
+    const aOut = easeInOut(clamp((cd - local) / foutDur, 0, 1));
+    const fadeA = aIn * aOut;
+    const slideY = (1 - aIn) * fs * 0.26 - (1 - aOut) * fs * 0.14;
     let topY;
     if (state.subPos === 'top') topY = H * 0.14;
     else if (state.subPos === 'mid') topY = H * 0.5 - blockH / 2;
@@ -710,9 +867,9 @@
 
     if (P.pv === 'p-shorts') {
       const cx = W / 2, cy = topY + blockH / 2;
-      const pop = 1 + (1 - easeOut(clamp(local / 0.2, 0, 1))) * 0.16;
-      c.translate(cx, cy + (1 - aIn) * fs * 0.3); c.scale(pop, pop); c.translate(-cx, -cy);
-      c.globalAlpha = aIn;
+      const pop = 1 + (1 - easeOut(clamp(local / finDur, 0, 1))) * 0.16;
+      c.translate(cx, cy + slideY); c.scale(pop, pop); c.translate(-cx, -cy);
+      c.globalAlpha = fadeA;
       c.lineJoin = 'round'; c.miterLimit = 2;
       lines.forEach((l, i) => {
         const y = topY + lh * i + lh / 2; const x0 = cx - l.w / 2;
@@ -722,7 +879,7 @@
         for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#ffffff'; c.fillText(r.text, x, y); x += r.w; }
       });
     } else if (P.pv === 'p-minimal') {
-      c.globalAlpha = aIn; c.translate(0, (1 - aIn) * 16);
+      c.globalAlpha = fadeA; c.translate(0, slideY + (1 - aIn) * 14);
       c.shadowColor = 'rgba(0,0,0,.62)'; c.shadowBlur = 16; c.shadowOffsetY = 5;
       lines.forEach((l, i) => {
         const y = topY + lh * i + lh / 2; let x = W / 2 - l.w / 2;
@@ -732,9 +889,9 @@
       const padX = fs * 0.55, padY = fs * 0.36;
       const boxW = Math.min(W * 0.92, maxW + padX * 2), boxH = blockH + padY * 2;
       const bx = (W - boxW) / 2, by = topY - padY;
-      const pop = 1 + (1 - easeOut(clamp(local / 0.18, 0, 1))) * 0.12;
-      c.translate(W / 2, topY + blockH / 2); c.scale(pop, pop); c.translate(-W / 2, -(topY + blockH / 2));
-      c.globalAlpha = aIn;
+      const pop = 1 + (1 - easeOut(clamp(local / finDur, 0, 1))) * 0.12;
+      c.translate(W / 2, topY + blockH / 2 + slideY); c.scale(pop, pop); c.translate(-W / 2, -(topY + blockH / 2));
+      c.globalAlpha = fadeA;
       c.shadowColor = accent; c.shadowBlur = 34;
       roundRect(c, bx, by, boxW, boxH, fs * 0.32); c.fillStyle = 'rgba(9,10,28,.8)'; c.fill();
       c.strokeStyle = accent; c.lineWidth = 5; c.stroke();
@@ -745,8 +902,9 @@
         for (const r of l.runs) { c.fillStyle = r.accent ? accent : '#ffffff'; c.fillText(r.text, x, y); x += r.w; }
       });
     } else {
-      const a = easeInOut(clamp(local / 0.45, 0, 1));
-      c.globalAlpha = a; c.translate(0, (1 - a) * 18);
+      const a = easeInOut(clamp(local / Math.max(0.25, finDur + 0.18), 0, 1));
+      const serifA = a * aOut;
+      c.globalAlpha = serifA; c.translate(0, slideY + (1 - a) * 18);
       c.shadowColor = 'rgba(0,0,0,.68)'; c.shadowBlur = 18; c.shadowOffsetY = 4;
       lines.forEach((l, i) => {
         const y = topY + lh * i + lh / 2; let x = W / 2 - l.w / 2;
@@ -754,7 +912,7 @@
       });
       c.shadowBlur = 0; c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
       const lineW = fs * 1.1, cyTop = topY - fs * 0.62, cyBot = topY + blockH + fs * 0.42;
-      c.strokeStyle = accent; c.lineWidth = 3; c.fillStyle = accent; c.globalAlpha = a * 0.92;
+      c.strokeStyle = accent; c.lineWidth = 3; c.fillStyle = accent; c.globalAlpha = serifA * 0.92;
       [cyTop, cyBot].forEach((cyy) => {
         c.beginPath(); c.moveTo(W / 2 - lineW / 2, cyy); c.lineTo(W / 2 - fs * 0.2, cyy); c.stroke();
         c.beginPath(); c.moveTo(W / 2 + fs * 0.2, cyy); c.lineTo(W / 2 + lineW / 2, cyy); c.stroke();
@@ -778,14 +936,14 @@
     let local = t - start;
     if (local >= cut.duration) local = Math.max(0, cut.duration - 0.001);
     const prev = idx > 0 ? cuts[idx - 1] : null;
-    const transDur = 0.34;
-    if (prev && cut.transition && cut.transition !== 'cut' && local < transDur) {
-      drawTransition(c, prev, cut, local / transDur);
+    const tr = prev ? resolveTransition(idx) : { type: 'cut', dur: 0 };
+    if (prev && tr.type !== 'cut' && tr.dur > 0 && local < tr.dur) {
+      drawTransition(c, prev, cut, local / tr.dur, tr);
     } else {
       drawCutMedia(c, cut, local);
     }
     drawGrade(c);
-    drawSubtitle(c, cut, local);
+    drawSubtitle(c, cut, local, tr);
     drawBrand(c);
     c.restore();
   }
@@ -855,6 +1013,7 @@
 
   function loadSample() {
     pause();
+    CutAudio.reset();
     state.media = createSampleMedia();
     state.cuts = []; state.time = 0; state.lastCutKey = null;
     state.storyboard = null; state.viewMode = 'cuts';
@@ -1035,7 +1194,7 @@
         if (m.isVideo && !m.analysis) {
           log('🔎 「' + m.name + '」 ' + m.duration.toFixed(1) + '초 분석 중… (장면 밝기·움직임' + (m.kind === 'video' ? '·오디오 에너지' : '') + ')');
           await wait(40);
-          m.analysis = await analyzeMedia(m);
+          m.analysis = await analyzeMedia(m); m._tone = null;
           log('✓ 「' + m.name + '」 분석 완료', 'done');
         }
       }
@@ -1052,14 +1211,14 @@
             const avail = Math.max(0.4, m.duration - h.in - 0.05);
             const dur = quantizeToBeat(h.dur, beat, style.minCut, style.maxCut, Math.min(m.duration, avail + 0.05));
             const inT = round(clamp(h.in, 0, Math.max(0, m.duration - dur)), 2);
-            cuts.push({ id: uid(), mediaId: m.id, inTime: inT, duration: dur, motion: 'none', transition: 'cut', text: '', autoTrim: true, hlIndex: k, hl: h });
+            cuts.push({ id: uid(), mediaId: m.id, inTime: inT, duration: dur, motion: 'none', transition: 'auto', text: '', autoTrim: true, hlIndex: k, hl: h });
             if (h.highlight) log('🎯 「' + m.name + '」 하이라이트 ' + (k + 1) + ': ' + fmtTime(inT) + ' ~ ' + fmtTime(inT + dur) + ' (점수 ' + (h.score != null ? h.score : '-') + ')', 'done');
           });
         } else {
           const raw = style.beatPattern[beatIdx % style.beatPattern.length] * beat;
           const dur = quantizeToBeat(raw, beat, style.minCut, style.maxCut);
           beatIdx++;
-          cuts.push({ id: uid(), mediaId: m.id, inTime: 0, duration: dur, motion: style.motions[0], transition: 'cut', text: '', autoTrim: false });
+          cuts.push({ id: uid(), mediaId: m.id, inTime: 0, duration: dur, motion: style.motions[0], transition: 'auto', text: '', autoTrim: false });
         }
       }
       if (cuts.length > 24) { cuts.length = 24; log('⚠️ 컷이 많아 앞 24컷만 사용했어요', 'warn'); }
@@ -1067,12 +1226,12 @@
       cuts.forEach((c, i) => {
         const media = getMedia(c.mediaId);
         if (media && !media.isVideo) { c.motion = style.motions[imgCount % style.motions.length]; imgCount++; }
-        c.transition = i === 0 ? 'cut' : style.transitions[(i - 1) % style.transitions.length];
+        c.transition = 'auto'; // v0.6 — 기본은 자동 자연 전환(장면 계열·아크·분위기로 컷마다 결정)
       });
       const total = cuts.reduce((a, c) => a + c.duration, 0);
       log('⚡ 비트에 맞춰 ' + cuts.length + '컷 배치 완료 · 총 ' + total.toFixed(1) + '초', 'done');
       await wait(160);
-      state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+      state.cuts = cuts; state.time = 0; state.lastCutKey = null; state._storySig = null;
       setStorySortEnabled(false);
       markCutsChangedForScript();
       const scriptText = $('#scriptInput').value.trim();
@@ -1339,6 +1498,7 @@
     const toggle = $('#geminiKeyToggle'); const gk = $('#geminiKey');
     if (toggle && gk) toggle.textContent = gk.type === 'text' ? '🙈 숨기기' : '👁 보기';
     updateEngineNote();
+    if (typeof updateStoryEngineNote === 'function') updateStoryEngineNote();
   }
   function saveGeminiKey() {
     const el = $('#geminiKey'); const v = el ? String(el.value || '').trim() : '';
@@ -1997,7 +2157,7 @@
       const sr = storyRoleOfCut(c); if (sr && roleCount[sr] != null) roleCount[sr]++;
       if (b.qualityScore != null && b.qualityScore <= 2) low.push(i + 1);
     });
-    if (state.cuts[0]) state.cuts[0].transition = 'cut';
+    if (state.cuts[0]) state.cuts[0].transition = 'auto';
     state.time = 0; state.lastCutKey = null;
     syncAutoScriptAfterReorder();
     renderCuts(); updateTimeline(); render(); updateTransport();
@@ -2459,7 +2619,7 @@
         sharpRef: round(sharpRef, 5), motRef: round(motRef, 5), audRef: round(audRef, 3), sceneThr: round(sceneThr, 3)
       }
     };
-    media.eventAnalysis = out;
+    media.eventAnalysis = out; media._tone = null;
     return out;
   }
 
@@ -2493,6 +2653,7 @@
         stats: { segCount: 1, keepCount: dead ? 0 : 1, excludeCount: dead ? 1 : 0, eventCount: 0, sceneCount: 0, audioPeakCount: 0, motionPeakCount: 0 }
       };
       media.imageSignals = { lum: round(m.lum, 3), std: round(m.std, 3), sharp: sharpScore, dead: dead };
+      media._tone = null;
       return media.eventAnalysis;
     } catch (e) {
       media.eventAnalysis = { duration: 0, photo: true, hasAudio: false, windows: [], segments: [], events: [], excludeEvents: [], stats: { keepCount: 0, excludeCount: 0, eventCount: 0 } };
@@ -2676,8 +2837,8 @@
   // ============================================================
   //  Gemini Vision 스토리보드 (키 있을 때): 이벤트 후보 키프레임 → 맥락 스토리보드
   // ============================================================
-  function buildStorySystemPrompt() {
-    return [
+  function buildStorySystemPrompt(storyBeats) {
+    const lines = [
       '너는 한국어 쇼츠(9:16 숏폼) 영상의 편집 스토리보드 감독이다. 사용자가 제공한 "실제 영상 프레임 이미지"와 로컬 신호 요약(소리 피크·움직임·장면 전환·선명도)을 보고, 각 이벤트 후보 구간을 최종 스토리보드에 넣을지(keep)와 어떤 역할·길이로 배치할지 결정한다.',
       '',
       '[반드시 지킬 원칙]',
@@ -2689,16 +2850,23 @@
       '6. qualityScore는 1~5 정수. 5=선명하고 구도·내용이 좋은 대표 컷, 4=좋음, 3=보통, 2=아쉬움(흐림·어두움·의미 불명·실수 컷), 1=매우 나쁨.',
       '7. recommendedSec은 그 구간을 쇼츠에서 보여 줄 추천 길이(초). 0.8~6.0 사이 0.1 단위, availableSec(원본 구간 길이)를 넘지 않게 제시한다.',
       '8. observed: 화면에서 실제로 본 내용 한 줄(사물·배치·행동·색감·빛). caption: 그 구간에 어울리는 자막 문장(*강조* 1개 포함, 줄바꿈 없이, 공백 제외 초당 4~5자 내외).',
-      '9. 로컬 신호(소리 피크·움직임·선명도)는 참고 자료일 뿐이다. 이미지에서 보이는 내용과 어긋나면 이미지에 보이는 것을 우선한다.',
-      '',
-      '[출력 형식]',
-      '반드시 JSON 배열만 출력한다. 설명 문장이나 코드 펜스(```) 없이 배열만.',
-      '[{"cutIndex":0,"storyRole":"hook","eventLabel":"짧은 사건명","editorialReason":"배치/제외 이유 한 문장","keep":true,"qualityScore":4,"recommendedSec":1.8,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개)"}]',
-      '모든 cutIndex에 대해 빠짐없이, cutIndex 오름차순으로 반환한다.'
-    ].join('\n');
+      '9. 로컬 신호(소리 피크·움직임·선명도)는 참고 자료일 뿐이다. 이미지에서 보이는 내용과 어긋나면 이미지에 보이는 것을 우선한다.'
+    ];
+    if (storyBeats && storyBeats.length) {
+      lines.push('10. 사용자는 먼저 [스토리라인 비트]로 원하는 전개 흐름(1단계→2단계→…)을 정해 두었다. 각 후보를 어느 단계(beatIndex, 0부터 시작하는 정수)에 배치할지 실제 화면 내용과 단계 이름·역할을 비교해 정한다. 같은 beatIndex의 컷은 단계 순서대로 이어 붙는다. 어느 단계에도 어울리지 않는 컷은 keep=false로 두거나 가장 가까운 단계에 넣는다. 모든 단계를 억지로 채우지 말고, 맞는 컷이 없는 단계는 비워 두어도 된다(그 단계는 \'컷 부족\'으로 표시된다).',
+        '11. transition: 그 컷으로 넘어올 때 어울리는 전환을 auto / dissolve(크로스 디졸브) / dip(블랙 페이드) / softzoom(짧은 소프트 줌 디졸브) / slide / cut(하드컷) 중에서 고른다. 같은 장소·같은 분위기가 이어지면 dissolve, 단계·분위기가 크게 바뀌면 dip, 하이라이트 단계 진입은 softzoom, 움직임이 많은 짧은 컷은 cut을 추천한다. 보통 auto를 써도 된다.');
+    }
+    lines.push('');
+    lines.push('[출력 형식]');
+    lines.push('반드시 JSON 배열만 출력한다. 설명 문장이나 코드 펜스(```) 없이 배열만.');
+    lines.push((storyBeats && storyBeats.length)
+      ? '[{"cutIndex":0,"storyRole":"hook","beatIndex":0,"transition":"auto","eventLabel":"짧은 사건명","editorialReason":"배치/제외 이유 한 문장","keep":true,"qualityScore":4,"recommendedSec":1.8,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개)"}]'
+      : '[{"cutIndex":0,"storyRole":"hook","eventLabel":"짧은 사건명","editorialReason":"배치/제외 이유 한 문장","keep":true,"qualityScore":4,"recommendedSec":1.8,"observed":"화면에서 실제로 본 내용 한 줄","caption":"자막 문장 (*강조* 1개)"}]');
+    lines.push('모든 cutIndex에 대해 빠짐없이, cutIndex 오름차순으로 반환한다.');
+    return lines.join('\n');
   }
 
-  function buildStoryPayload(cands, mode, batchInfo) {
+  function buildStoryPayload(cands, mode, batchInfo, storyBeats) {
     const parts = [];
     const summary = cands.map((c) => ({
       cutIndex: c.idx, mediaType: c.isVideo ? '영상' : '사진',
@@ -2710,6 +2878,12 @@
     intro += '편집 모드: ' + M.name + ' — ' + M.desc + '\n';
     if (batchInfo && batchInfo.total > 1) intro += '이 요청은 배치 ' + batchInfo.index + '/' + batchInfo.total + '다(전체 ' + batchInfo.candTotal + '개 후보 중 ' + (cands[0].idx + 1) + '~' + (cands[cands.length - 1].idx + 1) + '번). cutIndex는 전체 후보 기준 번호 그대로 써라.\n';
     intro += '후보 목록: ' + JSON.stringify(summary) + '\n';
+    const hasBeats = !!(storyBeats && storyBeats.length);
+    if (hasBeats) {
+      const beatSummary = storyBeats.map((b, i) => ({ beatIndex: i, name: b.name, roleHint: b.roleHint, weightLabel: b.weightLabel, sharePct: Math.round((b.share || 0) * 100) }));
+      intro += '사용자 스토리라인 비트(반드시 이 순서의 흐름으로 편집): ' + JSON.stringify(beatSummary) + '\n';
+      intro += '각 후보를 어느 beatIndex 단계에 넣을지 정하고, 그 단계에 맞는 자막(caption)과 전환(transition)을 골라라. beatIndex·transition 필드를 모든 항목에 반드시 포함한다.\n';
+    }
     intro += '프레임 이미지는 후보 번호 순서대로 이어진다. 이미지 앞 라벨로 어느 후보의 프레임인지 확인해라.';
     parts.push({ text: intro });
     cands.forEach((c) => {
@@ -2719,28 +2893,31 @@
         parts.push({ inlineData: { mimeType: f.mimeType || 'image/jpeg', data: f.data } });
       });
     });
+    const props = {
+      cutIndex: { type: 'INTEGER' },
+      storyRole: { type: 'STRING', enum: ['hook', 'setup', 'highlight', 'ending'] },
+      eventLabel: { type: 'STRING' },
+      editorialReason: { type: 'STRING' },
+      keep: { type: 'BOOLEAN' },
+      qualityScore: { type: 'INTEGER' },
+      recommendedSec: { type: 'NUMBER' },
+      observed: { type: 'STRING' },
+      caption: { type: 'STRING' }
+    };
+    const required = ['cutIndex', 'storyRole', 'eventLabel', 'editorialReason', 'keep', 'qualityScore', 'recommendedSec', 'observed', 'caption'];
+    if (hasBeats) {
+      props.beatIndex = { type: 'INTEGER' };
+      props.transition = { type: 'STRING', enum: ['auto', 'dissolve', 'dip', 'softzoom', 'slide', 'cut'] };
+      required.push('beatIndex', 'transition');
+    }
     return {
-      systemInstruction: { parts: [{ text: buildStorySystemPrompt() }] },
+      systemInstruction: { parts: [{ text: buildStorySystemPrompt(hasBeats ? storyBeats : null) }] },
       contents: [{ role: 'user', parts: parts }],
       generationConfig: {
         responseMimeType: 'application/json', temperature: 0.45, maxOutputTokens: 2048,
         responseSchema: {
           type: 'ARRAY',
-          items: {
-            type: 'OBJECT',
-            properties: {
-              cutIndex: { type: 'INTEGER' },
-              storyRole: { type: 'STRING', enum: ['hook', 'setup', 'highlight', 'ending'] },
-              eventLabel: { type: 'STRING' },
-              editorialReason: { type: 'STRING' },
-              keep: { type: 'BOOLEAN' },
-              qualityScore: { type: 'INTEGER' },
-              recommendedSec: { type: 'NUMBER' },
-              observed: { type: 'STRING' },
-              caption: { type: 'STRING' }
-            },
-            required: ['cutIndex', 'storyRole', 'eventLabel', 'editorialReason', 'keep', 'qualityScore', 'recommendedSec', 'observed', 'caption']
-          }
+          items: { type: 'OBJECT', properties: props, required: required }
         }
       }
     };
@@ -2780,8 +2957,15 @@
       if (rec !== null) { if (!isFinite(rec) || rec <= 0) rec = null; else rec = round(clamp(rec, 0.4, 8), 1); }
       let cap = String(o.caption == null ? '' : o.caption).replace(/\s+/g, ' ').trim();
       if (cap) { cap = cap.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim(); cap = asNormalizeStars(cap); }
+      // v0.6 — 스토리 비트 배치(beatIndex)와 추천 전환(transition)
+      const bRaw = o.beatIndex != null ? o.beatIndex : o.beat_index;
+      let bIdx = (bRaw === null || bRaw === undefined || bRaw === '') ? null : Number(bRaw);
+      if (bIdx !== null) { if (!isFinite(bIdx)) bIdx = null; else bIdx = Math.round(bIdx); if (bIdx < 0) bIdx = null; }
+      const tRaw = String(o.transition == null ? '' : o.transition).trim().toLowerCase();
+      const tNorm = rawTransType(tRaw);
       rows.push({
         cutIndex: idx, storyRole: storyRole || 'setup', keep: keep, qualityScore: qs, recommendedSec: rec,
+        beatIndex: bIdx, transition: (tNorm && tNorm !== 'auto') ? tNorm : (tRaw === 'auto' ? 'auto' : null),
         eventLabel: String(o.eventLabel != null ? o.eventLabel : (o.event_label != null ? o.event_label : '')).replace(/\s+/g, ' ').trim(),
         editorialReason: String(o.editorialReason != null ? o.editorialReason : (o.editorial_reason != null ? o.editorial_reason : (o.reason != null ? o.reason : ''))).replace(/\s+/g, ' ').trim(),
         observed: String(o.observed == null ? '' : o.observed).replace(/\s+/g, ' ').trim(),
@@ -2850,6 +3034,7 @@
     const selectedModel = geminiModelValue();
     const fallbackOn = geminiFallbackOn();
     const progress = (msg) => { if (opts.onProgress) { try { opts.onProgress(msg); } catch (e) { } } };
+    const storyBeatsIn = (Array.isArray(opts.storyBeats) && opts.storyBeats.length) ? opts.storyBeats : null;
     let frameCount = 0;
     for (let i = 0; i < cands.length; i++) {
       const c = cands[i]; const m = getMedia(c.mediaId); if (!m) continue;
@@ -2870,7 +3055,7 @@
     let totalPayloadBytes = 0; const batchErrList = [];
     for (let bi = 0; bi < totalBatches; bi++) {
       const batch = batches[bi];
-      const payload = buildStoryPayload(batch, mode, { index: bi + 1, total: totalBatches, candTotal: n });
+      const payload = buildStoryPayload(batch, mode, { index: bi + 1, total: totalBatches, candTotal: n }, storyBeatsIn);
       const payloadBytes = JSON.stringify(payload).length;
       totalPayloadBytes += payloadBytes;
       const payloadKb = Math.max(1, Math.round(payloadBytes / 1024));
@@ -2926,13 +3111,28 @@
       it.qualityScore = r.qualityScore; it.recommendedSec = r.recommendedSec; it.editorialReason = r.editorialReason || '';
       it.reason = (r.editorialReason ? r.editorialReason : '') + (seg.signalReason ? ((r.editorialReason ? ' · ' : '') + seg.signalReason) : '');
       it.model = r._model || lastUsedModel;
+      if (storyBeatsIn) {
+        let bi = r.beatIndex;
+        if (bi == null || bi < 0 || bi >= storyBeatsIn.length) {
+          const fb = storyBeatsIn.findIndex((b) => b.roleHint === it.arc);
+          bi = fb >= 0 ? fb : 0;
+        }
+        it.beatIndex = bi;
+        if (r.transition) it.transitionRec = r.transition;
+        it.arc = storyBeatsIn[bi].roleHint || it.arc;
+      }
       items.push(it);
     });
     if (!items.length) return null;
-    let ordered = sbSortByArc(items);
-    if (!ordered.some((it) => it.arc === 'hook')) ordered[0].arc = 'hook';
-    if (ordered.length > 1 && !ordered.some((it) => it.arc === 'ending')) ordered[ordered.length - 1].arc = 'ending';
-    ordered = sbSortByArc(ordered);
+    let ordered;
+    if (storyBeatsIn) {
+      ordered = items.map((it, i) => ({ it: it, i: i })).sort((a, b) => (a.it.beatIndex - b.it.beatIndex) || (a.i - b.i)).map((d) => d.it);
+    } else {
+      ordered = sbSortByArc(items);
+      if (!ordered.some((it) => it.arc === 'hook')) ordered[0].arc = 'hook';
+      if (ordered.length > 1 && !ordered.some((it) => it.arc === 'ending')) ordered[ordered.length - 1].arc = 'ending';
+      ordered = sbSortByArc(ordered);
+    }
     // 로컬 자동 제외 + AI 제외 추천 병합 (키: mediaId:start)
     const localSb = state.storyboard && state.storyboard.engine === 'local' ? state.storyboard : buildLocalStoryboard(mode);
     const exMap = {}; const excluded = [];
@@ -2942,7 +3142,8 @@
     const modelNote = switchedFrom ? (selectedModel + ' → ' + lastUsedModel + ' 자동 전환') : lastUsedModel;
     const totalKb = Math.max(1, Math.round(totalPayloadBytes / 1024));
     const sb = {
-      id: 'sb_' + uid(), mode: mode, engine: 'vision', engineNote: 'Gemini Vision 실제 프레임 분석 + 로컬 신호',
+      id: 'sb_' + uid(), mode: storyBeatsIn ? 'story' : mode, engine: 'vision', engineNote: storyBeatsIn ? 'Gemini Vision 실제 프레임 분석 + 스토리라인 비트 배치' : 'Gemini Vision 실제 프레임 분석 + 로컬 신호',
+      storyMode: !!storyBeatsIn, storyBeats: storyBeatsIn ? finalizeStoryBeats(storyBeatsIn, ordered) : null,
       model: lastUsedModel, modelNote: modelNote, switchedFrom: switchedFrom, items: ordered, excluded: excluded, createdAt: Date.now(),
       frameCount: frameCount, batchCount: totalBatches, payloadKb: totalKb, candCount: n, lowCount: lowCount, missing: missing,
       batchErr: batchErrList.length ? geminiErrTag(batchErrList[0].err) : '', elapsedSec: round((now() - t0) / 1000, 1),
@@ -2957,12 +3158,14 @@
   async function applyStoryboardToTimeline(opts) {
     opts = opts || {};
     const sb = state.storyboard;
-    if (!sb || !sb.items || !sb.items.length) { toast('먼저 스토리보드를 만들어 주세요 (🎬 영상 정밀 분석 & 스토리보드 짜기)'); return null; }
+    if (!sb || !sb.items || !sb.items.length) { toast('먼저 스토리보드를 만들어 주세요 (✨ 이 흐름에 맞춰 컷편집 또는 🎬 영상 정밀 분석 & 스토리보드 짜기)'); return null; }
     if (state.exporting) return null;
     pause();
     const style = STYLES[state.style];
     const vision = sb.engine === 'vision';
-    const cuts = sb.items.map((it, i) => {
+    const storyB = (sb.storyBeats && sb.storyBeats.length) ? sb.storyBeats : null;
+    const orderedItems = storyB ? sbSortStory(sb.items) : sb.items;
+    const cuts = orderedItems.map((it, i) => {
       const media = getMedia(it.mediaId); if (!media) return null;
       let dur = it.duration; let inT = it.inTime || 0;
       if (media.isVideo) {
@@ -2970,25 +3173,34 @@
         dur = round(clamp(dur, 0.4, hi), 2);
         inT = round(clamp(inT, 0, Math.max(0, (media.duration || 0) - dur)), 2);
       } else { inT = 0; dur = round(clamp(dur, 0.4, 8), 2); }
+      const beat = storyB ? storyB[(it.beatIndex != null ? it.beatIndex : 0)] : null;
+      const roleArc = beat ? (beat.roleHint || 'setup') : it.arc;
+      const basis = {
+        mode: 'storyboard', role: roleArc === 'hook' ? 'hook' : roleArc === 'ending' ? 'outro' : roleArc === 'highlight' ? 'climax' : 'body',
+        storyRole: roleArc, arc: roleArc, tags: (it.tags || []).slice(), reason: it.reason || '', observed: it.observed || '',
+        eventLabel: it.eventLabel || '', qualityScore: it.qualityScore, recommendedSec: it.recommendedSec,
+        source: it.source || 'local', engine: sb.engine, editorialReason: it.editorialReason || '', dur: round(dur, 1), chars: asCharCount(it.caption || ''), model: it.model || sb.model || ''
+      };
+      if (beat) {
+        basis.storyBeat = (it.beatIndex != null ? it.beatIndex : 0) + 1;
+        basis.storyBeatName = beat.name || '';
+        basis.storyBeatTotal = storyB.length;
+        basis.beatWeak = !!beat.weak;
+      }
       return {
-        id: uid(), mediaId: it.mediaId, inTime: inT, duration: dur, motion: 'none', transition: 'cut', text: it.caption || '',
-        autoTrim: true, sbItemId: it.id,
-        basis: {
-          mode: 'storyboard', role: it.arc === 'hook' ? 'hook' : it.arc === 'ending' ? 'outro' : it.arc === 'highlight' ? 'climax' : 'body',
-          storyRole: it.arc, arc: it.arc, tags: (it.tags || []).slice(), reason: it.reason || '', observed: it.observed || '',
-          eventLabel: it.eventLabel || '', qualityScore: it.qualityScore, recommendedSec: it.recommendedSec,
-          source: it.source || 'local', engine: sb.engine, editorialReason: it.editorialReason || '', dur: round(dur, 1), chars: asCharCount(it.caption || ''), model: it.model || sb.model || ''
-        }
+        id: uid(), mediaId: it.mediaId, inTime: inT, duration: dur, motion: 'none',
+        transition: it.transitionRec || 'auto', text: it.caption || '',
+        autoTrim: true, sbItemId: it.id, basis: basis
       };
     }).filter(Boolean);
     if (!cuts.length) { toast('스토리보드에 적용할 컷이 없어요'); return null; }
     cuts.forEach((c, i) => {
       const m = getMedia(c.mediaId);
-      c.transition = i === 0 ? 'cut' : style.transitions[(i - 1) % style.transitions.length];
       if (!m || !m.isVideo) c.motion = style.motions[i % style.motions.length];
       else c.motion = c.basis.arc === 'hook' ? 'zoomIn' : 'none';
     });
     state.cuts = cuts; state.time = 0; state.lastCutKey = null;
+    state._storySig = storyB ? cuts.map((c) => c.id + ':' + ((c.basis && c.basis.storyBeat) || 0) + ':' + (c.basis && c.basis.beatWeak ? 1 : 0)).join('|') : null;
     setStorySortEnabled(false);
     markCutsChangedForScript();
     const scriptText = $('#scriptInput').value.trim();
@@ -3016,7 +3228,7 @@
       await generateLocalAutoScript({ auto: true, silent: true });
     }
     renderCuts(); updateTimeline(); render(); updateTransport(); renderStoryboard();
-    if (!opts.silent) toast('🎬 스토리보드를 타임라인에 반영했어요 — ' + cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초');
+    if (!opts.silent) toast((storyB ? '🗺 스토리라인을 타임라인에 반영했어요 — ' : '🎬 스토리보드를 타임라인에 반영했어요 — ') + cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초');
     return { cuts: cuts.length, totalDur: totalDuration() };
   }
 
@@ -3054,7 +3266,7 @@
     state.editMode = id; lsSet(EDIT_MODE_LS, id);
     renderEditModes();
     if (state.media.length && state.media.some((m) => m.eventAnalysis)) {
-      state.storyboard = buildLocalStoryboard(id);
+      state.storyboard = buildLocalStoryboard(id); state._storySig = null;
       renderStoryboard(); setViewMode('storyboard', true);
       toast('편집 모드 「' + EDIT_MODES[id].name + '」로 스토리보드를 다시 짰어요 — [이 스토리보드로 타임라인 적용]을 눌러 반영하세요');
     } else {
@@ -3126,7 +3338,281 @@
     el.innerHTML = html;
   }
 
+  // ============================================================
+  //  v0.6 — 스토리라인 우선 워크플로 (비트 파싱·템플릿·로컬 매칭·UI)
+  // ============================================================
+  const STORY_TEMPLATES = [
+    { id: 'vlog', emoji: '📷', name: '브이로그', desc: '도입→일상→하이라이트→여운', text: '도입 → 일상 → 하이라이트 → 여운' },
+    { id: 'review', emoji: '🍽', name: '맛집·제품 리뷰', desc: '훅→외관/언박싱→핵심 경험→솔직 총평', text: '훅 → 외관·언박싱 → 핵심 경험 → 솔직 총평' },
+    { id: 'travel', emoji: '🧳', name: '여행·나들이', desc: '출발→주요 코스→베스트 컷→마무리', text: '출발 → 주요 코스 → 베스트 컷 → 마무리' },
+    { id: 'tips', emoji: '💡', name: '정보·꿀팁', desc: '질문 훅→핵심 3포인트→결론/요약', text: '질문 훅 → 핵심 3포인트 → 결론·요약' },
+    { id: 'beforeafter', emoji: '🔄', name: '비포·애프터', desc: '문제→과정→변화→결과', text: '문제 → 과정 → 변화 → 결과' }
+  ];
+  const STORY_BEAT_HOOK_RE = /(훅|도입|인트로|오프닝|시작|출발|도착|문제|인사|첫|언박싱|외관)/;
+  const STORY_BEAT_HOT_RE = /(하이라이트|핵심|메인|베스트|먹방|클라이맥스|경험|포인트|변화)/;
+  const STORY_BEAT_END_RE = /(마무리|여운|총평|결과|결론|요약|후기|끝)/;
+  const STORY_TERM_MAP = [
+    { re: /(먹방|맛집|음식|요리|식사|한\s?잔|와인|커피|라떼|카페|디저트|메뉴|먹|시식|맛)/, kw: ['라떼', '커피', '와인', '카페', '한 잔', '한잔', '디저트', '메뉴', '음식', '요리', '맛', '먹'] },
+    { re: /(산책|공원|길|야외|풍경|하늘|노을|해|바다|강|나들이|코스|여행)/, kw: ['산책', '공원', '길', '하늘', '노을', '해', '바다', '강', '나무', '잎', '가을', '걷', '타임랩스'] },
+    { re: /(밤|야경|야간|불빛|빌딩|도시|저녁)/, kw: ['밤', '야경', '불', '빌딩', '달', '별', '도시', '건물', '저녁'] },
+    { re: /(훅|도입|출발|도착|첫|시작|오프닝|인트로|외관|언박싱)/, kw: ['도착', '출발', '외관', '첫', '시작', '도입'] },
+    { re: /(하이라이트|베스트|핵심|메인|클라이맥스)/, kw: ['라떼', '와인', '노을', '야경', '카페', '움직임'] }
+  ];
+  const SB_MAX_STORY_EDIT_CUTS = 12;
+  const STORY_ROLE_KO = { hook: '도입 훅', setup: '전개', highlight: '하이라이트', ending: '마무리' };
+
+  function beatMetaFor(name, i, n) {
+    name = String(name || '').trim();
+    let weight = 1.0, weightLabel = '보통';
+    if (STORY_BEAT_HOOK_RE.test(name) && (i === 0 || /(훅|도입|인트로|오프닝)/.test(name))) { weight = 0.7; weightLabel = '짧게'; }
+    if (STORY_BEAT_HOT_RE.test(name)) { weight = 1.5; weightLabel = '길게'; }
+    if (STORY_BEAT_END_RE.test(name) && weight < 1.5) { weight = 1.1; weightLabel = weightLabel === '보통' ? '여유롭게' : weightLabel; }
+    if (i === 0 && n > 1 && weight === 1.0) { weight = 0.8; weightLabel = '짧게'; }
+    const isHot = STORY_BEAT_HOT_RE.test(name), isEnd = STORY_BEAT_END_RE.test(name);
+    let roleHint = 'setup';
+    if (isHot && !isEnd) roleHint = 'highlight';
+    else if (n > 1 && i === n - 1) roleHint = 'ending';
+    else if (i === 0) roleHint = 'hook';
+    return { name: name, weight: weight, weightLabel: weightLabel, roleHint: roleHint, unitSec: round(clamp(2.2 * weight, 1.2, 3.4), 1) };
+  }
+  function parseStoryBeats(text) {
+    if (!text || !String(text).trim()) return [];
+    let parts = String(text).replace(/\r/g, '').split(/\n+|→|->|=>|⇒|➔|➜|►|▸|›/g);
+    parts = parts.map((s) => s.replace(/^\s*(?:\d+\s*[\.\)\:]|[-*•])\s*/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const seen = {}; const out = [];
+    parts.forEach((nm) => { const k = nm.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(nm); });
+    const cap = out.slice(0, 8);
+    const metas = cap.map((nm, i) => { const m = beatMetaFor(nm, i, cap.length); m.id = 'bt_' + uid(); return m; });
+    const wsum = metas.reduce((a, m) => a + m.weight, 0) || 1;
+    metas.forEach((m) => { m.share = m.weight / wsum; });
+    return metas;
+  }
+  function storyBeatsFromInput() {
+    const ta = $('#storyInput');
+    return parseStoryBeats(ta ? ta.value : '');
+  }
+  function syncStoryBeatsFromInput() {
+    state.storyBeats = storyBeatsFromInput();
+    return state.storyBeats;
+  }
+  function storyInputTextFromBeats(beats) { return beats.map((b) => b.name).join(' → '); }
+  function finalizeStoryBeats(beats, items) {
+    return beats.map((b, i) => {
+      const list = (items || []).filter((it) => (it.beatIndex != null ? it.beatIndex : 0) === i);
+      const dur = list.reduce((a, it) => a + it.duration, 0);
+      const out = Object.assign({}, b, { count: list.length, dur: round(dur, 1) });
+      out.weak = list.length === 0 || (b.alloc != null && list.length < b.alloc);
+      return out;
+    });
+  }
+  function refreshStoryBeatStats(sb) {
+    if (!sb || !sb.storyBeats) return;
+    sb.storyBeats = finalizeStoryBeats(sb.storyBeats, sb.items);
+  }
+  function sbSortStory(items) {
+    return items.map((it, i) => ({ it: it, i: i })).sort((a, b) => {
+      const ai = a.it.beatIndex == null ? 999 : a.it.beatIndex, bi = b.it.beatIndex == null ? 999 : b.it.beatIndex;
+      return (ai - bi) || (a.i - b.i);
+    }).map((d) => d.it);
+  }
+  function storyRoleFromBeat(beat, i, n) { return (beat && beat.roleHint) || (i === 0 ? 'hook' : i === n - 1 ? 'ending' : 'setup'); }
+
+  function renderStoryTemplates() {
+    const el = $('#storyTemplates'); if (!el) return;
+    if (el.childElementCount !== STORY_TEMPLATES.length) {
+      el.innerHTML = STORY_TEMPLATES.map((t) =>
+        '<button type="button" class="story-tpl' + (state.storyTpl === t.id ? ' on' : '') + '" data-tpl="' + t.id + '" title="' + escHtml(t.desc) + '">' +
+        '<b>' + t.emoji + ' ' + escHtml(t.name) + '</b><span>' + escHtml(t.desc) + '</span></button>').join('');
+    } else {
+      $$('#storyTemplates .story-tpl').forEach((b) => b.classList.toggle('on', b.dataset.tpl === state.storyTpl));
+    }
+  }
+  function renderStoryBeats() {
+    renderStoryTemplates();
+    const el = $('#storyBeats'); if (!el) return;
+    const beats = state.storyBeats || [];
+    const sum = $('#storyBeatSummary');
+    if (sum) sum.textContent = beats.length ? (beats.length + '단계') : '아직 없음';
+    const hint = $('#storyBeatHint');
+    if (hint) hint.textContent = beats.length ? '단계별 비중·목표 길이를 자동 추정했어요 — ↑/↓로 단계 순서를 바꿀 수 있어요' : '흐름을 적으면 단계별 비중·목표 길이를 자동으로 추정해요';
+    if (!beats.length) { el.innerHTML = ''; return; }
+    const sb = state.storyboard;
+    const sbBeats = (sb && sb.storyBeats && sb.storyBeats.length === beats.length) ? sb.storyBeats : null;
+    el.innerHTML = beats.map((b, i) => {
+      const cls = storyRoleFromBeat(b, i, beats.length);
+      const sbB = sbBeats ? sbBeats[i] : null;
+      const matched = sbB ? '<span class="as-chip beat">배치 ' + sbB.count + '컷 · ' + Number(sbB.dur || 0).toFixed(1) + '초</span>' : '';
+      const weak = sbB && sbB.weak ? '<span class="sb-short">⚠ 이 단계 컷이 부족해요</span>' : '';
+      return '<div class="story-beat ' + cls + (sbB && sbB.weak ? ' weak' : '') + '" data-beat-card="' + i + '">' +
+        '<span class="sbt-no">' + (i + 1) + '단계</span>' +
+        '<div class="sbt-body">' +
+          '<div class="sbt-name">' + escHtml(b.name) + '</div>' +
+          '<div class="sbt-tags"><span class="as-chip story story-' + cls + '">' + (STORY_ROLE_KO[cls] || cls) + '</span><span class="as-chip">' + escHtml(b.weightLabel) + '</span><span class="as-chip">비중 ' + b.weight.toFixed(1) + '× · 목표 약 ' + Math.round((b.share || 0) * 100) + '%</span><span class="as-chip">컷당 약 ' + Number(b.unitSec || 2.2).toFixed(1) + 's</span>' + matched + weak + '</div>' +
+        '</div>' +
+        '<div class="sbt-act">' +
+          '<button type="button" class="icon-btn" data-beat-act="up" ' + (i === 0 ? 'disabled' : '') + ' title="단계 위로" aria-label="단계 위로">↑</button>' +
+          '<button type="button" class="icon-btn" data-beat-act="down" ' + (i === beats.length - 1 ? 'disabled' : '') + ' title="단계 아래로" aria-label="단계 아래로">↓</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function moveStoryBeat(from, to) {
+    const beats = state.storyBeats || [];
+    if (from === to || from < 0 || to < 0 || from >= beats.length || to >= beats.length) return;
+    const beforeIds = beats.map((b) => b.id);
+    const moved = beats.splice(from, 1)[0];
+    beats.splice(to, 0, moved);
+    const n = beats.length;
+    beats.forEach((bb, i) => { const m = beatMetaFor(bb.name, i, n); bb.weight = m.weight; bb.weightLabel = m.weightLabel; bb.unitSec = m.unitSec; bb.roleHint = m.roleHint; });
+    const wsum = beats.reduce((a, m) => a + m.weight, 0) || 1;
+    beats.forEach((m) => { m.share = m.weight / wsum; });
+    const ta = $('#storyInput'); if (ta) ta.value = storyInputTextFromBeats(beats);
+    state.storyBeats = beats; state.storyTpl = '';
+    const sb = state.storyboard;
+    if (sb && sb.storyBeats && sb.storyBeats.length === beats.length) {
+      const oldOfNew = beats.map((nb) => beforeIds.indexOf(nb.id));
+      const newIdxOfOld = {}; oldOfNew.forEach((oi, ni) => { if (oi >= 0) newIdxOfOld[oi] = ni; });
+      sb.items.forEach((it) => { const oldI = it.beatIndex != null ? it.beatIndex : 0; if (newIdxOfOld[oldI] != null) it.beatIndex = newIdxOfOld[oldI]; });
+      const oldStats = sb.storyBeats;
+      sb.storyBeats = beats.map((nb, ni) => {
+        const oi = oldOfNew[ni] >= 0 ? oldOfNew[ni] : ni;
+        return Object.assign({}, oldStats[oi] || {}, { id: nb.id, name: nb.name, weight: nb.weight, weightLabel: nb.weightLabel, roleHint: nb.roleHint, share: nb.share, unitSec: nb.unitSec });
+      });
+      refreshStoryBeatStats(sb);
+      sbTouch();
+      toast('단계 순서를 바꿨어요 — 전환·미리보기에 즉시 반영됩니다');
+    } else {
+      renderStoryBeats();
+      toast('단계 순서를 바꿨어요');
+    }
+  }
+
+  // ---- 로컬 무료 모드: 시각·오디오·파일명·시간 순서로 스토리 단계에 컷 매칭 ----
+  function storySeedText(media) {
+    let t = (media.name || '') + ' ';
+    if (media.scene && AS_SAMPLE_DESC[media.scene]) t += AS_SAMPLE_DESC[media.scene].subj + ' ' + AS_SAMPLE_DESC[media.scene].observed + ' ';
+    if (media.kind === 'sample' && media.scene) {
+      const sc = { sunset: '하늘 해 노을 산', latte: '라떼 커피 카페 디저트', cafeVideo: '커피 카페 창가', walk: '산책 길 나무 잎', wine: '와인 한잔 포도', sunsetVideo: '노을 해 하늘 타임랩스', night: '밤 야경 달 별 빌딩 도시' }[media.scene];
+      if (sc) t += sc + ' ';
+    }
+    return t;
+  }
+  function beatTokens(name) {
+    const raw = String(name || '').split(/[^0-9A-Za-z가-힣]+/).filter(Boolean);
+    const out = [];
+    raw.forEach((w) => { if (w.length >= 2) out.push(w); if (w.length >= 3) { for (let i = 0; i <= w.length - 2; i++) out.push(w.slice(i, i + 2)); } });
+    return Array.from(new Set(out));
+  }
+  function beatAffinity(b, bi, seed, nBeats) {
+    let s = (seed.score || 50) * 0.32;
+    const np = clamp(seed.pos, 0, 1);
+    const role = b.roleHint;
+    if (role === 'hook') s += seed.hot * 5 + (1 - Math.abs(np - 0.08)) * 9 + (seed.seg.sceneAtStart ? 4 : 0);
+    else if (role === 'highlight') s += seed.hot * 9 + (seed.score || 50) * 0.22;
+    else if (role === 'ending') s += seed.calm * 7 + (seed.photo ? 5 : 0) + np * 7;
+    else s += np * 4;
+    if (role !== 'hook' && role !== 'ending' && nBeats > 1) s -= Math.abs(np - bi / (nBeats - 1)) * 12;
+    if (role === 'hook' && nBeats > 1) s -= np * 6;
+    let hit = 0;
+    (b._tokens || []).forEach((tk) => { if (tk.length >= 2 && seed.text.indexOf(tk) >= 0) hit++; });
+    s += Math.min(3, hit) * 16;
+    STORY_TERM_MAP.forEach((tm) => {
+      if (!tm.re.test(b.name)) return;
+      let k = 0; tm.kw.forEach((kw) => { if (seed.text.indexOf(kw) >= 0) k++; });
+      if (k) s += Math.min(2, k) * 14;
+    });
+    return s;
+  }
+  function buildLocalStoryEdit(beats) {
+    beats = beats && beats.length ? beats : [];
+    if (!beats.length) return null;
+    const all = collectEventSeeds();
+    const keep = all.filter((s) => s.seg.keep);
+    const excludedAuto = all.filter((s) => !s.seg.keep).map((s) => ({
+      id: 'ex_' + uid(), mediaId: s.media.id, mediaName: s.media.name, start: s.seg.start, end: s.seg.end,
+      dur: s.seg.dur || 0, reason: s.seg.exclude || 'static', label: EXCLUDE_LABEL[s.seg.exclude] || '제외 후보',
+      score: s.seg.score || 0, signalReason: s.seg.signalReason || '', tags: (s.seg.tags || []).slice(), sharp: s.seg.sharp || 0, mediaIsVideo: !!s.media.isVideo
+    }));
+    const mediaOrder = new Map(); state.media.forEach((m, i) => mediaOrder.set(m.id, i));
+    const cands = keep.map((x) => {
+      const m = x.media;
+      return {
+        media: m, mediaId: m.id, mediaName: m.name, seg: x.seg, photo: !!x.photo,
+        score: x.seg.score || 0,
+        hot: (x.seg.audioPeak ? 1 : 0) + (x.seg.motionPeak ? 1 : 0) + (x.seg.sceneAtStart ? 1 : 0),
+        calm: 1 - Math.min(1, x.seg.motionAvg || 0),
+        text: storySeedText(m) + ' ' + ((x.seg.tags || []).map((t) => (SB_TAG[t] ? SB_TAG[t].l : t)).join(' ')),
+        order: (mediaOrder.get(m.id) || 0) * 1000 + (x.seg.start || 0)
+      };
+    }).sort((a, b) => a.order - b.order);
+    const nC = cands.length;
+    if (!nC) return null;
+    cands.forEach((c, i) => { c.rank = i; c.pos = nC > 1 ? i / (nC - 1) : 0.5; });
+    const nB = beats.length;
+    const totalCuts = Math.min(SB_MAX_STORY_EDIT_CUTS, nC);
+    const wsum = beats.reduce((a, b) => a + (b.weight || 1), 0) || 1;
+    const alloc = beats.map((b) => Math.max(1, Math.round(totalCuts * (b.weight || 1) / wsum)));
+    let sumA = alloc.reduce((a, v) => a + v, 0);
+    let guard = 0;
+    while (sumA > totalCuts && guard++ < 100) {
+      let bi = -1, bv = -1;
+      alloc.forEach((v, i) => { if (v > 1 && v / (beats[i].weight || 1) > bv) { bv = v / (beats[i].weight || 1); bi = i; } });
+      if (bi < 0) break; alloc[bi]--; sumA--;
+    }
+    while (sumA < totalCuts && guard++ < 200) {
+      let bi = -1, bv = -1;
+      alloc.forEach((v, i) => { const sc = (beats[i].weight || 1) / (v + 1); if (sc > bv) { bv = sc; bi = i; } });
+      if (bi < 0) break; alloc[bi]++; sumA++;
+    }
+    beats.forEach((b) => { b._tokens = beatTokens(b.name); b._weak = false; });
+    const remaining = new Set(cands);
+    const picked = beats.map(() => []);
+    let cursor = -1;
+    beats.forEach((b, bi) => {
+      const want = alloc[bi];
+      if (!want) { b._weak = true; return; }
+      const elig = cands.filter((c) => remaining.has(c) && c.rank > cursor);
+      const pool = elig.slice();
+      let shortage = elig.length < want;
+      if (pool.length < want) {
+        const back = cands.filter((c) => remaining.has(c) && pool.indexOf(c) < 0)
+          .sort((a, b2) => beatAffinity(b, bi, b2, nB) - beatAffinity(b, bi, a, nB));
+        while (pool.length < want && back.length) pool.push(back.shift());
+      }
+      pool.sort((a, b2) => beatAffinity(b, bi, b2, nB) - beatAffinity(b, bi, a, nB));
+      const take = pool.slice(0, want).sort((a, b2) => a.rank - b2.rank);
+      take.forEach((c) => { remaining.delete(c); picked[bi].push(c); });
+      if (take.length) cursor = Math.max(cursor, take[take.length - 1].rank);
+      if (shortage || take.length < want || take.length === 0) b._weak = true;
+    });
+    const items = [];
+    beats.forEach((b, bi) => {
+      const role = storyRoleFromBeat(b, bi, nB);
+      const unit = b.unitSec || 2.2;
+      picked[bi].forEach((c) => {
+        const seg = c.seg; let want = unit;
+        if (c.photo) want = clamp(unit * 1.05, 1.2, 3.4);
+        const it = sbMakeItem(c.media, seg, role, c.photo ? want : Math.min(seg.dur || want, want), null);
+        if (c.photo) { it.duration = round(clamp(want, 1.2, 3.4), 2); it.inTime = 0; }
+        it.beatIndex = bi; it.source = 'local';
+        it.reason = (seg.signalReason || '') + ' · 🗺 ' + (bi + 1) + '단계 「' + b.name + '」 ' + (b.weightLabel || '보통') + ' 비중으로 배치' + (b._weak ? ' (매칭 약함)' : '');
+        items.push(it);
+      });
+    });
+    if (!items.length) return null;
+    const ordered = sbSortStory(items);
+    const beatsOut = beats.map((b, i) => { const o = Object.assign({}, b, { alloc: alloc[i] }); delete o._tokens; delete o._weak; return o; });
+    return {
+      id: 'sb_' + uid(), mode: 'story', engine: 'local', engineNote: '스토리라인 맞춤 로컬 분석 (0원)',
+      storyMode: true, storyBeats: finalizeStoryBeats(beatsOut, ordered),
+      items: ordered, excluded: excludedAuto, createdAt: Date.now(),
+      stats: { totalDur: round(ordered.reduce((a, it) => a + it.duration, 0), 1), keep: ordered.length, excluded: excludedAuto.length }
+    };
+  }
+
   function sbCardHTML(it, no) {
+    const sb = state.storyboard;
+    const storyMode = !!(sb && sb.storyBeats && sb.storyBeats.length);
     const media = getMedia(it.mediaId);
     const isVid = !!(media && media.isVideo);
     const range = isVid ? ((it.inTime.toFixed(1).length < 4 ? '0' : '') + it.inTime.toFixed(1) + 's → ' + ((it.inTime + it.duration).toFixed(1).length < 4 ? '0' : '') + (it.inTime + it.duration).toFixed(1) + 's') : '사진 (정지 이미지)';
@@ -3134,25 +3620,35 @@
     const q = (it.source === 'vision' && it.qualityScore != null) ? '<span class="sb-tag q' + (it.qualityScore <= 2 ? ' low' : '') + '">품질 ' + it.qualityScore + '/5' + (it.qualityScore <= 2 ? ' ⚠' : '') + '</span>' : '';
     const rec = (it.source === 'vision' && it.recommendedSec != null) ? '<span class="sb-tag rec">추천 ' + Number(it.recommendedSec).toFixed(1) + 's</span>' : '';
     const label = it.eventLabel ? '<span class="sb-tag ai">👁 ' + escHtml(it.eventLabel) + '</span>' : '';
-    const arcSel = '<select data-sb-arc="' + it.id + '" aria-label="아크 변경">' + ARC_LIST.map((a) => '<option value="' + a + '"' + (a === it.arc ? ' selected' : '') + '>' + ARC_LABEL[a] + '</option>').join('') + '</select>';
+    let beatTag = '', moveSel, beatNum = it.beatIndex != null ? it.beatIndex : 0;
+    if (storyMode) {
+      const bt = sb.storyBeats[beatNum] || {};
+      beatTag = '<span class="sb-tag beat">🗺 스토리 ' + (beatNum + 1) + '단계: ' + escHtml(bt.name || '') + '</span>' + (bt.weak ? '<span class="sb-tag weak">⚠ 이 단계 컷이 부족해요</span>' : '');
+      moveSel = '<select data-sb-beat="' + it.id + '" aria-label="스토리 단계 변경">' + sb.storyBeats.map((b, i) => '<option value="' + i + '"' + (i === beatNum ? ' selected' : '') + '>' + (i + 1) + '단계 · ' + escHtml(b.name) + '</option>').join('') + '</select>';
+    } else {
+      moveSel = '<select data-sb-arc="' + it.id + '" aria-label="아크 변경">' + ARC_LIST.map((a) => '<option value="' + a + '"' + (a === it.arc ? ' selected' : '') + '>' + ARC_LABEL[a] + '</option>').join('') + '</select>';
+    }
     const obs = it.observed ? '<div class="sb-obs"><b>👁 화면 관찰</b> ' + escHtml(it.observed) + '</div>' : '';
     const cap = it.caption ? '<div class="sb-cap">💬 ' + highlightStars(it.caption) + '</div>' : '';
-    return '<div class="sb-card" data-sb="' + it.id + '">' +
+    const upTitle = storyMode ? '위로 이동 (다른 단계로도 이동)' : '아크 안에서 위로';
+    const downTitle = storyMode ? '아래로 이동 (다른 단계로도 이동)' : '아크 안에서 아래로';
+    return '<div class="sb-card" data-sb="' + it.id + '"' + (storyMode ? ' data-beat="' + beatNum + '"' : '') + '>' +
       '<div class="sb-card-top">' +
+        (storyMode ? '<span class="sb-drag-handle" draggable="true" title="드래그해서 다른 단계·순서로 옮기기" aria-label="드래그 핸들">⋮⋮</span>' : '') +
         '<img class="sb-thumb" data-sb-thumb="' + it.id + '" alt="' + escHtml(it.mediaName || (media ? media.name : '')) + '" src="' + PLACEHOLDER_THUMB + '">' +
         '<div class="sb-info">' +
           '<div class="sb-title">' + (no ? '#' + no + ' · ' : '') + escHtml(it.mediaName || (media ? media.name : '소스')) + '</div>' +
           '<div class="sb-range">' + range + ' <span class="sb-dur">· ' + it.duration.toFixed(1) + '초</span></div>' +
-          '<div class="sb-tags">' + tags + q + rec + label + '</div>' +
+          '<div class="sb-tags">' + beatTag + tags + q + rec + label + '</div>' +
         '</div>' +
         '<div class="sb-tools">' +
-          '<button type="button" class="icon-btn sm" data-sb-act="up" title="아크 안에서 위로" aria-label="위로 이동">↑</button>' +
-          '<button type="button" class="icon-btn sm" data-sb-act="down" title="아크 안에서 아래로" aria-label="아래로 이동">↓</button>' +
+          '<button type="button" class="icon-btn sm" data-sb-act="up" title="' + upTitle + '" aria-label="위로 이동">↑</button>' +
+          '<button type="button" class="icon-btn sm" data-sb-act="down" title="' + downTitle + '" aria-label="아래로 이동">↓</button>' +
         '</div>' +
       '</div>' +
       obs + cap +
       '<div class="sb-reason"><b>선정 이유</b> · ' + escHtml(it.reason || '') + '</div>' +
-      '<div class="sb-ctrl-row">' + arcSel +
+      '<div class="sb-ctrl-row">' + moveSel +
         '<button type="button" class="btn ghost sm sb-x" data-sb-act="exclude" title="이 컷을 스토리보드에서 빼고 제외 목록으로">🚫 제외</button>' +
         '<button type="button" class="btn ghost sm" data-sb-act="jump" title="타임라인에서 이 컷으로 이동">▶ 미리보기</button>' +
       '</div>' +
@@ -3211,31 +3707,51 @@
       return;
     }
     const items = sb.items || [];
+    const storyMode = !!(sb.storyBeats && sb.storyBeats.length);
     if (empty) empty.hidden = true;
     if (body) body.hidden = false;
-    const sum = $('#sbSummary'); if (sum) sum.textContent = items.length + '컷 · ' + sb.stats.totalDur.toFixed(1) + '초 · ' + EDIT_MODES[sb.mode].name;
+    const sum = $('#sbSummary'); if (sum) sum.textContent = items.length + '컷 · ' + sb.stats.totalDur.toFixed(1) + '초 · ' + (storyMode ? ('🗺 스토리라인 ' + sb.storyBeats.length + '단계') : EDIT_MODES[sb.mode].name);
     const badge = $('#sbEngineBadge');
     if (badge) {
-      if (sb.engine === 'vision') { badge.textContent = '👁 Gemini Vision 실제 프레임 분석 + 로컬 신호'; badge.className = 'as-badge sb-engine-badge vision'; }
+      if (storyMode) {
+        badge.textContent = (sb.engine === 'vision' ? '👁 Gemini Vision 실제 프레임 분석' : '🖥 로컬 스토리라인 매칭 · 0원') + ' · 🗺 스토리라인 비트 배치' + (sb.engine === 'vision' ? ' + 로컬 신호' : ' (화면 내용 해석 없음)');
+        badge.className = 'as-badge sb-engine-badge ' + (sb.engine === 'vision' ? 'vision' : 'local');
+      } else if (sb.engine === 'vision') { badge.textContent = '👁 Gemini Vision 실제 프레임 분석 + 로컬 신호'; badge.className = 'as-badge sb-engine-badge vision'; }
       else { badge.textContent = '🖥 로컬 신호 분석 · 0원 (화면 내용 해석 없음)'; badge.className = 'as-badge sb-engine-badge local'; }
     }
     const meta = $('#sbMeta');
     if (meta) {
-      meta.textContent = '편집 모드: ' + EDIT_MODES[sb.mode].name + ' · 유지 ' + items.length + '컷 / 제외 ' + (sb.excluded || []).length + '개' +
+      meta.textContent = (storyMode ? ('편집 모드: 🗺 스토리라인 (' + sb.storyBeats.map((b) => b.name).join(' → ') + ')') : ('편집 모드: ' + EDIT_MODES[sb.mode].name)) + ' · 유지 ' + items.length + '컷 / 제외 ' + (sb.excluded || []).length + '개' +
         (sb.engine === 'vision' ? (' · 모델 ' + (sb.modelNote || sb.model) + ' · 프레임 ' + (sb.frameCount || 0) + '장 · 배치 ' + (sb.batchCount || 1) + '개(약 ' + (sb.payloadKb || 0) + 'KB) · 실제 화면 기반 사건명·이유·품질 점수 포함') : ' · 실제 픽셀·오디오 신호 기반');
     }
     const arcsEl = $('#sbArcs'); if (!arcsEl) return;
     const noMap = {}; items.forEach((it, i) => { noMap[it.id] = i + 1; });
     let html = '';
-    ARC_LIST.forEach((arc) => {
-      const list = items.filter((it) => it.arc === arc);
-      const dur = list.reduce((a, it) => a + it.duration, 0);
-      html += '<div class="sb-arc ' + arc + '" data-arc="' + arc + '">' +
-        '<div class="sb-arc-head"><span>' + ARC_LABEL[arc] + '</span><span class="sb-arc-count">' + list.length + '컷 · ' + dur.toFixed(1) + '초</span></div>' +
-        (list.length ? '<div class="sb-cards">' + list.map((it) => sbCardHTML(it, noMap[it.id])).join('') + '</div>' :
-          '<div class="sb-arc-empty">이 아크에 배치된 컷이 없어요 — 아래 제외 목록에서 복원하거나 컷 타임라인에서 옮길 수 있어요.</div>') +
-        '</div>';
-    });
+    if (storyMode) {
+      sb.storyBeats.forEach((beat, bi) => {
+        const list = items.filter((it) => (it.beatIndex != null ? it.beatIndex : 0) === bi);
+        const dur = list.reduce((a, it) => a + it.duration, 0);
+        const cls = storyRoleFromBeat(beat, bi, sb.storyBeats.length);
+        html += '<div class="sb-arc beat ' + cls + (beat.weak ? ' weak' : '') + '" data-beat="' + bi + '">' +
+          '<div class="sb-arc-head"><span>🗺 ' + (bi + 1) + '단계 · ' + escHtml(beat.name) + '</span>' +
+          '<span class="sb-arc-count">' + list.length + '컷 · ' + dur.toFixed(1) + '초</span>' +
+          '<span class="sb-arc-count">' + escHtml(beat.weightLabel || '보통') + ' · 목표 ' + Math.round((beat.share || 0) * 100) + '%</span>' +
+          (beat.weak ? '<span class="sb-short">⚠ 이 단계 컷이 부족해요</span>' : '') + '</div>' +
+          (list.length ? '<div class="sb-cards" data-beat-cards="' + bi + '">' + list.map((it) => sbCardHTML(it, noMap[it.id])).join('') + '</div>'
+            : '<div class="sb-arc-empty">이 단계 컷이 부족해요 — 다른 단계의 컷을 여기로 드래그하거나 카드의 단계 선택·↑/↓로 옮겨 보세요.</div>') +
+          '</div>';
+      });
+    } else {
+      ARC_LIST.forEach((arc) => {
+        const list = items.filter((it) => it.arc === arc);
+        const dur = list.reduce((a, it) => a + it.duration, 0);
+        html += '<div class="sb-arc ' + arc + '" data-arc="' + arc + '">' +
+          '<div class="sb-arc-head"><span>' + ARC_LABEL[arc] + '</span><span class="sb-arc-count">' + list.length + '컷 · ' + dur.toFixed(1) + '초</span></div>' +
+          (list.length ? '<div class="sb-cards">' + list.map((it) => sbCardHTML(it, noMap[it.id])).join('') + '</div>' :
+            '<div class="sb-arc-empty">이 아크에 배치된 컷이 없어요 — 아래 제외 목록에서 복원하거나 컷 타임라인에서 옮길 수 있어요.</div>') +
+          '</div>';
+      });
+    }
     arcsEl.innerHTML = html;
     const exWrap = $('#sbExcludedWrap'), exList = $('#sbExcludedList'), exSum = $('#sbExcludedSummary');
     const ex = sb.excluded || [];
@@ -3252,9 +3768,49 @@
   }
   function sbTouch() {
     const sb = state.storyboard; if (!sb) return;
-    sb.items = sbSortByArc(sb.items);
+    const storyB = !!(sb.storyBeats && sb.storyBeats.length);
+    sb.items = storyB ? sbSortStory(sb.items) : sbSortByArc(sb.items);
+    if (storyB) refreshStoryBeatStats(sb);
     sb.stats = Object.assign({}, sb.stats, { totalDur: round(sb.items.reduce((a, it) => a + it.duration, 0), 1), keep: sb.items.length, excluded: sb.excluded.length });
     renderStoryboard();
+    if (storyB) { syncStoryTimelineFromBoard(); renderStoryBeats(); }
+  }
+  // 스토리보드 단계·순서 변경을 타임라인·전환·자막 싱크·미리보기에 즉시 반영
+  function syncStoryTimelineFromBoard() {
+    const sb = state.storyboard; if (!sb || !sb.storyBeats || !sb.storyBeats.length) return;
+    if (!state.cuts.length || !state.cuts.some((c) => c.sbItemId)) return;
+    const map = new Map();
+    state.cuts.forEach((c) => { if (c.sbItemId) map.set(c.sbItemId, c); });
+    if (!map.size) return;
+    const ordered = [];
+    sb.items.forEach((it) => {
+      const c = map.get(it.id); if (!c) return; map.delete(it.id);
+      const bi = it.beatIndex != null ? it.beatIndex : 0;
+      const beat = sb.storyBeats[bi] || sb.storyBeats[0];
+      if (beat) {
+        c.basis = Object.assign({}, c.basis || { mode: 'storyboard' }, {
+          mode: 'storyboard', storyBeat: bi + 1, storyBeatName: beat.name || '', storyBeatTotal: sb.storyBeats.length, beatWeak: !!beat.weak,
+          storyRole: beat.roleHint || 'setup', arc: beat.roleHint || 'setup',
+          role: beat.roleHint === 'hook' ? 'hook' : beat.roleHint === 'ending' ? 'outro' : beat.roleHint === 'highlight' ? 'climax' : 'body'
+        });
+      }
+      if (it.transitionRec) c.transition = it.transitionRec;
+      ordered.push(c);
+    });
+    map.forEach((c) => ordered.push(c));
+    const sig = ordered.map((c) => c.id + ':' + ((c.basis && c.basis.storyBeat) || 0) + ':' + (c.basis && c.basis.beatWeak ? 1 : 0)).join('|');
+    if (sig === state._storySig) return;
+    state._storySig = sig;
+    if (state.playing) pause();
+    state.cuts = ordered;
+    if (state.time > totalDuration()) state.time = totalDuration();
+    state.lastCutKey = null;
+    const scriptText = $('#scriptInput').value.trim();
+    const lastAutoText = String(asState.lastText || '').trim();
+    const isUserScript = !!scriptText && (!asState.has || asState.edited || scriptText !== lastAutoText);
+    if (isUserScript) syncScriptToCuts({ silent: true });
+    else if (asState.lastMode !== 'vision') generateLocalAutoScript({ auto: true, silent: true });
+    renderCuts(); updateTimeline(); render(); updateTransport();
   }
   function sbRestore(exId) {
     const sb = state.storyboard; if (!sb) return;
@@ -3269,6 +3825,7 @@
       const it = sbMakeItem(media, seg, 'setup', want, null);
       if (isVid) { it.inTime = round(e.start, 2); it.duration = round(clamp(want, 0.5, Math.max(0.5, e.dur || 0.5)), 2); }
       it.reason = (e.signalReason || (EXCLUDE_LABEL[e.reason] || '')) + ' · 제외 목록에서 직접 복원';
+      if (sb.storyBeats && sb.storyBeats.length) it.beatIndex = Math.max(0, sb.storyBeats.length - 1);
       sb.items.push(it);
     }
     sbTouch(); toast('제외 목록에서 복원했어요');
@@ -3282,12 +3839,29 @@
     const id = card.dataset.sb;
     const idx = sb.items.findIndex((x) => x.id === id); if (idx < 0) return;
     const it = sb.items[idx];
+    const storyB = !!(sb.storyBeats && sb.storyBeats.length);
     if (act === 'exclude') {
       sb.items.splice(idx, 1);
       sb.excluded.unshift({ id: 'ex_' + uid(), mediaId: it.mediaId, mediaName: it.mediaName, start: it.inTime, end: round(it.inTime + it.duration, 2), dur: it.duration, reason: 'manual', label: EXCLUDE_LABEL.manual, signalReason: it.reason || '', mediaIsVideo: !!((getMedia(it.mediaId) || {}).isVideo), _item: it });
       sbTouch(); toast('스토리보드에서 제외했어요 — 아래 [🚫 자동 제외된 구간]에서 되돌릴 수 있어요');
     } else if (act === 'up' || act === 'down') {
       const dir = act === 'up' ? -1 : 1;
+      if (storyB) {
+        const j = idx + dir;
+        if (j < 0 || j >= sb.items.length) { toast(act === 'up' ? '이미 맨 위 단계의 첫 컷이에요' : '이미 맨 아래 단계의 마지막 컷이에요'); return; }
+        const other = sb.items[j];
+        const oldBeat = it.beatIndex != null ? it.beatIndex : 0;
+        const newBeat = other.beatIndex != null ? other.beatIndex : 0;
+        sb.items[j] = it; sb.items[idx] = other;
+        it.beatIndex = newBeat; other.beatIndex = oldBeat;
+        if (newBeat !== oldBeat) {
+          it.reason = (it.reason || '').replace(/ · 스토리 단계 변경\(직접\)$/, '') + ' · 스토리 단계 변경(직접)';
+          other.reason = (other.reason || '').replace(/ · 스토리 단계 변경\(직접\)$/, '') + ' · 스토리 단계 변경(직접)';
+        }
+        sbTouch();
+        if (newBeat !== oldBeat) toast('컷을 ' + (newBeat + 1) + '단계 「' + (sb.storyBeats[newBeat] ? sb.storyBeats[newBeat].name : '') + '」로 옮겼어요 — 전환·자막 싱크·미리보기에 반영');
+        return;
+      }
       let j = idx + dir;
       while (j >= 0 && j < sb.items.length && sb.items[j].arc !== it.arc) j += dir;
       if (j < 0 || j >= sb.items.length) { toast(act === 'up' ? '이미 이 아크의 맨 위예요' : '이미 이 아크의 맨 아래예요'); return; }
@@ -3295,13 +3869,26 @@
       sbTouch();
     } else if (act === 'jump') {
       const ci = state.cuts.findIndex((c) => c.sbItemId === it.id);
-      if (ci < 0) { toast('먼저 [이 스토리보드로 타임라인 적용]을 눌러 주세요'); return; }
+      if (ci < 0) { toast('먼저 [이 스토리보드로 타임라인 적용]을 누르거나, 바로 반영이 켜져 있는지 확인해 주세요'); return; }
       seekTo(cutStart(ci)); toast('타임라인 #' + (ci + 1) + ' 컷으로 이동했어요');
     }
   }
   function onStoryboardChange(e) {
-    const sel = e.target.closest('[data-sb-arc]'); if (!sel) return;
     const sb = state.storyboard; if (!sb) return;
+    const bSel = e.target.closest('[data-sb-beat]');
+    if (bSel) {
+      const it = sb.items.find((x) => x.id === bSel.dataset.sbBeat); if (!it) return;
+      const ni = parseInt(bSel.value, 10);
+      if (!(ni >= 0 && ni < (sb.storyBeats || []).length)) return;
+      const old = it.beatIndex != null ? it.beatIndex : 0;
+      if (ni === old) return;
+      it.beatIndex = ni;
+      it.reason = (it.reason || '').replace(/ · 스토리 단계 변경\(직접\)$/, '') + ' · 스토리 단계 변경(직접)';
+      sbTouch();
+      toast('컷을 ' + (ni + 1) + '단계 「' + sb.storyBeats[ni].name + '」로 옮겼어요 — 전환·자막 싱크·미리보기에 반영');
+      return;
+    }
+    const sel = e.target.closest('[data-sb-arc]'); if (!sel) return;
     const it = sb.items.find((x) => x.id === sel.dataset.sbArc); if (!it) return;
     if (!ARC_LIST.includes(sel.value)) return;
     it.arc = sel.value;
@@ -3309,6 +3896,64 @@
     sbTouch();
     toast('아크를 「' + ARC_NAME[sel.value] + '」로 옮겼어요');
   }
+  // ---- 스토리보드 카드 드래그앤드롭 (다른 단계로 이동 / 같은 단계 안 순서 변경) ----
+  let sbDragId = null;
+  function clearSbDropMarks() { $$('#secStoryboard .sb-card.drop-before, #secStoryboard .sb-card.drop-after, #secStoryboard .sb-arc.drop-here').forEach((el) => el.classList.remove('drop-before', 'drop-after', 'drop-here')); }
+  function onSbDragStart(e) {
+    const sb = state.storyboard; if (!sb || !(sb.storyBeats && sb.storyBeats.length)) return;
+    if (!e.target.closest || !e.target.closest('.sb-drag-handle')) return;
+    const card = e.target.closest('.sb-card'); if (!card) return;
+    sbDragId = card.dataset.sb;
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', sbDragId); } catch (err) { }
+    setTimeout(() => { try { card.classList.add('dragging'); } catch (err) { } }, 0);
+  }
+  function onSbDragOver(e) {
+    if (!sbDragId) return;
+    const card = e.target.closest && e.target.closest('.sb-card');
+    const arc = e.target.closest && e.target.closest('.sb-arc[data-beat]');
+    if (!card && !arc) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'move'; } catch (err) { }
+    clearSbDropMarks();
+    if (card && card.dataset.sb !== sbDragId) {
+      const r = card.getBoundingClientRect();
+      card.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+    } else if (arc) arc.classList.add('drop-here');
+  }
+  function onSbDrop(e) {
+    if (!sbDragId) return;
+    const sb = state.storyboard; if (!sb) { sbDragId = null; return; }
+    const card = e.target.closest && e.target.closest('.sb-card');
+    const arc = e.target.closest && e.target.closest('.sb-arc[data-beat]');
+    if (!card && !arc) return;
+    e.preventDefault();
+    const dragId = sbDragId; sbDragId = null;
+    const it = sb.items.find((x) => x.id === dragId); if (!it) return;
+    const fromIdx = sb.items.indexOf(it);
+    const oldBeat = it.beatIndex != null ? it.beatIndex : 0;
+    let targetBeat = oldBeat, insertIdx = fromIdx;
+    if (card && card.dataset.sb !== dragId) {
+      const target = sb.items.find((x) => x.id === card.dataset.sb); if (!target) return;
+      targetBeat = target.beatIndex != null ? target.beatIndex : 0;
+      const r = card.getBoundingClientRect();
+      const before = e.clientY < r.top + r.height / 2;
+      sb.items.splice(fromIdx, 1);
+      const tIdx = sb.items.indexOf(target);
+      insertIdx = before ? tIdx : tIdx + 1;
+    } else if (arc && (!card || card.dataset.sb === dragId)) {
+      targetBeat = parseInt(arc.dataset.beat, 10); if (isNaN(targetBeat)) return;
+      sb.items.splice(fromIdx, 1);
+      insertIdx = sb.items.length;
+    } else return;
+    it.beatIndex = targetBeat;
+    if (targetBeat !== oldBeat) it.reason = (it.reason || '').replace(/ · 스토리 단계 변경\(직접\)$/, '') + ' · 스토리 단계 변경(직접)';
+    sb.items.splice(clamp(insertIdx, 0, sb.items.length), 0, it);
+    clearSbDropMarks();
+    $$('#secStoryboard .sb-card.dragging').forEach((c) => c.classList.remove('dragging'));
+    sbTouch();
+    toast(targetBeat !== oldBeat ? ('컷을 ' + (targetBeat + 1) + '단계 「' + (sb.storyBeats[targetBeat] ? sb.storyBeats[targetBeat].name : '') + '」로 옮겼어요 — 전환·자막 싱크·미리보기에 반영') : '같은 단계 안에서 순서를 바꿨어요');
+  }
+  function onSbDragEnd() { sbDragId = null; clearSbDropMarks(); $$('#secStoryboard .sb-card.dragging').forEach((c) => c.classList.remove('dragging')); }
 
   // ============================================================
   //  원클릭: 🎬 영상 정밀 분석 & 스토리보드 짜기
@@ -3349,7 +3994,7 @@
       logEach('🧩 「' + EDIT_MODES[state.editMode].name + '」 모드로 스토리보드 설계 중…');
       await wait(30);
       const sbLocal = buildLocalStoryboard(state.editMode);
-      state.storyboard = sbLocal;
+      state.storyboard = sbLocal; state._storySig = null;
       renderStoryboard();
       logEach('✓ 로컬 스토리보드: ' + sbLocal.items.length + '컷 · ' + sbLocal.stats.totalDur.toFixed(1) + '초 · 자동 제외 ' + sbLocal.excluded.length + '개 (실제 신호 기반 · 0원)', 'done');
       let finalSb = sbLocal;
@@ -3391,6 +4036,113 @@
       console.error(err);
       logEach('⚠ 분석 중 오류: ' + (err && err.message ? err.message : err), 'warn');
       toast('분석 중 문제가 생겼어요. 다시 시도해 주세요.');
+      return null;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = idle; }
+    }
+  }
+
+  // ============================================================
+  //  v0.6 — 🗺 스토리라인 우선 편집: 이 흐름에 맞춰 컷편집
+  //  로컬 무료 매칭(시각·오디오·파일명·시간 순서) → Gemini 키가 있으면 프레임을 보고 단계·자막·전환 결정(실패 시 로컬 유지)
+  // ============================================================
+  async function runStorylineEdit(opts) {
+    opts = opts || {};
+    if (state.exporting) return null;
+    const logEl = $('#storyLog'); if (logEl) logEl.innerHTML = '';
+    const logEach = (msg, cls) => { if (!logEl) return; const d = document.createElement('div'); d.className = 'line ' + (cls || ''); d.textContent = msg; logEl.appendChild(d); };
+    const status = (msg, kind) => {
+      const el = $('#storyStatus'); if (!el) return;
+      if (!msg) { el.hidden = true; el.textContent = ''; el.className = 'notice'; return; }
+      el.hidden = false; el.className = 'notice ' + (kind || 'soft'); el.textContent = msg;
+    };
+    status('', 'hidden');
+    const beats = syncStoryBeatsFromInput();
+    renderStoryBeats();
+    if (!beats.length) {
+      toast('먼저 위 칸에 원하는 흐름을 적거나 스토리 템플릿을 골라 주세요');
+      status('스토리라인이 비어 있어요. 예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리 — 또는 위 스토리 템플릿을 1클릭으로 골라 보세요.', 'soft');
+      const ta = $('#storyInput'); if (ta) { try { ta.focus(); } catch (e) { } }
+      return null;
+    }
+    if (!state.media.length) {
+      toast('먼저 샘플 프로젝트를 불러오거나 영상·사진을 올려 주세요 (2. 소스 가져오기)');
+      status('소스가 없어요. 아래 2. 소스 가져오기에서 샘플 프로젝트를 불러오거나 영상·사진을 올린 뒤 다시 눌러 주세요.', 'err');
+      return null;
+    }
+    pause();
+    const btn = $('#storyEditBtn'); const idle = '✨ 이 흐름에 맞춰 컷편집';
+    if (btn) { btn.disabled = true; btn.textContent = '🗺 스토리라인 분석 중…'; }
+    const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+    const t0 = now();
+    try {
+      logEach('🗺 스토리라인 ' + beats.length + '단계: ' + beats.map((b) => b.name).join(' → '));
+      await wait(40);
+      const vids = state.media.filter((m) => m.isVideo);
+      let vi = 0;
+      for (const m of state.media) {
+        if (m.isVideo) {
+          if (!m.eventAnalysis) {
+            vi++;
+            if (btn) btn.textContent = '🔎 이벤트 분석 중… ' + vi + '/' + vids.length;
+            logEach('🔎 「' + m.name + '」 ' + m.duration.toFixed(1) + '초 훑는 중… (장면 전환·움직임·선명도' + (m.kind === 'video' ? '·오디오 RMS' : '') + ')');
+            await wait(16);
+            const ea = await analyzeMediaEvents(m);
+            logEach('✓ 「' + m.name + '」 서브클립 ' + ea.stats.segCount + '개 (유지 ' + ea.stats.keepCount + ' · 제외 후보 ' + ea.stats.excludeCount + ')', 'done');
+            renderSourceCards();
+          }
+        } else if (!m.eventAnalysis) { analyzeImageEvents(m); }
+        await wait(0);
+      }
+      renderSourceCards();
+      logEach('🧩 스토리 ' + beats.length + '단계에 맞춰 컷을 매칭하는 중… (시각·오디오 신호 · 파일명 · 시간 순서)');
+      await wait(30);
+      const sbLocal = buildLocalStoryEdit(beats);
+      if (!sbLocal || !sbLocal.items.length) {
+        status('분석 결과 흐름에 배치할 수 있는 컷이 없어요. 제외 후보(무음·흐림·정지)가 많다면 다른 소스를 올려 보세요.', 'err');
+        logEach('⚠ 배치할 컷 후보가 없어요.', 'warn');
+        return null;
+      }
+      state.storyboard = sbLocal; renderStoryboard(); renderStoryBeats();
+      logEach('✓ 로컬 스토리라인 매칭: ' + sbLocal.items.length + '컷 · ' + sbLocal.stats.totalDur.toFixed(1) + '초 — ' + sbLocal.storyBeats.map((b, i) => (i + 1) + '단계 ' + b.name + ' ' + b.count + '컷' + (b.weak ? '⚠부족' : '')).join(' · '), 'done');
+      let finalSb = sbLocal;
+      const key = activeGeminiKey();
+      if (key) {
+        logEach('👁 Gemini Vision으로 실제 프레임을 보고 스토리 단계·자막·전환을 정하는 중…');
+        if (btn) btn.textContent = '👁 Gemini Vision 스토리 분석 중…';
+        try {
+          const vsb = await generateVisionStoryboard({ storyBeats: beats, onProgress: (msg) => { if (btn) btn.textContent = msg; } });
+          if (vsb && vsb.items.length) {
+            finalSb = vsb; state.storyboard = vsb; renderStoryboard(); renderStoryBeats();
+            logEach('✓ Gemini Vision 스토리라인: ' + vsb.items.length + '컷 · 프레임 ' + vsb.frameCount + '장 · 배치 ' + vsb.batchCount + '개 · 모델 ' + vsb.modelNote + ' · ' + vsb.elapsedSec + '초', 'done');
+          } else {
+            logEach('ℹ Gemini가 유지할 컷을 찾지 못해 로컬 스토리라인을 그대로 사용합니다.', 'warn');
+          }
+        } catch (err) {
+          console.warn('Gemini Vision 스토리라인 실패:', { kind: err && err.kind, http: err && err.http, status: err && err.status, tried: err && err._triedModels });
+          const info = geminiErrorInfo(err);
+          const triedNote = (err && err._triedModels && err._triedModels.length > 1) ? (' (자동 폴백 시도: ' + err._triedModels.join(' → ') + ')') : '';
+          logEach('⚠ Gemini Vision 분석 실패: ' + info.short + triedNote + ' — 로컬 스토리라인을 유지했어요.', 'warn');
+        }
+      }
+      const autoEl = $('#storyAutoApply');
+      const autoApply = (autoEl ? !!autoEl.checked : true) || !!opts.autoApply;
+      if (autoApply && finalSb.items.length) {
+        await applyStoryboardToTimeline({ silent: true, fromStory: true });
+        logEach('🎞 흐름에 맞춰 타임라인에 반영했어요 (' + state.cuts.length + '컷 · ' + totalDuration().toFixed(1) + '초)', 'done');
+      }
+      setViewMode('storyboard', true);
+      refreshStoryBeatStats(finalSb); renderStoryBeats();
+      const weakBeats = finalSb.storyBeats.filter((b) => b.weak);
+      const summary = finalSb.storyBeats.map((b, i) => (i + 1) + '단계 ' + b.name + ' ' + b.count + '컷(' + Number(b.dur || 0).toFixed(1) + '초)').join(' · ');
+      status('✓ 「' + finalSb.storyBeats.map((b) => b.name).join(' → ') + '」 흐름으로 ' + finalSb.items.length + '컷 · ' + finalSb.stats.totalDur.toFixed(1) + '초를 배치했어요 (' + (finalSb.engine === 'vision' ? 'Gemini Vision + 로컬 신호' : '로컬 신호 · 0원') + ', ' + ((now() - t0) / 1000).toFixed(1) + '초). ' + summary +
+        (weakBeats.length ? ' — ⚠ 이 단계 컷이 부족해요: ' + weakBeats.map((b) => (finalSb.storyBeats.indexOf(b) + 1) + '단계 ' + b.name).join(', ') + ' (스토리보드에서 다른 단계의 컷을 드래그하거나 단계 선택·↑/↓로 옮겨 보세요)' : ''), weakBeats.length ? 'soft' : 'ok');
+      toast('🗺 스토리라인 맞춤 컷편집 완료 — ' + finalSb.items.length + '컷 · ' + finalSb.stats.totalDur.toFixed(1) + '초');
+      return finalSb;
+    } catch (err) {
+      console.error(err);
+      logEach('⚠ 스토리라인 편집 중 오류: ' + (err && err.message ? err.message : err), 'warn');
+      status('스토리라인 편집 중 문제가 생겼어요. 다시 시도해 주세요.', 'err');
       return null;
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = idle; }
@@ -3461,6 +4213,7 @@
     state.playWallStart = performance.now() / 1000;
     state.lastCutKey = null;
     if (state.mood !== 'off') Bgm.start(state.time, false);
+    else if (state.media.some((m) => m.kind === 'video' && m.el)) Bgm.ensure(); // 컷 원본 소리(Web Audio)용 — 클릭 제스처 안에서 AudioContext 활성화
     updateTransport();
     ensureLoop();
   }
@@ -3469,6 +4222,7 @@
     state.playing = false;
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
     Bgm.stop();
+    CutAudio.stopAll(0.04);
     pauseAllVideos();
     state.lastCutKey = null;
     updateTransport();
@@ -3503,13 +4257,37 @@
     const key = idx + ':' + cut.id;
     const media = getMedia(cut.mediaId);
     if (key !== state.lastCutKey) {
+      const prevKey = state.lastCutKey || '';
+      const prevIdx = prevKey ? parseInt(prevKey.split(':')[0], 10) : -1;
       state.lastCutKey = key;
-      state.media.forEach((m) => { if (m.kind === 'video' && m.el && (!media || m.id !== media.id)) { try { m.el.pause(); } catch (e) { } } });
+      const tr = idx > 0 ? resolveTransition(idx) : { type: 'cut', dur: 0 };
+      const prevCut = (prevIdx >= 0 && prevIdx < state.cuts.length) ? state.cuts[prevIdx] : null;
+      const prevMedia = prevCut ? getMedia(prevCut.mediaId) : null;
+      // 전환 중이면 이전 영상도 전환 길이만큼 계속 재생(화면·소리 크로스페이드)
+      const keepPrev = !!(prevMedia && media && prevMedia.id !== media.id && prevMedia.kind === 'video' && prevMedia.el && tr.type !== 'cut' && tr.dur > 0 && !prevMedia.el.paused);
+      if (keepPrev) CutAudio.crossfadeOut(prevMedia, tr.dur);
+      state.media.forEach((m) => {
+        if (m.kind === 'video' && m.el && (!media || m.id !== media.id) && !(keepPrev && m.id === prevMedia.id)) { try { m.el.pause(); } catch (e) { } }
+      });
+      if (keepPrev) {
+        const pm = prevMedia;
+        setTimeout(() => { try { if (state.lastCutKey === key && pm.el) pm.el.pause(); } catch (e) { } }, Math.round(tr.dur * 1000) + 40);
+      }
       if (media && media.kind === 'video' && media.el) {
         try {
           media.el.currentTime = clamp(cut.inTime, 0, Math.max(0, media.duration - 0.05));
           const pr = media.el.play(); if (pr && pr.catch) pr.catch(() => { });
         } catch (e) { }
+      }
+      // 컷 오디오: 전환 진입이면 전환 길이만큼 페이드인, 아니면 짧은 페이드인(팝 방지) + 컷 끝 페이드아웃 예약
+      if (media && media.kind === 'video' && media.el) {
+        const nextCut = state.cuts[idx + 1];
+        const nextTr = nextCut ? resolveTransition(idx + 1) : null;
+        const crossNext = !!(nextCut && nextTr && nextTr.type !== 'cut' && nextTr.dur > 0 && nextCut.mediaId !== cut.mediaId);
+        const inTrans = idx > 0 && tr.type !== 'cut' && tr.dur > 0;
+        const fadeIn = inTrans ? clamp(tr.dur, 0.06, 0.4) : 0.05;
+        const rem = Math.max(0.05, cut.duration - local);
+        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: 0.06 });
       }
       if (state.ttsOn) speakCut(cut);
       updateActiveCard(idx);
@@ -3525,8 +4303,9 @@
     if (state.playing) {
       state.playTimeStart = state.time; state.playWallStart = performance.now() / 1000; state.lastCutKey = null;
       try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+      CutAudio.stopAll(0.03);
       if (state.mood !== 'off') Bgm.start(state.time, false);
-    }
+    } else { CutAudio.stopAll(0.03); }
     const idx = findCutIndexAt(state.time);
     const cut = idx >= 0 ? state.cuts[idx] : null;
     const media = cut ? getMedia(cut.mediaId) : null;
@@ -3684,7 +4463,13 @@
       if (!ensure()) return null;
       stop();
       running = true;
-      sessionGain = ac.createGain(); sessionGain.gain.value = 1; sessionGain.connect(master);
+      sessionGain = ac.createGain();
+      try {
+        const t0s = ac.currentTime;
+        sessionGain.gain.setValueAtTime(0.0001, t0s);
+        sessionGain.gain.linearRampToValueAtTime(1, t0s + 0.045); // 시작 클릭 방지용 짧은 페이드인
+      } catch (e) { sessionGain.gain.value = 1; }
+      sessionGain.connect(master);
       if (withStream) {
         if (!streamDest) streamDest = ac.createMediaStreamDestination();
         sessionGain.connect(streamDest);
@@ -3696,7 +4481,94 @@
       schedule();
       return withStream ? streamDest.stream : null;
     }
-    return { start, stop, setVolume, ensure };
+    function ctx() { return ac; }
+    function getStreamDest() { return streamDest; }
+    function ensureStreamDest() {
+      if (!ensure()) return null;
+      if (!streamDest) streamDest = ac.createMediaStreamDestination();
+      return streamDest;
+    }
+    return { start, stop, setVolume, ensure, ctx, streamDest: getStreamDest, ensureStreamDest };
+  })();
+
+  // ============================================================
+  //  v0.6 — 컷 오디오 자연 페이드 (Web Audio gain ramp)
+  //  업로드한 영상의 원본 소리를 Web Audio 그래프로 보내 컷 시작·끝의 클릭/팝을 막고,
+  //  전환 구간에서는 이전 컷 소리를 살짝 더 재생하며 크로스페이드한다.
+  //  (샘플 장면은 오디오 트랙이 없어 적용 대상이 아니다)
+  // ============================================================
+  const CutAudio = (function () {
+    let bus = null, busStream = null;
+    const nodes = new Map(); // media.id -> { src, gain }
+    function ensureBus(ac) {
+      if (!ac) return null;
+      if (!bus) {
+        bus = ac.createGain(); bus.gain.value = 1;
+        try { bus.connect(ac.destination); } catch (e) { }
+      }
+      const sd = (Bgm.streamDest && Bgm.streamDest()) || null;
+      if (sd && busStream !== sd) { try { bus.connect(sd); busStream = sd; } catch (e) { } }
+      return bus;
+    }
+    function nodeFor(media) {
+      if (!media || media.kind !== 'video' || !media.el) return null;
+      if (nodes.has(media.id)) { ensureBus(Bgm.ctx()); return nodes.get(media.id); }
+      const ac = Bgm.ensure(); if (!ac) return null;
+      try {
+        const src = ac.createMediaElementSource(media.el);
+        const g = ac.createGain(); g.gain.value = 0.0001;
+        src.connect(g); ensureBus(ac); g.connect(bus);
+        const n = { src: src, gain: g };
+        nodes.set(media.id, n);
+        try { media.el.muted = false; media.el.volume = 1; } catch (e) { }
+        return n;
+      } catch (e) { return null; }
+    }
+    // 컷 시작: 짧은 페이드인(또는 전환 길이만큼) + 컷 끝 페이드아웃 예약
+    function playCut(media, opts) {
+      opts = opts || {};
+      const n = nodeFor(media); if (!n) return false;
+      const ac = Bgm.ctx(); if (!ac) return false;
+      const t = ac.currentTime + 0.005;
+      const g = n.gain.gain;
+      const fadeIn = Math.max(0.03, opts.fadeIn || 0.05);
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(0.0001, t);
+        g.linearRampToValueAtTime(1, t + fadeIn);
+        if (opts.fadeOutAtSec > 0) {
+          const fo = Math.max(0.04, opts.fadeOutDur || 0.06);
+          const end = t + opts.fadeOutAtSec;
+          g.setValueAtTime(1, Math.max(t + fadeIn + 0.01, end - fo));
+          g.linearRampToValueAtTime(0.0001, Math.max(t + fadeIn + 0.02, end));
+        }
+      } catch (e) { try { g.value = 1; } catch (e2) { } }
+      return true;
+    }
+    // 전환 크로스페이드: 이전 컷 소리를 전환 길이 동안 fade-out
+    function crossfadeOut(media, dur) {
+      const n = media ? (nodes.get(media.id) || nodeFor(media)) : null; if (!n) return;
+      const ac = Bgm.ctx(); if (!ac) return;
+      const t = ac.currentTime; const g = n.gain.gain;
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(0.0001, g.value || 0.0001), t);
+        g.linearRampToValueAtTime(0.0001, t + Math.max(0.05, dur || 0.1));
+      } catch (e) { }
+    }
+    function stopAll(dur) {
+      const ac = Bgm.ctx(); if (!ac) return;
+      nodes.forEach((n) => {
+        const t = ac.currentTime; const g = n.gain.gain;
+        try {
+          g.cancelScheduledValues(t);
+          g.setValueAtTime(Math.max(0.0001, g.value || 0.0001), t);
+          g.linearRampToValueAtTime(0.0001, t + Math.max(0.02, dur || 0.04));
+        } catch (e) { try { g.value = 0.0001; } catch (e2) { } }
+      });
+    }
+    function reset() { nodes.clear(); }
+    return { playCut, crossfadeOut, stopAll, reset, nodeFor };
   })();
 
   // ============================================================
@@ -3708,13 +4580,33 @@
     const cut = state.cuts[idx]; const local = t - cutStart(idx);
     const key = 'exp:' + idx + ':' + cut.id; const media = getMedia(cut.mediaId);
     if (key !== state.lastCutKey) {
+      const prevKey = state.lastCutKey || '';
+      const prevIdx = prevKey.indexOf('exp:') === 0 ? parseInt(prevKey.split(':')[1], 10) : -1;
       state.lastCutKey = key;
-      state.media.forEach((m) => { if (m.kind === 'video' && m.el && (!media || m.id !== media.id)) { try { m.el.pause(); } catch (e) { } } });
+      const tr = idx > 0 ? resolveTransition(idx) : { type: 'cut', dur: 0 };
+      const prevCut = (prevIdx >= 0 && prevIdx < state.cuts.length) ? state.cuts[prevIdx] : null;
+      const prevMedia = prevCut ? getMedia(prevCut.mediaId) : null;
+      const keepPrev = !!(prevMedia && media && prevMedia.id !== media.id && prevMedia.kind === 'video' && prevMedia.el && tr.type !== 'cut' && tr.dur > 0 && !prevMedia.el.paused);
+      if (keepPrev) CutAudio.crossfadeOut(prevMedia, tr.dur);
+      state.media.forEach((m) => {
+        if (m.kind === 'video' && m.el && (!media || m.id !== media.id) && !(keepPrev && m.id === prevMedia.id)) { try { m.el.pause(); } catch (e) { } }
+      });
+      if (keepPrev) {
+        const pm = prevMedia;
+        setTimeout(() => { try { if (state.lastCutKey === key && pm.el) pm.el.pause(); } catch (e) { } }, Math.round(tr.dur * 1000) + 40);
+      }
       if (media && media.kind === 'video' && media.el) {
         try {
           media.el.currentTime = clamp(cut.inTime, 0, Math.max(0, media.duration - 0.05));
           const pr = media.el.play(); if (pr && pr.catch) pr.catch(() => { });
         } catch (e) { }
+        const nextCut = state.cuts[idx + 1];
+        const nextTr = nextCut ? resolveTransition(idx + 1) : null;
+        const crossNext = !!(nextCut && nextTr && nextTr.type !== 'cut' && nextTr.dur > 0 && nextCut.mediaId !== cut.mediaId);
+        const inTrans = idx > 0 && tr.type !== 'cut' && tr.dur > 0;
+        const fadeIn = inTrans ? clamp(tr.dur, 0.06, 0.4) : 0.05;
+        const rem = Math.max(0.05, cut.duration - local);
+        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: 0.06 });
       }
     }
     if (media && media.kind === 'video' && media.el && !media.el.paused) {
@@ -3727,6 +4619,7 @@
     if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
     if (!('MediaRecorder' in window)) { toast('이 브라우저는 MediaRecorder를 지원하지 않아요 (Chrome·Edge 최신 버전 권장)'); return; }
     pause();
+    CutAudio.stopAll(0.02);
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
     const cands = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
     let mime = '';
@@ -3742,7 +4635,7 @@
     const vTrack = vStream.getVideoTracks()[0];
     const manualFrames = !!(vTrack && typeof vTrack.requestFrame === 'function');
     let aStream = null;
-    if (state.mood !== 'off') { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
+    if (state.mood !== 'off' || state.media.some((m) => m.kind === 'video' && m.el)) { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
     const tracks = vStream.getVideoTracks().concat(aStream ? aStream.getAudioTracks() : []);
     const stream = new MediaStream(tracks);
     let rec = null;
@@ -3760,7 +4653,7 @@
       clearTimeout(exportState.timer);
       const cancelled = exportState.cancelled;
       const frameCount = exportState.frameCount;
-      Bgm.stop(); pauseAllVideos();
+      Bgm.stop(); CutAudio.stopAll(0.02); pauseAllVideos();
       try { stream.getTracks().forEach((tr) => tr.stop()); } catch (e) { }
       state.exporting = false;
       $('#exportOverlay').hidden = true;
@@ -3880,13 +4773,17 @@
     const hlInfo = cut.autoTrim && cut.hl && cut.hl.highlight === false ? '<span class="badge vid">원본 구간</span>' : '';
     const bLow = cut.basis && cut.basis.mode === 'vision' && cut.basis.qualityScore != null && cut.basis.qualityScore <= 2;
     const lowBadge = bLow ? '<span class="badge lowq" title="AI 품질 점수 ' + cut.basis.qualityScore + '/5 — 교체·삭제를 권장해요">⚠ 저품질 ' + cut.basis.qualityScore + '/5</span>' : '';
+    const beatBadge = (cut.basis && cut.basis.storyBeat) ? '<span class="badge beat" title="스토리라인 단계에 배치된 컷">🗺 스토리 ' + cut.basis.storyBeat + '단계: ' + escHtml(cut.basis.storyBeatName || '') + '</span>' : '';
+    const trBadge = transBadgeHTML(i);
+    const trDurSel = '<select data-field="transDur" aria-label="전환 길이">' + optionsHtml({ auto: '길이: 기본 (' + (Number(state.transDur) || 0.4) + 's)', '0.25': '길이: 0.25초', '0.4': '길이: 0.4초', '0.6': '길이: 0.6초' }, String(cut.transDur || 'auto')) + '</select>';
     return '' +
       '<div class="cut-head">' +
         '<span class="drag-handle" draggable="true" title="드래그해서 순서 변경" aria-label="순서 변경 핸들">⋮⋮</span>' +
         '<img class="cut-thumb" alt="" src="' + PLACEHOLDER_THUMB + '">' +
         '<div class="cut-title">' +
-          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + '</div>' +
+          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + ' ' + beatBadge + '</div>' +
           '<div class="cut-name">' + escHtml(media ? media.name : '삭제된 소스') + '</div>' +
+          '<div class="cut-tr-row">' + trBadge + '</div>' +
         '</div>' +
         '<div class="cut-tools">' +
           '<button type="button" class="icon-btn" data-act="left" ' + (i === 0 ? 'disabled' : '') + ' title="앞으로 이동">◀</button>' +
@@ -3898,7 +4795,8 @@
       '<div class="cut-grid">' +
         '<div class="cut-field"><label>컷 길이 <output data-out="dur">' + cut.duration.toFixed(1) + '초</output></label>' +
           '<input type="range" data-field="duration" min="0.4" max="' + (isVid ? Math.min(8, Math.max(0.4, media.duration)).toFixed(1) : '8') + '" step="0.1" value="' + cut.duration.toFixed(1) + '"></div>' +
-        '<div class="cut-field"><label>전환 효과</label><select data-field="transition">' + optionsHtml(TRANS_LABEL, cut.transition || 'cut') + '</select></div>' +
+        '<div class="cut-field"><label>전환 효과 <span class="as-opt">컷별 override</span></label><select data-field="transition">' + optionsHtml(TRANS_LABEL, normTransType(cut.transition) || 'auto') + '</select></div>' +
+        '<div class="cut-field"><label>전환 길이</label>' + trDurSel + '</div>' +
         (isVid ?
           '<div class="cut-field"><label>시작점 <output data-out="in">' + fmtTime(cut.inTime) + '</output></label>' +
           '<input type="range" data-field="inTime" min="0" max="' + maxIn.toFixed(2) + '" step="0.1" value="' + cut.inTime.toFixed(1) + '"></div>' +
@@ -3919,8 +4817,9 @@
       const vb = b.source === 'vision' || b.engine === 'vision';
       const lowQ = vb && b.qualityScore != null && b.qualityScore <= 2;
       const tagChips = (b.tags || []).map((t) => SB_TAG[t] ? '<span class="sb-tag ' + SB_TAG[t].c + '">' + SB_TAG[t].e + ' ' + SB_TAG[t].l + '</span>' : '').join('');
+      const beatChip = b.storyBeat ? '<span class="as-chip beat">🗺 스토리 ' + b.storyBeat + '단계: ' + escHtml(b.storyBeatName || '') + '</span>' + (b.beatWeak ? '<span class="as-chip short">⚠ 이 단계 컷이 부족해요</span>' : '') : '';
       const chips = '<div class="cut-basis" title="스토리보드 엔진이 배치한 컷">' +
-        '<span class="as-chip story story-' + arc + '">' + (ARC_NAME[arc] || arc) + '</span>' + tagChips +
+        beatChip + '<span class="as-chip story story-' + arc + '">' + (ARC_NAME[arc] || arc) + '</span>' + tagChips +
         (vb ? '<span class="as-chip vision">👁 화면 관찰</span>' : '<span class="as-chip">🖥 로컬 신호</span>') +
         (b.qualityScore != null ? '<span class="as-chip quality' + (lowQ ? ' low' : '') + '">품질 ' + b.qualityScore + '/5' + (lowQ ? ' ⚠' : '') + '</span>' : '') +
         '<span class="as-chip">' + Number(cut.duration).toFixed(1) + 's</span>' +
@@ -3970,7 +4869,8 @@
     if (from === to || from < 0 || to < 0 || from >= state.cuts.length || to >= state.cuts.length) return;
     const [c] = state.cuts.splice(from, 1);
     state.cuts.splice(to, 0, c);
-    state.cuts[0].transition = 'cut';
+    state.cuts[0].transition = 'auto';
+    state._storySig = null;
     if (state.time > totalDuration()) state.time = totalDuration();
     renderCuts(); updateTimeline(); render(); updateTransport();
   }
@@ -3984,7 +4884,8 @@
   function deleteCut(idx) {
     if (!state.cuts[idx]) return;
     state.cuts.splice(idx, 1);
-    if (state.cuts.length && state.cuts[0]) state.cuts[0].transition = 'cut';
+    if (state.cuts.length && state.cuts[0]) state.cuts[0].transition = 'auto';
+    state._storySig = null;
     if (state.time > totalDuration()) state.time = totalDuration();
     renderCuts(); updateTimeline(); render(); updateTransport();
   }
@@ -4081,6 +4982,37 @@
     }
   }
 
+  // ---- v0.6 전환 UI (스테이지 전환 바 + 컷 카드 배지) ----
+  function renderTransUI() {
+    const sel = $('#transPreset'); if (!sel) return;
+    if (!sel.options.length) sel.innerHTML = optionsHtml(TRANS_LABEL, state.transition || 'auto');
+    sel.value = TRANS_TYPES.indexOf(state.transition) >= 0 ? state.transition : 'auto';
+    $$('#transChips button').forEach((b) => b.classList.toggle('on', Math.abs((parseFloat(b.dataset.tdur) || 0.4) - (Number(state.transDur) || 0.4)) < 0.001));
+    const note = $('#transNote');
+    if (note) note.textContent = (state.transition === 'auto'
+      ? '✨ 자동: 같은 장면 계열은 부드러운 크로스 디졸브, 아크·분위기가 바뀌는 곳은 살짝 긴 디졸브·블랙/화이트 페이드, 하이라이트 진입은 짧은 소프트 줌 디졸브.'
+      : ('🎬 ' + (TRANS_LABEL[state.transition] || state.transition) + '을 컷 경계마다 적용합니다.')) +
+      ' 전환 길이 ' + (Number(state.transDur) || 0.4) + 's · 개별 컷은 컷 카드에서 따로 바꿀 수 있어요.';
+  }
+  function setTransPreset(v) {
+    if (TRANS_TYPES.indexOf(v) < 0) return;
+    state.transition = v; lsSet(TRANS_LS, v);
+    renderTransUI(); renderCuts(); render();
+    toast(v === 'auto' ? '✨ 자동 자연 전환 — 장면 계열·아크·분위기에 맞춰 컷마다 전환을 고릅니다' : '컷 전환 스타일 「' + (TRANS_LABEL[v] || v) + '」 적용');
+  }
+  function setTransDur(v) {
+    v = parseFloat(v); if (!(v > 0)) return;
+    state.transDur = v; lsSet(TRANS_DUR_LS, String(v));
+    renderTransUI(); renderCuts(); render();
+    toast('전환 길이 ' + v + '초 — 컷별로 길이를 따로 정한 컷은 그 값이 우선해요');
+  }
+  function updateStoryEngineNote() {
+    const note = $('#storyEngineNote'); if (!note) return;
+    note.textContent = activeGeminiKey()
+      ? '👁 Gemini 키 저장됨 → 실제 프레임을 보고 단계별 배치·자막·전환을 AI가 정합니다 (실패 시 로컬 유지 · 자동 폴백 ' + (geminiFallbackOn() ? 'ON' : 'OFF') + ')'
+      : '🖥 로컬 무료 모드 → 시각·오디오 신호·파일명·컷 메모·시간 순서로 단계에 매칭합니다 (0원). Gemini 키를 넣으면 화면 내용까지 읽어 배치합니다.';
+  }
+
   // ============================================================
   //  Event wiring
   // ============================================================
@@ -4103,11 +5035,16 @@
       pause(); try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
       state.media.forEach((m) => { if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } } });
       state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
-      state.storyboard = null; state.viewMode = 'cuts';
+      state.storyboard = null; state.viewMode = 'cuts'; state._storySig = null;
+      CutAudio.reset();
       $('#scriptInput').value = ''; $('#autoLog').innerHTML = ''; if ($('#engineLog')) $('#engineLog').innerHTML = '';
+      const sInp = $('#storyInput'); if (sInp) sInp.value = '';
+      state.storyBeats = []; state.storyTpl = '';
+      if ($('#storyLog')) $('#storyLog').innerHTML = '';
+      const sSt = $('#storyStatus'); if (sSt) { sSt.hidden = true; sSt.textContent = ''; sSt.className = 'notice'; }
       engineStatus('', 'hidden');
       resetAutoScriptState();
-      renderMediaList(); renderSourceCards(); renderStoryboard(); renderCuts(); updateTimeline(); render(); updateTransport();
+      renderMediaList(); renderSourceCards(); renderStoryboard(); renderStoryBeats(); renderCuts(); updateTimeline(); render(); updateTransport();
       toast('초기화했어요');
     });
 
@@ -4167,7 +5104,8 @@
       const field = e.target.dataset && e.target.dataset.field; if (!field) return;
       const card = e.target.closest('.cut-card'); if (!card) return;
       const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
-      if (field === 'transition') { cut.transition = e.target.value; render(); }
+      if (field === 'transition') { cut.transition = e.target.value; renderCuts(); render(); toast('#' + (idx + 1) + ' 컷 전환: ' + (TRANS_LABEL[e.target.value] || e.target.value)); }
+      else if (field === 'transDur') { const v = parseFloat(e.target.value); if (v > 0) cut.transDur = v; else delete cut.transDur; renderCuts(); render(); toast('#' + (idx + 1) + ' 컷 전환 길이: ' + (v > 0 ? v + '초' : '기본 (' + (Number(state.transDur) || 0.4) + '초)')); }
       else if (field === 'motion') { cut.motion = e.target.value; render(); }
       else if (field === 'memo') { cut.memo = String(e.target.value || '').trim(); }
       else if (field === 'text') { cut.text = e.target.value; delete cut.basis; asState.edited = true; render(); updateTransport(); }
@@ -4272,6 +5210,42 @@
     });
     $('#bgmVol').addEventListener('input', (e) => { state.bgmVol = parseFloat(e.target.value) || 0; $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%'; Bgm.setVolume(state.bgmVol); });
 
+    // v0.6 natural transitions
+    const tSel = $('#transPreset');
+    if (tSel) tSel.addEventListener('change', () => setTransPreset(tSel.value));
+    const tChips = $('#transChips');
+    if (tChips) tChips.addEventListener('click', (e) => { const b = e.target.closest('[data-tdur]'); if (b) setTransDur(b.dataset.tdur); });
+
+    // v0.6 storyline-first workflow
+    const sInput = $('#storyInput');
+    if (sInput) {
+      let sTmr = 0;
+      sInput.addEventListener('input', () => {
+        state.storyTpl = ''; renderStoryTemplates();
+        clearTimeout(sTmr);
+        sTmr = setTimeout(() => { syncStoryBeatsFromInput(); renderStoryBeats(); }, 120);
+      });
+    }
+    const sTpl = $('#storyTemplates');
+    if (sTpl) sTpl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tpl]'); if (!b) return;
+      const t = STORY_TEMPLATES.find((x) => x.id === b.dataset.tpl); if (!t) return;
+      const ta = $('#storyInput'); if (ta) ta.value = t.text;
+      state.storyTpl = t.id;
+      syncStoryBeatsFromInput(); renderStoryBeats();
+      toast('스토리 템플릿 「' + t.name + '」 — ' + t.desc + ' · [✨ 이 흐름에 맞춰 컷편집]을 누르면 이 흐름대로 매칭합니다');
+    });
+    const sBeats = $('#storyBeats');
+    if (sBeats) sBeats.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-beat-act]'); if (!b) return;
+      const card = b.closest('[data-beat-card]'); if (!card) return;
+      const i = +card.dataset.beatCard;
+      if (b.dataset.beatAct === 'up') moveStoryBeat(i, i - 1);
+      else if (b.dataset.beatAct === 'down') moveStoryBeat(i, i + 1);
+    });
+    const sBtn = $('#storyEditBtn');
+    if (sBtn) sBtn.addEventListener('click', () => runStorylineEdit());
+
     // v0.5 event/storyboard engine
     const modeEl = $('#editModes');
     if (modeEl) modeEl.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) setEditMode(b.dataset.mode); });
@@ -4287,6 +5261,10 @@
     if (sbSec) {
       sbSec.addEventListener('click', onStoryboardClick);
       sbSec.addEventListener('change', onStoryboardChange);
+      sbSec.addEventListener('dragstart', onSbDragStart);
+      sbSec.addEventListener('dragover', onSbDragOver);
+      sbSec.addEventListener('drop', onSbDrop);
+      sbSec.addEventListener('dragend', onSbDragEnd);
     }
 
     // cost modal
@@ -4318,9 +5296,12 @@
   function init() {
     try { const em = lsGet(EDIT_MODE_LS); if (EDIT_MODES[em]) state.editMode = em; } catch (e) { }
     const autoEl = $('#sbAutoApply'); if (autoEl) autoEl.checked = lsGet(SB_AUTO_APPLY_LS) !== '0';
+    try { const tp = lsGet(TRANS_LS); if (TRANS_TYPES.indexOf(tp) >= 0) state.transition = tp; } catch (e) { }
+    try { const td = parseFloat(lsGet(TRANS_DUR_LS)); if (td > 0) state.transDur = clamp(td, 0.15, 0.9); } catch (e) { }
     state.viewMode = 'cuts';
     renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones(); initVisionUI();
     renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
+    renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     render(); refreshVoices(); bindEvents();
     setTimeout(refreshVoices, 600);
     if (document.fonts && document.fonts.load) {
@@ -4347,6 +5328,9 @@
     analyzeMediaEvents, analyzeImageEvents, buildLocalStoryboard, buildStoryCandidates, buildStoryPayload, buildStorySystemPrompt, parseStoryRows,
     generateVisionStoryboard, applyStoryboardToTimeline, runStoryboardEngine, setEditMode, setViewMode, renderStoryboard, renderSourceCards, renderEditModes,
     onStoryboardClick, onStoryboardChange, sbRestore, sbSortByArc, evPercentile, evTopPct,
-    version: '0.5.0-event-storyboard'
+    TRANS_LABEL, TRANS_TYPES, resolveTransition, transBadgeHTML, CutAudio, renderTransUI, setTransPreset, setTransDur,
+    STORY_TEMPLATES, parseStoryBeats, buildLocalStoryEdit, runStorylineEdit, moveStoryBeat, renderStoryBeats, renderStoryTemplates,
+    syncStoryTimelineFromBoard, sbSortStory, finalizeStoryBeats, updateStoryEngineNote,
+    version: '0.6.0-smooth-story'
   };
 })();

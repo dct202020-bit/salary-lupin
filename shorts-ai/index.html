@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261226b">
+<link rel="stylesheet" href="styles.css?v=20261226c">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       </div>
     </div>
     <div class="top-chips">
-      <span class="chip chip-free">✓ 무료 시안: 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키로 실제 화면 분석</span>
+      <span class="chip chip-free">✓ 무료 시안: 🗺 스토리라인 우선 편집 · ✨ 자연스러운 컷 전환(프레임 블렌딩·오디오 페이드) · 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키로 실제 화면 분석</span>
       <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스</span>
       <button class="btn ghost sm" id="costBtn" type="button">💰 API 원가 계산기</button>
     </div>
@@ -43,7 +43,7 @@
   <!-- LEFT: 9:16 preview stage -->
   <section class="card stage" aria-label="9:16 미리보기">
     <div class="stage-head">
-      <div class="flow-hint"><b>①</b> 샘플 불러오기 <i>→</i> <b>②</b> 영상 정밀 분석·스토리보드 <i>→</i> <b>③</b> 타임라인 적용 · 재생 · 내보내기</div>
+      <div class="flow-hint"><b>①</b> 스토리라인 구상 <i>→</i> <b>②</b> 샘플·소스 불러오기 <i>→</i> <b>③</b> 흐름에 맞춰 컷편집 <i>→</i> <b>④</b> 재생 · 내보내기</div>
       <span class="pill-tiny">9:16 · 1080×1920</span>
     </div>
 
@@ -70,6 +70,22 @@
 
     <div id="timelineBar" class="timeline-bar" aria-label="컷 타임라인"></div>
 
+    <div class="trans-bar" id="transBar" aria-label="컷 전환 설정">
+      <div class="ctrl grow">
+        <label for="transPreset">컷 전환 스타일</label>
+        <select id="transPreset" class="trans-select"></select>
+      </div>
+      <div class="ctrl">
+        <label>전환 길이</label>
+        <div class="seg trans-seg" id="transChips" role="group" aria-label="전환 길이">
+          <button type="button" data-tdur="0.25">0.25s</button>
+          <button type="button" data-tdur="0.4" class="on">0.4s</button>
+          <button type="button" data-tdur="0.6">0.6s</button>
+        </div>
+      </div>
+    </div>
+    <div id="transNote" class="micro trans-note">✨ 자동: 같은 장면 계열은 부드러운 크로스 디졸브, 아크·분위기가 바뀌는 곳은 살짝 긴 디졸브·블랙/화이트 페이드, 하이라이트 진입은 짧은 소프트 줌 디졸브. 컷 카드에서 컷별로 바꿀 수 있어요.</div>
+
     <div class="stage-actions">
       <button id="exportBtn" class="btn grad" type="button">⬇ 영상 내보내기 (WebM)</button>
       <select id="exportQuality" class="export-quality" aria-label="내보내기 화질" title="내보내기 화질">
@@ -84,10 +100,46 @@
   <!-- RIGHT: editor panels -->
   <div class="editor">
 
-    <!-- 1. Source & style -->
-    <section class="card panel" id="secSource">
+    <!-- 1. Storyline-first -->
+    <section class="card panel story-panel" id="secStory">
       <div class="panel-head">
         <span class="step-no">1</span>
+        <div class="story-head-main">
+          <h2>🗺️ 내 스토리라인 구상 <span id="storyBeatSummary" class="pill-tiny">아직 없음</span> <span class="pill-tiny">먼저 흐름 정하기</span></h2>
+          <p class="sub">편집하기 전에 <b>어떤 흐름으로 보여줄지</b> 먼저 정해요. 원하는 전개를 <b>→</b> 또는 줄바꿈으로 적거나 아래 템플릿을 고르면 단계별 카드가 생기고, <b>✨ 이 흐름에 맞춰 컷편집</b>이 클립·사진을 그 흐름대로 매칭·배치합니다.</p>
+        </div>
+      </div>
+
+      <div class="story-tpl-label">스토리 템플릿 <span class="as-opt">1클릭으로 흐름 채우기</span></div>
+      <div id="storyTemplates" class="story-tpl-row" role="group" aria-label="스토리 템플릿"></div>
+
+      <div class="story-input-row">
+        <label for="storyInput">원하는 전개 흐름 <span class="as-opt">→ 또는 줄바꿈으로 단계 구분 · 예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리</span></label>
+        <textarea id="storyInput" class="script-area story-area" rows="3" maxlength="400" placeholder="예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리"></textarea>
+      </div>
+
+      <div class="story-beats-head">
+        <span class="story-beats-title">스토리 비트 (단계)</span>
+        <span id="storyBeatHint" class="micro story-beat-hint">흐름을 적으면 단계별 비중·목표 길이를 자동으로 추정해요</span>
+      </div>
+      <div id="storyBeats" class="story-beats" aria-live="polite"></div>
+
+      <div class="row gap wrap align-center mt8 story-opts">
+        <label class="chk" title="단계별 아크(도입/전개/하이라이트/마무리)에 맞춰 자동 전환·모션·자막 표현도 함께 맞춥니다"><input id="storyAutoApply" type="checkbox" checked> 흐름에 맞춰 타임라인에 바로 반영</label>
+        <span id="storyEngineNote" class="micro story-engine-note">…</span>
+      </div>
+
+      <button id="storyEditBtn" class="btn grad big" type="button">✨ 이 흐름에 맞춰 컷편집</button>
+      <div id="storyLog" class="auto-log" aria-live="polite"></div>
+      <div id="storyStatus" class="notice" hidden></div>
+
+      <p class="micro">※ <b>로컬 무료 모드</b>: 업로드한 클립·사진의 시각(밝기·움직임·장면 전환)·오디오(RMS) 신호, 파일명, 컷 메모, 시간 순서를 분석해 각 단계에 어울리는 컷을 순서대로 매칭·배치합니다(0원). <b>Gemini 키</b>가 있으면 실제 프레임을 보고 단계별 배치·자막·전환을 AI가 정하고, 실패(503·타임아웃·키 오류) 시 로컬 흐름 편집을 그대로 유지합니다.</p>
+    </section>
+
+    <!-- 2. Source & style -->
+    <section class="card panel" id="secSource">
+      <div class="panel-head">
+        <span class="step-no">2</span>
         <div>
           <h2>소스 가져오기 &amp; 스타일</h2>
           <p class="sub">사진(JPG/PNG/WebP)·짧은 영상(MP4/WebM/MOV)을 여러 개 한 번에 올려도 돼요. 모든 처리는 이 브라우저 안에서만 이뤄집니다.</p>
@@ -115,13 +167,13 @@
       <button id="autoCutBtn" class="btn grad big" type="button">✨ AI 자동 컷편집 실행</button>
       <div id="autoLog" class="auto-log" aria-live="polite"></div>
 
-      <p class="micro">※ 위 [✨ AI 자동 컷편집 실행]은 스타일 페르소나(비트 그리드) 기반 <b>빠른 자동 컷</b>입니다. 영상 하나하나를 훑어 이벤트를 뽑고 스토리보드를 짜려면 바로 아래 <b>2. AI 편집 모드 &amp; 영상 정밀 분석</b>의 [🎬 영상 정밀 분석 &amp; 스토리보드 짜기]를 눌러 주세요.</p>
+      <p class="micro">※ 위 [✨ AI 자동 컷편집 실행]은 스타일 페르소나(비트 그리드) 기반 <b>빠른 자동 컷</b>입니다. 영상 하나하나를 훑어 이벤트를 뽑고 스토리보드를 짜려면 바로 아래 <b>3. AI 편집 모드 &amp; 영상 정밀 분석</b>의 [🎬 영상 정밀 분석 &amp; 스토리보드 짜기]를 눌러 주세요.</p>
     </section>
 
-    <!-- 2. AI edit mode & event analyzer -->
+    <!-- 3. AI edit mode & event analyzer -->
     <section class="card panel" id="secEngine">
       <div class="panel-head">
-        <span class="step-no">2</span>
+        <span class="step-no">3</span>
         <div>
           <h2>🎬 AI 편집 모드 &amp; 영상 정밀 분석 <span id="engineModeBadge" class="pill-tiny">📖 기승전결 스토리보드</span></h2>
           <p class="sub">캡컷·블로처럼 <b>영상 하나하나를 훑어 이벤트(소리 피크·움직임·장면 전환·무음/흐림)를 뽑고</b>, 고른 편집 모드에 맞춰 스토리보드를 설계합니다. 키 없이도 실제 픽셀·오디오 신호로 동작(0원)하고, Gemini 키가 있으면 실제 프레임 내용까지 읽어 맥락 스토리보드를 만듭니다.</p>
@@ -149,20 +201,20 @@
       <p class="micro">※ 로컬 분석은 <b>장면 전환(색 히스토그램·RGB 차이)·움직임(프레임 간 차이)·오디오 RMS·선명도(그레이스케일 라플라시안 분산)·검정/단색·정지 화면</b>을 실제로 계산합니다. 화면에 무엇이 있는지(사물·행동)는 해석하지 않으므로 Gemini 키가 없을 때는 장면 묘사를 지어내지 않습니다.</p>
     </section>
 
-    <!-- 3. Storyboard view -->
+    <!-- 4. Storyboard view -->
     <section class="card panel" id="secStoryboard">
       <div class="panel-head">
-        <span class="step-no">3</span>
+        <span class="step-no">4</span>
         <div class="sb-head-main">
           <h2>📋 스토리보드 <span id="sbSummary" class="pill-tiny">아직 없음</span></h2>
-          <p class="sub">🪝 도입 훅 → 🧭 전개 → 🔥 핵심 이벤트(클라이맥스) → 🎬 마무리 흐름으로 배치된 컷 보드입니다. 카드에서 아크 변경·순서 이동·제외/복원을 한 뒤 <b>이 스토리보드로 타임라인 적용</b>을 누르면 미리보기·타임라인·자막이 함께 갱신됩니다.</p>
+          <p class="sub">🪝 도입 훅 → 🧭 전개 → 🔥 핵심 이벤트(클라이맥스) → 🎬 마무리 흐름으로 배치된 컷 보드입니다. 🗺 스토리라인으로 편집하면 <b>1단계·2단계… 내가 정한 흐름</b>대로 단계별 카드가 표시되고, 카드를 <b>드래그</b>하거나 <b>단계 선택·↑/↓</b>로 다른 단계·순서로 옮기면 전환·자막 싱크·미리보기에 즉시 반영됩니다.</p>
         </div>
         <div class="seg view-seg" id="viewSeg" role="group" aria-label="보기 전환">
           <button type="button" data-view="storyboard">📋 스토리보드</button>
           <button type="button" data-view="cuts" class="on">🎞 컷 타임라인</button>
         </div>
       </div>
-      <div id="sbEmpty" class="empty-box" hidden>아직 스토리보드가 없어요. 위 <b>2. AI 편집 모드 &amp; 영상 정밀 분석</b>에서 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>를 실행해 주세요.</div>
+      <div id="sbEmpty" class="empty-box" hidden>아직 스토리보드가 없어요. 위 <b>1. 내 스토리라인 구상</b>에서 <b>✨ 이 흐름에 맞춰 컷편집</b>을 실행하거나, <b>3. AI 편집 모드 &amp; 영상 정밀 분석</b>에서 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>를 실행해 주세요.</div>
       <div id="sbBody" hidden>
         <div class="sb-top">
           <span id="sbEngineBadge" class="as-badge sb-engine-badge local">…</span>
@@ -177,23 +229,23 @@
       </div>
     </section>
 
-    <!-- 4. Cut timeline -->
+    <!-- 5. Cut timeline -->
     <section class="card panel" id="secCuts">
       <div class="panel-head">
-        <span class="step-no">4</span>
+        <span class="step-no">5</span>
         <div>
           <h2>컷 타임라인 <span id="cutSummary" class="pill-tiny">0컷 · 0.0초</span></h2>
-          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·모션·자막을 컷별로 조정할 수 있어요. 위 <b>📋 스토리보드</b> 보기로 전환하면 아크별 카드로도 편집할 수 있어요.</p>
+          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·전환 길이·모션·자막을 컷별로 조정할 수 있어요. 컷마다 <b>전환 배지</b>(자동 결정 포함)와 <b>🗺 스토리 N단계</b> 배지가 표시됩니다. 위 <b>📋 스토리보드</b> 보기로 전환하면 단계·아크별 카드로도 편집할 수 있어요.</p>
         </div>
       </div>
       <div id="cutList" class="cut-list"></div>
       <div id="cutEmpty" class="empty-box">아직 컷이 없어요. 위에서 소스를 불러오고 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>(또는 <b>✨ AI 자동 컷편집</b>)를 실행해 보세요.</div>
     </section>
 
-    <!-- 5. Script & subtitles -->
+    <!-- 6. Script & subtitles -->
     <section class="card panel" id="secScript">
       <div class="panel-head">
-        <span class="step-no">5</span>
+        <span class="step-no">6</span>
         <div>
           <h2>대본 &amp; 자동 자막</h2>
           <p class="sub">대본을 문장 단위로 나눠 컷 타임라인에 자동 싱크합니다. <b>*단어*</b>처럼 별표로 감싸면 강조색이 적용돼요.</p>
@@ -327,10 +379,10 @@
       </div>
     </section>
 
-    <!-- 6. Voice & BGM -->
+    <!-- 7. Voice & BGM -->
     <section class="card panel" id="secVoice">
       <div class="panel-head">
-        <span class="step-no">6</span>
+        <span class="step-no">7</span>
         <div>
           <h2>AI 보이스(TTS) &amp; BGM 리듬</h2>
           <p class="sub">브라우저 내장 한국어 음성으로 대본을 컷 재생에 맞춰 읽어 주고, 합성 BGM이 비트에 맞춰 깔립니다.</p>
@@ -428,6 +480,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261226b"></script>
+<script src="app.js?v=20261226c"></script>
 </body>
 </html>
