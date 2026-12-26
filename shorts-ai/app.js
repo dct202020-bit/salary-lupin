@@ -3513,6 +3513,10 @@
     else s += np * 4;
     if (role !== 'hook' && role !== 'ending' && nBeats > 1) s -= Math.abs(np - bi / (nBeats - 1)) * 12;
     if (role === 'hook' && nBeats > 1) s -= np * 6;
+    // 단계 목표 길이에 맞는 컷 길이 보너스 (긴 하이라이트는 긴 컷, 사진은 유연)
+    const segDur = seed.seg ? (seed.seg.dur || 0) : 0;
+    const fitDur = seed.photo ? (b.unitSec || 2.2) : segDur;
+    s += Math.min(1.2, fitDur / Math.max(1, b.unitSec || 2.2)) * 6;
     let hit = 0;
     (b._tokens || []).forEach((tk) => { if (tk.length >= 2 && seed.text.indexOf(tk) >= 0) hit++; });
     s += Math.min(3, hit) * 16;
@@ -3595,7 +3599,7 @@
         const it = sbMakeItem(c.media, seg, role, c.photo ? want : Math.min(seg.dur || want, want), null);
         if (c.photo) { it.duration = round(clamp(want, 1.2, 3.4), 2); it.inTime = 0; }
         it.beatIndex = bi; it.source = 'local';
-        it.reason = (seg.signalReason || '') + ' · 🗺 ' + (bi + 1) + '단계 「' + b.name + '」 ' + (b.weightLabel || '보통') + ' 비중으로 배치' + (b._weak ? ' (매칭 약함)' : '');
+        it.reason = (seg.signalReason || '') + ' · 🗺 ' + (bi + 1) + '단계 「' + b.name + '」 ' + (b.weightLabel || '보통') + ' 비중으로 배치' + ((b._weak && picked[bi].length < alloc[bi]) ? ' (매칭 약함 — 이 단계 컷이 부족해요)' : '');
         items.push(it);
       });
     });
