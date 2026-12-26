@@ -573,6 +573,7 @@ a { color: var(--accent); }
 }
 .badge.role { border-color: rgba(124, 156, 255, 0.35); color: #c5d2ff; background: rgba(124, 156, 255, 0.1); }
 .badge.model { font-family: var(--mono); font-size: 10px; color: #b8c0d6; }
+.badge.model.fallback { font-size: 9.5px; border-color: rgba(251, 146, 60, 0.55); color: #ffd7b5; background: rgba(251, 146, 60, 0.12); }
 .badge.demo { border-color: rgba(251, 191, 36, 0.5); color: #ffe2a0; background: rgba(251, 191, 36, 0.12); }
 .badge.live { border-color: rgba(52, 211, 153, 0.5); color: #9ff0d0; background: rgba(52, 211, 153, 0.12); }
 .msg-stats { font-size: 10.5px; color: var(--faint); line-height: 1.4; }
@@ -747,6 +748,11 @@ a { color: var(--accent); }
 .key-input { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 12px; height: 36px; }
 .key-eye { flex: 0 0 auto; }
 .key-clear { flex: 0 0 auto; }
+.key-test { flex: 0 0 auto; white-space: nowrap; }
+.key-test-result { font-size: 11.5px; line-height: 1.45; padding: 6px 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(124, 156, 255, 0.06); color: var(--ink-2); word-break: break-word; }
+.key-test-result.pending { color: var(--muted); }
+.key-test-result.ok { border-color: rgba(52, 211, 153, 0.45); color: #9ff0d0; background: rgba(52, 211, 153, 0.08); }
+.key-test-result.err { border-color: rgba(251, 113, 133, 0.5); color: #ffd4da; background: rgba(251, 113, 133, 0.1); }
 .proxy-input-wrap { display: flex; gap: 6px; align-items: center; }
 .proxy-input-wrap input { flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 12px; }
 .proxy-input-wrap .btn { flex: 0 0 auto; white-space: nowrap; }
@@ -1089,7 +1095,7 @@ a { color: var(--accent); }
   .proxy-input-wrap input { flex: 1 1 100%; }
   .proxy-input-wrap .btn { flex: 1 1 auto; }
   .key-input { flex: 1 1 100%; }
-  .key-eye, .key-clear { flex: 1 1 auto; }
+  .key-eye, .key-clear, .key-test { flex: 1 1 auto; }
   .key-status { margin-left: 0; }
   .empty-flow { font-size: 10.5px; gap: 4px; }
   .empty-flow span { padding: 4px 7px; }

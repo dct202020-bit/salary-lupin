@@ -62,6 +62,12 @@ ChatGPT(기획) · Claude(설계) · Gemini(검수) · 토리(PM/정리)가 한 
 - **⚔️ 아이디어 → 역할 실행 → 반박·보완**은 선택한 반박 횟수(1/2/3회)의 라운드별 문맥을 반영하고, **전문 전달 vs 요약 압축(발언당 64토큰 = 전문의 약 20%)** 비교 상자와 **1회 vs 2회 vs 3회 비교 표(압축 ON/OFF 나란히)** 를 함께 보여 줍니다.
 - Gemini 무료 티어를 켜면 **"입력 내용이 모델 개선에 사용될 수 있음"** 경고 배지가 표시됩니다.
 
+## 3사 API 파라미터·폴백 (2026-12-26 수정)
+- **OpenAI**: 요청 본문에 `max_completion_tokens`를 사용(`max_tokens` 미사용). 모델이 `temperature`를 거부(400)하면 제거 후 자동 재시도 1회, 구형 모델이 `max_completion_tokens`를 거부하면 `max_tokens`로 자동 전환 재시도.
+- **Anthropic Claude**: 최신 모델에서 `temperature`가 deprecated → 요청 본문에서 기본 제외. 400에 unsupported/deprecated 파라미터명이 오면 그 파라미터만 빼고 재시도하고, 에러 메시지에는 해당 파라미터명을 그대로 표시.
+- **Google Gemini**: `HTTP 503·429·404·5xx·네트워크 일시 오류·타임아웃(45초)`이면 사용자가 고른 모델을 1순위로 `gemini-3.5-flash-lite → gemini-3.1-flash-lite → gemini-3.8-flash → gemini-4-hydrogen` 순(중복 제외)으로 자동 폴백. 폴백으로 성공하면 발언 카드 배지에 `gemini-3.5-flash-lite 폴백`처럼 실제 응답한 모델명을 작게 표시. `thinkingConfig.thinkingLevel: 'minimal'`을 함께 보내고 미지원 400이면 즉시 제거 후 재시도.
+- **🔐 API 설정 → 🔌 연결 테스트**: 3사 키 칸마다 있는 버튼으로 짧은 테스트 호출 1회(출력 16~32토큰)를 보내 실제 연결을 확인(그 칸에 입력해 둔 키로 바로 테스트 · 저장은 별도로 `설정 저장`).
+
 ## 보안·CORS 주의 (정직한 안내)
 - **API 키는 이 브라우저의 localStorage에만 저장**되며, 서버·코드·GitHub로 전송/커밋하지 않습니다.
   공용 PC에서는 저장하지 마세요. 본인 기기 전용입니다.

@@ -36,6 +36,15 @@ const MODELS = {
   'gemini-4-hydrogen':     { provider: 'google',    name: 'Gemini 4 Hydrogen',      in: 1.50, out: 7.50,  est: false },
   'gemini-3.5-flash-lite': { provider: 'google',    name: 'Gemini 3.5 Flash-Lite',  in: 0.05, out: 0.40,  est: true  },
 };
+/* 드롭다운 목록 밖에서 Gemini 자동 폴백 체인이 쓰는 모델 메타(이름·단가) */
+const EXTRA_MODELS = {
+  'gemini-3.1-flash-lite': { provider: 'google',    name: 'Gemini 3.1 Flash-Lite',  in: 0.05, out: 0.40,  est: true  },
+};
+function modelInfo(id) { return MODELS[id] || EXTRA_MODELS[id] || null; }
+function modelName(id) { const i = modelInfo(id); return i ? i.name : String(id || ''); }
+/* Gemini 과부하(503)·한도(429)·일시 오류·타임아웃 시 자동 전환 순서 — 사용자가 고른 모델이 항상 1순위 */
+const GEMINI_FALLBACK_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+const GEMINI_TIMEOUT_MS = 45000;
 
 const MODES = {
   relay:      { name: '순차 릴레이 토론',          desc: '기획 → 설계 → 검수 → 최종 정리' },
@@ -436,7 +445,7 @@ function resolveModel(member, freeTier = state.geminiFreeTier) {
   return freeTier ? 'gemini-3.8-flash' : 'claude-sonnet-5-6';
 }
 function costUsdFor(modelId, inTok, outTok, freeTier = state.geminiFreeTier) {
-  const info = MODELS[modelId];
+  const info = modelInfo(modelId);
   if (!info) return 0;
   if (info.provider === 'google' && freeTier) return 0;
   return ((Number(inTok) || 0) * info.in + (Number(outTok) || 0) * info.out) / 1e6;
@@ -608,7 +617,7 @@ function messageHtml(msg) {
   }
   badges.push(lensBadgeHtml(msg.lensId));
   if (msg.role) badges.push(`<span class="badge role">${escapeHtml(msg.role)}</span>`);
-  if (msg.modelLabel) badges.push(`<span class="badge model">${escapeHtml(msg.modelLabel)}</span>`);
+  if (msg.modelLabel) badges.push(`<span class="badge model${msg.fallback ? ' fallback' : ''}"${msg.fallback ? ` title="과부하·일시 오류로 ${escapeHtml(msg.fallbackFrom || '선택한 모델')} 대신 자동 전환된 모델이 응답했어요"` : ''}>${escapeHtml(msg.modelLabel)}</span>`);
   if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
   else if (msg.modelLabel) badges.push('<span class="badge live">실제 API</span>');
 
@@ -682,7 +691,7 @@ function renderConclusion() {
         <span class="badge ${c.demo ? 'demo' : 'live'}">${c.demo ? '데모/모의 응답' : '실제 API 응답'}</span>
         ${d3 ? `<span class="badge round r-${rcBadgeKey}">⚔️ ${rcLabel} 통과</span>` : ''}
         ${d3 && c.lensMix ? '<span class="badge lens">🎭 관점 엇갈리게 배치</span>' : ''}
-        ${c.modelLabel ? `<span class="badge model">${escapeHtml(c.modelLabel)}</span>` : ''}
+        ${c.modelLabel ? `<span class="badge model${c.fallback ? ' fallback' : ''}"${c.fallback ? ` title="과부하·일시 오류로 ${escapeHtml(c.fallbackFrom || '선택한 모델')} 대신 자동 전환된 모델이 응답했어요"` : ''}>${escapeHtml(c.modelLabel)}</span>` : ''}
       </div>
     </div>
     <div class="conc-grid">
@@ -1745,25 +1754,37 @@ function proxify(url) {
 async function readJsonSafe(res) {
   try { return await res.json(); } catch (e) { return null; }
 }
+function apiErrorDetail(data) {
+  if (!data) return '';
+  if (typeof data === 'string') return data;
+  const e = data.error;
+  if (e) {
+    if (typeof e === 'string') return e;
+    return String(e.message || e.status || e.type || '');
+  }
+  return String(data.message || '');
+}
 function apiHttpError(res, data, provider) {
-  const detail = data && (data.error && (data.error.message || data.error.status)) ? String(data.error.message || data.error.status)
-    : (data && data.message ? String(data.message) : '');
+  const detail = apiErrorDetail(data);
   let msg;
   if (res.status === 401 || res.status === 403) msg = `${PROVIDER_LABEL[provider]} 키가 올바르지 않거나 권한이 없어요. API 설정에서 키를 다시 확인해 주세요.`;
   else if (res.status === 429) msg = `${PROVIDER_LABEL[provider]} 요청 한도(쿼터)를 초과했어요. 잠시 후 다시 시도하거나 다른 모델·무료 티어 설정을 확인해 주세요.`;
   else if (res.status === 404 || res.status === 400) {
     if (/api key not valid|API_KEY_INVALID|invalid[_ ]api[_ ]key|incorrect api key/i.test(detail)) {
       msg = `${PROVIDER_LABEL[provider]} 키가 올바르지 않아요(HTTP ${res.status}). API 설정에서 키를 다시 확인해 주세요.`;
+    } else if (/(deprecat|unsupported|not supported|does not support|unrecognized|unknown name|invalid_argument|invalid json payload|extra_forbidden)/i.test(detail)) {
+      // 어떤 파라미터가 거부됐는지 에러 메시지에 나온 파라미터명을 그대로 보여 준다
+      msg = `${PROVIDER_LABEL[provider]}가 요청 파라미터를 거부했어요(HTTP ${res.status})${detail ? ' · ' + detail.slice(0, 240) : ''}`;
     } else {
-      msg = `${PROVIDER_LABEL[provider]}가 요청을 거부했어요(HTTP ${res.status}). 계정에서 해당 모델명을 지원하지 않을 수 있으니 다른 모델을 선택해 보세요.${detail ? ' · ' + detail.slice(0, 180) : ''}`;
+      msg = `${PROVIDER_LABEL[provider]}가 요청을 거부했어요(HTTP ${res.status}). 계정에서 해당 모델명을 지원하지 않을 수 있으니 다른 모델을 선택해 보세요.${detail ? ' · ' + detail.slice(0, 240) : ''}`;
     }
   }
   else if (res.status >= 500) msg = `${PROVIDER_LABEL[provider]} 서버 오류(HTTP ${res.status})예요. 잠시 후 다시 시도해 주세요.`;
-  else msg = `${PROVIDER_LABEL[provider]} 요청 실패(HTTP ${res.status})${detail ? ' · ' + detail.slice(0, 180) : ''}`;
-  const e = new Error(msg); e.httpStatus = res.status; return e;
+  else msg = `${PROVIDER_LABEL[provider]} 요청 실패(HTTP ${res.status})${detail ? ' · ' + detail.slice(0, 240) : ''}`;
+  const e = new Error(msg); e.httpStatus = res.status; e.detail = detail; return e;
 }
 function wrapNetworkError(err, provider) {
-  if (!err || err.name === 'AbortError' || err.httpStatus) return err;
+  if (!err || err.name === 'AbortError' || err.httpStatus || err.isTimeout) return err;
   const label = PROVIDER_LABEL[provider];
   if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed|fetch/i.test(String(err.message || ''))) {
     const extra = provider === 'openai'
@@ -1774,56 +1795,154 @@ function wrapNetworkError(err, provider) {
   }
   return err;
 }
-async function callOpenAI(modelId, system, user, key, signal) {
-  const res = await fetch(proxify('https://api.openai.com/v1/chat/completions'), {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-    body: JSON.stringify({
-      model: modelId,
-      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-      temperature: 0.7, max_tokens: 1000,
-    }),
-  });
-  const data = await readJsonSafe(res);
+function makeAttemptController(signal, timeoutMs) {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) {} }, timeoutMs);
+  const onAbort = () => { try { ctrl.abort(); } catch (e) {} };
+  if (signal) {
+    if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  return {
+    signal: ctrl.signal,
+    timedOut: () => timedOut,
+    timeoutMs,
+    cleanup: () => { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); },
+  };
+}
+function timeoutError(provider, ms) {
+  const e = new Error(`${PROVIDER_LABEL[provider]} 응답 시간이 초과됐어요(${Math.round(ms / 1000)}초).`);
+  e.isTimeout = true; return e;
+}
+function normalizeFetchFailure(err, provider, ctrl) {
+  if (ctrl && ctrl.timedOut()) return timeoutError(provider, ctrl.timeoutMs);
+  return wrapNetworkError(err, provider);
+}
+
+async function callOpenAI(modelId, system, user, key, signal, opts = {}) {
+  const maxOut = (opts && opts.maxTokens) || 1000;
+  const endpoint = proxify('https://api.openai.com/v1/chat/completions');
+  // 최신 OpenAI 모델은 max_tokens를 거부(400 Unsupported parameter)하고 max_completion_tokens를 요구한다
+  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+  const params = { temperature: 0.7, max_completion_tokens: maxOut };
+  const attempt = async () => {
+    const res = await fetch(endpoint, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({ model: modelId, messages, ...params }),
+    });
+    const data = await readJsonSafe(res);
+    return { res, data };
+  };
+  let { res, data } = await attempt();
+  // 400 파라미터 오류면 자동 보정 후 재시도(최대 2회):
+  //  · temperature 미지원 → temperature 제거
+  //  · 구형 모델이 max_completion_tokens를 거부 → max_tokens로 전환
+  for (let retry = 0; retry < 2 && res.status === 400; retry++) {
+    const detail = apiErrorDetail(data);
+    if (!detail || !/(parameter|argument|unsupported|not supported|does not support|deprecat|unrecogni|unknown)/i.test(detail)) break;
+    let changed = false;
+    if ('temperature' in params && /temperature/i.test(detail)) { delete params.temperature; changed = true; }
+    if ('max_completion_tokens' in params && /max_completion_tokens/i.test(detail)) {
+      delete params.max_completion_tokens; params.max_tokens = maxOut; changed = true;
+    } else if ('max_tokens' in params && /\bmax_tokens\b/i.test(detail) && /max_completion_tokens/i.test(detail)) {
+      delete params.max_tokens; params.max_completion_tokens = maxOut; changed = true;
+    }
+    if (!changed) break;
+    ({ res, data } = await attempt());
+  }
   if (!res.ok) throw apiHttpError(res, data, 'openai');
   const text = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
   if (!text) throw new Error('OpenAI가 빈 응답을 보냈어요. 다시 시도해 주세요.');
   const u = (data && data.usage) || {};
-  return { text, inTok: (typeof u.prompt_tokens === 'number' ? u.prompt_tokens : null), outTok: (typeof u.completion_tokens === 'number' ? u.completion_tokens : null) };
+  return {
+    text,
+    inTok: (typeof u.prompt_tokens === 'number' ? u.prompt_tokens : null),
+    outTok: (typeof u.completion_tokens === 'number' ? u.completion_tokens : null),
+    modelId,
+  };
 }
-async function callAnthropic(modelId, system, user, key, signal) {
-  const res = await fetch(proxify('https://api.anthropic.com/v1/messages'), {
-    method: 'POST', signal,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': key,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true',
-    },
-    body: JSON.stringify({
-      model: modelId, max_tokens: 1000, temperature: 0.7,
-      system: system, messages: [{ role: 'user', content: user }],
-    }),
-  });
-  const data = await readJsonSafe(res);
+
+const ANTHROPIC_STRIP_PARAMS = ['temperature', 'top_p', 'top_k', 'stop_sequences', 'metadata', 'service_tier', 'thinking', 'tools'];
+async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
+  const maxOut = (opts && opts.maxTokens) || 1000;
+  const endpoint = proxify('https://api.anthropic.com/v1/messages');
+  // 최신 Claude 모델은 temperature가 deprecated(400) → 요청 본문에서 기본 제외
+  const params = { max_tokens: maxOut };
+  const attempt = async () => {
+    const res = await fetch(endpoint, {
+      method: 'POST', signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: modelId, ...params,
+        system: system, messages: [{ role: 'user', content: user }],
+      }),
+    });
+    const data = await readJsonSafe(res);
+    return { res, data };
+  };
+  let { res, data } = await attempt();
+  // 안전장치: 400에 unsupported/deprecated 파라미터명이 찍히면 그 파라미터만 빼고 재시도
+  for (let retry = 0; retry < 2 && res.status === 400; retry++) {
+    const detail = apiErrorDetail(data);
+    if (!detail || !/(deprecat|unsupported|not supported|not allowed|unrecogni|unknown|extra)/i.test(detail)) break;
+    const hit = ANTHROPIC_STRIP_PARAMS.find(p => (p in params) && new RegExp('(^|[^A-Za-z0-9_])' + p + '([^A-Za-z0-9_]|$)', 'i').test(detail));
+    if (!hit) break;
+    delete params[hit];
+    ({ res, data } = await attempt());
+  }
   if (!res.ok) throw apiHttpError(res, data, 'anthropic');
   const text = (data && Array.isArray(data.content) ? data.content.filter(b => b && b.type === 'text').map(b => b.text).join('\n') : '').trim();
   if (!text) throw new Error('Claude가 빈 응답을 보냈어요. 다시 시도해 주세요.');
   const u = (data && data.usage) || {};
-  return { text, inTok: (typeof u.input_tokens === 'number' ? u.input_tokens : null), outTok: (typeof u.output_tokens === 'number' ? u.output_tokens : null) };
+  return {
+    text,
+    inTok: (typeof u.input_tokens === 'number' ? u.input_tokens : null),
+    outTok: (typeof u.output_tokens === 'number' ? u.output_tokens : null),
+    modelId,
+  };
 }
-async function callGemini(modelId, system, user, key, signal) {
-  const url = proxify(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
-  const res = await fetch(url, {
-    method: 'POST', signal,
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [{ text: user }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
-    }),
-  });
-  const data = await readJsonSafe(res);
+
+/* Gemini 한 모델 호출 — thinkingConfig가 미지원이면 400에서 즉시 빼고 같은 모델로 재시도 */
+async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
+  const maxOut = (opts && opts.maxTokens) || 1024;
+  const endpoint = proxify(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
+  const generationConfig = { temperature: 0.7, maxOutputTokens: maxOut };
+  // 과부하·지연 최소화: thinkingLevel을 minimal로 (미지원 모델이면 400 → 제거 후 재시도)
+  if (!opts.noThinking) generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+  const attempt = async () => {
+    const ctrl = makeAttemptController(signal, opts.timeoutMs || GEMINI_TIMEOUT_MS);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig,
+        }),
+      });
+      const data = await readJsonSafe(res);
+      return { res, data };
+    } catch (err) {
+      throw normalizeFetchFailure(err, 'google', ctrl);
+    } finally {
+      ctrl.cleanup();
+    }
+  };
+  let { res, data } = await attempt();
+  if (res.status === 400 && generationConfig.thinkingConfig) {
+    const detail = apiErrorDetail(data);
+    if (/thinking|thinkingLevel|thinkingConfig/i.test(detail)) {
+      delete generationConfig.thinkingConfig;
+      ({ res, data } = await attempt());
+    }
+  }
   if (!res.ok) throw apiHttpError(res, data, 'google');
   if (data && data.promptFeedback && data.promptFeedback.blockReason) {
     throw new Error(`Gemini가 요청을 차단했어요(${data.promptFeedback.blockReason}). 주제나 표현을 바꿔 다시 시도해 주세요.`);
@@ -1836,10 +1955,49 @@ async function callGemini(modelId, system, user, key, signal) {
     text,
     inTok: (typeof u.promptTokenCount === 'number' ? u.promptTokenCount : null),
     outTok: (typeof u.candidatesTokenCount === 'number' ? u.candidatesTokenCount : null),
+    modelId,
   };
 }
+function geminiModelsToTry(requestedModelId) {
+  const list = [requestedModelId, ...GEMINI_FALLBACK_CHAIN].filter(Boolean);
+  return list.filter((m, i) => list.indexOf(m) === i);
+}
+function isRetryableGeminiError(err) {
+  if (!err || err.name === 'AbortError') return false;
+  if (err.isTimeout || err.isNetwork) return true;
+  const s = err.httpStatus;
+  return s === 404 || s === 429 || (typeof s === 'number' && s >= 500);
+}
+/* Gemini 자동 폴백 체인: 사용자가 고른 모델(1순위) → 3.5-flash-lite → 3.1-flash-lite → 3.8-flash → 4-hydrogen */
+async function callGemini(requestedModelId, system, user, key, signal, opts = {}) {
+  const chain = geminiModelsToTry(requestedModelId);
+  const tried = [];
+  let lastErr = null;
+  for (const mid of chain) {
+    tried.push(mid);
+    try {
+      const r = await callGeminiModel(mid, system, user, key, signal, opts);
+      r.modelId = mid;
+      r.requestedModelId = requestedModelId;
+      r.fallback = mid !== requestedModelId;
+      r.triedModels = tried.slice();
+      return r;
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      lastErr = err;
+      if (!isRetryableGeminiError(err)) throw err;
+      // 503·429·일시 네트워크 오류·타임아웃 → 다음 폴백 모델로 자동 전환
+    }
+  }
+  if (lastErr) {
+    lastErr.message = `${lastErr.message} (Gemini 자동 폴백 ${chain.length}개 모델 모두 실패: ${chain.join(' → ')})`;
+    lastErr.triedModels = tried;
+  }
+  throw lastErr || new Error('Gemini 호출에 실패했어요.');
+}
+
 async function askModel({ member, modelId, system, user }) {
-  const info = MODELS[modelId];
+  const info = modelInfo(modelId);
   if (!info) throw new Error('선택한 모델 정보를 찾을 수 없어요.');
   const provider = info.provider;
   const key = (state.keys[provider] || '').trim();
@@ -1851,10 +2009,14 @@ async function askModel({ member, modelId, system, user }) {
     else if (provider === 'anthropic') r = await callAnthropic(modelId, system, user, key);
     else r = await callGemini(modelId, system, user, key);
     r.durationMs = performance.now() - t0;
+    const usedId = r.modelId || modelId;
+    r.modelId = usedId;
+    r.requestedModelId = modelId;
+    r.fallback = usedId !== modelId;
+    r.modelLabel = r.fallback ? `${usedId} 폴백` : modelName(usedId);
     if (r.inTok == null) r.inTok = estimateTokens(system) + estimateTokens(user);
     if (r.outTok == null) r.outTok = estimateTokens(r.text);
-    r.costUsd = costUsdFor(modelId, r.inTok, r.outTok);
-    r.modelId = modelId;
+    r.costUsd = costUsdFor(usedId, r.inTok, r.outTok);
     return r;
   } catch (err) {
     throw wrapNetworkError(err, provider);
@@ -1898,7 +2060,9 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
       inTokFull: est.inTokFull, compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
-      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel, round, lensId,
+      costUsd: r.costUsd, modelLabel: r.modelLabel || MODELS[modelId].name,
+      fallback: !!r.fallback, fallbackFrom: r.fallback ? MODELS[modelId].name : null,
+      replyLabel, round, lensId,
     });
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
@@ -1917,12 +2081,16 @@ async function realSummary(pm) {
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
       inTokFull: est.inTokFull, compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
-      costUsd: r.costUsd, modelLabel: MODELS[modelId].name, replyLabel,
+      costUsd: r.costUsd, modelLabel: r.modelLabel || MODELS[modelId].name,
+      fallback: !!r.fallback, fallbackFrom: r.fallback ? MODELS[modelId].name : null,
+      replyLabel,
     });
     const parsed = parsePmResponse(r.text);
     state.conclusion = {
       demo: false, topic: state.run.topic, mode: state.run.mode, memberId: pm.id,
-      modelLabel: MODELS[modelId].name, summary: parsed.summary, issues: parsed.issues, actions: parsed.actions,
+      modelLabel: r.modelLabel || MODELS[modelId].name,
+      fallback: !!r.fallback, fallbackFrom: r.fallback ? MODELS[modelId].name : null,
+      summary: parsed.summary, issues: parsed.issues, actions: parsed.actions,
       raw: r.text, parseOk: parsed.parseOk,
       rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
     };
@@ -2162,6 +2330,47 @@ function saveApiSettings() {
 function restoreDefaultProxy() {
   el.proxyInput.value = DEFAULT_PROXY_URL;
   toast('기본 프록시 주소를 채웠어요. 설정 저장을 누르면 반영돼요.');
+}
+/* 🔌 3사 연결 테스트 — 저장 전 입력해 둔 키로도 짧은 테스트 호출 1회를 보내 실제 연결을 확인 */
+const PROVIDER_TEST_MEMBER = { openai: 'gpt', anthropic: 'claude', google: 'gemini' };
+async function testProviderConnection(row) {
+  if (!row) return;
+  const provider = row.dataset.provider;
+  const btn = row.querySelector('.key-test');
+  const out = row.querySelector('.key-test-result');
+  const keyInput = row.querySelector('.key-input');
+  const key = ((keyInput && keyInput.value) || '').trim() || (state.keys[provider] || '').trim();
+  if (!out) return;
+  out.hidden = false;
+  if (!key) {
+    out.className = 'key-test-result err';
+    out.textContent = `${PROVIDER_LABEL[provider]} API 키를 먼저 입력해 주세요.`;
+    return;
+  }
+  const modelId = resolveModel(getMember(PROVIDER_TEST_MEMBER[provider]));
+  const sysPrompt = 'You are a connection tester. Reply with exactly one word: OK';
+  const userPrompt = '연결 테스트입니다. OK 라고만 답하세요.';
+  const oldLabel = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 테스트 중...'; }
+  out.className = 'key-test-result pending';
+  out.textContent = `${modelName(modelId)} 모델로 짧은 테스트 호출 중...`;
+  const t0 = performance.now();
+  try {
+    let r;
+    if (provider === 'openai') r = await callOpenAI(modelId, sysPrompt, userPrompt, key, undefined, { maxTokens: 16 });
+    else if (provider === 'anthropic') r = await callAnthropic(modelId, sysPrompt, userPrompt, key, undefined, { maxTokens: 16 });
+    else r = await callGemini(modelId, sysPrompt, userPrompt, key, undefined, { maxTokens: 32 });
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    const used = r.fallback ? `${r.modelId} 폴백` : modelName(r.modelId || modelId);
+    out.className = 'key-test-result ok';
+    out.textContent = `✅ 연결 OK · ${used} · ${sec}초 · 응답: ${String(r.text || '').slice(0, 40)}`;
+  } catch (err) {
+    const e = (err && err.name === 'AbortError') ? err : wrapNetworkError(err, provider);
+    out.className = 'key-test-result err';
+    out.textContent = `❌ ${(e && e.message) ? e.message : '연결 테스트에 실패했어요.'}`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
+  }
 }
 /* 실행 계획을 돌려 토큰·원가를 합산 (계산기·실시간 예상 배지 공용) */
 function computePlan(members, mode, opts = {}) {
@@ -2477,6 +2686,9 @@ function bindEvents() {
   });
   el.btnApiSave.addEventListener('click', saveApiSettings);
   el.btnProxyDefault.addEventListener('click', restoreDefaultProxy);
+  document.querySelectorAll('#apiModal .key-test').forEach(btn => {
+    btn.addEventListener('click', () => testProviderConnection(btn.closest('.key-row')));
+  });
 
   // 비용 계산기
   el.costMode.addEventListener('change', renderCost);

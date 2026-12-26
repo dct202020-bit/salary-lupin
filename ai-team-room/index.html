@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261226b">
+<link rel="stylesheet" href="styles.css?v=20261226c">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -182,29 +182,36 @@
         <div class="key-head"><span class="kdot" style="--k:#10a37f"></span><b>OpenAI</b><span class="hint">sk-… · GPT-6 Luna / Terra / Sol</span><span class="key-status"></span></div>
         <div class="key-input-wrap">
           <input type="password" class="key-input" placeholder="OpenAI API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="OpenAI API 키">
+          <button type="button" class="btn ghost sm key-test" aria-label="OpenAI 연결 테스트">🔌 연결 테스트</button>
           <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
           <button type="button" class="btn ghost sm key-clear">삭제</button>
         </div>
+        <div class="key-test-result" hidden></div>
       </div>
 
       <div class="key-row" data-provider="anthropic">
         <div class="key-head"><span class="kdot" style="--k:#e08a5b"></span><b>Anthropic Claude</b><span class="hint">sk-ant-… · Haiku / Sonnet / Opus</span><span class="key-status"></span></div>
         <div class="key-input-wrap">
           <input type="password" class="key-input" placeholder="Anthropic API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="Anthropic API 키">
+          <button type="button" class="btn ghost sm key-test" aria-label="Anthropic Claude 연결 테스트">🔌 연결 테스트</button>
           <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
           <button type="button" class="btn ghost sm key-clear">삭제</button>
         </div>
+        <div class="key-test-result" hidden></div>
       </div>
 
       <div class="key-row" data-provider="google">
         <div class="key-head"><span class="kdot" style="--k:#4c8dff"></span><b>Google Gemini</b><span class="hint">AIza… · 무료 티어 / Hydrogen / Flash</span><span class="key-status"></span></div>
         <div class="key-input-wrap">
           <input type="password" class="key-input" placeholder="Gemini API 키 붙여넣기" autocomplete="off" spellcheck="false" aria-label="Gemini API 키">
+          <button type="button" class="btn ghost sm key-test" aria-label="Google Gemini 연결 테스트">🔌 연결 테스트</button>
           <button type="button" class="btn ghost sm key-eye" aria-label="키 보기/숨기기">👁</button>
           <button type="button" class="btn ghost sm key-clear">삭제</button>
         </div>
+        <div class="key-test-result" hidden></div>
       </div>
-      <p class="hint">키를 붙여넣고 아래 <b>설정 저장</b>을 눌러야 이 브라우저에 저장돼요. 저장 전까지는 어디에도 남지 않아요.</p>
+      <p class="hint">키를 붙여넣고 아래 <b>설정 저장</b>을 눌러야 이 브라우저에 저장돼요. 저장 전까지는 어디에도 남지 않아요.<br>
+        🔌 <b>연결 테스트</b>는 그 칸에 입력해 둔 키로 짧은 테스트 호출 1회(출력 16~32토큰)를 보내 실제 연결을 확인해요(미세한 API 사용료 발생 · 저장은 별도로 <b>설정 저장</b>).</p>
 
       <div class="divider-line"></div>
 
@@ -297,6 +304,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261226b"></script>
+<script src="app.js?v=20261226c"></script>
 </body>
 </html>
