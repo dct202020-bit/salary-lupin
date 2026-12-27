@@ -72,7 +72,7 @@
   "summary": "경기도 민선8기 공약(9대 분야 295개) 중 하나. 도민의 대중교통비 부담을 줄이는 경기패스 시행",
   "pledgeText": "도민의 대중교통비 부담을 줄이는 경기패스 시행",
   "pledgeCite": "경기도 민선8기 공약실천계획서 · 경기도 공약 이행 현황(2025년 하반기 기준)",
-  "reason": "경기도 민선8기 공약은 295개(9대 분야)이며, 경기도 공보(2026-04-02)에 따르면 2026년 한국매니페스토실천본부 평가에서 2025년 12월 기준 91.19% 이행·SA 등급(4년 연속)을 받았습니다. 2024년 말 기준으로는 295개 중 178개(60.3%)가 완료되거나 이행 후 계속추진 중으로 보고됐습니다(경기도 공보 2025-07-07). 경기도 도정혁신위원회(2025-07-07)가 선정한 분야별 22개 홍보과제에 포함되어 추진 중입니다.",
+  "reason": "경기도 민선8기 공약은 295개(9대 분야)이며, 경기도 공보(2026-04-02)에 따르면 2026년 한국매니페스토실천본부 평가에서 2025년 12월 기준 91.19% 이행·SA 등급(4년 연속)을 받았습니다. 2024년 말 기준으로는 295개 중 178개(60.3%)가 완료되거나 이행 후 계속추진 중으로 보고됐습니다(경기도 공보 2025-07-07). 경기도 도정혁신위원회(2025-07-07)가 선정한 분야별 22개 홍보과제에 포함되어 추진 중입니다. 2026-12-27 경기도는 2027년 1월 1일부터 기존 청소년 대중교통비 지원사업을 The 경기패스(모두의카드)에 통합해 시행한다고 밝혔습니다.",
   "timeline": [
    {
     "date": "2022-12-01",
@@ -91,6 +91,12 @@
     "kind": "판정",
     "title": "2026 민선8기 시·도지사 공약이행 및 정보공개 평가 SA 등급(4년 연속)",
     "desc": "2025년 12월 기준 · 공약 이행률 91.19%"
+   },
+   {
+    "date": "2026-12-27",
+    "kind": "행정",
+    "title": "청소년 대중교통비 지원을 The 경기패스로 통합 — 월 2만 원 미만 차액 보전",
+    "desc": "1월 1일부터 기존 청소년 교통비 지원사업을 The 경기패스(모두의카드)에 통합 · 정률형(20%)·정액형 중 환급액이 큰 방식 자동 적용 · 환급액이 월 2만 원에 못 미치면 실제 이용금액 범위에서 차액 지원 · 경기도 보도자료 2026-12-27"
    }
   ],
   "sources": [
@@ -105,9 +111,15 @@
     "label": "경기도 도정혁신위원회, 민선8기 공약 이행 성과 점검(경기도 공보, 2025-07-07)",
     "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=66700",
     "note": "2024년 말 기준 295개 중 178개 완료·이행 후 계속추진(60.3%)"
+   },
+   {
+    "type": "보도자료",
+    "label": "경기도 뉴스포털 보도자료 — 2027년 새해, 경기도 생활정책 이렇게 달라집니다 (2026-12-27)",
+    "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=S017&number=72384",
+    "note": "2026-12-27 · 기획담당관 · 2027년 주요 행정제도·정책 7개 분야"
    }
   ],
-  "updated": "2026-12-18",
+  "updated": "2026-12-27",
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
@@ -244,12 +256,12 @@
   "field": "환경·에너지",
   "status": "ongoing",
   "method": "행정",
-  "official": "경기도 민선8기 공약(295개) · 2025년 12월 기준 이행률 91.19%(경기도 공보 2026-04-02) · 2026-12-21 한파·폭설 피해까지 기후보험 보장 안내",
+  "official": "경기도 민선8기 공약(295개) · 2025년 12월 기준 이행률 91.19%(경기도 공보 2026-04-02) · 2026-12-21 한파·폭설 피해까지 기후보험 보장 안내 · 2026-12-27 2027년 기후보장지원 보장 확대 발표",
   "title": "기후보험",
   "summary": "경기도 민선8기 공약(9대 분야 295개) 중 하나. 기후재난 피해에 대비한 경기도형 기후보험 추진",
   "pledgeText": "기후재난 피해에 대비한 경기도형 기후보험 추진",
   "pledgeCite": "경기도 민선8기 공약실천계획서 · 경기도 공약 이행 현황(2025년 하반기 기준)",
-  "reason": "경기도 민선8기 공약은 295개(9대 분야)이며, 경기도 공보(2026-04-02)에 따르면 2026년 한국매니페스토실천본부 평가에서 2025년 12월 기준 91.19% 이행·SA 등급(4년 연속)을 받았습니다. 2024년 말 기준으로는 295개 중 178개(60.3%)가 완료되거나 이행 후 계속추진 중으로 보고됐습니다(경기도 공보 2025-07-07). 경기도 도정혁신위원회(2025-07-07) 22개 홍보과제에 포함되어 추진 중입니다. 2026-12-21 경기도는 한파·폭설 피해도 기후보험이 보장한다며, 한랭질환 진단 시 연 1회 15만 원의 진단비, 기상특보 발령일에 빙판길 낙상 등으로 4주 이상 상해 진단을 받으면 사고위로금 30만 원(기후취약계층은 2주 이상), 응급실 내원비 10만 원을 지급한다고 밝혔습니다. 지난해 12월부터 올해 3월까지 한랭질환 진단비 267건·기후재해 사고위로금 407건 등 총 674건에 1억 4,880만 원이 지급됐습니다.",
+  "reason": "경기도 민선8기 공약은 295개(9대 분야)이며, 경기도 공보(2026-04-02)에 따르면 2026년 한국매니페스토실천본부 평가에서 2025년 12월 기준 91.19% 이행·SA 등급(4년 연속)을 받았습니다. 2024년 말 기준으로는 295개 중 178개(60.3%)가 완료되거나 이행 후 계속추진 중으로 보고됐습니다(경기도 공보 2025-07-07). 경기도 도정혁신위원회(2025-07-07) 22개 홍보과제에 포함되어 추진 중입니다. 2026-12-21 경기도는 한파·폭설 피해도 기후보험이 보장한다며, 한랭질환 진단 시 연 1회 15만 원의 진단비, 기상특보 발령일에 빙판길 낙상 등으로 4주 이상 상해 진단을 받으면 사고위로금 30만 원(기후취약계층은 2주 이상), 응급실 내원비 10만 원을 지급한다고 밝혔습니다. 지난해 12월부터 올해 3월까지 한랭질환 진단비 267건·기후재해 사고위로금 407건 등 총 674건에 1억 4,880만 원이 지급됐습니다. 2026-12-27 경기도는 2027년 새해 달라지는 생활정책을 통해 ‘경기 기후보장지원’(기후보험)의 진단비를 15만 원에서 20만 원으로 올리고 사망보장에 특정감염병 10종을 추가하며, 방문건강관리 대상자·임산부 입원비 지원을 5일에서 10일로 확대한다고 밝혔습니다.",
   "timeline": [
    {
     "date": "2022-12-01",
@@ -274,6 +286,12 @@
     "kind": "행정",
     "title": "경기도, 한파·폭설 피해도 기후보험 보장 — 진단비 15만 원·사고위로금 30만 원",
     "desc": "한랭질환 진단비 연 1회 15만 원 · 기상특보 시 4주 이상 상해 사고위로금 30만 원(취약계층 2주) · 응급실 내원비 10만 원"
+   },
+   {
+    "date": "2026-12-27",
+    "kind": "행정",
+    "title": "2027년 경기 기후보장지원 확대 — 진단비 15만→20만 원·사망보장 특정감염병 10종 추가",
+    "desc": "4월 11일부터 온열·한랭질환 진단비 15만→20만 원 · 사망보장 300만 원에 특정감염병 10종 추가 · 방문건강관리사업 대상자·임산부 온열·한랭질환 입원비 지원 5→10일 · 기후재해·특정감염병 입원 시 하루 10만 원 최대 10일 · 경기도 보도자료 2026-12-27"
    }
   ],
   "sources": [
@@ -294,9 +312,15 @@
     "label": "경기도 보도자료 — 경기도, 한파·폭설 피해도 기후보험 보장… 진단비 15만 원, 사고위로금 30만 원 (2026-12-21)",
     "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72323",
     "note": "경기도 공보 · 2026-12-21 · 환경보건안전과"
+   },
+   {
+    "type": "보도자료",
+    "label": "경기도 뉴스포털 보도자료 — 2027년 새해, 경기도 생활정책 이렇게 달라집니다 (2026-12-27)",
+    "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=S017&number=72384",
+    "note": "2026-12-27 · 기획담당관 · 2027년 주요 행정제도·정책 7개 분야"
    }
   ],
-  "updated": "2026-12-21",
+  "updated": "2026-12-27",
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
@@ -774,7 +798,7 @@
   "summary": "추미애 경기도지사 민선9기 정책과제(공정·혁신·포용). 노동감독관 직무집행법 시행에 맞춰 170명 규모 지방노동감독관을 도입·운영",
   "pledgeText": "노동감독관 직무집행법 시행에 맞춰 170명 규모 지방노동감독관을 도입·운영",
   "pledgeCite": "추미애 경기도지사 공약·공정·혁신·포용 경기준비위원회 백서(2026-08-20)",
-  "reason": "추미애 경기도지사의 민선 9기 공약실천계획은 2026년 12월 18일 현재 경기도 열린도지사실 공약사항 및 추진현황 페이지에서 \"공약실천계획을 수립하고 있습니다\"로 안내되어 있습니다. 공정·혁신·포용 경기준비위원회 백서(2026-08-20 공개, 86개 정책 제안)에 관련 과제가 포함되어 있습니다. 경기도 공보(2026-07-02)에서 170명 규모 지방노동감독관 충원 절차 착수를 공식 발표했고, 경기도 공보(2026-11-25)에서 12월 8일부터 사업장 125곳 우선 감독 착수를 보도했습니다. 경기도 열린도지사실은 2026-12-08 지방노동감독관 9명 임명 및 화성시 제조업 현장점검을 공개했습니다. 추미애 지사의 대표 공약으로 공식 보도자료를 통해 추진 기록이 확인됩니다.",
+  "reason": "추미애 경기도지사의 민선 9기 공약실천계획은 2026년 12월 18일 현재 경기도 열린도지사실 공약사항 및 추진현황 페이지에서 \"공약실천계획을 수립하고 있습니다\"로 안내되어 있습니다. 공정·혁신·포용 경기준비위원회 백서(2026-08-20 공개, 86개 정책 제안)에 관련 과제가 포함되어 있습니다. 경기도 공보(2026-07-02)에서 170명 규모 지방노동감독관 충원 절차 착수를 공식 발표했고, 경기도 공보(2026-11-25)에서 12월 8일부터 사업장 125곳 우선 감독 착수를 보도했습니다. 경기도 열린도지사실은 2026-12-08 지방노동감독관 9명 임명 및 화성시 제조업 현장점검을 공개했습니다. 추미애 지사의 대표 공약으로 공식 보도자료를 통해 추진 기록이 확인됩니다. 2026-12-27 경기도는 2027년 30인 미만 사업장과 공사금액 30억 원 미만 건설현장을 대상으로 노동감독을 실시한다고 밝혔습니다.",
   "timeline": [
    {
     "date": "2026-07-02",
@@ -793,6 +817,12 @@
     "kind": "사업",
     "title": "노동감독관 직무집행법 시행 · 지방노동감독관 9명 임명",
     "desc": "화성시 제조업 현장 산업안전 실태 점검"
+   },
+   {
+    "date": "2026-12-27",
+    "kind": "행정",
+    "title": "2027년 소규모 사업장 노동감독 시행 — 30인 미만 사업장·공사금액 30억 원 미만 건설현장",
+    "desc": "30인 미만 사업장·공사금액 30억 원 미만 건설현장 대상 노동감독 실시 · 노동관계법령 준수 여부·산업재해 예방 현장 감독 · 경기도 보도자료 2026-12-27"
    }
   ],
   "sources": [
@@ -819,9 +849,15 @@
     "label": "추미애 경기도지사 활동 — 신임 지방노동감독관 임명식(2026-12-08)",
     "url": "https://www.gg.go.kr/governor/user/governor/TB00000026/BR00000117?currentPage=1",
     "note": "지방노동감독관 9명 임명"
+   },
+   {
+    "type": "보도자료",
+    "label": "경기도 뉴스포털 보도자료 — 2027년 새해, 경기도 생활정책 이렇게 달라집니다 (2026-12-27)",
+    "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=S017&number=72384",
+    "note": "2026-12-27 · 기획담당관 · 2027년 주요 행정제도·정책 7개 분야"
    }
   ],
-  "updated": "2026-12-18",
+  "updated": "2026-12-27",
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
@@ -1558,12 +1594,12 @@
   "field": "교통·인프라",
   "status": "unverified",
   "method": "공약",
-  "official": "민선 9기 당선인 공약 등록 (2026-06-03) · 2026-12-24 경기도 연말 결산: ‘경기도형 주택공급 전략’ 제안 · 개별 추진실적 공식 확인 전",
+  "official": "민선 9기 당선인 공약 등록 (2026-06-03) · 2026-12-24 경기도 연말 결산: ‘경기도형 주택공급 전략’ 제안 · 2026-12-27 경기 안심 부동산 2027년 월세·매매 확대 발표 · 개별 추진실적 공식 확인 전",
   "title": "교통생활권 주거",
   "summary": "추미애 경기도지사 당선인의 민선 9기 5대 대표 공약 — 쾌적하고 편리한 주거환경 조성",
   "pledgeText": "교통생활권 주거 — □ 목 표 ○ 쾌적하고 편리한 주거환경 조성 - 주거비, 출퇴근 부담을 줄일 수 있는 역세권, 공공택지 등에 주택 공급 - 1기 신도시, 원도심 및 주거 취약지역의 주거환경 개선 □ 이행방법 ○ 청년·신혼부부 역세권 주거 확대 - 역세권 중심으로 출퇴근이 편리한 입지에 공공(임대)주택 집중 공급 ○ 공공주택 공급 확대 - 3기 신도시 등 공공택지 중심의 주택 적기공급으로 안정적 주거기반 확립 ○ 역세권 중심 생활권 구축 - 역세권을 일자리·돌봄·생활 서비스가 집약된 복합 생활거점으로 조성 ○ 1기 신도시 재건축 신속 추진 - 선도지구(15곳) 인허가 절차의 신속 추진을 지원하고, 후속지구도 신속히 사업이 진행되도록 사업 착수 초기 단계부터 사전자문과 행정 지원 제공 ○ 정비사업 공공지원 강화 - 정비사업 코디네이터(신설)와 도·시·군 합동조사단을 파견해 사업 정상화 지원 ○ 공공주도 취약지역 정비사업 - 사업성과 추진 동력이 부족한 노후·열악 지역에서 공공주도 재개발사업, 도심 공공주택 복합사업 등을 통해 공공 주도 정비사업 적극 추진 □ 이행기간 ○ 2026년~2027년, 전담조직 구성 및 실태조사, 사업계획 수립 - 공공택지 주택사업 및 정비사업, 모니터링 및 애로사항 해소 지원 - 공공주도 정비사업, 시범사업 후보지 발굴 및 시군 협력체계 구축 ○ 2028년~2030년, 사업 진행에 대한 모니터링 및 행정지원 □ 재원조달방안 등 ○ 2026년의 경우 기존 예산의 조정 또는 추가경정예산 편성을 통해 추진 ○ 2027년부터 주택도시보증공사(HUG) 재정지원 확보, 시·군과의 분담, 경기 주택도시공사(GH) 공사채 발행 및 리츠 등 민간자본 활용해 조달",
   "pledgeCite": "추미애 경기도지사 당선인 공약(2026, 중앙선거관리위원회 정책·공약마당)",
-  "reason": "2026-06-03 제9회 전국동시지방선거에서 추미애 경기도지사 당선인이 중앙선거관리위원회 정책·공약마당에 제출한 민선 9기 5대 대표 공약 중 하나입니다. 2026-12-21 현재 이 공약의 개별 이행 판정·추진실적을 확인하지 못해 ‘진전 근거 확인 전’으로 분류합니다. 2026-12-24 경기도 연말 결산 브리핑에서 경기도는 ‘경기도형 주택공급 전략’을 제안하고 전세사기 예방 서비스 ‘경기 안심 부동산’을 전국 최초로 개발(12월 1일부터 네이버부동산에서 참여 중개사무소 확인, 2027년 정식 운영)했다고 밝혔습니다. 민선 9기 공약 실천계획은 2027년 상반기 확정 예정으로, 개별 공약 이행 판정은 실천계획 확정 후 확인합니다.",
+  "reason": "2026-06-03 제9회 전국동시지방선거에서 추미애 경기도지사 당선인이 중앙선거관리위원회 정책·공약마당에 제출한 민선 9기 5대 대표 공약 중 하나입니다. 2026-12-21 현재 이 공약의 개별 이행 판정·추진실적을 확인하지 못해 ‘진전 근거 확인 전’으로 분류합니다. 2026-12-24 경기도 연말 결산 브리핑에서 경기도는 ‘경기도형 주택공급 전략’을 제안하고 전세사기 예방 서비스 ‘경기 안심 부동산’을 전국 최초로 개발(12월 1일부터 네이버부동산에서 참여 중개사무소 확인, 2027년 정식 운영)했다고 밝혔습니다. 민선 9기 공약 실천계획은 2027년 상반기 확정 예정으로, 개별 공약 이행 판정은 실천계획 확정 후 확인합니다. 2026-12-27 경기도는 2027년부터 ‘경기 안심 부동산’ AI 권리분석을 월세·매매까지 확대해 본격 운영한다고 밝혔습니다(개별 공약 판정은 확인 전).",
   "timeline": [
    {
     "date": "2026-06-03",
@@ -1576,6 +1612,12 @@
     "kind": "보도자료",
     "title": "경기도 민선 9기 출범 첫해 주거 분야 — ‘경기도형 주택공급 전략’ 제안·경기 안심 부동산",
     "desc": "‘경기도형 주택공급 전략’ 제안 · 전세사기 예방 ‘경기 안심 부동산’ 전국 최초 개발(9-15 출범, 12-01 네이버부동산 제휴, 2027년 정식 운영) · 공약 실천계획은 2027년 상반기 확정 예정"
+   },
+   {
+    "date": "2026-12-27",
+    "kind": "행정",
+    "title": "2027년 ‘경기 안심 부동산’ 본격 운영 — AI 권리분석 월세·매매까지 확대",
+    "desc": "전세 중심 시범운영 AI 권리분석을 월세·매매로 확대 · 참여 공인중개사무소에서 요청 시 계약 전 권리분석 보고서 카카오톡 무료 제공 · 계약 후 등기사항 변경 알림 · 경기도 보도자료 2026-12-27"
    }
   ],
   "sources": [
@@ -1602,9 +1644,15 @@
     "label": "경기도 뉴스포털 — (연말 결산) 민선 9기 경기도 출범 첫 해, 재정의 틀 바꾸고 미래산업·민생·균형발전 새 길 열다",
     "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&keyword=&number=72372&page=1&period_1=&period_2=&search=0&subject_Code=BO01",
     "note": "2026-12-24 · 기획담당관 (경기도 뉴스포털 보도자료 69336)"
+   },
+   {
+    "type": "보도자료",
+    "label": "경기도 뉴스포털 보도자료 — 2027년 새해, 경기도 생활정책 이렇게 달라집니다 (2026-12-27)",
+    "url": "https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=S017&number=72384",
+    "note": "2026-12-27 · 기획담당관 · 2027년 주요 행정제도·정책 7개 분야"
    }
   ],
-  "updated": "2026-12-25",
+  "updated": "2026-12-27",
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
@@ -1853,8 +1901,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -1906,8 +1954,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -1959,8 +2007,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2013,7 +2061,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2065,8 +2113,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2119,7 +2167,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2171,8 +2219,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2224,8 +2272,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2277,8 +2325,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2330,8 +2378,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2383,8 +2431,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2436,8 +2484,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2489,8 +2537,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2542,8 +2590,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2595,8 +2643,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2648,8 +2696,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2701,8 +2749,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2754,8 +2802,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2807,8 +2855,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2860,8 +2908,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2913,8 +2961,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -2966,8 +3014,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3019,8 +3067,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3072,8 +3120,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3125,8 +3173,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3178,8 +3226,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3231,8 +3279,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3284,8 +3332,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3337,8 +3385,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3390,8 +3438,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3443,8 +3491,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3496,8 +3544,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3549,8 +3597,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3602,8 +3650,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3655,8 +3703,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3709,7 +3757,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3761,8 +3809,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3815,7 +3863,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3868,7 +3916,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3920,8 +3968,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -3973,8 +4021,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4026,8 +4074,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4079,8 +4127,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4133,7 +4181,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4185,8 +4233,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4238,8 +4286,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4291,8 +4339,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4344,8 +4392,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4398,7 +4446,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4450,8 +4498,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4503,8 +4551,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4556,8 +4604,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4609,8 +4657,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4662,8 +4710,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4715,8 +4763,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4768,8 +4816,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4821,8 +4869,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4874,8 +4922,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4927,8 +4975,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -4980,8 +5028,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5033,8 +5081,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5086,8 +5134,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5140,7 +5188,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5192,8 +5240,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5245,8 +5293,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5298,8 +5346,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5351,8 +5399,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5404,8 +5452,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5457,8 +5505,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5510,8 +5558,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5563,8 +5611,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5616,8 +5664,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5669,8 +5717,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5722,8 +5770,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5775,8 +5823,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5828,8 +5876,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5881,8 +5929,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5934,8 +5982,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -5987,8 +6035,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6040,8 +6088,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6094,7 +6142,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6146,8 +6194,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6199,8 +6247,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6252,8 +6300,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6305,8 +6353,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6358,8 +6406,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6411,8 +6459,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6464,8 +6512,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6517,8 +6565,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6571,7 +6619,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "국가·광역 핵심 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6623,8 +6671,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6676,8 +6724,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6729,8 +6777,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6782,8 +6830,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6835,8 +6883,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6888,8 +6936,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6941,8 +6989,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -6994,8 +7042,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7047,8 +7095,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7100,8 +7148,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7154,7 +7202,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7206,8 +7254,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7259,8 +7307,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7312,8 +7360,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7365,8 +7413,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7418,8 +7466,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7471,8 +7519,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7524,8 +7572,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7577,8 +7625,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7630,8 +7678,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7683,8 +7731,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7736,8 +7784,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7789,8 +7837,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7842,8 +7890,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7895,8 +7943,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -7949,7 +7997,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8001,8 +8049,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8054,8 +8102,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8107,8 +8155,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8160,8 +8208,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8214,7 +8262,7 @@
   ],
   "updated": "2026-12-18",
   "weight": 3,
-  "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8266,8 +8314,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8319,8 +8367,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8372,8 +8420,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 1,
-  "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },
@@ -8425,8 +8473,8 @@
    }
   ],
   "updated": "2026-12-18",
-  "weight": 2,
-  "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
+  "weight": 3,
+  "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
   "originNote": ""
  },

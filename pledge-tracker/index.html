@@ -817,7 +817,7 @@
       <p class="qs-line" id="qsLine">공약 데이터를 불러오는 중…</p>
       <div class="qs-split" aria-hidden="true"><span class="qs-verified" id="qsVerifiedBar" style="width:0%"></span><span class="qs-unverified" id="qsUnverifiedBar" style="width:100%"></span></div>
       <div class="qs-legend" id="qsLegend"></div>
-      <div class="qs-jump" id="qsJump" role="group" aria-label="상태별로 바로 보기"></div>
+      <div class="qs-jump" id="qsJump" role="group" aria-label="상태·가중치별로 바로 보기"></div>
       <p class="qs-note" id="qsNote"></p>
     </div>
 
@@ -845,12 +845,12 @@
       </div>
       <div class="kpi-card" id="kpiWeightedCard" style="--kpi-accent:var(--gold-dark)">
         <div class="kpi-label">핵심·규모 가중 이행률
-          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치: ⭐ 핵심 대표 공약 ×3 · 💰 중대형 사업 ×2 · 일반 공약 ×1">i</button>
+          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치(전 직책 동일 기준): ⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 ×3 · 💰 시설·예산·법률 등 중대형 ×2 · 일반 ×1">i</button>
         </div>
         <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiWeightedNum">0.0</span><span class="kpi-unit">%</span></div>
         <div class="kpi-count" id="kpiWeightedCount">0 / 0점</div>
-        <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 공식 확인 가중치 합 × 100 · ⭐ 대표 ×3 · 💰 중대형 ×2 · 일반 ×1</div>
+        <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 공식 확인 가중치 합 × 100 · ⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1 (전 직책 동일)</div>
         <div class="kpi-subline" id="kpiWeightedSub">전체 기준 —</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiWeightedBar" style="width:0%"></span></div>
       </div>
@@ -890,7 +890,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-26 · 전국 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-27 · 전국 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -1077,7 +1077,7 @@
         <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-26 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2026-12-27 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1288,7 +1288,7 @@
 (function(){
   'use strict';
 
-  var TODAY = '2026-12-26';
+  var TODAY = '2026-12-27';
   var STORE_KEY = 'pledge-check-kr:reports:v1';
 
   /* ==================== 판정 기준 (6단계) ==================== */
@@ -2297,7 +2297,7 @@
 
   /* ==================== 유틸 ==================== */
   var PAGE_SIZE = 12;
-  var state = { region: 'all', subRegion: 'all', position: 'all', field: 'all', q: '', status: 'all', origin: 'all', sort: 'recent', limit: PAGE_SIZE, person: '' };
+  var state = { region: 'all', subRegion: 'all', position: 'all', field: 'all', q: '', status: 'all', origin: 'all', weight: 'all', sort: 'recent', limit: PAGE_SIZE, person: '' };
   /* 내 지역 인증(프로토타입): localStorage에 저장되는 지역 id (seoul · namyangju · guri · gyeonggi) */
   var LOCAL_KEY = 'pledge-check-kr:local-region:v1';
   function $(sel, root){ return (root || document).querySelector(sel); }
@@ -2549,6 +2549,7 @@
     state.field = 'all';
     state.q = '';
     state.status = 'all';
+    state.weight = 'all';
     state.sort = 'local';
     state.limit = PAGE_SIZE;
     var fs = $('#fieldSelect'); if(fs) fs.value = 'all';
@@ -2745,7 +2746,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-26 오늘의 1문';
+    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-27 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
@@ -2957,6 +2958,7 @@
     if(state.position !== 'all' && p.position !== state.position) return false;
     if(state.person && politicianKey(p) !== state.person) return false;
     if(state.field !== 'all' && p.field !== state.field) return false;
+    if(state.weight !== 'all' && String(p.weight || 1) !== state.weight) return false;
     if(!ignoreOrigin && !matchesOrigin(p)) return false;
     return matchesQuery(p);
   }
@@ -2984,6 +2986,7 @@
     if(skip.indexOf('position') < 0 && state.position !== 'all' && p.position !== state.position) return false;
     if(skip.indexOf('person') < 0 && state.person && politicianKey(p) !== state.person) return false;
     if(skip.indexOf('field') < 0 && state.field !== 'all' && p.field !== state.field) return false;
+    if(skip.indexOf('weight') < 0 && state.weight !== 'all' && String(p.weight || 1) !== state.weight) return false;
     if(skip.indexOf('status') < 0 && state.status !== 'all' && p.status !== state.status) return false;
     if(skip.indexOf('origin') < 0 && !matchesOrigin(p)) return false;
     if(skip.indexOf('q') < 0 && !matchesQuery(p)) return false;
@@ -3162,6 +3165,7 @@
     if(state.person) parts.push('인물: ' + state.person);
     parts.push('분야: ' + (state.field === 'all' ? '전체' : state.field));
     if(state.origin !== 'all'){ for(var oi = 0; oi < ORIGIN_FILTERS.length; oi++){ if(ORIGIN_FILTERS[oi].id === state.origin){ parts.push('공약 성격: ' + ORIGIN_FILTERS[oi].label); break; } } }
+    if(state.weight !== 'all') parts.push('중요도: ' + (state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)')));
     if(state.status !== 'all') parts.push('상태: ' + statusOf(state.status).label);
     if(state.q.trim()) parts.push('검색: “' + state.q.trim() + '”');
     $('#scopeText').textContent = parts.join(' · ');
@@ -3409,6 +3413,14 @@
       if(k.counts.ongoing) jb += jbtn('ongoing', '추진 중', k.counts.ongoing);
       if(k.counts.partial) jb += jbtn('partial', '부분 이행', k.counts.partial);
       if(k.counts.done) jb += jbtn('done', '이행 완료', k.counts.done);
+      var w3n = 0, w2n = 0;
+      base.forEach(function(p){ if(p.weight === 3) w3n++; else if(p.weight === 2) w2n++; });
+      function wbtn(id, label, cnt){
+        var on = state.weight === id;
+        return '<button type="button" class="qs-jump-btn' + (on ? ' is-on' : '') + '" data-wjump="' + id + '" aria-pressed="' + on + '">' + label + ' ' + cnt.toLocaleString() + '건만 보기</button>';
+      }
+      if(w3n) jb += wbtn('3', '⭐ 핵심 대표공약 ×3', w3n);
+      if(w2n) jb += wbtn('2', '💰 중대형 ×2', w2n);
       jumpEl.innerHTML = jb;
       jumpEl.hidden = !jb;
     }
@@ -3417,6 +3429,7 @@
       if(!k.verified) msg += '아직 공식 근거가 확인된 공약이 없어 이행률을 계산할 수 없습니다. ';
       msg += '‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 이행률은 공식 확인 공약 기준으로 계산하며, 전체 공약 대비 수치와 확인율을 함께 표시합니다.';
       if(cov.note) msg += ' ' + cov.note;
+      msg += ' 중요도 가중치(⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1)는 모든 직책에 동일한 기준으로 적용합니다.';
       note.textContent = msg;
     }
   }
@@ -3433,6 +3446,7 @@
     if(state.person) add('who', state.person);
     if(state.status !== 'all') add('status', state.status);
     if(state.origin !== 'all') add('origin', state.origin);
+    if(state.weight !== 'all') add('weight', state.weight);
     if(state.field !== 'all') add('field', state.field);
     if(state.q && state.q.trim()) add('q', state.q.trim());
     if(state.sort && state.sort !== 'recent' && state.sort !== 'local') add('sort', state.sort);
@@ -3460,6 +3474,7 @@
     if(state.person) parts.push(state.person);
     if(state.status !== 'all') parts.push(statusOf(state.status).label);
     if(state.origin !== 'all'){ for(var i = 0; i < ORIGIN_FILTERS.length; i++){ if(ORIGIN_FILTERS[i].id === state.origin){ parts.push(ORIGIN_FILTERS[i].label.replace(/^\S+\s+/, '')); break; } } }
+    if(state.weight !== 'all') parts.push(state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)'));
     if(state.field !== 'all') parts.push(state.field);
     if(state.q.trim()) parts.push('‘' + state.q.trim() + '’ 검색');
     return parts.length ? parts.join(' · ') : '전체';
@@ -3538,6 +3553,7 @@
     var who = sp.get('who'); if(who) out.who = who;
     var st = sp.get('status'); if(st && STATUS_MAP[st]) out.status = st;
     var og = sp.get('origin'); if(og && og !== 'all'){ for(var j = 0; j < ORIGIN_FILTERS.length; j++){ if(ORIGIN_FILTERS[j].id === og){ out.origin = og; break; } } }
+    var wg = sp.get('weight'); if(wg && ['3','2','1'].indexOf(wg) >= 0) out.weight = wg;
     var fd = sp.get('field'); if(fd && FIELDS.indexOf(fd) >= 0) out.field = fd;
     var q = sp.get('q'); if(q) out.q = q;
     var so = sp.get('sort'); if(so && ['local','recent','status','title'].indexOf(so) >= 0) out.sort = so;
@@ -3602,6 +3618,7 @@
     if(state.q.trim()) chips.push(['q', '검색: “' + state.q.trim() + '”']);
     if(state.status !== 'all') chips.push(['status', '상태: ' + statusOf(state.status).label]);
     if(state.origin !== 'all'){ for(var oi = 0; oi < ORIGIN_FILTERS.length; oi++){ if(ORIGIN_FILTERS[oi].id === state.origin){ chips.push(['origin', '공약 성격: ' + ORIGIN_FILTERS[oi].label]); break; } } }
+    if(state.weight !== 'all') chips.push(['weight', '중요도: ' + (state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)'))]);
     var el = $('#activeChips');
     if(!chips.length){ el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false;
@@ -3611,7 +3628,7 @@
   }
 
   function updateResetButton(){
-    var active = state.region !== 'all' || state.subRegion !== 'all' || state.position !== 'all' || !!state.person || state.field !== 'all' || state.q.trim() !== '' || state.status !== 'all' || state.origin !== 'all';
+    var active = state.region !== 'all' || state.subRegion !== 'all' || state.position !== 'all' || !!state.person || state.field !== 'all' || state.q.trim() !== '' || state.status !== 'all' || state.origin !== 'all' || state.weight !== 'all';
     $('#btnReset').disabled = !active;
   }
 
@@ -3659,6 +3676,11 @@
     state.limit = PAGE_SIZE;
     render();
   }
+  function toggleWeight(id){
+    state.weight = (state.weight === id) ? 'all' : id;
+    state.limit = PAGE_SIZE;
+    render();
+  }
   function clearFilter(k){
     if(k === 'region'){ state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.person = ''; loadAllInBackground(); }
     else if(k === 'subRegion'){ state.subRegion = 'all'; state.position = 'all'; }
@@ -3668,11 +3690,12 @@
     else if(k === 'q'){ state.q = ''; $('#searchInput').value = ''; }
     else if(k === 'status') state.status = 'all';
     else if(k === 'origin') state.origin = 'all';
+    else if(k === 'weight') state.weight = 'all';
     state.limit = PAGE_SIZE;
     render();
   }
   function resetFilters(){
-    state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.person = ''; state.field = 'all'; state.q = ''; state.status = 'all'; state.origin = 'all'; state.limit = PAGE_SIZE;
+    state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.person = ''; state.field = 'all'; state.q = ''; state.status = 'all'; state.origin = 'all'; state.weight = 'all'; state.limit = PAGE_SIZE;
     $('#fieldSelect').value = 'all';
     $('#searchInput').value = '';
     loadAllInBackground();
@@ -3709,11 +3732,11 @@
         '<span class="src-type src-report">공약관리카드·평가보고서</span><span>정부 국정과제·남양주시·경기도·구리시 공개 공약 자료</span>' +
         '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-26 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
-      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-26입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
+      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-27 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-27입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
       '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
       '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
-      '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1)</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표 공약·대통령 국정과제 핵심·대규모 광역 교통망=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반·단기 행정 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. 가중치는 공약 제목 키워드 기반 규칙으로 자동 분류하며(⭐ 대표공약·국가전략 사업 키워드, 💰 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다.</p>' +
+      '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(⭐ 대규모 광역 교통망·국가전략 사업 키워드, 💰 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘⭐ 핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
       '<p class="crit-foot"><strong>공약 성격 구분(🆕 신규 · 🔄 기존 진행 사업 · 🏛️ 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘🔄 기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘🏛️ 국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘🆕 신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘📜 이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
   }
 
@@ -4941,8 +4964,9 @@
     document.addEventListener('click', function(e){
       var t = e.target;
       var b = (t && t.closest) ? t.closest('[data-qjump]') : null;
-      if(!b) return;
-      toggleStatus(b.getAttribute('data-qjump'));
+      if(b){ toggleStatus(b.getAttribute('data-qjump')); return; }
+      var wb = (t && t.closest) ? t.closest('[data-wjump]') : null;
+      if(wb){ toggleWeight(wb.getAttribute('data-wjump')); return; }
     });
     var regionSel = $('#regionSelect');
     if(regionSel) regionSel.addEventListener('change', function(e){
@@ -5132,7 +5156,7 @@
           var name = fl.getAttribute('data-pol-filter');
           closeModal('politicianModal');
           closeModal('detailModal');
-          state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.status = 'all'; state.origin = 'all'; state.q = ''; state.person = name; state.limit = PAGE_SIZE;
+          state.region = 'all'; state.subRegion = 'all'; state.position = 'all'; state.field = 'all'; state.status = 'all'; state.origin = 'all'; state.weight = 'all'; state.q = ''; state.person = name; state.limit = PAGE_SIZE;
           var fs = $('#fieldSelect'); if(fs) fs.value = 'all';
           var si = $('#searchInput'); if(si) si.value = '';
           loadAllInBackground();
@@ -5156,7 +5180,7 @@
     var clB = $('#btnCopyLink'); if(clB) clB.addEventListener('click', function(){ copyText(buildShareUrl(true), '현재 조건의 공유 링크를 복사했습니다.'); });
     var csB = $('#btnCopySummary'); if(csB) csB.addEventListener('click', function(){ copyText(buildShareSummary(), '한 줄 요약 문구를 복사했습니다.'); });
     var kwBtn = $('#kpiWeightedInfoBtn');
-    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 공식 확인 공약 가중치 합 × 100 — ⭐ 대표 공약 ×3 · 💰 중대형 ×2 · 일반 ×1. 확인 전 공약은 분모에서 제외합니다.'); });
+    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 공식 확인 공약 가중치 합 × 100 — ⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1 (전 직책 동일 기준). 확인 전 공약은 분모에서 제외합니다.'); });
     $('#kpiInfoBtn').addEventListener('click', function(){
       toast('공식 확인 공약 기준 종합 이행률 = (이행 완료×1 + 부분 이행×0.5) ÷ 공식 확인 공약(진전 근거 확인 전 제외) × 100 — 부분 이행은 절반만 인정해 합산합니다. 확인 전 공약은 미이행이 아닙니다.');
     });
@@ -5428,6 +5452,7 @@
     if(u0.who) state.person = u0.who;
     if(u0.status) state.status = u0.status;
     if(u0.origin) state.origin = u0.origin;
+    if(u0.weight) state.weight = u0.weight;
     if(u0.field) state.field = u0.field;
     if(u0.q){ state.q = u0.q; var si0 = $('#searchInput'); if(si0) si0.value = u0.q; }
     if(u0.sort) state.sort = u0.sort;
