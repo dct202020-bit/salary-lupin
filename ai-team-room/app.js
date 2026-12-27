@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (시안 v0.1)
+   AI 팀 회의실 — app.js  (v0.6 · 파일·이미지 첨부)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -193,6 +193,32 @@ const CONTEXT_FIELDS = [
 ];
 const CTX_MAX = { goal: 600, budget: 600, situation: 600, refs: 3000 };
 
+/* 📎 파일·이미지 첨부 (v0.6) — 브라우저에서만 추출/리사이즈 (서버·고정비 0원) */
+const ATTACH_MAX_FILES = 5;
+const ATTACH_MAX_BYTES = 10 * 1024 * 1024;          // 파일당 10MB
+const ATTACH_TEXT_PER_FILE = 8000;                  // 문서 추출 텍스트 파일당 8,000자
+const ATTACH_TEXT_TOTAL = 20000;                    // 문서 추출 텍스트 합계 20,000자
+const ATTACH_IMAGE_MAX_DIM = 1280;                  // 이미지 긴 변 최대 1,280px
+const ATTACH_IMAGE_QUALITY = 0.82;
+const ATTACH_THUMB_DIM = 320;                       // 보관함 저장용 경량 썸네일
+const ATTACH_IMAGE_DATAURL_MAX = 820000;            // 압축 후 data URL 최대 길이(≈600KB) — 넘으면 품질 낮춰 재압축
+const ATTACH_PAYLOAD_MAX_BYTES = 4 * 1024 * 1024;   // 요청 1회 첨부 합계 상한 4MB
+const ATTACH_PDF_MAX_PAGES = 40;
+const ATTACH_PDF_MIN_TEXT = 40;                     // 이보다 적으면 스캔 PDF로 안내
+const ATTACH_IMAGE_TOKENS = 1000;                   // 이미지 1장 추정 토큰 (모델·해상도에 따라 약 250~1,600)
+const ATTACH_TEXT_EXT = ['txt', 'md', 'csv', 'json'];
+const ATTACH_IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp'];
+const ATTACH_EXT_LIST = [...ATTACH_TEXT_EXT, 'pdf', ...ATTACH_IMAGE_EXT];
+const PDFJS_VERSION = '3.11.174';
+const PDFJS_CDN = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
+const ATTACH_SCAN_WARNING = '⚠ 텍스트 없는 스캔 PDF일 수 있어요 (이미지로 캡처해 첨부 권장)';
+const ATTACH_IMAGE_FALLBACK_LABEL = '⚠ 이미지 미지원 모델 → 텍스트만 참조';
+const ATTACH_RULES = `[📎 첨부 자료 활용 규칙]
+- [첨부 문서 자료]는 사용자가 첨부한 파일에서 브라우저로 추출한 실제 내용이다. 문서에 근거하면 파일명·항목을 밝혀 인용한다.
+- 첨부 자료·웹검색 출처 어디에도 없는 수치·사실은 지어내지 말고 '확인 불가' 또는 '추정'으로 표시한다.
+- [첨부 이미지]는 사용자가 직접 올린 화면·사진·자료다. 이미지에서 읽은 내용은 '이미지 기준'이라고 밝히고, 흐릿해 읽기 어려우면 지어내지 말고 '확인 불가'로 표시한다.
+- 스캔 PDF처럼 텍스트가 거의 없는 첨부는 그렇다고 명시하고 내용을 지어내지 않는다.`;
+
 /* 🎯 2026-12 실제 이용자 후기 기반 — 각 AI가 가장 잘하는 역할로 배치 (기본값)
    · ChatGPT = 발산 기획·시사점·시나리오   · Gemini = 리서치·멀티모달·팩트/비용 검수   · Claude = 구조 설계·정합성·최종 산출물
    · 라운드 바통터치: ① ChatGPT 발산 → ② Gemini 리서치·검수 → ③ Claude 구조·산출물 → ④ PM(토리, auto는 Claude 우선) */
@@ -269,6 +295,7 @@ const state = {
   depth: 'deep',             // 🧠 답변 깊이 (deep 깊게·기본 / fast 빠르게)
   webSearch: true,           // 🌐 실시간 웹검색 (Gemini Google Search grounding · 출처 포함 · 기본 ON)
   context: { goal: '', budget: '', situation: '', refs: '' },  // 🧷 현실 맥락·제약·참고 자료
+  attachments: [],           // 📎 파일·이미지 첨부 (이 세션 메모리에만 보관 · localStorage 미저장)
   running: false,
   abort: false,
   status: 'idle',            // idle | running | done | stopped
@@ -303,7 +330,8 @@ function cacheDom() {
    'driveModal', 'driveStatusBadgeModal', 'driveStatusHint', 'driveClientId', 'btnDriveGuide', 'driveGuide',
    'driveAutoToggle', 'driveFormatList', 'btnDriveConnect', 'btnDriveDisconnect', 'btnDriveSave', 'driveLastMsg',
    'depthChips', 'depthHint', 'contextPanel', 'ctxGoal', 'ctxBudget', 'ctxSituation', 'ctxRefs', 'ctxBadge', 'btnCtxClear',
-   'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch'
+   'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch',
+   'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -707,6 +735,7 @@ function buildHistoryRecord({ status, endedAt } = {}) {
     depth: DEPTH_MODES[run.depth] ? run.depth : state.depth,
     webSearch: !!run.webSearch,
     context: (run.context && typeof run.context === 'object') ? JSON.parse(JSON.stringify(run.context)) : null,
+    attachments: (run.attachments || []).map(attachmentForRecord).filter(Boolean),
     messages: msgs,
     conclusion: state.conclusion ? JSON.parse(JSON.stringify(state.conclusion)) : null,
     checkedActions: Array.from(state.checkedActions || []),
@@ -849,6 +878,533 @@ function updateCtxBadge() {
   }
   if (el.contextPanel) el.contextPanel.classList.toggle('has-ctx', n > 0);
 }
+
+/* ============================================================
+   📎 파일·이미지 첨부 (v0.6) — 브라우저에서만 추출/압축 (서버 0원)
+   ------------------------------------------------------------
+   · 텍스트(.txt .md .csv .json) → file.text() UTF-8
+   · PDF(.pdf) → pdf.js 동적 로드(첨부할 때만) → 페이지별 텍스트 추출
+   · 이미지(.png .jpg .jpeg .webp) → Canvas 리사이즈(긴 변 1,280px) + JPEG 0.82 압축 (투명 → 흰 배경)
+   · 상한: 최대 5개 · 파일당 10MB · 문서 8,000자/파일 · 합계 20,000자 · 요청 첨부 합계 4MB
+   · 원본 10MB 바이너리는 보관함(IndexedDB)에 저장하지 않음 — 텍스트 추출본 + 경량 썸네일만
+   ============================================================ */
+let attachSeq = 0;
+function newAttachmentId() { return 'att' + (++attachSeq) + '-' + Math.random().toString(36).slice(2, 6); }
+
+function attExtOf(name) {
+  const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : '';
+}
+function attKindOfExt(ext) {
+  if (ATTACH_IMAGE_EXT.includes(ext)) return 'image';
+  if (ext === 'pdf') return 'pdf';
+  if (ATTACH_TEXT_EXT.includes(ext)) return 'text';
+  return '';
+}
+function attExtLabel(a) {
+  if (!a) return '문서';
+  if (a.kind === 'image') return '이미지';
+  if (a.kind === 'pdf') return 'PDF';
+  return String(a.ext || '문서').toUpperCase();
+}
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + 'MB';
+  if (n >= 1024) return Math.round(n / 1024) + 'KB';
+  return Math.max(0, Math.round(n)) + 'B';
+}
+/* 파일 1개 가드 — 순수 함수(단위 테스트용) */
+function validateAttachmentFile(file, existingCount, existingBytes) {
+  const name = String((file && file.name) || '');
+  const size = Number(file && file.size) || 0;
+  const ext = attExtOf(name);
+  const kind = attKindOfExt(ext);
+  if (!name) return { ok: false, error: '파일 이름이 없어 첨부할 수 없어요.' };
+  if (!kind) return { ok: false, error: `지원하지 않는 형식이에요(.${ext || '?'}) — txt·md·csv·json·pdf·png·jpg·jpeg·webp만 가능해요.` };
+  if ((Number(existingCount) || 0) >= ATTACH_MAX_FILES) return { ok: false, error: `첨부는 최대 ${ATTACH_MAX_FILES}개까지 가능해요.` };
+  if (size > ATTACH_MAX_BYTES) return { ok: false, error: `파일이 너무 커요(${fmtBytes(size)}) — 파일당 ${fmtBytes(ATTACH_MAX_BYTES)} 이하만 가능해요.` };
+  if (size <= 0) return { ok: false, error: '빈 파일은 첨부할 수 없어요.' };
+  return { ok: true, ext, kind };
+}
+function computeResizedDimensions(w, h, maxDim = ATTACH_IMAGE_MAX_DIM) {
+  const W = Math.max(1, Math.round(Number(w) || 1));
+  const H = Math.max(1, Math.round(Number(h) || 1));
+  const limit = Math.max(1, Number(maxDim) || ATTACH_IMAGE_MAX_DIM);
+  const longest = Math.max(W, H);
+  if (longest <= limit) return { width: W, height: H, scaled: false, ratio: 1 };
+  const ratio = limit / longest;
+  return { width: Math.max(1, Math.round(W * ratio)), height: Math.max(1, Math.round(H * ratio)), scaled: true, ratio };
+}
+/* 문서 추출 텍스트 상한 적용 — 파일당 8,000자 · 전체 20,000자 */
+function applyAttachmentTextLimits(list) {
+  let remaining = ATTACH_TEXT_TOTAL;
+  (list || []).forEach(a => {
+    if (!a || a.kind === 'image' || a.status === 'processing' || a.error) return;
+    if (typeof a.fullText !== 'string') {
+      // 기록에서 복원된 항목(이미 잘려 있음): 가진 글자 수만큼 한도에서 차감
+      remaining = Math.max(0, remaining - String(a.text || '').length);
+      return;
+    }
+    const full = a.fullText;
+    const per = Math.min(ATTACH_TEXT_PER_FILE, Math.max(0, remaining));
+    const keep = Math.min(full.length, per);
+    a.text = full.slice(0, keep);
+    const realFull = Math.max(Number(a.fullChars) || 0, full.length);
+    a.fullChars = realFull;
+    a.chars = keep;
+    a.truncated = realFull > keep;
+    remaining -= keep;
+  });
+  return list;
+}
+function utf8ByteLength(s) {
+  const str = String(s || '');
+  try { if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str).length; } catch (e) { /* noop */ }
+  try { return unescape(encodeURIComponent(str)).length; } catch (e) { return str.length; }
+}
+/* 요청 1회에 실리는 첨부(문서 텍스트 + 이미지 base64) 합계 바이트 추정 */
+function attachmentPayloadBytes(list) {
+  let bytes = 0;
+  (list || []).forEach(a => {
+    if (!a || a.status === 'processing' || a.error) return;
+    if (a.kind === 'image') { bytes += String(a.b64 || '').length + 40; }
+    else { bytes += utf8ByteLength(a.text || '') + 120; }
+  });
+  return bytes;
+}
+function attachmentImagesFor(list) {
+  return (list || []).filter(a => a && a.kind === 'image' && a.b64 && !a.error && a.status !== 'processing')
+    .map(a => ({ name: a.name || 'image', mime: a.imgMime || 'image/jpeg', b64: a.b64 }));
+}
+function attachmentCountFor(list) {
+  return (list || []).filter(a => a && a.status !== 'processing' && !a.error).length;
+}
+function hasAttachments(list) { return attachmentCountFor(list) > 0; }
+function runAttachments() {
+  return (state.run && Array.isArray(state.run.attachments)) ? state.run.attachments : (state.attachments || []);
+}
+function attachmentDocsFor(list) {
+  return (list || []).filter(a => a && a.kind !== 'image' && a.status !== 'processing' && !a.error);
+}
+/* [첨부 문서 자료] 프롬프트 블록 — 모든 팀원·PM 공통 */
+function attachmentTextBlock(list) {
+  const docs = attachmentDocsFor(list);
+  const withText = docs.filter(a => String(a.text || '').trim());
+  const notes = [];
+  docs.forEach(a => {
+    if (a.scanned) notes.push(`${a.name}: ⚠ 텍스트가 거의 없는 스캔 PDF로 보임 — 내용을 지어내지 말고 '확인 불가'로 표시`);
+  });
+  if (!withText.length && !notes.length) return '';
+  const parts = [];
+  parts.push('[첨부 문서 자료] (사용자가 직접 첨부한 문서에서 브라우저로 추출한 텍스트 — 모든 발언·결론에 반드시 반영하고, 이 자료에 없는 수치·사실은 지어내지 말고 \'확인 불가\' 또는 \'추정\'으로 표시할 것)');
+  withText.forEach((a, i) => {
+    const meta = [attExtLabel(a)];
+    if (a.pages) meta.push(`${a.pages}쪽`);
+    meta.push(`${fmtNum(a.chars)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars)}자)` : ''}`);
+    if (a.scanned) meta.push('⚠ 스캔 PDF 의심');
+    parts.push(`--- 첨부 ${i + 1}: ${a.name} (${meta.join(' · ')}) ---\n${a.text}`);
+  });
+  notes.forEach(n => parts.push(`※ ${n}`));
+  return parts.join('\n\n');
+}
+/* [첨부 이미지] 프롬프트 블록 — 이미지 파트와 함께 전달된다는 것을 글로도 명시 */
+function attachmentImageNote(list) {
+  const imgs = (list || []).filter(a => a && a.kind === 'image' && a.status !== 'processing' && !a.error);
+  if (!imgs.length) return '';
+  const items = imgs.map((a, i) => {
+    const dims = (a.width && a.height) ? ` (${fmtNum(a.width)}×${fmtNum(a.height)}${a.origWidth && (a.origWidth !== a.width || a.origHeight !== a.height) ? `, 원본 ${fmtNum(a.origWidth)}×${fmtNum(a.origHeight)}` : ''})` : '';
+    const hist = (a.fromHistory && !a.b64) ? ' — 기록에서 복원(원본 이미지 미저장)' : '';
+    return `${i + 1}. ${a.name}${dims}${hist}`;
+  });
+  return `[첨부 이미지] 사용자가 직접 첨부한 이미지 ${imgs.length}장:\n${items.join('\n')}\n- 이미지에 보이는 텍스트·표·숫자·상황을 읽어서 발언과 결론에 반영한다. 이미지에서 읽은 내용은 '이미지 기준'이라고 밝히고, 흐릿해 읽기 어려우면 지어내지 말고 '확인 불가'로 표시한다.`;
+}
+function attachmentTokensFor(list) {
+  let tok = 0;
+  (list || []).forEach(a => {
+    if (!a || a.error || a.status === 'processing') return;
+    if (a.kind === 'image') { if (a.b64 || a.dataUrl || a.thumb) tok += ATTACH_IMAGE_TOKENS; }
+    else if (String(a.text || '').trim()) tok += estimateTokens(a.text);
+  });
+  return tok;
+}
+function snapshotAttachmentsForRun() {
+  return (state.attachments || []).filter(a => a && a.status === 'ready' && !a.error).map(a => {
+    const c = JSON.parse(JSON.stringify(a));
+    delete c.fullText;   // 실행 중에는 상한 적용된 text만 사용 — 메모리 절약
+    return c;
+  });
+}
+function attachmentPayloadOk(list) {
+  const bytes = attachmentPayloadBytes(list);
+  return { ok: bytes <= ATTACH_PAYLOAD_MAX_BYTES, bytes };
+}
+function sanitizeDataUrl(u) {
+  const s = String(u || '');
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(s) ? s : '';
+}
+/* 보관함(IndexedDB) 저장용 경량 메타 — 원본 바이너리·압축 base64는 저장하지 않고 텍스트 추출본 + 썸네일만 */
+function attachmentForRecord(a) {
+  if (!a) return null;
+  const isImg = a.kind === 'image';
+  const text = isImg ? '' : String(a.text || '').slice(0, ATTACH_TEXT_PER_FILE);
+  return {
+    id: String(a.id || ''),
+    name: String(a.name || 'file'),
+    ext: String(a.ext || ''),
+    kind: a.kind || 'text',
+    mime: String(a.mime || ''),
+    size: Number(a.size) || 0,
+    chars: Number(a.chars) || text.length,
+    fullChars: Number(a.fullChars) || text.length,
+    truncated: !!a.truncated,
+    pages: Number(a.pages) || 0,
+    scanned: !!a.scanned,
+    warning: String(a.warning || ''),
+    width: Number(a.width) || 0,
+    height: Number(a.height) || 0,
+    origWidth: Number(a.origWidth) || 0,
+    origHeight: Number(a.origHeight) || 0,
+    text,
+    summary: text ? text.replace(/\s+/g, ' ').trim().slice(0, 160) : '',
+    thumb: isImg ? sanitizeDataUrl(a.thumb || '') : '',
+  };
+}
+function normalizeAttachmentRecord(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ext = String(raw.ext || '').toLowerCase() || attExtOf(raw.name || '');
+  const kind = (raw.kind === 'image' || raw.kind === 'pdf' || raw.kind === 'text') ? raw.kind : (attKindOfExt(ext) || 'text');
+  const text = kind === 'image' ? '' : String(raw.text || '').slice(0, ATTACH_TEXT_PER_FILE);
+  const thumb = kind === 'image' ? sanitizeDataUrl(raw.thumb) : '';
+  const chars = Number(raw.chars) || text.length;
+  return {
+    id: String(raw.id || ('att-r-' + Math.random().toString(36).slice(2, 7))),
+    name: String(raw.name || 'file').slice(0, 200),
+    ext, kind,
+    mime: String(raw.mime || ''),
+    size: Math.max(0, Number(raw.size) || 0),
+    chars, fullChars: Math.max(chars, Number(raw.fullChars) || chars),
+    truncated: !!raw.truncated,
+    pages: Math.max(0, Number(raw.pages) || 0),
+    scanned: !!raw.scanned,
+    warning: String(raw.warning || '').slice(0, 200),
+    width: Math.max(0, Number(raw.width) || 0),
+    height: Math.max(0, Number(raw.height) || 0),
+    origWidth: Math.max(0, Number(raw.origWidth) || 0),
+    origHeight: Math.max(0, Number(raw.origHeight) || 0),
+    text,
+    summary: text ? text.replace(/\s+/g, ' ').trim().slice(0, 160) : '',
+    thumb, dataUrl: thumb, b64: '', imgMime: '',
+    fromHistory: kind === 'image',
+    status: 'ready', error: '',
+  };
+}
+
+/* ---------- 첨부 파일 읽기 · 변환 ---------- */
+function readFileAsText(file) {
+  if (file && typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(fr.error || new Error('파일을 읽지 못했어요.'));
+      fr.readAsText(file, 'utf-8');
+    } catch (e) { reject(e); }
+  });
+}
+function readFileAsArrayBuffer(file) {
+  if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    try {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error || new Error('파일을 읽지 못했어요.'));
+      fr.readAsArrayBuffer(file);
+    } catch (e) { reject(e); }
+  });
+}
+let pdfJsPromise = null;
+/* pdf.js 동적 로드 — 첨부 시에만 불러 초기 로딩 속도 저하 없음 (버전 고정) */
+function loadPdfJs() {
+  if (typeof window !== 'undefined' && window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfJsPromise) return pdfJsPromise;
+  pdfJsPromise = new Promise((resolve, reject) => {
+    try {
+      const s = document.createElement('script');
+      s.src = `${PDFJS_CDN}/pdf.min.js`;
+      s.async = true;
+      s.onload = () => {
+        const lib = (typeof window !== 'undefined') ? window.pdfjsLib : null;
+        if (!lib) { pdfJsPromise = null; reject(new Error('PDF 라이브러리를 불러오지 못했어요.')); return; }
+        try { lib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/pdf.worker.min.js`; } catch (e) { /* noop */ }
+        resolve(lib);
+      };
+      s.onerror = () => { pdfJsPromise = null; reject(new Error('PDF 라이브러리를 불러오지 못했어요 — 인터넷 연결을 확인해 주세요.')); };
+      (document.head || document.body || document.documentElement).appendChild(s);
+    } catch (e) { pdfJsPromise = null; reject(e); }
+  });
+  return pdfJsPromise;
+}
+/* pdf.js 문서 객체로 페이지별 텍스트 추출 (테스트에서 lib을 주입할 수 있게 분리) */
+async function extractPdfTextFromDoc(pdfjs, arrayBuffer) {
+  const doc = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+  const totalPages = Number(doc.numPages) || 0;
+  const maxPages = Math.min(totalPages, ATTACH_PDF_MAX_PAGES);
+  const pages = [];
+  for (let i = 1; i <= maxPages; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    const txt = (tc && Array.isArray(tc.items) ? tc.items.map(it => (it && it.str) ? it.str : '').join(' ') : '')
+      .replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+    if (txt) pages.push(`[${i}쪽] ${txt}`);
+  }
+  const text = pages.join('\n\n').trim();
+  const scanned = text.replace(/\s+/g, '').length < ATTACH_PDF_MIN_TEXT;
+  const warnings = [];
+  if (scanned) warnings.push(ATTACH_SCAN_WARNING);
+  if (totalPages > maxPages) warnings.push(`ℹ 앞 ${maxPages}쪽까지만 추출했어요 (전체 ${totalPages}쪽)`);
+  return { text: scanned ? '' : text, pages: totalPages, extractedPages: maxPages, scanned, warning: warnings.join(' ') };
+}
+async function extractPdfText(arrayBuffer) {
+  const lib = await loadPdfJs();
+  return extractPdfTextFromDoc(lib, arrayBuffer);
+}
+function loadImageElement(file) {
+  return new Promise((resolve, reject) => {
+    let url = '';
+    try {
+      const img = new Image();
+      img.onload = () => { if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* noop */ } } resolve(img); };
+      img.onerror = () => { if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* noop */ } } reject(new Error('이미지를 열지 못했어요 — 손상된 파일일 수 있어요.')); };
+      url = URL.createObjectURL(file);
+      img.src = url;
+    } catch (e) { reject(e); }
+  });
+}
+async function processAttachedFile(file, guard) {
+  const ext = guard.ext, kind = guard.kind;
+  const base = {
+    id: newAttachmentId(), name: String(file.name || 'file'), ext, kind,
+    mime: String(file.type || ''), size: Number(file.size) || 0,
+    status: 'processing', error: '',
+    text: '', chars: 0, fullChars: 0, truncated: false,
+    pages: 0, scanned: false, warning: '',
+  };
+  if (kind === 'text') {
+    const raw = await readFileAsText(file);
+    const full = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+    base.fullChars = full.length;
+    base.fullText = full.slice(0, ATTACH_TEXT_TOTAL);   // 재배분에 필요한 만큼만 메모리에 보관
+    base.text = full.slice(0, ATTACH_TEXT_PER_FILE);
+    base.chars = base.text.length;
+    base.truncated = full.length > base.chars;
+    base.status = 'ready';
+    return base;
+  }
+  if (kind === 'pdf') {
+    const buf = await readFileAsArrayBuffer(file);
+    const res = await extractPdfText(buf);
+    const full = String(res.text || '');
+    base.fullChars = full.length;
+    base.fullText = full.slice(0, ATTACH_TEXT_TOTAL);
+    base.text = full.slice(0, ATTACH_TEXT_PER_FILE);
+    base.chars = base.text.length;
+    base.truncated = full.length > base.chars;
+    base.pages = res.pages || 0;
+    base.scanned = !!res.scanned;
+    base.warning = res.warning || '';
+    base.status = 'ready';
+    return base;
+  }
+  // image — Canvas 리사이즈 + JPEG 압축 (투명 PNG → 흰 배경)
+  const img = await loadImageElement(file);
+  const ow = Number(img.naturalWidth || img.width) || 0;
+  const oh = Number(img.naturalHeight || img.height) || 0;
+  const dim = computeResizedDimensions(ow, oh, ATTACH_IMAGE_MAX_DIM);
+  const canvas = document.createElement('canvas');
+  canvas.width = dim.width; canvas.height = dim.height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, dim.width, dim.height); ctx.drawImage(img, 0, 0, dim.width, dim.height); }
+  let q = ATTACH_IMAGE_QUALITY;
+  let dataUrl = canvas.toDataURL('image/jpeg', q);
+  let tries = 0;
+  while (String(dataUrl).length > ATTACH_IMAGE_DATAURL_MAX && q > 0.5 && tries < 4) {
+    q = Math.round((q - 0.08) * 100) / 100;
+    dataUrl = canvas.toDataURL('image/jpeg', q); tries++;
+  }
+  const b64 = String(dataUrl || '').split(',')[1] || '';
+  if (!b64) throw new Error('이미지를 변환하지 못했어요.');
+  let thumb = '';
+  try {
+    const td = computeResizedDimensions(dim.width, dim.height, ATTACH_THUMB_DIM);
+    const tc = document.createElement('canvas');
+    tc.width = td.width; tc.height = td.height;
+    const tctx = tc.getContext('2d');
+    if (tctx) { tctx.fillStyle = '#ffffff'; tctx.fillRect(0, 0, td.width, td.height); tctx.drawImage(img, 0, 0, td.width, td.height); thumb = tc.toDataURL('image/jpeg', 0.72); }
+  } catch (e) { thumb = ''; }
+  base.dataUrl = dataUrl;
+  base.b64 = b64;
+  base.imgMime = 'image/jpeg';
+  base.thumb = sanitizeDataUrl(thumb) || sanitizeDataUrl(dataUrl);
+  base.width = dim.width; base.height = dim.height;
+  base.origWidth = ow; base.origHeight = oh;
+  base.compressedBytes = Math.round(b64.length * 0.75);
+  base.status = 'ready';
+  return base;
+}
+
+/* ---------- 첨부 UI · 추가/제거 ---------- */
+function setAttachMessage(msg, kind) {
+  if (!el.attachMsg) return;
+  if (!msg) { el.attachMsg.hidden = true; el.attachMsg.textContent = ''; el.attachMsg.className = 'attach-msg'; return; }
+  el.attachMsg.hidden = false;
+  el.attachMsg.textContent = msg;
+  el.attachMsg.className = 'attach-msg' + (kind ? ' ' + kind : '');
+}
+function attachMetaText(a) {
+  if (!a) return '';
+  if (a.status === 'processing') return '⏳ 변환 중…';
+  const bits = [];
+  if (a.kind === 'image') {
+    bits.push(attExtLabel(a));
+    if (a.width && a.height) bits.push(`${fmtNum(a.width)}×${fmtNum(a.height)}${a.origWidth && (a.origWidth !== a.width || a.origHeight !== a.height) ? ` (원본 ${fmtNum(a.origWidth)}×${fmtNum(a.origHeight)})` : ''}`);
+    if (a.compressedBytes) bits.push(`JPEG ${fmtBytes(a.compressedBytes)}`);
+    if (a.fromHistory && !a.b64) bits.push('기록에서 복원 · 이미지 원본 미저장');
+  } else {
+    bits.push(attExtLabel(a));
+    if (a.kind === 'pdf' && a.pages) bits.push(`${a.pages}쪽`);
+    if (a.scanned) bits.push('텍스트 없음(스캔 의심)');
+    else bits.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (앞부분 · 원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
+  }
+  return bits.join(' · ');
+}
+function renderAttachments() {
+  const list = state.attachments || [];
+  const n = list.length;
+  if (el.attachChips) {
+    el.attachChips.hidden = n === 0;
+    el.attachChips.innerHTML = list.map(a => {
+      const proc = a.status === 'processing';
+      const isImg = a.kind === 'image';
+      const thumbSrc = isImg ? sanitizeDataUrl(a.thumb || a.dataUrl || '') : '';
+      const ico = isImg ? (thumbSrc ? `<img class="att-thumb" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(a.name)}">` : '🖼') : (a.kind === 'pdf' ? '📕' : '📄');
+      const badges = [];
+      if (a.truncated) badges.push('<span class="att-tag trunc" title="추출 텍스트가 상한(파일당 8,000자 · 합계 20,000자)을 넘어 앞부분만 포함했어요">✂ 앞부분 잘림</span>');
+      if (a.scanned) badges.push(`<span class="att-tag warn" title="${escapeHtml(ATTACH_SCAN_WARNING)}">${escapeHtml(ATTACH_SCAN_WARNING)}</span>`);
+      if (isImg && a.fromHistory && !a.b64) badges.push('<span class="att-tag info">기록에서 복원 · 이미지 원본 미저장</span>');
+      if (a.warning && !a.scanned) badges.push(`<span class="att-tag info">${escapeHtml(a.warning)}</span>`);
+      return `<div class="att-chip${proc ? ' is-processing' : ''}${isImg ? ' is-image' : ''}" data-id="${escapeHtml(a.id)}">
+        <span class="att-ico" aria-hidden="true">${ico}</span>
+        <div class="att-main">
+          <div class="att-name" title="${escapeHtml(a.name)}">${escapeHtml(a.name)}</div>
+          <div class="att-meta">${escapeHtml(attachMetaText(a))}</div>
+          ${badges.length ? `<div class="att-badges">${badges.join('')}</div>` : ''}
+        </div>
+        <button type="button" class="att-x" data-att-remove="${escapeHtml(a.id)}" aria-label="${escapeHtml(a.name)} 첨부 제거" title="첨부 제거"${state.running ? ' disabled' : ''}>×</button>
+      </div>`;
+    }).join('');
+  }
+  if (el.attachHint) {
+    const docChars = list.reduce((s, a) => s + (a && a.kind !== 'image' ? (a.chars || 0) : 0), 0);
+    const bytes = attachmentPayloadBytes(list);
+    el.attachHint.textContent = n
+      ? `첨부 ${n}/${ATTACH_MAX_FILES}개 · 문서 텍스트 ${fmtNum(docChars)}자 · 요청 크기 ${fmtBytes(bytes)}/${fmtBytes(ATTACH_PAYLOAD_MAX_BYTES)}`
+      : 'PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · 문서 8,000자/개·총 20,000자';
+  }
+  syncAttachUI();
+}
+function syncAttachUI() {
+  const n = (state.attachments || []).length;
+  if (el.btnAttach) {
+    el.btnAttach.disabled = !!state.running;
+    el.btnAttach.textContent = n ? `📎 파일·이미지 첨부 (${n}/${ATTACH_MAX_FILES})` : '📎 파일·이미지 첨부';
+  }
+  if (el.attachInput) el.attachInput.disabled = !!state.running || n >= ATTACH_MAX_FILES;
+  if (el.attachBox) el.attachBox.classList.toggle('has-att', n > 0);
+}
+async function handleAttachFiles(fileList) {
+  if (state.running) { toast('회의가 진행 중일 때는 첨부를 바꿀 수 없어요.'); return; }
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  setAttachMessage('');
+  const errors = [];
+  let added = 0;
+  for (const file of files) {
+    const guard = validateAttachmentFile(file, (state.attachments || []).length, 0);
+    if (!guard.ok) { errors.push(`${file && file.name ? file.name : '파일'}: ${guard.error}`); continue; }
+    const placeholder = {
+      id: newAttachmentId(), name: String(file.name || 'file'), ext: guard.ext, kind: guard.kind,
+      mime: String(file.type || ''), size: Number(file.size) || 0, status: 'processing', error: '',
+      text: '', chars: 0, fullChars: 0, truncated: false, pages: 0, scanned: false, warning: '',
+    };
+    state.attachments.push(placeholder);
+    renderAttachments();
+    try {
+      const att = await processAttachedFile(file, guard);
+      const idx = state.attachments.indexOf(placeholder);
+      if (idx < 0) continue;   // 변환 중 사용자가 제거함
+      state.attachments.splice(idx, 1, att);
+      applyAttachmentTextLimits(state.attachments);
+      const pay = attachmentPayloadOk(state.attachments);
+      if (!pay.ok) {
+        const back = state.attachments.indexOf(att);
+        if (back >= 0) state.attachments.splice(back, 1);
+        applyAttachmentTextLimits(state.attachments);
+        errors.push(`${att.name}: 첨부 합계가 ${fmtBytes(ATTACH_PAYLOAD_MAX_BYTES)}를 넘어 추가하지 않았어요(현재 ${fmtBytes(pay.bytes)}) — 더 작은 파일·이미지를 써 주세요.`);
+      } else {
+        added++;
+      }
+    } catch (err) {
+      const idx = state.attachments.indexOf(placeholder);
+      if (idx >= 0) state.attachments.splice(idx, 1);
+      applyAttachmentTextLimits(state.attachments);
+      errors.push(`${placeholder.name}: ${(err && err.message) ? err.message : '파일을 처리하지 못했어요.'}`);
+    }
+    renderAttachments();
+  }
+  applyAttachmentTextLimits(state.attachments);
+  renderAttachments();
+  syncEstimate();
+  if (errors.length) setAttachMessage('⚠ ' + errors.join(' / '), 'warn');
+  if (added) {
+    const truncated = (state.attachments || []).some(a => a.truncated);
+    toast(`📎 첨부 ${added}개 추가됨${truncated ? ' — 일부 문서는 앞부분만 포함(글자 상한)' : ''}`, 2800);
+  }
+  if (el.attachInput) { try { el.attachInput.value = ''; } catch (e) { /* noop */ } }
+}
+function removeAttachment(id) {
+  if (state.running) { toast('회의가 진행 중일 때는 첨부를 바꿀 수 없어요.'); return; }
+  const i = (state.attachments || []).findIndex(a => a && a.id === id);
+  if (i < 0) return;
+  state.attachments.splice(i, 1);
+  applyAttachmentTextLimits(state.attachments);
+  renderAttachments();
+  syncEstimate();
+}
+function clearAttachments() {
+  state.attachments = [];
+  renderAttachments();
+  syncEstimate();
+}
+/* 3사 멀티모달 payload 빌더 (순수 함수 — 단위 테스트용) */
+function buildOpenAIUserContent(userText, images) {
+  const imgs = Array.isArray(images) ? images.filter(i => i && i.b64) : [];
+  if (!imgs.length) return String(userText || '');
+  return [{ type: 'text', text: String(userText || '') }, ...imgs.map(img => ({ type: 'image_url', image_url: { url: `data:${img.mime || 'image/jpeg'};base64,${img.b64}` } }))];
+}
+function buildAnthropicUserContent(userText, images) {
+  const imgs = Array.isArray(images) ? images.filter(i => i && i.b64) : [];
+  if (!imgs.length) return String(userText || '');
+  return [...imgs.map(img => ({ type: 'image', source: { type: 'base64', media_type: img.mime || 'image/jpeg', data: img.b64 } })), { type: 'text', text: String(userText || '') }];
+}
+function buildGeminiUserParts(userText, images) {
+  const imgs = Array.isArray(images) ? images.filter(i => i && i.b64) : [];
+  const parts = [{ text: String(userText || '') }];
+  imgs.forEach(img => parts.push({ inline_data: { mime_type: img.mime || 'image/jpeg', data: img.b64 } }));
+  return parts;
+}
+function isImageRejectedDetail(detail) {
+  return /image|inline_data|inlinedata|mime_type|mimeType|media_type|vision|multimodal/i.test(String(detail || ''));
+}
 /* 🧠 답변 깊이 토글 UI 동기화 */
 function syncDepthUI() {
   const D = depthMode(state.depth);
@@ -895,6 +1451,7 @@ function histMatchesQuery(rec, q) {
     c ? [].concat(c.summary || [], c.issues || [], c.actions || [], [c.raw || '']).join(' ') : '',
     (rec.participants || []).map(p => `${p.name || ''} ${p.role || ''}`).join(' '),
     (rec.sources || []).map(s => `${s.title || ''} ${s.url || ''}`).join(' '),
+    (rec.attachments || []).map(a => `${a.name || ''} ${a.summary || ''} ${a.text || ''}`).join(' '),
   ].join('\n').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
 }
@@ -931,6 +1488,7 @@ function historyCardHtml(rec) {
       <div class="hist-card-badges">
         <span class="badge ${rec.isDemo ? 'demo' : 'live'}">${rec.isDemo ? '데모 회의' : '실제 API'}</span>
         ${(rec.sources && rec.sources.length) ? `<span class="badge web" title="이 회의에서 확보한 참고 출처 ${rec.sources.length}개">🌐 출처 ${rec.sources.length}</span>` : ''}
+        ${(rec.attachments && rec.attachments.length) ? `<span class="badge att" title="첨부 자료: ${escapeHtml((rec.attachments || []).map(a => a.name).join(', ').slice(0, 120))}">📎 첨부 ${rec.attachments.length}</span>` : ''}
         ${rec.status === 'stopped' ? '<span class="badge stopped">중단됨</span>' : ''}
         ${driveBadgeHtml(rec)}
       </div>
@@ -1023,6 +1581,10 @@ function openRecordFromHistory(id) {
   if (rec.mode === 'debate3' && rec.rebRounds) state.rebutCount = clampRebutt(rec.rebRounds);
   // 저장된 배경·제약·참고 자료 복원 (예전 기록에는 없으므로 그때는 비움)
   setContextInputs(rec.context || null);
+  // 📎 첨부 메타·텍스트 추출본 복원 (예전 기록에는 없으면 빈 목록으로)
+  state.attachments = (rec.attachments || []).map(normalizeAttachmentRecord).filter(Boolean);
+  applyAttachmentTextLimits(state.attachments);
+  renderAttachments();
   el.topicInput.value = rec.topic || '';
   updateRoomModeLabel();
   syncRebutUI();
@@ -1133,6 +1695,7 @@ function normalizeImportedRecord(raw) {
       situation: String(raw.context.situation || '').slice(0, CTX_MAX.situation),
       refs: String(raw.context.refs || '').slice(0, CTX_MAX.refs),
     } : null,
+    attachments: Array.isArray(raw.attachments) ? raw.attachments.map(normalizeAttachmentRecord).filter(Boolean) : [],
     messages: Array.isArray(raw.messages) ? raw.messages.filter(m => m && typeof m === 'object' && m.type).map(m => {
       const c = Object.assign({}, m);
       if (c.sources != null) c.sources = sanitizeSources(c.sources);
@@ -1167,10 +1730,11 @@ async function restoreHistoryJson(file) {
     if (existing) {
       // 중복 id 병합 — 기존 내용은 유지하고 비어 있는 필드만 채움
       let changed = false;
-      ['conclusion', 'markdown', 'sources', 'webSearch', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
+      ['conclusion', 'markdown', 'sources', 'webSearch', 'attachments', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
         if (!existing[k] && raw[k] != null && raw[k] !== '') {
           if (k === 'sources') existing[k] = sanitizeSources(raw[k]);
           else if (k === 'webSearch') existing[k] = raw[k] === true;
+          else if (k === 'attachments') existing[k] = Array.isArray(raw[k]) ? raw[k].map(normalizeAttachmentRecord).filter(Boolean) : [];
           else existing[k] = (k === 'driveUrl') ? (/^https:\/\//i.test(String(raw[k])) ? String(raw[k]) : null) : raw[k];
           if (existing[k]) changed = true;
         }
@@ -1793,7 +2357,7 @@ function tokensForCall(kind, prior, opts = {}) {
 /* 현재 진행 중인 회의의 다음 호출에 대한 토큰 추정 (데모 표시·실제 API 추정·절감 계산 공용) */
 function estimateTokensForMessage(kind, mode) {
   const depth = (state.run && state.run.depth) || state.depth;
-  const ctxTok = contextTokensFor((state.run && state.run.context) || state.context);
+  const ctxTok = contextTokensFor((state.run && state.run.context) || state.context) + attachmentTokensFor(runAttachments());
   if (mode === 'debate3') {
     const n = Math.max(1, state.members.filter(m => m.enabled && m.id !== 'pm').length);
     const rc = activeRebuttCount();
@@ -1882,12 +2446,14 @@ function topicBannerHtml(msg) {
   if (D) extra.push(`${D.icon} ${D.name} 모드`);
   extra.push(`🌐 웹검색 ${msg.webSearch ? 'ON' : 'OFF'}`);
   if (msg.ctxCount) extra.push(`🧷 맥락 ${msg.ctxCount}항목`);
+  if (msg.attCount) extra.push(`📎 첨부 ${msg.attCount}개`);
   return `<div class="topic-banner${demo ? ' is-demo' : ''}">
     <div class="tb-top"><span aria-hidden="true">📌</span><b>회의 주제</b>
       <span class="badge ${demo ? 'demo' : 'live'}">${demo ? '데모 모의 응답 · 실제 호출 없음' : '실제 API 회의 · 사용료 발생'}</span>
     </div>
     <div class="tb-topic">${escapeHtml(msg.topic)}</div>
     ${msg.contextSummary ? `<div class="tb-ctx" title="모든 팀원과 PM 프롬프트에 [배경·제약·참고 자료]로 공통 전달됨">🧷 ${escapeHtml(msg.contextSummary)}</div>` : ''}
+    ${msg.attSummary ? `<div class="tb-ctx" title="모든 팀원과 PM 프롬프트에 [첨부 문서 자료]·이미지로 전달됨">📎 첨부: ${escapeHtml(msg.attSummary)}</div>` : ''}
     <div class="tb-meta">${escapeHtml(msg.modeName)}${extra.length ? ' · ' + extra.join(' · ') : ''} · ${formatClock(msg.at)} 시작 · 🗜 라운드 요약 압축 ${msg.compact ? 'ON' : 'OFF (전문 전달)'}</div>
   </div>`;
 }
@@ -1926,6 +2492,12 @@ function messageHtml(msg) {
   } else if (Array.isArray(msg.sources) && msg.sources.length) {
     badges.push(`<span class="badge web" title="응답에 포함된 인용 주석(url_citation)에서 추출한 출처">🔗 인용 출처 ${msg.sources.length}개</span>`);
   }
+  if (msg.imageFallback) {
+    badges.push(`<span class="badge web warn" title="선택한 모델이 이미지 입력을 받지 않아(400 등) 이미지 파트를 빼고 텍스트만으로 자동 재시도했어요">${escapeHtml(ATTACH_IMAGE_FALLBACK_LABEL)}</span>`);
+  } else if (msg.imagesSent) {
+    badges.push('<span class="badge att" title="첨부 이미지를 선택한 모델에 직접 전달했어요">🖼 이미지 참조</span>');
+  }
+  if (msg.attCount) badges.push(`<span class="badge att" title="첨부 문서 자료가 이 발언의 프롬프트에 포함됐어요">📎 첨부 ${msg.attCount}개 참조</span>`);
   if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
   else if (msg.modelLabel) badges.push('<span class="badge live">실제 API</span>');
 
@@ -2878,6 +3450,7 @@ function updateRunButtons() {
   document.querySelectorAll('#depthChips .depth-chip').forEach(btn => { btn.disabled = !!state.running; });
   if (el.rebutPicker) el.rebutPicker.classList.toggle('is-disabled', !!state.running);
   document.querySelectorAll('#rebutPicker .rebut-chip').forEach(btn => { btn.disabled = !!state.running; });
+  renderAttachments();
   updateActionButtons();
   updateUsageBadge();
 }
@@ -2962,13 +3535,16 @@ function beginRun(kind, topic) {
   }).join(' · ');
   state.run = { topic, mode: state.mode, kind, startedAt: new Date(), compact: !!state.summaryCompress,
     depth: state.depth, webSearch: !!state.webSearch, context: JSON.parse(JSON.stringify(state.context)), ctxCount,
+    attachments: snapshotAttachmentsForRun(),
     rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix,
     participants: snapshotParticipants(), continuation: cont, historyId: null };
+  state.run.attCount = state.run.attachments.length;
   state.activeRecordId = null;
   state.messages.push({
     type: 'topic', topic, modeName: MODES[state.mode].name, demo: kind === 'demo', at: new Date(),
     compact: !!state.summaryCompress, mode: state.mode, rebutCount: state.rebutCount, lensMix: !!state.lensMix,
     depth: state.depth, webSearch: !!state.webSearch, ctxCount, contextSummary: ctxSummary,
+    attCount: state.run.attCount, attSummary: state.run.attachments.map(a => `${a.name}${a.kind === 'image' ? ' (이미지)' : ''}`).join(' · '),
   });
   if (cont) {
     const lines = [];
@@ -3151,6 +3727,9 @@ async function runDemo(topic, enabled) {
   const pm = enabled.find(m => m.id === 'pm');
   const others = orderedTeam(enabled);
   const mode = state.run.mode;
+  if (hasAttachments(runAttachments())) {
+    pushNotice(`📎 첨부 ${attachmentCountFor(runAttachments())}개가 주제 배너·회의록에 표시돼요. 데모 모의 회의는 미리 준비된 예시 응답이라 첨부 파일 내용을 실제로 읽지는 않아요 — 실제 분석은 [⚡ 실제 API 회의]에서 확인하세요.`, 'info', '📎');
+  }
 
   if (mode === 'relay') {
     pushDivider('1라운드 · 순차 릴레이 토론');
@@ -3181,12 +3760,25 @@ async function runDemo(topic, enabled) {
     if (pm) await demoSummary(pm, pack, topic, others.length);
   }
 }
+function attachmentsBlockRunStart() {
+  if ((state.attachments || []).some(a => a && a.status === 'processing')) {
+    toast('⏳ 첨부 파일을 변환하는 중이에요 — 끝난 뒤에 회의를 시작해 주세요.', 3200);
+    return true;
+  }
+  const pay = attachmentPayloadOk(state.attachments);
+  if (!pay.ok) {
+    toast(`⚠ 첨부 합계가 ${fmtBytes(pay.bytes)}로 한도(${fmtBytes(ATTACH_PAYLOAD_MAX_BYTES)})를 넘어요 — 첨부를 줄인 뒤 다시 시도해 주세요.`, 3600);
+    return true;
+  }
+  return false;
+}
 async function startDemo() {
   if (state.running) return;
   const topic = readTopic();
   if (!topic) return;
   const enabled = state.members.filter(m => m.enabled);
   if (!enabled.length) { toast('팀원을 최소 1명 ON 해 주세요.'); return; }
+  if (attachmentsBlockRunStart()) return;
   beginRun('demo', topic);
   let aborted = false;
   try {
@@ -3384,6 +3976,12 @@ function buildMemberPrompt(member, kind) {
   if (ctxBlock) parts.push(ctxBlock);
   const contLine = continuationBlock();
   if (contLine) parts.push(contLine);
+  const atts = runAttachments();
+  const attBlock = attachmentTextBlock(atts);
+  if (attBlock) parts.push(attBlock);
+  const imgNote = attachmentImageNote(atts);
+  if (imgNote) parts.push(imgNote);
+  if (hasAttachments(atts)) parts.push(ATTACH_RULES);
   const rc = clampRebutt(state.run.rebutCount || state.rebutCount);
   const rInfo = mode === 'debate3' ? roundInfoFor(kind) : null;
   if (rInfo) {
@@ -3437,6 +4035,10 @@ function buildPmPrompt() {
     : '';
   const ctxBlock = contextBlock(state.run.context);
   const contLine = continuationBlock();
+  const atts = runAttachments();
+  const attBlock = attachmentTextBlock(atts);
+  const imgNote = attachmentImageNote(atts);
+  const attRules = hasAttachments(atts) ? ATTACH_RULES : '';
   const webBlock = webResearchBlock(mode, 'pm');
   const webAskNote = (webSearchActive() && memberProvider(pmMemberSafe()) === 'google')
     ? `\n\n[🌐 웹검색 ON] 가능하면 최신 사실·가격·날짜·경쟁사를 검색해 확인하고, 검색으로 확인되지 않은 내용은 '확인 불가'로 표시하라.`
@@ -3467,7 +4069,7 @@ function buildPmPrompt() {
 
 ## ❓ 추가 확인 필요 (추정·미검증)
 - (아직 모르는 사실과 확인 방법 2~4개 — 없으면 "없음")`;
-  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}${webBlock ? '\n\n' + webBlock : ''}${webAskNote}\n\n${ask}`;
+  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}${attBlock ? '\n\n' + attBlock : ''}${imgNote ? '\n\n' + imgNote : ''}${attRules ? '\n\n' + attRules : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}${webBlock ? '\n\n' + webBlock : ''}${webAskNote}\n\n${ask}`;
 }
 /* PM 프롬프트용 — 현재 PM이 실제로 쓸 제공자 확인 */
 function pmMemberSafe() {
@@ -3555,25 +4157,28 @@ function normalizeFetchFailure(err, provider, ctrl) {
 async function callOpenAI(modelId, system, user, key, signal, opts = {}) {
   const maxOut = (opts && opts.maxTokens) || 2400;
   const endpoint = proxify('https://api.openai.com/v1/chat/completions');
+  const allImages = (opts && Array.isArray(opts.images)) ? opts.images.filter(i => i && i.b64) : [];
+  let imagesOn = allImages.length > 0;
+  let imageFallback = false;
   // 최신 OpenAI 모델은 max_tokens를 거부(400 Unsupported parameter)하고 max_completion_tokens를 요구한다
-  const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
+  const buildMessages = () => [{ role: 'system', content: system }, { role: 'user', content: buildOpenAIUserContent(user, imagesOn ? allImages : []) }];
   const params = { temperature: 0.7, max_completion_tokens: maxOut };
   const attempt = async () => {
     const res = await fetch(endpoint, {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-      body: JSON.stringify({ model: modelId, messages, ...params }),
+      body: JSON.stringify({ model: modelId, messages: buildMessages(), ...params }),
     });
     const data = await readJsonSafe(res);
     return { res, data };
   };
   let { res, data } = await attempt();
-  // 400 파라미터 오류면 자동 보정 후 재시도(최대 2회):
+  // 400 파라미터·이미지 오류면 자동 보정 후 재시도(최대 4회):
   //  · temperature 미지원 → temperature 제거
   //  · 구형 모델이 max_completion_tokens를 거부 → max_tokens로 전환
-  for (let retry = 0; retry < 2 && res.status === 400; retry++) {
+  //  · 이미지 미지원 모델(400) → 이미지 파트를 빼고 텍스트만으로 재시도
+  for (let retry = 0; retry < 4 && res.status === 400; retry++) {
     const detail = apiErrorDetail(data);
-    if (!detail || !/(parameter|argument|unsupported|not supported|does not support|deprecat|unrecogni|unknown)/i.test(detail)) break;
     let changed = false;
     if ('temperature' in params && /temperature/i.test(detail)) { delete params.temperature; changed = true; }
     if ('max_completion_tokens' in params && /max_completion_tokens/i.test(detail)) {
@@ -3581,6 +4186,7 @@ async function callOpenAI(modelId, system, user, key, signal, opts = {}) {
     } else if ('max_tokens' in params && /\bmax_tokens\b/i.test(detail) && /max_completion_tokens/i.test(detail)) {
       delete params.max_tokens; params.max_completion_tokens = maxOut; changed = true;
     }
+    if (!changed && imagesOn) { imagesOn = false; imageFallback = true; changed = true; }
     if (!changed) break;
     ({ res, data } = await attempt());
   }
@@ -3605,6 +4211,8 @@ async function callOpenAI(modelId, system, user, key, signal, opts = {}) {
     webSearchQueries: [],
     webSearchUsed: false,
     webSearchFallback: false,
+    imageFallback,
+    imagesSent: !!(imagesOn && allImages.length),
   };
 }
 
@@ -3612,6 +4220,9 @@ const ANTHROPIC_STRIP_PARAMS = ['temperature', 'top_p', 'top_k', 'stop_sequences
 async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
   const maxOut = (opts && opts.maxTokens) || 2400;
   const endpoint = proxify('https://api.anthropic.com/v1/messages');
+  const allImages = (opts && Array.isArray(opts.images)) ? opts.images.filter(i => i && i.b64) : [];
+  let imagesOn = allImages.length > 0;
+  let imageFallback = false;
   // 최신 Claude 모델은 temperature가 deprecated(400) → 요청 본문에서 기본 제외
   const params = { max_tokens: maxOut };
   const attempt = async () => {
@@ -3625,7 +4236,7 @@ async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
       },
       body: JSON.stringify({
         model: modelId, ...params,
-        system: system, messages: [{ role: 'user', content: user }],
+        system: system, messages: [{ role: 'user', content: buildAnthropicUserContent(user, imagesOn ? allImages : []) }],
       }),
     });
     const data = await readJsonSafe(res);
@@ -3633,12 +4244,16 @@ async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
   };
   let { res, data } = await attempt();
   // 안전장치: 400에 unsupported/deprecated 파라미터명이 찍히면 그 파라미터만 빼고 재시도
-  for (let retry = 0; retry < 2 && res.status === 400; retry++) {
+  // · 이미지 미지원 모델(400)이면 이미지 블록을 빼고 텍스트만으로 재시도
+  for (let retry = 0; retry < 4 && res.status === 400; retry++) {
     const detail = apiErrorDetail(data);
-    if (!detail || !/(deprecat|unsupported|not supported|not allowed|unrecogni|unknown|extra)/i.test(detail)) break;
-    const hit = ANTHROPIC_STRIP_PARAMS.find(p => (p in params) && new RegExp('(^|[^A-Za-z0-9_])' + p + '([^A-Za-z0-9_]|$)', 'i').test(detail));
-    if (!hit) break;
-    delete params[hit];
+    let changed = false;
+    if (detail && /(deprecat|unsupported|not supported|not allowed|unrecogni|unknown|extra)/i.test(detail)) {
+      const hit = ANTHROPIC_STRIP_PARAMS.find(p => (p in params) && new RegExp('(^|[^A-Za-z0-9_])' + p + '([^A-Za-z0-9_]|$)', 'i').test(detail));
+      if (hit) { delete params[hit]; changed = true; }
+    }
+    if (!changed && imagesOn) { imagesOn = false; imageFallback = true; changed = true; }
+    if (!changed) break;
     ({ res, data } = await attempt());
   }
   if (!res.ok) throw apiHttpError(res, data, 'anthropic');
@@ -3650,6 +4265,8 @@ async function callAnthropic(modelId, system, user, key, signal, opts = {}) {
     inTok: (typeof u.input_tokens === 'number' ? u.input_tokens : null),
     outTok: (typeof u.output_tokens === 'number' ? u.output_tokens : null),
     modelId,
+    imageFallback,
+    imagesSent: !!(imagesOn && allImages.length),
   };
 }
 
@@ -3666,12 +4283,15 @@ async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
   const wantWebSearch = !!opts.webSearch;
   let toolsOn = wantWebSearch;
   let webSearchFallback = false;
+  const allImages = (opts && Array.isArray(opts.images)) ? opts.images.filter(i => i && i.b64) : [];
+  let imagesOn = allImages.length > 0;
+  let imageFallback = false;
   const attempt = async () => {
     const ctrl = makeAttemptController(signal, opts.timeoutMs || GEMINI_TIMEOUT_MS);
     try {
       const body = {
         system_instruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: user }] }],
+        contents: [{ role: 'user', parts: buildGeminiUserParts(user, imagesOn ? allImages : []) }],
         generationConfig,
       };
       if (toolsOn) body.tools = [{ google_search: {} }];
@@ -3689,14 +4309,19 @@ async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
     }
   };
   let { res, data } = await attempt();
-  for (let retry = 0; retry < 3 && res.status === 400; retry++) {
+  for (let retry = 0; retry < 4 && res.status === 400; retry++) {
     const detail = apiErrorDetail(data);
     let changed = false;
-    if (generationConfig.thinkingConfig && /thinking|thinkingLevel|thinkingConfig/i.test(detail)) {
+    if (imagesOn && isImageRejectedDetail(detail)) {
+      // 이미지(inline_data) 미지원 → 이미지 파트를 빼고 텍스트만으로 재시도
+      imagesOn = false; imageFallback = true; changed = true;
+    } else if (generationConfig.thinkingConfig && /thinking|thinkingLevel|thinkingConfig/i.test(detail)) {
       delete generationConfig.thinkingConfig; changed = true;
     } else if (toolsOn) {
       // 400으로 웹검색 도구(google_search)를 거부 → 도구를 떼고 일반 응답으로 자동 재시도 (회의가 깨지지 않게)
       toolsOn = false; webSearchFallback = true; changed = true;
+    } else if (imagesOn) {
+      imagesOn = false; imageFallback = true; changed = true;
     }
     if (!changed) break;
     ({ res, data } = await attempt());
@@ -3718,6 +4343,8 @@ async function callGeminiModel(modelId, system, user, key, signal, opts = {}) {
     modelId,
     webSearchUsed: usedSearch,
     webSearchFallback,
+    imageFallback,
+    imagesSent: !!(imagesOn && allImages.length),
     sources: usedSearch ? gr.sources : [],
     webSearchQueries: usedSearch ? gr.webSearchQueries : [],
   };
@@ -3760,14 +4387,14 @@ async function callGemini(requestedModelId, system, user, key, signal, opts = {}
   throw lastErr || new Error('Gemini 호출에 실패했어요.');
 }
 
-async function askModel({ member, modelId, system, user, maxTokens, webSearch }) {
+async function askModel({ member, modelId, system, user, maxTokens, webSearch, images }) {
   const info = modelInfo(modelId);
   if (!info) throw new Error('선택한 모델 정보를 찾을 수 없어요.');
   const provider = info.provider;
   const key = (state.keys[provider] || '').trim();
   if (!key) throw new Error(`${PROVIDER_LABEL[provider]} API 키가 저장돼 있지 않아요. API 설정에서 키를 저장해 주세요.`);
   const t0 = performance.now();
-  const opts = { maxTokens: maxTokens || depthMode(state.run && state.run.depth).teamOutTok, webSearch: !!webSearch && provider === 'google' };
+  const opts = { maxTokens: maxTokens || depthMode(state.run && state.run.depth).teamOutTok, webSearch: !!webSearch && provider === 'google', images: Array.isArray(images) ? images.filter(i => i && i.b64) : [] };
   try {
     let r;
     if (provider === 'openai') r = await callOpenAI(modelId, system, user, key, undefined, opts);
@@ -3785,6 +4412,8 @@ async function askModel({ member, modelId, system, user, maxTokens, webSearch })
     if (provider !== 'google') { r.webSearchUsed = false; r.webSearchFallback = false; }
     if (!Array.isArray(r.sources)) r.sources = [];
     if (!Array.isArray(r.webSearchQueries)) r.webSearchQueries = [];
+    r.imageFallback = !!r.imageFallback;
+    r.imagesSent = !!r.imagesSent;
     return r;
   } catch (err) {
     throw wrapNetworkError(err, provider);
@@ -3892,6 +4521,7 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
       user: buildMemberPrompt(member, kind),
       maxTokens: maxOutTokensFor(kind),
       webSearch: webSearchActive() && memberProvider(member) === 'google',
+      images: attachmentImagesFor(runAttachments()),
     });
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
@@ -3901,6 +4531,8 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
       replyLabel, round, lensId,
       webSearchUsed: !!r.webSearchUsed, webSearchFallback: !!r.webSearchFallback,
       sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
+      imageFallback: !!r.imageFallback, imagesSent: !!r.imagesSent,
+      attCount: attachmentCountFor(runAttachments()),
     });
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
@@ -3915,7 +4547,7 @@ async function realSummary(pm) {
   const est = estimateTokensForMessage('pm', state.run.mode);
   const id = addTyping(pm, 'API 호출 중... (팀 발언 정리)', { replyLabel, demo: false });
   try {
-    const r = await askModel({ member: pm, modelId, system: buildSystemPrompt(pm, 'pm'), user: buildPmPrompt(), maxTokens: maxOutTokensFor('pm'), webSearch: webSearchActive() && memberProvider(pm) === 'google' });
+    const r = await askModel({ member: pm, modelId, system: buildSystemPrompt(pm, 'pm'), user: buildPmPrompt(), maxTokens: maxOutTokensFor('pm'), webSearch: webSearchActive() && memberProvider(pm) === 'google', images: attachmentImagesFor(runAttachments()) });
     finishMessage(id, {
       demo: false, text: r.text, durationMs: r.durationMs, inTok: r.inTok, outTok: r.outTok,
       inTokFull: est.inTokFull, compact: !!(state.summaryCompress && est.inTokFull > est.inTok),
@@ -3924,6 +4556,8 @@ async function realSummary(pm) {
       replyLabel,
       webSearchUsed: !!r.webSearchUsed, webSearchFallback: !!r.webSearchFallback,
       sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
+      imageFallback: !!r.imageFallback, imagesSent: !!r.imagesSent,
+      attCount: attachmentCountFor(runAttachments()),
     });
     const parsed = parsePmResponse(r.text);
     state.conclusion = {
@@ -3936,6 +4570,7 @@ async function realSummary(pm) {
       rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
       depth: state.run.depth || state.depth,
       webSearch: webSearchActive(),
+      imageFallback: !!r.imageFallback,
       sources: collectSources(state.messages, null),
     };
     renderConclusion();
@@ -4004,6 +4639,7 @@ async function startReal() {
       '<br><br>키를 저장하거나, 해당 팀원 카드를 OFF 한 뒤 다시 시도해 주세요.<br>(API 키 없이도 <b>데모 모의 회의</b>는 언제든 체험할 수 있어요.)';
     return;
   }
+  if (attachmentsBlockRunStart()) return;
   beginRun('real', topic);
   let aborted = false;
   try {
@@ -4030,6 +4666,7 @@ function buildMarkdownFromData(d) {
   const conclusion = d.conclusion || null;
   const checked = d.checkedActions || new Set();
   const participants = d.participants || [];
+  const attachments = Array.isArray(d.attachments) ? d.attachments : ((run && Array.isArray(run.attachments)) ? run.attachments : []);
   const L = [];
   L.push('# 🤖 AI 팀 회의실 — 회의록');
   L.push('');
@@ -4049,6 +4686,7 @@ function buildMarkdownFromData(d) {
   }
   L.push(`- **참석 팀원**: ${participants.length ? participants.map(p => `${p.name}(${p.role || '팀원'}${p.lens ? ' · ' + p.lens : ''})`).join(', ') : '-'}`);
   if (d.continuation && d.continuation.title) L.push(`- **이전 회의 이어받기**: 「${d.continuation.title}」의 핵심 결론·쟁점을 맥락으로 첨부`);
+  if (attachments.length) L.push(`- **📎 첨부 자료**: ${attachments.length}개 — ${attachments.map(a => `${a.name}(${attExtLabel(a)}${a.kind === 'image' ? '' : ' · ' + fmtNum(a.chars || 0) + '자'})`).join(', ')}`);
   L.push('');
   const ctx = normalizeContext(d.context || (run && run.context) || null);
   if (hasContext(ctx)) {
@@ -4059,6 +4697,27 @@ function buildMarkdownFromData(d) {
       if (!v) return;
       if (f.key === 'refs') { L.push(`- **${f.label}**:`); L.push(''); L.push(v); L.push(''); }
       else L.push(`- **${f.label}**: ${v.replace(/\n+/g, ' / ')}`);
+    });
+    L.push('');
+  }
+  if (attachments.length) {
+    L.push('## 📎 [첨부 자료]');
+    L.push('');
+    attachments.forEach((a, i) => {
+      if (!a) return;
+      const meta = [];
+      if (a.kind === 'image') {
+        if (a.width && a.height) meta.push(`${a.width}×${a.height}px${a.origWidth && (a.origWidth !== a.width || a.origHeight !== a.height) ? ` (원본 ${a.origWidth}×${a.origHeight}px)` : ''}`);
+        if (a.size) meta.push(`원본 ${fmtBytes(a.size)}`);
+        meta.push('이미지 — 모델에 직접 첨부');
+      } else {
+        if (a.pages) meta.push(`${a.pages}쪽`);
+        meta.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
+        if (a.scanned) meta.push('텍스트 없는 스캔 PDF 의심');
+        if (a.size) meta.push(`원본 ${fmtBytes(a.size)}`);
+      }
+      L.push(`- **${i + 1}. ${a.name}** — ${meta.join(' · ')}`);
+      if (a.warning) L.push(`  - ${a.warning}`);
     });
     L.push('');
   }
@@ -4138,6 +4797,7 @@ function buildMarkdown() {
     depth: (run && run.depth) ? run.depth : state.depth,
     webSearch: run ? run.webSearch : undefined,
     context: (run && run.context) ? run.context : state.context,
+    attachments: (run && Array.isArray(run.attachments)) ? run.attachments : (state.attachments || []),
     messages: state.messages,
     conclusion: state.conclusion,
     checkedActions: state.checkedActions,
@@ -4154,6 +4814,7 @@ function markdownForRecord(rec) {
     mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real', rebutCount: rc,
     depth: rec.depth || null,
     context: rec.context || null,
+    attachments: rec.attachments || [],
     messages: rec.messages || [],
     conclusion: rec.conclusion || null,
     checkedActions: new Set(rec.checkedActions || []),
@@ -4314,7 +4975,7 @@ function computePlan(members, mode, opts = {}) {
   const compress = opts.compress != null ? opts.compress : state.summaryCompress;
   const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
   const depth = DEPTH_MODES[opts.depth] ? opts.depth : state.depth;
-  const ctxTok = opts.ctxTok != null ? opts.ctxTok : contextTokensFor(opts.context || state.context);
+  const ctxTok = opts.ctxTok != null ? opts.ctxTok : (contextTokensFor(opts.context || state.context) + attachmentTokensFor(opts.attachments || state.attachments || []));
   const calls = planCalls(members, mode, rebutCount);
   const rows = new Map();
   let inTok = 0, outTok = 0, usd = 0, fullIn = 0, fullUsd = 0, compIn = 0, compUsd = 0;
@@ -4564,8 +5225,12 @@ function syncEstimate() {
   const r = computePlan(enabled, state.mode, { rebutCount: state.rebutCount, compress: state.summaryCompress });
   const label = state.mode === 'debate3' ? ` · 반박 ${state.rebutCount}회` : '';
   const ctxN = contextFilledCount(state.context);
-  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(r.ctxTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
-  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락. 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
+  const ctxTokOnly = contextTokensFor(state.context);
+  const attList = state.attachments || [];
+  const attN = attachmentCountFor(attList);
+  const attTok = attachmentTokensFor(attList);
+  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(ctxTokOnly)} tok` : ''}${attN ? ` · 📎 첨부 ${attN}개 +${fmtNum(attTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
+  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락·첨부 파일 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락 + 첨부(문서 글자 수 ≈1.7자/토큰 · 이미지 1장 약 1,000토큰, 모델·해상도에 따라 약 250~1,600토큰). 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
 }
 /* ---------------- 이벤트 연결 ---------------- */
 function bindEvents() {
@@ -4577,6 +5242,44 @@ function bindEvents() {
     el.topicInput.value = btn.dataset.topic || '';
     el.topicInput.focus();
   });
+
+  // 📎 파일·이미지 첨부 (버튼 · 드래그앤드롭 · 칩 제거)
+  if (el.btnAttach && el.attachInput) {
+    el.btnAttach.addEventListener('click', () => {
+      if (state.running) return;
+      if ((state.attachments || []).length >= ATTACH_MAX_FILES) {
+        toast(`첨부는 최대 ${ATTACH_MAX_FILES}개까지 가능해요 — 기존 첨부를 제거하거나 새 회의를 시작해 주세요.`);
+        return;
+      }
+      el.attachInput.click();
+    });
+    el.attachInput.addEventListener('change', () => {
+      const files = el.attachInput.files ? Array.from(el.attachInput.files) : [];
+      handleAttachFiles(files);
+    });
+  }
+  if (el.attachChips) {
+    el.attachChips.addEventListener('click', e => {
+      const btn = e.target.closest('[data-att-remove]');
+      if (!btn || btn.disabled) return;
+      removeAttachment(btn.dataset.attRemove);
+    });
+  }
+  const attachZone = el.attachBox ? el.attachBox.closest('.setup') : null;
+  if (attachZone) {
+    let dragDepth = 0;
+    const hasFiles = e => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+    const hi = on => { if (el.attachBox) el.attachBox.classList.toggle('is-dragover', on); };
+    attachZone.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; hi(true); });
+    attachZone.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); try { e.dataTransfer.dropEffect = 'copy'; } catch (err) { /* noop */ } hi(true); });
+    attachZone.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) hi(false); });
+    attachZone.addEventListener('drop', e => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); dragDepth = 0; hi(false);
+      if (state.running) { toast('회의가 진행 중일 때는 첨부를 바꿀 수 없어요.'); return; }
+      handleAttachFiles(e.dataTransfer.files ? Array.from(e.dataTransfer.files) : []);
+    });
+  }
 
   // 🧠 답변 깊이 칩 (깊게 / 빠르게)
   if (el.depthChips) {
@@ -4916,6 +5619,7 @@ function init() {
     if (inp) inp.value = state.context[f.key] || '';
   });
   updateCtxBadge();
+  renderAttachments();
   syncEstimate();
   syncContinuationUI();
   syncDriveForm();
@@ -4931,7 +5635,8 @@ function init() {
 /* 검증·디버그용 읽기 핸들 (같은 페이지 안에서만 보임) */
 window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList, uploadRecordToDrive, markdownForRecord, openHistory, openDriveModal,
   depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI,
-  parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown };
+  parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown,
+  handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData };
 
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

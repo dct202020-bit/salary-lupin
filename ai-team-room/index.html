@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e17">
 <title>AI 팀 회의실 — ChatGPT · Gemini · Claude · 토리 (시안)</title>
-<meta name="description" content="ChatGPT(발산 기획·시사점) → Gemini(🌐 실시간 웹검색 리서치·팩트 검수, 출처 인용) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고 최종 추천안·비교표·바로 쓰는 실행 산출물까지 정리하는 개인용 AI 팀 회의실.">
+<meta name="description" content="ChatGPT(발산 기획·시사점) → Gemini(🌐 실시간 웹검색 리서치·📎 PDF·이미지 첨부 분석·팩트 검수, 출처 인용) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고 최종 추천안·비교표·바로 쓰는 실행 산출물까지 정리하는 개인용 AI 팀 회의실.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI 팀 회의실 — 멀티 AI 팀 토론">
 <meta property="og:description" content="발산(ChatGPT) → 리서치·검수(Gemini) → 구조·산출물(Claude) → 최종 정리(토리 PM). 실사용자 강점 기반 배치.">
@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261227a">
+<link rel="stylesheet" href="styles.css?v=20261227b">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.5 · 웹검색·출처</span></h1>
-        <p>ChatGPT(발산) → Gemini(🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 실시간 출처 인용</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.6 · 파일·이미지 첨부</span></h1>
+        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -55,6 +55,17 @@
         <button type="button" class="chip-btn" data-topic="AI 숏폼 편집 앱 MVP 수익화 전략">🎬 AI 숏폼 편집 앱 MVP 수익화 전략</button>
         <button type="button" class="chip-btn" data-topic="유아 교육 PDF 신규 상품 아이디어">🧸 유아 교육 PDF 신규 상품 아이디어</button>
         <button type="button" class="chip-btn" data-topic="개인 부업 시간 관리 루틴">⏰ 개인 부업 시간 관리 루틴</button>
+      </div>
+
+      <!-- 📎 파일·이미지 첨부 (v0.6 · 브라우저에서만 추출/압축 · 서버 0원) -->
+      <div class="attach-box" id="attachBox">
+        <div class="attach-bar">
+          <button type="button" class="btn ghost sm attach-btn" id="btnAttach" title="PDF·문서·이미지 첨부 — 끌어다 놓아도 돼요 (최대 5개 · 파일당 10MB)">📎 파일·이미지 첨부</button>
+          <span class="attach-hint" id="attachHint">PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · 문서 8,000자/개·총 20,000자</span>
+          <input type="file" id="attachInput" accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,text/csv,application/json,application/pdf,image/png,image/jpeg,image/webp" multiple hidden aria-label="파일·이미지 첨부 선택">
+        </div>
+        <div class="attach-chips" id="attachChips" hidden aria-live="polite"></div>
+        <div class="attach-msg" id="attachMsg" hidden role="status"></div>
       </div>
       <div class="cont-banner" id="continuationBanner" hidden>
         <div class="cont-info">
@@ -362,6 +373,7 @@
         <b>깊게 모드</b> 기본 가정: 팀원 출력 900토큰(≈1,530자) · PM 출력 1,900토큰(≈3,200자) — 출력 상한은 팀원 2,400토큰·PM 4,200토큰이라 길게 써도 잘리지 않아요.
         <b>빠르게 모드</b>: 팀원 출력 400토큰(≈680자) · PM 출력 800토큰(≈1,360자) — 상한 팀원 1,200·PM 2,000토큰.
         입력은 기본 지시문(팀원 700·PM 1,100토큰, 품질 규칙·5섹션 형식 포함) + 이전 발언(전문 1건당 850토큰≈1,450자) + 입력한 <b>배경·제약·참고 자료</b> 토큰으로 계산했어요.
+        📎 <b>첨부 파일</b>: 첨부 문서는 추출 글자 수(≈1.7자/토큰)로, 이미지는 1장당 약 1,000토큰(모델·해상도에 따라 약 250~1,600토큰)으로 추정해 입력 토큰에 더합니다 — <b>첨부 문서·이미지 길이에 따라 입력 토큰이 늘어나요</b>.
         「⚔️ 아이디어 → 역할 실행 → 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3~R(2+N) 반박·보완(직전 라운드 3건, 마지막 3회차는 R2~R4 9건) → PM 최종 정리(전체 (2+N)×3건)를 문맥으로 잡았어요.
         <b>요약 압축 ON</b>은 이전 발언을 발언당 약 500토큰(700~900자)으로 압축해 전달한다고 가정합니다.
       </p>
@@ -489,6 +501,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261227a"></script>
+<script src="app.js?v=20261227b"></script>
 </body>
 </html>
