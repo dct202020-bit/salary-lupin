@@ -1817,6 +1817,7 @@ function startNewFromDecision(id) {
   state.memoryExcluded = (state.memoryExcluded || []).filter(x => x !== rec.id);
   saveState();
   renderTimeline();
+  renderConclusion();
   updateRunButtons();
   refreshMemoryAuto();
   syncEstimate();
