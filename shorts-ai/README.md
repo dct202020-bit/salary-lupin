@@ -181,7 +181,7 @@ VLLO(블로) 등 숏폼 편집 앱처럼 **영상·사진을 올리면 자동 �
 - **미검증(정직)**: 실제 유효한 Gemini 키로 스토리 비트 배치(`beatIndex`·`transition`)를 받는 실호출은 키가 없어 미검증 — 프롬프트·스키마(11필드)·응답 파서(`fade→dip` 별칭 포함)는 모의 페이로드/응답 단위 검증만 수행. 오디오 페이드의 실제 청취 음질, 포인터 드래그앤드롭(단계 선택·↑/↓ 경로는 라이브 검증, DnD 핸들러는 코드 경로만 구현)도 미검증.
 - 스크린샷: `downloads/shorts_ai_story_desktop.png`(1920×945), `downloads/shorts_ai_story_mobile.png`(392×845, 390×844 iframe)
 
-### 0.7.0 — 💾 프로젝트 자동 저장(IndexedDB) + ↶ 실행 취소/다시 실행(Undo/Redo) (2026-12-28, 자산 버전 `20261228a`, `window.CutFlow.version = 0.7.0-autosave-undo`)
+### 0.7.0 — 💾 프로젝트 자동 저장(IndexedDB) + ↶ 실행 취소/다시 실행(Undo/Redo) (2026-12-28, 자산 버전 `20261228b`, `window.CutFlow.version = 0.7.0-autosave-undo`)
 VLLO·CapCut·InShot 등 경쟁 편집 앱의 기본기(새로고침·실수에도 편집 내용 보존, Ctrl+Z/버튼 실행 취소)를 브라우저 0원·로컬 Web API만으로 추가했습니다.
 
 #### 1) ↶ 실행 취소 / ↷ 다시 실행 (Undo/Redo)

@@ -5149,6 +5149,7 @@
 
   function refreshUIAfterRestore() {
     const pn = $('#projectName'); if (pn) pn.value = state.projectName || '';
+    try { resetAutoScriptState(); } catch (e) { }
     renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); renderAutoScriptTones();
     renderEditModes(); renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     renderMediaList(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
@@ -5167,7 +5168,8 @@
     let stack = []; let idx = -1; let mute = 0; let applying = false; let lastCoalesce = { key: '', at: 0 };
     function makeEntry(label) {
       const core = snapshotCore();
-      return { core: core, media: state.media.slice(), key: JSON.stringify(core), label: label || '', at: Date.now() };
+      const mediaSig = state.media.map(function (m) { return m.id + (m.needsRelink ? '~R' : '') + ((m.el || m.kind === 'sample' || m.kind === 'video' && m.url) ? '' : '~N'); }).join(',');
+      return { core: core, media: state.media.slice(), key: JSON.stringify(core) + '|M:' + mediaSig, label: label || '', at: Date.now() };
     }
     function updateUI() {
       const u = Math.max(0, idx), r = Math.max(0, stack.length - 1 - idx);
@@ -5473,7 +5475,7 @@
 
     function showRecoverBanner(rec) {
       const el = $('#recoverBanner'); if (!el) return;
-      const n = (rec.cuts || []).length;
+      const n = (rec.cuts || []).length || (rec.media || []).length;
       const meta = $('#recoverMeta');
       if (meta) meta.textContent = '💾 저장된 작업 복구 (' + fmtSavedAt(rec.savedAt) + ' · 클립 ' + n + '개' + (rec.blobsStored === false ? ' · 원본 영상 다시 연결 필요' : '') + ')';
       el.hidden = false;
