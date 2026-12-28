@@ -199,3 +199,23 @@ VLLO·CapCut·InShot 등 경쟁 편집 앱의 기본기(새로고침·실수에�
 - **복구 배너**: 페이지를 다시 열면 저장된 드래프트가 있을 때 `💾 저장된 작업 복구 (HH:MM · 클립 N개)` 배너(+원본 미저장 시 `원본 영상 다시 연결 필요`) — **`복구하기`**(상태·샘플 미디어 재생성·업로드 Blob 복원) / **`새로 시작`** / **`삭제`**. 원본을 저장하지 못한 업로드 소스는 복구 후에도 클립·자막·타임라인이 유지되고, **같은 파일을 다시 올리면 파일명으로 자동 재연결**됩니다(미리보기 캔버스에 `원본 영상 다시 연결 필요` 안내).
 - **🆕 새 프로젝트 / 초기화**: 상단 `🆕 새 프로젝트`와 스테이지 `초기화` 버튼이 확인 모달(`현재 작업과 자동 저장된 드래프트가 삭제됩니다. (Gemini API 키·모델 설정은 지워지지 않아요)`)을 거쳐 프로젝트·드래프트·Blob을 비웁니다. **`localStorage`의 Gemini API 키·모델·폴백·자동 정렬 설정은 절대 삭제하지 않습니다.**
 - 구버전(0.6 이전) 드래프트·빈 레코드는 `normalizeDraft`로 기본값을 채워 호환합니다.
+
+#### 단위 테스트 (quickjs + esprima — 101개 어설션 통과, 0.6.0 회귀 harness 정상)
+- `esprima.parseScript` 구문 검사 통과.
+- **Undo/Redo**: push/undo/redo · 버튼 비활성·남은 단계 `(N)` 표시 · 깊은 복사 격리(스냅샷 후 원본 상태 변조 무영향) · 새 액션 push 시 redo 비우기 · 동일 상태 push 무시 · **상한 40단계**(60회 push → undo 40회·redo 40회, 스택 41 = 기준 1 + 40) · coalesce(연속 입력 3회 → 1단계로 합침) · 미디어 목록만 바뀐 경우도 히스토리 기록(스냅샷 키에 미디어 시그니처 포함) · `isEditableTarget` INPUT/TEXTAREA/SELECT/contentEditable=true, BUTTON/BODY/null=false.
+- **직렬화·호환**: `snapshotCore` 왕복(스타일·자막 프리셋/위치/크기/강조색/표시·보이스·BGM·전환·편집 모드·스토리 비트·스토리보드·컷·대본/스토리라인/주제 입력값·프로젝트명) · `applyCore` 복원 · `normalizeDraft`(null/문자열 null, 구버전·빈 레코드 기본값 보정) · `draftHasWork`(빈 상태 false, 컷·미디어·스토리보드 true) · `serializeMediaForDraft`에서 DOM/Blob 참조(el·url·drawFull·file) 제외, 메타·분석 데이터 유지·JSON 직렬화 가능.
+- **용량 가드**: `planBlobStorage` — 60MB 1개 저장 / 60+50=110MB 상한 초과(ids [], skipped 2) / 정확히 100MB 경계 허용 / needsRelink·샘플 제외. `BLOB_LIMIT = 104,857,600`.
+- **가짜 IndexedDB**: 샘플 7개 + 컷 2개 + 스토리 비트 저장 → `drafts/current` 레코드(컷·자막·전환·storyBeats·projectName·media 7개 메타·`blobsStored:true`·`blobBytes:0`·appVersion) · 배지 class `saved` → 상태 비움 후 `boot()` → 복구 배너 문구 `저장된 작업 복구 (HH:MM · 클립 2개)` → `recover()` 후 컷·자막·스토리 비트·프로젝트명·샘플 미디어 재생성(`drawFull` 함수 포함) · History 기준 상태 리셋.
+- **QuotaExceededError 폴백**: Blob put 실패 → blobs 스토어 비움·`blobsStored:false`·업로드 소스 `relinkNeeded:true`·배지 `⚠ 저장 실패(메타만)` · 150MB 상한 초과 → Blob 저장 시도 없이 메타만(`💾 자동 저장됨(메타만)`, blobError `100MB 초과`) · 메타 put도 Quota 실패 → 분석 데이터 뺀 슬림 레코드 재시도 후 배지 `⚠ 저장 실패(메타만)` · 정상 저장 복귀 · `deleteDraft` drafts·blobs 모두 비움.
+- **새 프로젝트**: 확인 모달 제목·문구·버튼 확인 · `newProject()` 후 상태·History·프로젝트명 초기화, 드래프트 삭제, **localStorage의 Gemini 키(`cutflow_gemini_key_v1`)·모델 설정(`cutflow_gemini_model_v1`) 유지**.
+
+#### 라이브 검증 (2026-12-28, `https://dct202020-bit.github.io/salary-lupin/shorts-ai/` · 콘솔/런타임 오류 0건 · 커밋 `1f43a20` → `eace5bc`, 자산 버전 `20261228b`)
+- **빌드·해시**: GitHub Pages `built`(`eace5bc`) 확인, 라이브 `index.html`·`styles.css`·`app.js` SHA-256 로컬 일치. `window.CutFlow.version = 0.7.0-autosave-undo`.
+- **Undo/Redo (버튼)**: 샘플 불러오기 → `↶ 실행 취소 (1)` 활성·redo 비활성 → AI 자동 컷편집(8컷 · 13.6초) → `↶ 실행 취소 (2)`·`저장 중…` → 잠시 후 `💾 자동 저장됨 12:19`. `↶` 클릭 → 컷 0개 복귀·`↶ (1)`·`↷ (1)`·토스트 `↶ 실행 취소 — AI 자동 컷편집` → `↷` 클릭 → 8컷 13.6초 복귀·redo 비활성.
+- **단축키·input 예외**: 프로젝트명 입력칸에 `별내 카페 브이로그`(10자) 입력 → coalesce로 1단계(`↶ (3)`). 입력칸 포커스 상태에서 `Ctrl+Z` → 히스토리 undo가 아니라 **브라우저 기본 텍스트 undo**가 동작(마지막 글자 취소, 컷 8개 유지). 포커스 해제 후 `Ctrl+Z` → `↶ 실행 취소 — 프로젝트명 변경`(이름 복원·`↶ (3)`·`↷ (1)`). `Ctrl+Shift+Z` → `↷ 다시 실행 — 프로젝트명 변경`.
+- **새로고침 후 복구 배너**: 페이지 새로고침 → 배너 `💾 저장된 작업 복구 (12:20 · 클립 8개)` → `복구하기` → 8컷 13.6초·컷 자막 8개·대본 입력값·프로젝트명 `별내 카페 브이로`·스토리 비트·샘플 미디어 7개(`drawFull` 재생성) 복원, 미리보기 캔버스 픽셀 `[229,175,144]`(실제 렌더), 배너 숨김·`💾 자동 저장됨 12:20`.
+- **업로드 원본 Blob 자동 저장·복원**: `test_photo.jpg`(320×240, 673B) + `test_clip.mp4`(320×568, 3.0초, 44,095B) 업로드 → 소스만 추가해도 히스토리 기록·`저장 중…` → `💾 자동 저장됨 12:24`. 새로고침 → 배너 `복구 (12:24 · 클립 2개)` → `복구하기` → 두 미디어가 **Blob에서 실제 Image/Video 엘리먼트로 복원**(`el` 존재·`blob:` URL·원본 크기 673B/44,095B·3.0초 유지, `relinkNeeded` 없음).
+- **🆕 새 프로젝트**: 툴바 버튼 → 확인 모달(제목 `🆕 새 프로젝트 시작`·문구·`취소`/`새로 시작`) → `새로 시작` → 컷 0·소스 0·History 리셋·배지 `자동 저장 대기`·토스트 `🆕 새 프로젝트를 시작했어요 (Gemini API 키·모델 설정은 그대로 유지)`.
+- **레이아웃**: 데스크톱 1920×945 — scrollWidth 1905 = clientWidth 1905(가로 넘침 0px), 툴바 폭 1280. 모바일 390×844 iframe 에뮬레이션 — innerWidth 390, scrollWidth 375 = clientWidth 375(가로 넘침 0px, 뷰포트 밖 요소 0개), 툴바 left 14 ~ right 361(폭 347)로 3줄(실행 취소/다시 실행 + 기록 · 프로젝트명 · 저장 배지/새 프로젝트) 정상, iframe에서도 배너 `복구 (12:24 · 클립 8개)` → `복구하기` → 8컷 13.6초 복원·`💾 자동 저장됨 12:25`.
+- **미검증(정직)**: 실제 100MB 초과 업로드·실제 QuotaExceededError는 가짜 IndexedDB 단위 테스트로만 검증(라이브는 소용량 파일만) · `원본 다시 연결`(메타만 복구 후 같은 파일 재업로드) UI 경로는 단위 테스트·코드 검증만(라이브 실측 없음) · 모바일은 실기기가 아닌 390×844 동일 출처 iframe 에뮬레이션.
+- 스크린샷: `downloads/cutflow_v070_desktop.png`(1920×945, 툴바 `↶ 실행 취소 (3)`·프로젝트명·`💾 자동 저장됨 12:24`·8컷 타임라인), `downloads/cutflow_v070_mobile.png`(390×844, 모바일 툴바 줄바꿈·복구 직후 미리보기).
