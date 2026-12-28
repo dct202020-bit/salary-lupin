@@ -642,3 +642,38 @@ input[type=color]{width:30px;height:28px;border-radius:8px;border:1px solid var(
   .sb-drag-handle{padding:4px 2px}
 }
 .cut-tr-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+
+/* ---------- v0.7 toolbar · autosave badge · undo/redo · draft banner ---------- */
+.edit-toolbar{max-width:1280px;margin:10px auto 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.04);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.et-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.et-history{flex:none}
+.et-proj{flex:1 1 200px;min-width:0}
+.et-save{flex:none;margin-left:auto}
+.hist-info{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.proj-name{width:100%;min-width:0;background:rgba(0,0,0,.28);border:1px solid var(--border);color:var(--ink);border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;font-family:inherit;outline:none}
+.proj-name:focus{border-color:var(--a3)}
+.proj-name::placeholder{color:var(--muted);font-weight:600}
+.save-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;border:1px solid var(--border);white-space:nowrap;color:var(--ink-2);background:rgba(255,255,255,.05);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.save-badge.saving{color:#ffe7a6;border-color:rgba(255,216,77,.4);background:rgba(255,216,77,.08)}
+.save-badge.saved{color:#a6f3c8;border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.1)}
+.save-badge.meta{color:#ffe7a6;border-color:rgba(255,216,77,.4);background:rgba(255,216,77,.08)}
+.save-badge.failed{color:#ffc2ce;border-color:rgba(255,77,109,.45);background:rgba(255,77,109,.12)}
+.recover-banner{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:16px;border:1px solid rgba(34,211,238,.45);background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(124,92,255,.12));box-shadow:var(--shadow)}
+.recover-banner[hidden]{display:none}
+.rb-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 240px}
+.rb-text b{font-size:13px;font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.rb-btns{display:flex;gap:6px;flex-wrap:wrap}
+.confirm-card{width:min(440px,100%)}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
+.media-chip.relink{border-color:rgba(255,109,109,.5);background:rgba(255,77,109,.12);color:#ffc2ce}
+@media (max-width:640px){
+  .edit-toolbar{padding:8px}
+  .et-history{flex:1 1 100%}
+  .et-history .btn{flex:1 1 0}
+  .et-history .hist-info{flex:0 0 auto}
+  .et-save{flex:1 1 100%;margin-left:0;justify-content:space-between}
+  .et-proj{flex:1 1 100%}
+  .recover-banner{padding:10px}
+  .rb-btns{width:100%}
+  .rb-btns .btn{flex:1 1 auto}
+}

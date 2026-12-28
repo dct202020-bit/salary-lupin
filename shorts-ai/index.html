@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261226d">
+<link rel="stylesheet" href="styles.css?v=20261228a">
 </head>
 <body>
 <div class="bg-glow" aria-hidden="true"></div>
@@ -32,14 +32,41 @@
       </div>
     </div>
     <div class="top-chips">
-      <span class="chip chip-free">✓ 무료 시안: 🗺 스토리라인 우선 편집 · ✨ 자연스러운 컷 전환(프레임 블렌딩·오디오 페이드) · 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키로 실제 화면 분석</span>
-      <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스</span>
+      <span class="chip chip-free">✓ 무료 시안 v0.7: 💾 프로젝트 자동 저장(IndexedDB) · ↶ 실행 취소/다시 실행 · 🗺 스토리라인 우선 편집 · ✨ 자연스러운 컷 전환 · 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키 화면 분석</span>
+      <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스 · MP4 출력</span>
       <button class="btn ghost sm" id="costBtn" type="button">💰 API 원가 계산기</button>
+    </div>
+  </div>
+  <div class="edit-toolbar" id="editToolbar" role="toolbar" aria-label="편집 도구 — 실행 취소 · 다시 실행 · 자동 저장">
+    <div class="et-group et-history">
+      <button id="undoBtn" class="btn ghost sm" type="button" disabled title="실행 취소 (Ctrl/Cmd+Z)">↶ 실행 취소</button>
+      <button id="redoBtn" class="btn ghost sm" type="button" disabled title="다시 실행 (Ctrl/Cmd+Shift+Z · Ctrl+Y)">↷ 다시 실행</button>
+      <span id="histInfo" class="hist-info micro">기록 0/40</span>
+    </div>
+    <div class="et-group et-proj">
+      <input id="projectName" class="proj-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="프로젝트명 (예: 별내 카페 브이로그)" aria-label="프로젝트명">
+    </div>
+    <div class="et-group et-save">
+      <span id="saveBadge" class="save-badge idle" title="편집하면 이 브라우저에 자동 저장됩니다">💾 자동 저장 대기</span>
+      <button id="newProjectBtn" class="btn ghost sm" type="button" title="현재 작업과 저장된 드래프트를 비웁니다 (Gemini API 키·모델 설정은 유지)">🆕 새 프로젝트</button>
     </div>
   </div>
 </header>
 
 <main class="app">
+  <!-- v0.7 자동 저장 드래프트 복구 배너 -->
+  <div id="recoverBanner" class="recover-banner" hidden role="status" aria-live="polite">
+    <div class="rb-text">
+      <b id="recoverMeta">💾 저장된 작업 복구 (—)</b>
+      <span class="micro">이 브라우저(IndexedDB)에 자동 저장된 드래프트가 있어요. 복구하면 편집 내용이 그대로 살아나고, 원본을 저장하지 못한 영상은 같은 파일을 다시 올려 연결할 수 있어요.</span>
+    </div>
+    <div class="rb-btns">
+      <button id="recoverBtn" class="btn grad sm" type="button">복구하기</button>
+      <button id="recoverNewBtn" class="btn soft sm" type="button">새로 시작</button>
+      <button id="recoverDelBtn" class="btn ghost sm" type="button">삭제</button>
+    </div>
+  </div>
+
   <!-- LEFT: 9:16 preview stage -->
   <section class="card stage" aria-label="9:16 미리보기">
     <div class="stage-head">
@@ -478,8 +505,23 @@
   </div>
 </div>
 
+<!-- Confirm modal (v0.7 새 프로젝트 확인) -->
+<div id="confirmModal" class="modal" hidden>
+  <div class="modal-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-head">
+      <h2 id="confirmTitle">확인</h2>
+      <button id="confirmCancelX" class="icon-btn" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub" id="confirmMsg"></p>
+    <div class="confirm-actions">
+      <button id="confirmCancel" class="btn ghost sm" type="button">취소</button>
+      <button id="confirmOk" class="btn grad sm" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261226d"></script>
+<script src="app.js?v=20261228a"></script>
 </body>
 </html>
