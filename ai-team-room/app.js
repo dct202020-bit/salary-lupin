@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.6 · 파일·이미지 첨부)
+   AI 팀 회의실 — app.js  (v0.7 · 이전 결정 기억)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -219,6 +219,18 @@ const ATTACH_RULES = `[📎 첨부 자료 활용 규칙]
 - [첨부 이미지]는 사용자가 직접 올린 화면·사진·자료다. 이미지에서 읽은 내용은 '이미지 기준'이라고 밝히고, 흐릿해 읽기 어려우면 지어내지 말고 '확인 불가'로 표시한다.
 - 스캔 PDF처럼 텍스트가 거의 없는 첨부는 그렇다고 명시하고 내용을 지어내지 않는다.`;
 
+/* 🧠 이전 결정·장기 기억 자동 참조 (v0.7) — IndexedDB 보관함의 과거 회의에서 관련 결정 1~3건을 찾아
+   모든 팀원·PM 프롬프트에 [이전 회의 결정 기억]으로 주입한다. (서버·임베딩·유료 API 0원) */
+const MEMORY_MAX_REFS = 3;
+const MEMORY_SNIPPET_MAX = 1000;     // 이전 회의 1건 발췌 최대 글자 수
+const MEMORY_BLOCK_MAX = 3000;       // 이전 회의 발췌 합계 최대 글자 수
+const MEMORY_MIN_SCORE = 2;          // 자동 추천 최소 관련도 점수
+const MEMORY_RULES = `[🧠 이전 결정 기억 활용 규칙]
+- 위 [이전 회의 결정 기억]은 사용자의 보관함에 저장된 과거 회의의 결정·근거·미해결 사항을 요약 발췌한 것이다.
+- 이전 결정은 확정 전제가 아니라 참고 기준이다. 새 주제·제약·최신 정보와 충돌하면 이전 결정을 그대로 따르지 말고, 변경 사유를 명시하고 업데이트를 제안하라.
+- 이전 결정의 수치·사실은 새로 확인하지 않은 한 '이전 회의 기준'이라고 밝히고, 없는 내용을 지어내어 보강하지 않는다.`;
+const MEMORY_STOPWORDS = new Set(['그리고','하지만','그래서','그러나','또는','위해','대한','통해','있는','없는','한다','된다','하다','이다','이번','우리','그것','이것','저것','때문','경우','사용','사용자','관련','기준','내용','정리','제안','방법','가능','필요','중요','하면','에서','으로','까지','부터','보다','처럼','같이','매우','아주','모든','각각','다시','먼저','다음','이후','이전','현재','최종','핵심','주제','회의','결정','추천','기반','항목','단계','범위','수준','대상','결과','부분','문제','방향','the','and','for','with','that','this','from','are','was','were','will','can','not','but','you','your','our','have','has','had','its','into','about','more','than','then','when','what','which','who','how','why','also','such','only','over','under','between','after','before','during','while']);
+
 /* 🎯 2026-12 실제 이용자 후기 기반 — 각 AI가 가장 잘하는 역할로 배치 (기본값)
    · ChatGPT = 발산 기획·시사점·시나리오   · Gemini = 리서치·멀티모달·팩트/비용 검수   · Claude = 구조 설계·정합성·최종 산출물
    · 라운드 바통터치: ① ChatGPT 발산 → ② Gemini 리서치·검수 → ③ Claude 구조·산출물 → ④ PM(토리, auto는 Claude 우선) */
@@ -296,6 +308,10 @@ const state = {
   webSearch: true,           // 🌐 실시간 웹검색 (Gemini Google Search grounding · 출처 포함 · 기본 ON)
   context: { goal: '', budget: '', situation: '', refs: '' },  // 🧷 현실 맥락·제약·참고 자료
   attachments: [],           // 📎 파일·이미지 첨부 (이 세션 메모리에만 보관 · localStorage 미저장)
+  memoryEnabled: true,       // 🧠 이전 결정 참조 (기본 ON · localStorage 저장)
+  memoryRefs: [],            // 🧠 직접 선택/고정한 참조 회의 [{id,title,createdAt}] (세션 메모리)
+  memoryExcluded: [],        // 🧠 자동 추천에서 ×로 제외한 회의 id
+  memoryAuto: [],            // 🧠 자동 추천 캐시 [{id,title,createdAt,score}]
   running: false,
   abort: false,
   status: 'idle',            // idle | running | done | stopped
@@ -331,7 +347,8 @@ function cacheDom() {
    'driveAutoToggle', 'driveFormatList', 'btnDriveConnect', 'btnDriveDisconnect', 'btnDriveSave', 'driveLastMsg',
    'depthChips', 'depthHint', 'contextPanel', 'ctxGoal', 'ctxBudget', 'ctxSituation', 'ctxRefs', 'ctxBadge', 'btnCtxClear',
    'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch',
-   'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint'
+   'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint',
+   'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -495,6 +512,7 @@ function loadState() {
     if (typeof s.rebutCount === 'number' || typeof s.rebutCount === 'string') state.rebutCount = clampRebutt(s.rebutCount);
     if (typeof s.lensMix === 'boolean') state.lensMix = s.lensMix;
     if (typeof s.webSearch === 'boolean') state.webSearch = s.webSearch;
+    if (typeof s.memoryEnabled === 'boolean') state.memoryEnabled = s.memoryEnabled;
     if (typeof s.autoSaveDemo === 'boolean') state.autoSaveDemo = s.autoSaveDemo;
     if (s.mode && MODES[s.mode]) state.mode = s.mode;
     if (s.context && typeof s.context === 'object') {
@@ -549,6 +567,7 @@ function saveState() {
       summaryCompress: state.summaryCompress,
       depth: state.depth,
       webSearch: state.webSearch,
+      memoryEnabled: state.memoryEnabled,
       context: state.context,
       rebutCount: state.rebutCount,
       lensMix: state.lensMix,
@@ -645,6 +664,7 @@ async function historyReload() {
     list = Array.from(history.memory.values());
   }
   history.records = (list || []).filter(Boolean).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  if (el.memoryBox && typeof refreshMemoryAuto === 'function') refreshMemoryAuto();
   return history.records;
 }
 async function historyPut(rec) {
@@ -736,6 +756,7 @@ function buildHistoryRecord({ status, endedAt } = {}) {
     webSearch: !!run.webSearch,
     context: (run.context && typeof run.context === 'object') ? JSON.parse(JSON.stringify(run.context)) : null,
     attachments: (run.attachments || []).map(attachmentForRecord).filter(Boolean),
+    referencedMeetings: (run && Array.isArray(run.memoryRefs)) ? memoryRefsForRecord(run.memoryRefs) : [],
     messages: msgs,
     conclusion: state.conclusion ? JSON.parse(JSON.stringify(state.conclusion)) : null,
     checkedActions: Array.from(state.checkedActions || []),
@@ -769,6 +790,8 @@ async function finalizeMeetingRecord(aborted) {
   }
   if (state.run) state.run.historyId = rec.id;
   state.activeRecordId = rec.id;
+  refreshMemoryAuto();
+  if (state.conclusion) renderConclusion();
   showArchiveSavedIndicator();
   toast('💾 보관함에 자동 저장됨', 2600);
   if (shouldAutoUploadDrive()) {
@@ -847,6 +870,7 @@ function setContextInputs(ctx) {
   });
   updateCtxBadge();
   syncEstimate();
+  refreshMemoryAuto();
 }
 function contextFilledCount(ctx) {
   const c = ctx || {};
@@ -1405,6 +1429,405 @@ function buildGeminiUserParts(userText, images) {
 function isImageRejectedDetail(detail) {
   return /image|inline_data|inlinedata|mime_type|mimeType|media_type|vision|multimodal/i.test(String(detail || ''));
 }
+
+/* ============================================================
+   🧠 이전 결정·장기 기억 자동 참조 (v0.7)
+   ------------------------------------------------------------
+   · 보관함(IndexedDB)의 과거 회의에서 제목·주제·맥락·PM 결론·키워드를
+     한국어/영문 토큰 + 최근성 가중치로 점수화해 상위 1~3건을 자동 추천.
+   · 사용자는 자동 추천 칩의 ×로 제외하거나, '+ 이전 회의 선택' 모달에서
+     보관함 회의를 검색해 직접 체크/해제(최대 3건)할 수 있다.
+   · 선택된 1~3건은 [이전 회의 결정 기억] 블록(건당 ≤1,000자 · 합계 ≤3,000자)
+     으로 모든 팀원(ChatGPT·Gemini·Claude)과 PM 프롬프트에 주입된다.
+   · 서버·임베딩·유료 API 0원 (전부 브라우저 안에서 계산).
+   ============================================================ */
+function memoryOneLine(s, max) {
+  const t = String(s == null ? '' : s).replace(/[#*`>_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const lim = Math.max(1, Number(max) || 200);
+  return t.length > lim ? t.slice(0, lim - 1).trim() + '…' : t;
+}
+function memoryClipText(s, max) {
+  const t = String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const lim = Math.max(1, Number(max) || 1000);
+  if (t.length <= lim) return t;
+  return t.slice(0, lim - 1).trimEnd() + '…';
+}
+/* 토큰화 — 한국어/영문 단어 + 한국어 2-gram(조사·어미 변형 대웅) + 숫자, 불용어 제거 */
+function memoryTokenize(text) {
+  const s = String(text || '').toLowerCase().replace(/[^0-9a-z가-힣\s]+/g, ' ');
+  const out = new Map();
+  const add = (tok, w) => { if (!tok) return; out.set(tok, Math.max(out.get(tok) || 0, w)); };
+  s.split(/\s+/).forEach(word => {
+    if (!word || word.length < 2) return;
+    if (MEMORY_STOPWORDS.has(word)) return;
+    add(word, /^\d+$/.test(word) ? 1.5 : 2);
+    if (/[가-힣]/.test(word) && word.length >= 3) {
+      for (let i = 0; i < word.length - 1; i++) add(word.slice(i, i + 2), 1);
+    }
+  });
+  return out;
+}
+/* 회의 1건의 검색 필드 — 제목·주제(×3) · PM 결론/추천안(×2) · 맥락(×1.4) · 키워드(×2) */
+function memoryFieldMaps(rec) {
+  const c = rec && rec.conclusion;
+  const ctx = (rec && rec.context) || {};
+  const titleText = [rec.title || '', rec.topic || ''].join(' ');
+  const outcomeParts = [];
+  if (c) {
+    if (c.v === 2 && c.sections) outcomeParts.push(c.sections.rec || '', c.sections.survived || '', c.sections.unknowns || '');
+    outcomeParts.push((c.summary || []).join(' '), (c.issues || []).join(' '), (c.actions || []).join(' '));
+    if (!c.sections && c.raw) outcomeParts.push(String(c.raw).slice(0, 1200));
+  }
+  (rec.messages || []).forEach(m => { if (m && m.type === 'msg' && !m.typing && m.memberId === 'pm' && m.text) outcomeParts.push(String(m.text).slice(0, 800)); });
+  const ctxText = [ctx.goal || '', ctx.budget || '', ctx.situation || '', String(ctx.refs || '').slice(0, 600)].join(' ');
+  const kwText = Array.isArray(rec.keywords) ? rec.keywords.join(' ') : '';
+  return [
+    { w: 3, map: memoryTokenize(titleText) },
+    { w: 2, map: memoryTokenize(outcomeParts.join(' ')) },
+    { w: 1.4, map: memoryTokenize(ctxText) },
+    { w: 2, map: memoryTokenize(kwText) },
+  ];
+}
+/* 과거 회의 유사도 추천 (순수 함수) — 점수 = 토큰 일치 × 최근성 가중치(최근 30일 이내 최대 ×1.35) */
+function recommendMeetings(query, records, opts = {}) {
+  const qmap = memoryTokenize(query);
+  if (!qmap.size) return [];
+  const excludeId = opts.excludeId || null;
+  const ex = new Set(Array.isArray(opts.excludeIds) ? opts.excludeIds : []);
+  const limit = Math.max(1, Math.min(MEMORY_MAX_REFS, Number(opts.limit) || MEMORY_MAX_REFS));
+  const now = (opts.now instanceof Date) ? opts.now.getTime() : (opts.now ? new Date(opts.now).getTime() : Date.now());
+  const minScore = opts.minScore != null ? Number(opts.minScore) : MEMORY_MIN_SCORE;
+  const scored = [];
+  (records || []).forEach(rec => {
+    if (!rec || !rec.id) return;
+    if (rec.id === excludeId || ex.has(rec.id)) return;
+    const fields = memoryFieldMaps(rec);
+    let score = 0;
+    qmap.forEach((qw, tok) => {
+      let best = 0;
+      fields.forEach(f => { if (f.map.has(tok)) best = Math.max(best, f.w); });
+      if (best) score += qw * best;
+    });
+    if (score <= 0) return;
+    const t = rec.createdAt ? new Date(rec.createdAt).getTime() : 0;
+    const ageDays = (t && Number.isFinite(t)) ? Math.max(0, (now - t) / 86400000) : 3650;
+    const recency = 1 + 0.35 * Math.exp(-ageDays / 30);
+    const total = Math.round(score * recency * 100) / 100;
+    if (total < minScore) return;
+    scored.push({ id: rec.id, title: rec.topic || rec.title || '(제목 없음)', createdAt: rec.createdAt || '', score: total });
+  });
+  scored.sort((a, b) => (b.score - a.score) || String(b.createdAt).localeCompare(String(a.createdAt)));
+  return scored.slice(0, limit);
+}
+/* 결론에서 '최종 결정 · 핵심 근거 · 미해결' 발췌 (v2 5섹션 · 구버전 3섹션 · 결론 없음 모두 하위 호환) */
+function memoryOutcomeOf(rec) {
+  const c = rec ? rec.conclusion : null;
+  if (c && c.v === 2 && c.sections) {
+    return {
+      decision: memoryOneLine(c.sections.rec, 420) || memoryOneLine((c.summary || []).join(' · '), 420),
+      evidence: memoryOneLine(c.sections.survived, 240),
+      open: memoryOneLine(c.sections.unknowns, 260) || memoryOneLine((c.issues || []).join(' · '), 260),
+    };
+  }
+  if (c && (Array.isArray(c.summary) || c.raw)) {
+    return {
+      decision: memoryOneLine((c.summary || []).join(' · '), 420) || memoryOneLine(c.raw || '', 420),
+      evidence: '',
+      open: memoryOneLine((c.issues || []).join(' · '), 260),
+    };
+  }
+  const msgs = ((rec && rec.messages) || []).filter(m => m && m.type === 'msg' && !m.typing && !m.error && m.text);
+  const pm = msgs.slice().reverse().find(m => m.memberId === 'pm') || msgs[msgs.length - 1];
+  return { decision: memoryOneLine(pm ? pm.text : '', 420), evidence: '', open: '' };
+}
+function memorySnippetOf(rec) {
+  if (!rec) return '';
+  const o = memoryOutcomeOf(rec);
+  return memoryOneLine(o.decision || o.open || '', 160);
+}
+/* 과거 회의 1건 → 프롬프트 발췌 블록 (≤1,000자) */
+function buildMemoryEntry(rec, index) {
+  const date = rec.createdAt ? formatDateTime(rec.createdAt).slice(0, 10) : '';
+  const title = memoryOneLine(rec.topic || rec.title || '(제목 없음)', 90);
+  const o = memoryOutcomeOf(rec);
+  const ctx = rec.context || {};
+  const cons = [];
+  if (String(ctx.goal || '').trim()) cons.push('목표 ' + memoryOneLine(ctx.goal, 90));
+  if (String(ctx.budget || '').trim()) cons.push('제약 ' + memoryOneLine(ctx.budget, 90));
+  if (String(ctx.situation || '').trim()) cons.push('상황 ' + memoryOneLine(ctx.situation, 70));
+  const evidence = [o.evidence, cons.length ? cons.join(' / ') : ''].filter(Boolean).join(' / ');
+  const lines = [`[${index}] 「${title}」${date ? ' (' + date + ')' : ''}`];
+  lines.push(`- 주제: ${memoryOneLine(rec.topic || rec.title || '', 140)}`);
+  lines.push(`- 최종 결정: ${o.decision || '결론 미저장'}`);
+  if (evidence) lines.push(`- 핵심 근거/제약: ${memoryOneLine(evidence, 280)}`);
+  if (o.open) lines.push(`- 미해결/추가 확인: ${memoryOneLine(o.open, 240)}`);
+  let text = lines.join('\n');
+  if (text.length > MEMORY_SNIPPET_MAX) text = memoryClipText(text, MEMORY_SNIPPET_MAX);
+  return { id: rec.id, title, date, createdAt: rec.createdAt || '', text, snippet: memorySnippetOf(rec) };
+}
+/* 참조 회의 목록 → 발췌 엔트리 (건당 ≤1,000자 · 합계 ≤3,000자 가드 · 동일 ID 제외) */
+function memoryEntriesFor(refs) {
+  const out = [];
+  const seen = new Set();
+  let budget = MEMORY_BLOCK_MAX;
+  for (const r of (refs || [])) {
+    if (!r || !r.id || seen.has(r.id) || out.length >= MEMORY_MAX_REFS) continue;
+    const rec = historyGet(r.id);
+    if (!rec) continue;
+    seen.add(r.id);
+    const entry = buildMemoryEntry(rec, out.length + 1);
+    if (budget < 80) break;
+    if (entry.text.length > budget) entry.text = memoryClipText(entry.text, budget);
+    budget -= entry.text.length;
+    out.push(entry);
+  }
+  return out;
+}
+function memoryBlockFor(refs) {
+  const entries = memoryEntriesFor(refs);
+  if (!entries.length) return '';
+  return `[이전 회의 결정 기억 — 보관함의 과거 회의 ${entries.length}건 발췌 · 확정 전제 아님]\n${entries.map(e => e.text).join('\n\n')}\n${MEMORY_RULES}`;
+}
+/* 현재 실행(또는 대기 중 입력)에 적용되는 참조 회의 목록 */
+function runMemoryRefs() {
+  if (state.run && Array.isArray(state.run.memoryRefs)) return state.run.memoryRefs;
+  return activeMemoryRefs();
+}
+function runMemoryBlock() {
+  if (state.run && state.run.memoryEnabled === false) return '';
+  if (!state.run && state.memoryEnabled === false) return '';
+  return memoryBlockFor(runMemoryRefs());
+}
+function memoryBlock() { return runMemoryBlock(); }
+function runMemoryCount() { return (state.run && state.run.memoryEnabled === false) ? 0 : runMemoryRefs().length; }
+function runMemoryTitles() {
+  if (!runMemoryCount()) return '';
+  return runMemoryRefs().map(r => r.title || '').filter(Boolean).join(' · ').slice(0, 240);
+}
+function memoryTokensFor(refs) {
+  const list = refs === undefined ? runMemoryRefs() : refs;
+  const block = memoryBlockFor(list);
+  return block ? estimateTokens(block) : 0;
+}
+/* 참조 목록 → 보관함 레코드 저장용 경량 메타 [{id,title,createdAt,snippet}] (최대 3건) */
+function memoryRefsForRecord(refs, opts = {}) {
+  const out = [];
+  const seen = new Set();
+  const excludeId = opts.excludeId || null;
+  (refs || []).forEach(r => {
+    if (!r || !r.id || seen.has(r.id) || out.length >= MEMORY_MAX_REFS) return;
+    if (excludeId && r.id === excludeId) return;
+    const rec = historyGet(r.id);
+    seen.add(r.id);
+    const title = (rec && (rec.topic || rec.title)) || r.title || '(제목 없음)';
+    out.push({
+      id: r.id,
+      title: memoryOneLine(title, 120),
+      createdAt: (rec && rec.createdAt) || r.createdAt || '',
+      snippet: rec ? memorySnippetOf(rec) : String(r.snippet || '').slice(0, 160),
+    });
+  });
+  return out;
+}
+/* 수동 선택(state.memoryRefs) + 자동 추천(state.memoryAuto)을 합칩니다 (최대 3건 · 자기 자신 제외 · × 제외 반영) */
+function activeMemoryRefs(opts = {}) {
+  if (!opts.ignoreToggle && state.memoryEnabled === false) return [];
+  const excludeId = (opts.excludeId !== undefined) ? opts.excludeId : state.activeRecordId;
+  const excl = new Set(Array.isArray(state.memoryExcluded) ? state.memoryExcluded : []);
+  if (excludeId) excl.add(excludeId);
+  const out = [];
+  const seen = new Set();
+  const pushRef = (id, extra) => {
+    if (!id || seen.has(id) || excl.has(id) || out.length >= MEMORY_MAX_REFS) return;
+    const rec = historyGet(id);
+    if (!rec) return;
+    seen.add(id);
+    out.push(Object.assign({ id: rec.id, title: rec.topic || rec.title || '(제목 없음)', createdAt: rec.createdAt || '' }, extra || {}));
+  };
+  (state.memoryRefs || []).forEach(r => pushRef(r && r.id, { auto: false }));
+  (state.memoryAuto || []).forEach(a => pushRef(a && a.id, { auto: true, score: a.score }));
+  return out;
+}
+function memoryQueryText() {
+  const topic = el.topicInput ? String(el.topicInput.value || '') : '';
+  const ctx = state.context || {};
+  return [topic, ctx.goal || '', ctx.budget || '', ctx.situation || ''].join(' ');
+}
+/* 주제·맥락이 바뀔 때마다 자동 추천을 다시 계산 */
+function refreshMemoryAuto() {
+  if (state.memoryEnabled === false) { state.memoryAuto = []; renderMemoryUI(); if (el.estimateRow) syncEstimate(); return []; }
+  state.memoryAuto = recommendMeetings(memoryQueryText(), history.records || [], { excludeId: state.activeRecordId, excludeIds: state.memoryExcluded });
+  renderMemoryUI();
+  if (el.estimateRow) syncEstimate();
+  return state.memoryAuto;
+}
+function memoryChipHtml(r) {
+  const rec = historyGet(r.id);
+  const date = r.createdAt ? formatDateTime(r.createdAt).slice(0, 10) : '';
+  const snip = rec ? memorySnippetOf(rec) : '';
+  const tip = `${date ? date + ' · ' : ''}${snip || '이전 회의 결정'}`;
+  const dis = state.running ? ' disabled' : '';
+  return `<span class="mem-chip${r.auto ? ' is-auto' : ' is-manual'}" data-mem-id="${escapeHtml(r.id)}" title="${escapeHtml(tip)}">
+      <span class="mem-chip-ico" aria-hidden="true">🧠</span>
+      <span class="mem-chip-title">${escapeHtml(r.title)}</span>
+      <span class="mem-chip-date">${escapeHtml(date)}${r.auto ? ' · 자동' : ' · 선택'}</span>
+      <button type="button" class="mem-chip-x" data-mem-remove="${escapeHtml(r.id)}" aria-label="${escapeHtml(r.title)} 참조 제외"${dis}>×</button>
+    </span>`;
+}
+function renderMemoryUI() {
+  if (!el.memoryBox) return;
+  const on = state.memoryEnabled !== false;
+  const running = !!state.running;
+  if (el.memoryToggle) { el.memoryToggle.checked = on; el.memoryToggle.disabled = running; }
+  el.memoryBox.classList.toggle('is-off', !on);
+  const total = (history.records || []).length;
+  const refs = activeMemoryRefs();
+  el.memoryBox.classList.toggle('has-mem', on && refs.length > 0);
+  if (el.memoryHint) {
+    el.memoryHint.textContent = on
+      ? 'ON — 주제·맥락과 관련된 이전 회의 결정 1~3건을 보관함(IndexedDB)에서 찾아 모든 팀원·PM 프롬프트에 [이전 회의 결정 기억]으로 넣어요. (브라우저 안에서만 · 서버·임베딩 0원)'
+      : 'OFF — 이전 회의 기억 없이 이번 주제만으로 진행해요.';
+  }
+  if (el.btnPickMemory) el.btnPickMemory.disabled = running || !on;
+  if (el.memoryChips) {
+    if (!on) el.memoryChips.innerHTML = '';
+    else if (!total) el.memoryChips.innerHTML = '<span class="memory-msg">저장된 이전 회의 없음 — 첫 회의가 보관함에 저장되면 여기서 관련 결정을 자동으로 찾아 써요.</span>';
+    else if (!refs.length) el.memoryChips.innerHTML = '<span class="memory-msg">관련 이전 회의 없음 — 「+ 이전 회의 선택」으로 보관함에서 직접 고를 수 있어요.</span>';
+    else el.memoryChips.innerHTML = refs.map(r => memoryChipHtml(r)).join('');
+  }
+}
+/* 자동 추천 칩 × → 제외 (중복 제외 방지) */
+function removeMemoryRef(id) {
+  if (!id) return;
+  if (state.running) { toast('회의가 진행 중일 때는 참조 기억을 바꿀 수 없어요.'); return; }
+  state.memoryRefs = (state.memoryRefs || []).filter(r => r && r.id !== id);
+  if ((state.memoryExcluded || []).indexOf(id) < 0) state.memoryExcluded = (state.memoryExcluded || []).concat([id]);
+  refreshMemoryAuto();
+  syncEstimate();
+}
+
+/* ---------------- 🧠 이전 회의 선택 모달 ---------------- */
+let memPick = { picked: [], excluded: [] };
+function openMemoryPicker() {
+  if (state.running) { toast('회의가 진행 중일 때는 참조 기억을 바꿀 수 없어요.'); return; }
+  if (state.memoryEnabled === false) { toast('🧠 이전 결정 참조가 OFF예요 — 먼저 스위치를 켜 주세요.'); return; }
+  memPick = { picked: activeMemoryRefs().map(r => r.id), excluded: (state.memoryExcluded || []).slice() };
+  if (el.memPickSearch) el.memPickSearch.value = '';
+  renderMemoryPickerList();
+  showModal('memoryModal');
+}
+function memoryPickItemHtml(rec) {
+  const id = rec.id;
+  const on = memPick.picked.indexOf(id) >= 0;
+  const full = !on && memPick.picked.length >= MEMORY_MAX_REFS;
+  const dte = rec.createdAt ? formatDateTime(rec.createdAt).slice(0, 10) : '';
+  const snip = memorySnippetOf(rec);
+  const modeName = rec.mode && MODES[rec.mode] ? MODES[rec.mode].name : '';
+  return `<label class="mem-pick-item${on ? ' is-on' : ''}${full ? ' is-full' : ''}" data-mem-pick="${escapeHtml(id)}">
+      <input type="checkbox"${on ? ' checked' : ''}${full ? ' disabled' : ''} aria-label="${escapeHtml(rec.topic || rec.title || '회의')} 참조 선택">
+      <span class="mem-pick-main">
+        <b>${escapeHtml(rec.topic || rec.title || '(제목 없음)')}</b>
+        <small>${escapeHtml(dte)} · ${rec.isDemo ? '데모 회의' : '실제 API'}${modeName ? ' · ' + escapeHtml(modeName) : ''}${(rec.referencedMeetings && rec.referencedMeetings.length) ? ' · 🧠 참조 ' + rec.referencedMeetings.length + '건' : ''}${snip ? ' — ' + escapeHtml(snip) : ''}</small>
+      </span>
+    </label>`;
+}
+function renderMemoryPickerList() {
+  if (!el.memPickList) return;
+  const all = history.records || [];
+  const q = (el.memPickSearch ? el.memPickSearch.value : '').trim();
+  const list = all.filter(rec => histMatchesQuery(rec, q));
+  if (el.memPickHint) {
+    el.memPickHint.textContent = `선택 ${memPick.picked.length}/${MEMORY_MAX_REFS}건 · 보관함 ${all.length}건${q ? ` · 검색 결과 ${list.length}건` : ''} — 체크한 회의의 결정·근거·미해결 사항이 프롬프트에 참고 기억으로 들어가요.`;
+  }
+  if (!all.length) {
+    el.memPickList.innerHTML = '<div class="hist-empty"><div class="hist-empty-ico" aria-hidden="true">📚</div><b>저장된 회의가 아직 없어요</b><p>회의가 끝나면 보관함에 자동으로 저장되고, 여기서 고를 수 있어요.</p></div>';
+    return;
+  }
+  if (!list.length) {
+    el.memPickList.innerHTML = '<div class="hist-empty"><div class="hist-empty-ico" aria-hidden="true">🔍</div><b>검색 결과가 없어요</b><p>다른 검색어로 찾아보세요.</p></div>';
+    return;
+  }
+  el.memPickList.innerHTML = list.map(rec => memoryPickItemHtml(rec)).join('');
+}
+function toggleMemoryPick(id) {
+  if (!id) return;
+  const i = memPick.picked.indexOf(id);
+  if (i >= 0) {
+    memPick.picked.splice(i, 1);
+    if (memPick.excluded.indexOf(id) < 0) memPick.excluded.push(id);
+  } else {
+    if (memPick.picked.length >= MEMORY_MAX_REFS) {
+      toast(`이전 회의는 최대 ${MEMORY_MAX_REFS}건까지 참조할 수 있어요.`);
+      renderMemoryPickerList();
+      return;
+    }
+    memPick.picked.push(id);
+    memPick.excluded = memPick.excluded.filter(x => x !== id);
+  }
+  renderMemoryPickerList();
+}
+function applyMemoryPick() {
+  const next = [];
+  memPick.picked.forEach(id => {
+    const rec = historyGet(id);
+    if (rec) next.push({ id: rec.id, title: rec.topic || rec.title || '(제목 없음)', createdAt: rec.createdAt || '' });
+  });
+  state.memoryRefs = next.slice(0, MEMORY_MAX_REFS);
+  state.memoryExcluded = memPick.excluded.slice();
+  closeModal('memoryModal');
+  refreshMemoryAuto();
+  syncEstimate();
+  toast(next.length ? `🧠 이전 결정 ${next.length}건을 참조 기억으로 세팅했어요` : '🧠 참조할 이전 결정을 비웠어요');
+}
+
+/* ---------------- 🧠 결론 카드의 '이전 결정 참조' 표시 + '이 결정 이어서 새 회의' ---------------- */
+function conclusionMemoryHtml(c) {
+  const activeId = state.activeRecordId;
+  const refsFromConc = (c && Array.isArray(c.referencedMeetings)) ? c.referencedMeetings : [];
+  const refs = refsFromConc.length ? refsFromConc : memoryRefsForRecord((state.run && Array.isArray(state.run.memoryRefs)) ? state.run.memoryRefs : []);
+  if (!refs.length && !activeId) return '';
+  const chips = refs.map((r, i) => {
+    const dte = r.createdAt ? formatDateTime(r.createdAt).slice(0, 10) : '';
+    return `<span class="mem-ref-chip" title="${escapeHtml((dte ? dte + ' · ' : '') + (r.snippet || '이전 회의 결정'))}"><span class="src-no mem-no">${i + 1}</span><span class="src-title">${escapeHtml(r.title || '(제목 없음)')}</span>${dte ? `<small>${escapeHtml(dte)}</small>` : ''}</span>`;
+  }).join('');
+  const contBtn = activeId
+    ? `<button type="button" class="btn ghost sm mem-continue" data-act="continue-memory" title="이 회의의 최종 결정을 참조 기억 1번으로 세팅하고 새 주제를 입력해 새 회의를 시작해요">🧠 이 결정 이어서 새 회의</button>`
+    : '';
+  return `<div class="conc-memory">
+      ${refs.length ? `<div class="conc-memory-head"><span class="conc-memory-label">🧠 이전 결정 ${refs.length}건 참조</span><div class="mem-ref-chips">${chips}</div></div>` : ''}
+      ${contBtn ? `<div class="conc-memory-actions">${contBtn}</div>` : ''}
+    </div>`;
+}
+/* 보관함에서 연 회의의 결정을 참조 기억 1번으로 세팅 → 새 회의용 주제 입력으로 포커스 */
+function startNewFromDecision(id) {
+  if (state.running) { toast('회의가 진행 중일 때는 이어갈 수 없어요.'); return; }
+  const rec = id ? historyGet(id) : null;
+  if (!rec) { toast('회의 기록을 찾지 못했어요.'); return; }
+  state.messages = [];
+  state.conclusion = null;
+  state.checkedActions = new Set();
+  state.run = null;
+  state.activeRecordId = null;
+  state.status = 'idle';
+  state.continuation = null;
+  syncContinuationUI();
+  state.memoryEnabled = true;
+  state.memoryRefs = [{ id: rec.id, title: rec.topic || rec.title || '(제목 없음)', createdAt: rec.createdAt || '' }];
+  state.memoryExcluded = (state.memoryExcluded || []).filter(x => x !== rec.id);
+  saveState();
+  renderTimeline();
+  updateRunButtons();
+  refreshMemoryAuto();
+  syncEstimate();
+  closeModal('historyBackdrop');
+  toast(`🧠 「${rec.topic || rec.title}」 결정을 참조 기억 1번으로 세팅했어요 — 새 주제를 입력하고 회의를 시작하세요`, 3600);
+  requestAnimationFrame(() => {
+    if (isNarrow()) scrollIntoViewWithBar(el.topicInput); else { try { el.topicInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* noop */ } }
+    try { el.topicInput.focus(); el.topicInput.select(); } catch (e) { /* noop */ }
+  });
+}
+
 /* 🧠 답변 깊이 토글 UI 동기화 */
 function syncDepthUI() {
   const D = depthMode(state.depth);
@@ -1452,6 +1875,7 @@ function histMatchesQuery(rec, q) {
     (rec.participants || []).map(p => `${p.name || ''} ${p.role || ''}`).join(' '),
     (rec.sources || []).map(s => `${s.title || ''} ${s.url || ''}`).join(' '),
     (rec.attachments || []).map(a => `${a.name || ''} ${a.summary || ''} ${a.text || ''}`).join(' '),
+    (rec.referencedMeetings || []).map(r => `${r.title || ''} ${r.snippet || ''}`).join(' '),
   ].join('\n').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
 }
@@ -1489,6 +1913,7 @@ function historyCardHtml(rec) {
         <span class="badge ${rec.isDemo ? 'demo' : 'live'}">${rec.isDemo ? '데모 회의' : '실제 API'}</span>
         ${(rec.sources && rec.sources.length) ? `<span class="badge web" title="이 회의에서 확보한 참고 출처 ${rec.sources.length}개">🌐 출처 ${rec.sources.length}</span>` : ''}
         ${(rec.attachments && rec.attachments.length) ? `<span class="badge att" title="첨부 자료: ${escapeHtml((rec.attachments || []).map(a => a.name).join(', ').slice(0, 120))}">📎 첨부 ${rec.attachments.length}</span>` : ''}
+        ${(rec.referencedMeetings && rec.referencedMeetings.length) ? `<span class="badge mem" title="참조한 이전 결정: ${escapeHtml((rec.referencedMeetings || []).map(r => r.title).join(', ').slice(0, 120))}">🧠 참조 ${rec.referencedMeetings.length}</span>` : ''}
         ${rec.status === 'stopped' ? '<span class="badge stopped">중단됨</span>' : ''}
         ${driveBadgeHtml(rec)}
       </div>
@@ -1567,6 +1992,7 @@ function openRecordFromHistory(id) {
   state.activeRecordId = rec.id;
   state.continuation = null;
   syncContinuationUI();
+  const memRefs = (Array.isArray(rec.referencedMeetings) ? rec.referencedMeetings : []).slice(0, MEMORY_MAX_REFS).map(r => ({ id: r.id, title: r.title || '', createdAt: r.createdAt || '' }));
   state.run = {
     topic: rec.topic, mode: rec.mode, kind: rec.isDemo ? 'demo' : 'real',
     startedAt: new Date(rec.createdAt), compact: rec.compact !== false, lensMix: rec.lensMix !== false,
@@ -1576,10 +2002,14 @@ function openRecordFromHistory(id) {
     rebutCount: rec.mode === 'debate3' ? clampRebutt(rec.rebRounds || 1) : null,
     participants: rec.participants || [], historyId: rec.id, fromHistory: true,
     continuation: null,
+    memoryRefs: memRefs, memoryEnabled: state.memoryEnabled !== false,
   };
   if (MODES[rec.mode]) state.mode = rec.mode;
   if (rec.mode === 'debate3' && rec.rebRounds) state.rebutCount = clampRebutt(rec.rebRounds);
-  // 저장된 배경·제약·참고 자료 복원 (예전 기록에는 없으므로 그때는 비움)
+  // 🧠 참조한 이전 결정 복원 (예전 기록에는 없으면 빈 목록)
+  state.memoryRefs = memRefs.map(r => ({ id: r.id, title: r.title, createdAt: r.createdAt }));
+  state.memoryExcluded = [];
+  // 저장된 배경·제약·참고 자료 복원 (예전 기록에는 없으므로 그때는 비움 · 내부에서 자동 추천 재계산)
   setContextInputs(rec.context || null);
   // 📎 첨부 메타·텍스트 추출본 복원 (예전 기록에는 없으면 빈 목록으로)
   state.attachments = (rec.attachments || []).map(normalizeAttachmentRecord).filter(Boolean);
@@ -1696,6 +2126,12 @@ function normalizeImportedRecord(raw) {
       refs: String(raw.context.refs || '').slice(0, CTX_MAX.refs),
     } : null,
     attachments: Array.isArray(raw.attachments) ? raw.attachments.map(normalizeAttachmentRecord).filter(Boolean) : [],
+    referencedMeetings: Array.isArray(raw.referencedMeetings) ? raw.referencedMeetings.filter(r => r && typeof r === 'object' && r.id).slice(0, MEMORY_MAX_REFS).map(r => ({
+      id: String(r.id),
+      title: String(r.title || r.topic || '(제목 없음)').slice(0, 140),
+      createdAt: r.createdAt ? validDate(r.createdAt) : '',
+      snippet: String(r.snippet || '').slice(0, 200),
+    })) : [],
     messages: Array.isArray(raw.messages) ? raw.messages.filter(m => m && typeof m === 'object' && m.type).map(m => {
       const c = Object.assign({}, m);
       if (c.sources != null) c.sources = sanitizeSources(c.sources);
@@ -1730,11 +2166,12 @@ async function restoreHistoryJson(file) {
     if (existing) {
       // 중복 id 병합 — 기존 내용은 유지하고 비어 있는 필드만 채움
       let changed = false;
-      ['conclusion', 'markdown', 'sources', 'webSearch', 'attachments', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
+      ['conclusion', 'markdown', 'sources', 'webSearch', 'attachments', 'referencedMeetings', 'driveFileId', 'driveUrl', 'driveSyncedAt', 'driveFormat'].forEach(k => {
         if (!existing[k] && raw[k] != null && raw[k] !== '') {
           if (k === 'sources') existing[k] = sanitizeSources(raw[k]);
           else if (k === 'webSearch') existing[k] = raw[k] === true;
           else if (k === 'attachments') existing[k] = Array.isArray(raw[k]) ? raw[k].map(normalizeAttachmentRecord).filter(Boolean) : [];
+          else if (k === 'referencedMeetings') existing[k] = Array.isArray(raw[k]) ? raw[k].filter(r => r && r.id).slice(0, MEMORY_MAX_REFS).map(r => ({ id: String(r.id), title: String(r.title || '').slice(0, 140), createdAt: r.createdAt ? String(r.createdAt) : '', snippet: String(r.snippet || '').slice(0, 200) })) : [];
           else existing[k] = (k === 'driveUrl') ? (/^https:\/\//i.test(String(raw[k])) ? String(raw[k]) : null) : raw[k];
           if (existing[k]) changed = true;
         }
@@ -2357,7 +2794,7 @@ function tokensForCall(kind, prior, opts = {}) {
 /* 현재 진행 중인 회의의 다음 호출에 대한 토큰 추정 (데모 표시·실제 API 추정·절감 계산 공용) */
 function estimateTokensForMessage(kind, mode) {
   const depth = (state.run && state.run.depth) || state.depth;
-  const ctxTok = contextTokensFor((state.run && state.run.context) || state.context) + attachmentTokensFor(runAttachments());
+  const ctxTok = contextTokensFor((state.run && state.run.context) || state.context) + attachmentTokensFor(runAttachments()) + memoryTokensFor(runMemoryRefs());
   if (mode === 'debate3') {
     const n = Math.max(1, state.members.filter(m => m.enabled && m.id !== 'pm').length);
     const rc = activeRebuttCount();
@@ -2447,6 +2884,7 @@ function topicBannerHtml(msg) {
   extra.push(`🌐 웹검색 ${msg.webSearch ? 'ON' : 'OFF'}`);
   if (msg.ctxCount) extra.push(`🧷 맥락 ${msg.ctxCount}항목`);
   if (msg.attCount) extra.push(`📎 첨부 ${msg.attCount}개`);
+  if (msg.memCount) extra.push(`🧠 이전 결정 ${msg.memCount}건 참조`);
   return `<div class="topic-banner${demo ? ' is-demo' : ''}">
     <div class="tb-top"><span aria-hidden="true">📌</span><b>회의 주제</b>
       <span class="badge ${demo ? 'demo' : 'live'}">${demo ? '데모 모의 응답 · 실제 호출 없음' : '실제 API 회의 · 사용료 발생'}</span>
@@ -2454,6 +2892,7 @@ function topicBannerHtml(msg) {
     <div class="tb-topic">${escapeHtml(msg.topic)}</div>
     ${msg.contextSummary ? `<div class="tb-ctx" title="모든 팀원과 PM 프롬프트에 [배경·제약·참고 자료]로 공통 전달됨">🧷 ${escapeHtml(msg.contextSummary)}</div>` : ''}
     ${msg.attSummary ? `<div class="tb-ctx" title="모든 팀원과 PM 프롬프트에 [첨부 문서 자료]·이미지로 전달됨">📎 첨부: ${escapeHtml(msg.attSummary)}</div>` : ''}
+    ${msg.memSummary ? `<div class="tb-ctx mem" title="모든 팀원과 PM 프롬프트에 [이전 회의 결정 기억] 블록으로 전달됨">🧠 이전 결정 참조: ${escapeHtml(msg.memSummary)}</div>` : ''}
     <div class="tb-meta">${escapeHtml(msg.modeName)}${extra.length ? ' · ' + extra.join(' · ') : ''} · ${formatClock(msg.at)} 시작 · 🗜 라운드 요약 압축 ${msg.compact ? 'ON' : 'OFF (전문 전달)'}</div>
   </div>`;
 }
@@ -2498,6 +2937,7 @@ function messageHtml(msg) {
     badges.push('<span class="badge att" title="첨부 이미지를 선택한 모델에 직접 전달했어요">🖼 이미지 참조</span>');
   }
   if (msg.attCount) badges.push(`<span class="badge att" title="첨부 문서 자료가 이 발언의 프롬프트에 포함됐어요">📎 첨부 ${msg.attCount}개 참조</span>`);
+  if (msg.memRefCount) badges.push(`<span class="badge mem" title="${escapeHtml('참조한 이전 결정: ' + (msg.memRefTitles || '') + ' — 선택한 이전 결정 기억이 이 발언의 프롬프트에 포함됐어요')}">🧠 이전 결정 ${Number(msg.memRefCount) || 0}건 참조</span>`);
   if (msg.demo) badges.push('<span class="badge demo" title="실제 AI 호출 없이 미리 준비된 모의 응답입니다">데모/모의 응답</span>');
   else if (msg.modelLabel) badges.push('<span class="badge live">실제 API</span>');
 
@@ -2656,6 +3096,7 @@ function renderConclusion() {
       </div>
     </div>
     ${v2 ? conclusionV2Html(c) : conclusionLegacyHtml(c, d3, rc)}
+    ${conclusionMemoryHtml(c)}
     ${srcHtml}
   </div>`;
   updateActionButtons();
@@ -3451,6 +3892,7 @@ function updateRunButtons() {
   if (el.rebutPicker) el.rebutPicker.classList.toggle('is-disabled', !!state.running);
   document.querySelectorAll('#rebutPicker .rebut-chip').forEach(btn => { btn.disabled = !!state.running; });
   renderAttachments();
+  renderMemoryUI();
   updateActionButtons();
   updateUsageBadge();
 }
@@ -3526,6 +3968,7 @@ function beginRun(kind, topic) {
   state.conclusion = null;
   state.checkedActions = new Set();
   const cont = state.continuation ? JSON.parse(JSON.stringify(state.continuation)) : null;
+  const memRefsSnap = state.memoryEnabled === false ? [] : activeMemoryRefs().slice(0, MEMORY_MAX_REFS).map(r => ({ id: r.id, title: r.title, createdAt: r.createdAt }));
   const ctx = readContextFromInputs();
   state.context = normalizeContext(ctx);
   const ctxCount = contextFilledCount(ctx);
@@ -3537,7 +3980,8 @@ function beginRun(kind, topic) {
     depth: state.depth, webSearch: !!state.webSearch, context: JSON.parse(JSON.stringify(state.context)), ctxCount,
     attachments: snapshotAttachmentsForRun(),
     rebutCount: state.mode === 'debate3' ? state.rebutCount : null, lensMix: !!state.lensMix,
-    participants: snapshotParticipants(), continuation: cont, historyId: null };
+    participants: snapshotParticipants(), continuation: cont, historyId: null,
+    memoryRefs: memRefsSnap, memoryEnabled: state.memoryEnabled !== false, memCount: memRefsSnap.length };
   state.run.attCount = state.run.attachments.length;
   state.activeRecordId = null;
   state.messages.push({
@@ -3545,6 +3989,7 @@ function beginRun(kind, topic) {
     compact: !!state.summaryCompress, mode: state.mode, rebutCount: state.rebutCount, lensMix: !!state.lensMix,
     depth: state.depth, webSearch: !!state.webSearch, ctxCount, contextSummary: ctxSummary,
     attCount: state.run.attCount, attSummary: state.run.attachments.map(a => `${a.name}${a.kind === 'image' ? ' (이미지)' : ''}`).join(' · '),
+    memCount: memRefsSnap.length, memSummary: memRefsSnap.map(r => r.title).join(' · '),
   });
   if (cont) {
     const lines = [];
@@ -3647,6 +4092,8 @@ async function demoSpeak(member, pack, kind, topic, { replyLabel = null } = {}) 
     webSearchQueries: demoSrc.length ? (DEMO_WEB_QUERIES[pack.id] || []).slice() : [],
     webSearchUsed: !!(wsOn && member.id === 'gemini'),
     webSearchFallback: false,
+    memRefCount: runMemoryCount(),
+    memRefTitles: runMemoryTitles(),
   });
 }
 async function demoSummary(pm, pack, topic, othersCount) {
@@ -3701,6 +4148,8 @@ async function demoSummary(pm, pack, topic, othersCount) {
     costUsd: 0,
     modelLabel: '모의 엔진(데모)',
     replyLabel: pmReply,
+    memRefCount: runMemoryCount(),
+    memRefTitles: runMemoryTitles(),
   });
   state.conclusion = {
     demo: true, topic, mode: state.run.mode, memberId: pm.id, modelLabel: '모의 엔진(데모)',
@@ -3709,6 +4158,7 @@ async function demoSummary(pm, pack, topic, othersCount) {
     rebutCount: d3 ? rc : null, lensMix: !!state.run.lensMix,
     depth: state.run.depth || state.depth,
     webSearch: !!(state.run && state.run.webSearch),
+    referencedMeetings: memoryRefsForRecord(runMemoryRefs()),
     sources: collectSources(state.messages, null),
   };
   renderConclusion();
@@ -3729,6 +4179,10 @@ async function runDemo(topic, enabled) {
   const mode = state.run.mode;
   if (hasAttachments(runAttachments())) {
     pushNotice(`📎 첨부 ${attachmentCountFor(runAttachments())}개가 주제 배너·회의록에 표시돼요. 데모 모의 회의는 미리 준비된 예시 응답이라 첨부 파일 내용을 실제로 읽지는 않아요 — 실제 분석은 [⚡ 실제 API 회의]에서 확인하세요.`, 'info', '📎');
+  }
+  const memSnap = runMemoryRefs();
+  if (memSnap.length) {
+    pushNotice(`🧠 이전 결정 ${memSnap.length}건(${memSnap.map(r => '「' + (r.title || '') + '」').join(', ')})을 참고 기억으로 넣었어요. 데모 모의 회의는 미리 준비된 예시 응답이라 이전 결정 내용을 실제로 반영하지는 않아요 — [⚡ 실제 API 회의]에서 모든 팀원·PM 프롬프트에 [이전 회의 결정 기억]으로 주입됩니다.`, 'info', '🧠');
   }
 
   if (mode === 'relay') {
@@ -3976,6 +4430,8 @@ function buildMemberPrompt(member, kind) {
   if (ctxBlock) parts.push(ctxBlock);
   const contLine = continuationBlock();
   if (contLine) parts.push(contLine);
+  const memBlock = runMemoryBlock();
+  if (memBlock) parts.push(memBlock);
   const atts = runAttachments();
   const attBlock = attachmentTextBlock(atts);
   if (attBlock) parts.push(attBlock);
@@ -4035,6 +4491,7 @@ function buildPmPrompt() {
     : '';
   const ctxBlock = contextBlock(state.run.context);
   const contLine = continuationBlock();
+  const memBlock = runMemoryBlock();
   const atts = runAttachments();
   const attBlock = attachmentTextBlock(atts);
   const imgNote = attachmentImageNote(atts);
@@ -4069,7 +4526,7 @@ function buildPmPrompt() {
 
 ## ❓ 추가 확인 필요 (추정·미검증)
 - (아직 모르는 사실과 확인 방법 2~4개 — 없으면 "없음")`;
-  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}${attBlock ? '\n\n' + attBlock : ''}${imgNote ? '\n\n' + imgNote : ''}${attRules ? '\n\n' + attRules : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}${webBlock ? '\n\n' + webBlock : ''}${webAskNote}\n\n${ask}`;
+  return `[회의 주제] ${state.run.topic}\n\n[진행 방식] ${MODES[mode].name}${lensNote}${ctxBlock ? '\n\n' + ctxBlock : ''}${contLine ? '\n\n' + contLine : ''}${memBlock ? '\n\n' + memBlock : ''}${attBlock ? '\n\n' + attBlock : ''}${imgNote ? '\n\n' + imgNote : ''}${attRules ? '\n\n' + attRules : ''}\n\n[답변 길이] ${D.icon} ${D.name} 모드 — 전체 ${D.pmChars} 목표\n\n${PM_RULES}\n\n${trHead}\n${tr || '(팀원 발언 없음)'}${webBlock ? '\n\n' + webBlock : ''}${webAskNote}\n\n${ask}`;
 }
 /* PM 프롬프트용 — 현재 PM이 실제로 쓸 제공자 확인 */
 function pmMemberSafe() {
@@ -4533,6 +4990,7 @@ async function realSpeak(member, kind, { replyLabel = null } = {}) {
       sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
       imageFallback: !!r.imageFallback, imagesSent: !!r.imagesSent,
       attCount: attachmentCountFor(runAttachments()),
+      memRefCount: runMemoryCount(), memRefTitles: runMemoryTitles(),
     });
   } catch (err) {
     if (err && err.name === 'AbortError') throw err;
@@ -4558,6 +5016,7 @@ async function realSummary(pm) {
       sources: sanitizeSources(r.sources || []), webSearchQueries: normalizeQueries(r.webSearchQueries || []),
       imageFallback: !!r.imageFallback, imagesSent: !!r.imagesSent,
       attCount: attachmentCountFor(runAttachments()),
+      memRefCount: runMemoryCount(), memRefTitles: runMemoryTitles(),
     });
     const parsed = parsePmResponse(r.text);
     state.conclusion = {
@@ -4571,6 +5030,7 @@ async function realSummary(pm) {
       depth: state.run.depth || state.depth,
       webSearch: webSearchActive(),
       imageFallback: !!r.imageFallback,
+      referencedMeetings: memoryRefsForRecord(runMemoryRefs()),
       sources: collectSources(state.messages, null),
     };
     renderConclusion();
@@ -4667,6 +5127,7 @@ function buildMarkdownFromData(d) {
   const checked = d.checkedActions || new Set();
   const participants = d.participants || [];
   const attachments = Array.isArray(d.attachments) ? d.attachments : ((run && Array.isArray(run.attachments)) ? run.attachments : []);
+  const memRefs = Array.isArray(d.referencedMeetings) ? d.referencedMeetings : ((conclusion && Array.isArray(conclusion.referencedMeetings)) ? conclusion.referencedMeetings : []);
   const L = [];
   L.push('# 🤖 AI 팀 회의실 — 회의록');
   L.push('');
@@ -4687,6 +5148,7 @@ function buildMarkdownFromData(d) {
   L.push(`- **참석 팀원**: ${participants.length ? participants.map(p => `${p.name}(${p.role || '팀원'}${p.lens ? ' · ' + p.lens : ''})`).join(', ') : '-'}`);
   if (d.continuation && d.continuation.title) L.push(`- **이전 회의 이어받기**: 「${d.continuation.title}」의 핵심 결론·쟁점을 맥락으로 첨부`);
   if (attachments.length) L.push(`- **📎 첨부 자료**: ${attachments.length}개 — ${attachments.map(a => `${a.name}(${attExtLabel(a)}${a.kind === 'image' ? '' : ' · ' + fmtNum(a.chars || 0) + '자'})`).join(', ')}`);
+  if (memRefs.length) L.push(`- **🧠 참조한 이전 결정**: ${memRefs.length}건 — ${memRefs.map(r => `${r.title || '(제목 없음)'}${r.createdAt ? ' (' + formatDateTime(r.createdAt).slice(0, 10) + ')' : ''}`).join(', ')}`);
   L.push('');
   const ctx = normalizeContext(d.context || (run && run.context) || null);
   if (hasContext(ctx)) {
@@ -4718,6 +5180,16 @@ function buildMarkdownFromData(d) {
       }
       L.push(`- **${i + 1}. ${a.name}** — ${meta.join(' · ')}`);
       if (a.warning) L.push(`  - ${a.warning}`);
+    });
+    L.push('');
+  }
+  if (memRefs.length) {
+    L.push('## 🧠 [참조한 이전 결정]');
+    L.push('');
+    memRefs.forEach((r, i) => {
+      const dt = r.createdAt ? formatDateTime(r.createdAt).slice(0, 10) : '';
+      const sn = String(r.snippet || '').replace(/\s+/g, ' ').trim();
+      L.push(`- **${i + 1}. ${String(r.title || '(제목 없음)').replace(/\]/g, ')')}**${dt ? ` (${dt})` : ''}${sn ? ` — ${sn}` : ''}`);
     });
     L.push('');
   }
@@ -4803,6 +5275,9 @@ function buildMarkdown() {
     checkedActions: state.checkedActions,
     participants: (run && run.participants && run.participants.length) ? run.participants : snapshotParticipants(),
     continuation: (run && run.continuation) ? run.continuation : state.continuation,
+    referencedMeetings: (state.conclusion && Array.isArray(state.conclusion.referencedMeetings) && state.conclusion.referencedMeetings.length)
+      ? state.conclusion.referencedMeetings
+      : memoryRefsForRecord(runMemoryRefs()),
   });
 }
 function markdownForRecord(rec) {
@@ -4820,6 +5295,7 @@ function markdownForRecord(rec) {
     checkedActions: new Set(rec.checkedActions || []),
     participants: rec.participants || [],
     continuation: rec.continuedFrom || null,
+    referencedMeetings: Array.isArray(rec.referencedMeetings) ? rec.referencedMeetings : [],
   });
 }
 async function copyMarkdown() {
@@ -4866,7 +5342,7 @@ function resetConversation() {
 
 /* ---------------- 모달 ---------------- */
 function updateBodyScrollLock() {
-  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden);
+  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden) || (el.memoryModal && !el.memoryModal.hidden);
   document.body.style.overflow = anyOpen ? 'hidden' : '';
 }
 function showModal(id) {
@@ -4975,7 +5451,9 @@ function computePlan(members, mode, opts = {}) {
   const compress = opts.compress != null ? opts.compress : state.summaryCompress;
   const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
   const depth = DEPTH_MODES[opts.depth] ? opts.depth : state.depth;
-  const ctxTok = opts.ctxTok != null ? opts.ctxTok : (contextTokensFor(opts.context || state.context) + attachmentTokensFor(opts.attachments || state.attachments || []));
+  const memRefs = opts.memoryRefs !== undefined ? opts.memoryRefs : ((state.run && Array.isArray(state.run.memoryRefs)) ? state.run.memoryRefs : activeMemoryRefs());
+  const memTok = opts.memoryTok != null ? Number(opts.memoryTok) || 0 : memoryTokensFor(memRefs);
+  const ctxTok = opts.ctxTok != null ? opts.ctxTok : (contextTokensFor(opts.context || state.context) + attachmentTokensFor(opts.attachments || state.attachments || []) + memTok);
   const calls = planCalls(members, mode, rebutCount);
   const rows = new Map();
   let inTok = 0, outTok = 0, usd = 0, fullIn = 0, fullUsd = 0, compIn = 0, compUsd = 0;
@@ -5229,19 +5707,60 @@ function syncEstimate() {
   const attList = state.attachments || [];
   const attN = attachmentCountFor(attList);
   const attTok = attachmentTokensFor(attList);
-  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(ctxTokOnly)} tok` : ''}${attN ? ` · 📎 첨부 ${attN}개 +${fmtNum(attTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
-  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락·첨부 파일 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락 + 첨부(문서 글자 수 ≈1.7자/토큰 · 이미지 1장 약 1,000토큰, 모델·해상도에 따라 약 250~1,600토큰). 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
+  const memList = activeMemoryRefs();
+  const memTok = memoryTokensFor(memList);
+  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(ctxTokOnly)} tok` : ''}${attN ? ` · 📎 첨부 ${attN}개 +${fmtNum(attTok)} tok` : ''}${memList.length ? ` · 🧠 이전 결정 ${memList.length}건 +${fmtNum(memTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
+  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락·첨부 파일·참조한 이전 결정 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락 + 첨부(문서 글자 수 ≈1.7자/토큰 · 이미지 1장 약 1,000토큰, 모델·해상도에 따라 약 250~1,600토큰) + 🧠 이전 결정 기억(발췌 글자 수 ≈1.7자/토큰, 건당 최대 1,000자·합계 3,000자). 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
 }
 /* ---------------- 이벤트 연결 ---------------- */
 function bindEvents() {
   // 주제
-  el.topicInput.addEventListener('input', () => { /* 주제는 실행 시 읽습니다 */ });
+  el.topicInput.addEventListener('input', () => {
+    // 🧠 주제가 바뀌면 이전 결정 자동 추천을 다시 계산
+    refreshMemoryAuto();
+  });
   el.exampleChips.addEventListener('click', e => {
     const btn = e.target.closest('.chip-btn');
     if (!btn) return;
     el.topicInput.value = btn.dataset.topic || '';
     el.topicInput.focus();
+    refreshMemoryAuto();
   });
+
+  // 🧠 이전 결정 참조 (v0.7) — 토글 · 칩 × 제외 · 직접 선택 모달
+  if (el.memoryToggle) {
+    el.memoryToggle.addEventListener('change', () => {
+      if (state.running) { el.memoryToggle.checked = state.memoryEnabled !== false; return; }
+      state.memoryEnabled = !!el.memoryToggle.checked;
+      saveState();
+      refreshMemoryAuto();
+      syncEstimate();
+      toast(state.memoryEnabled
+        ? '🧠 이전 결정 참조 ON — 주제·맥락과 관련된 과거 회의 결정을 찾아 프롬프트에 넣어요'
+        : '🧠 이전 결정 참조 OFF — 이번 주제만으로 진행해요', 2600);
+    });
+  }
+  if (el.memoryChips) {
+    el.memoryChips.addEventListener('click', e => {
+      const btn = e.target.closest('[data-mem-remove]');
+      if (!btn || btn.disabled) return;
+      removeMemoryRef(btn.dataset.memRemove);
+    });
+  }
+  if (el.btnPickMemory) el.btnPickMemory.addEventListener('click', openMemoryPicker);
+  if (el.memoryModal) {
+    el.memoryModal.addEventListener('click', e => { if (e.target === el.memoryModal) closeModal('memoryModal'); });
+    if (el.memPickSearch) el.memPickSearch.addEventListener('input', renderMemoryPickerList);
+    if (el.memPickList) {
+      el.memPickList.addEventListener('change', e => {
+        const t = e.target;
+        if (!t || !t.matches || !t.matches('input[type="checkbox"]')) return;
+        const item = t.closest('[data-mem-pick]');
+        if (item) toggleMemoryPick(item.dataset.memPick);
+      });
+    }
+    if (el.btnMemPickApply) el.btnMemPickApply.addEventListener('click', applyMemoryPick);
+  }
 
   // 📎 파일·이미지 첨부 (버튼 · 드래그앤드롭 · 칩 제거)
   if (el.btnAttach && el.attachInput) {
@@ -5305,6 +5824,7 @@ function bindEvents() {
       state.context[f.key] = String(inp.value || '').slice(0, CTX_MAX[f.key]);
       debounceSave();
       updateCtxBadge();
+      refreshMemoryAuto();
       syncEstimate();
     });
   });
@@ -5408,6 +5928,8 @@ function bindEvents() {
 
   // 결론 카드 — 섹션 복사 버튼 / 체크리스트(구버전 결론 카드)
   el.conclusionWrap.addEventListener('click', e => {
+    const memCont = e.target.closest('[data-act="continue-memory"]');
+    if (memCont) { startNewFromDecision(state.activeRecordId); return; }
     const copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) { copyConclusionSection(copyBtn.dataset.copy); return; }
     const btn = e.target.closest('.check-item');
@@ -5434,6 +5956,7 @@ function bindEvents() {
     if (e.key !== 'Escape') return;
     if (!el.driveModal.hidden) { closeModal('driveModal'); return; }
     if (!el.historyBackdrop.hidden) { closeModal('historyBackdrop'); return; }
+    if (el.memoryModal && !el.memoryModal.hidden) { closeModal('memoryModal'); return; }
     if (!el.apiModal.hidden) closeModal('apiModal');
     if (!el.costModal.hidden) closeModal('costModal');
   });
@@ -5620,6 +6143,7 @@ function init() {
   });
   updateCtxBadge();
   renderAttachments();
+  refreshMemoryAuto();
   syncEstimate();
   syncContinuationUI();
   syncDriveForm();
@@ -5636,7 +6160,8 @@ function init() {
 window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList, uploadRecordToDrive, markdownForRecord, openHistory, openDriveModal,
   depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI,
   parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown,
-  handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData };
+  handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData,
+  recommendMeetings, activeMemoryRefs, refreshMemoryAuto, renderMemoryUI, memoryBlockFor, memoryBlock, runMemoryRefs, memoryOutcomeOf, memoryRefsForRecord, memoryTokensFor, conclusionMemoryHtml, startNewFromDecision, openMemoryPicker, renderMemoryPickerList, toggleMemoryPick, applyMemoryPick, removeMemoryRef, setMemoryEnabled: (v) => { state.memoryEnabled = !!v; saveState(); refreshMemoryAuto(); syncEstimate(); } };
 
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
