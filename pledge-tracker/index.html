@@ -399,6 +399,8 @@
   .crit-desc{font-size:13px;line-height:1.65;color:var(--ink);word-break:keep-all}
   .crit-ex{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.55;word-break:keep-all}
   .crit-ex b{color:var(--ink-2);margin-right:4px}
+  .crit-easy{font-size:12.5px;line-height:1.6;color:var(--ink);background:rgba(14,138,110,.10);border-radius:8px;padding:6px 9px;margin-bottom:6px;word-break:keep-all}
+  .crit-easy b{color:#0e8a6e;margin-right:5px}
   .principle-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px}
   .principle-list li{font-size:13px;line-height:1.65;color:var(--ink-2);word-break:keep-all}
   .principle-list strong{color:var(--ink)}
@@ -783,6 +785,7 @@
       <button type="button" class="btn btn-ghost-light" id="btnPoliticians" aria-haspopup="dialog" aria-controls="politicianModal">👤 정치인별 이력</button>
       <button type="button" class="btn btn-ghost-light btn-local-auth" id="btnLocalAuth" aria-haspopup="dialog" aria-controls="localAuthModal">📍 내 지역 인증</button>
       <button type="button" class="btn btn-ghost-light" id="btnCriteria">⚖️ 판정 기준 보기</button>
+      <button type="button" class="btn btn-ghost-light" id="btnGlossary" aria-haspopup="dialog" aria-controls="glossaryModal">📖 쉬운 말 풀이</button>
       <button type="button" class="btn btn-gold" id="btnReportTop">📩 근거 자료 제보하기</button>
     </div>
   </div>
@@ -890,7 +893,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-27 · 전국 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-28 · 전국 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -1077,7 +1080,7 @@
         <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-27 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2026-12-28 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1094,6 +1097,23 @@
     <div class="modal-body" id="criteriaBody"></div>
     <div class="modal-foot">
       <button class="btn" type="button" data-close="criteriaModal">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 쉬운 말 풀이 모달 -->
+<div class="modal-backdrop" id="glossaryModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+    <div class="modal-head">
+      <div>
+        <div class="kicker">처음 보는 분들을 위한 안내</div>
+        <h2 id="glossaryTitle">📖 쉬운 말 풀이</h2>
+      </div>
+      <button class="icon-close" type="button" data-close="glossaryModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="glossaryBody"></div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-close="glossaryModal">닫기</button>
     </div>
   </div>
 </div>
@@ -1288,7 +1308,7 @@
 (function(){
   'use strict';
 
-  var TODAY = '2026-12-27';
+  var TODAY = '2026-12-28';
   var STORE_KEY = 'pledge-check-kr:reports:v1';
 
   /* ==================== 판정 기준 (6단계) ==================== */
@@ -1296,32 +1316,38 @@
     {
       id: 'done', label: '이행 완료', short: '완료', cls: 'st-done',
       criteria: '공약의 핵심 조치가 공식 기록으로 완료되어, 그 결과(법령·조례 시행, 예산 집행 완료, 사업 준공·개소 등)가 확인되는 경우.',
-      example: '법률 공포·시행, 조례 공포, 사업 준공·개소 보도자료, 예산 집행 결과 공시'
+      example: '법률 공포·시행, 조례 공포, 사업 준공·개소 보도자료, 예산 집행 결과 공시',
+      easy: '공식 기록으로 공약이 끝까지 완료된 것이 확인된 경우'
     },
     {
       id: 'partial', label: '부분 이행', short: '부분', cls: 'st-partial',
       criteria: '공약의 일부 구성요소는 공식 기록으로 확인되나, 당초 공약의 범위·규모·기간이 축소·변경됐거나 일부만 완료된 경우.',
-      example: '일부 조항만 반영된 개정안, 당초 목표 대비 축소된 예산 편성·집행'
+      example: '일부 조항만 반영된 개정안, 당초 목표 대비 축소된 예산 편성·집행',
+      easy: '일부는 진행됐지만 규모·기간이 줄거나 일부만 완료된 경우'
     },
     {
       id: 'ongoing', label: '추진 중', short: '추진 중', cls: 'st-ongoing',
       criteria: '공약과 직접 연결된 공식 절차(법안 발의·심사, 예산 편성, 용역·계획 수립 등)가 진행 중이며 완료 기록은 아직 없는 경우.',
-      example: '법안 발의·상임위 심사, 예비타당성 조사, 기본계획 수립, 예산 편성'
+      example: '법안 발의·상임위 심사, 예비타당성 조사, 기본계획 수립, 예산 편성',
+      easy: '법안·예산·계획 등 공식 절차가 진행 중이고 아직 완료 기록은 없는 경우'
     },
     {
       id: 'stalled', label: '교착·보류', short: '교착·보류', cls: 'st-stalled',
       criteria: '공약 추진 절차가 6개월 이상 중단됐거나, 공식 문서에 사업 보류·재검토가 명시된 경우.',
-      example: '“협의 지연으로 보류” 공식 발표, 6개월 이상 심사·집행 중단'
+      example: '“협의 지연으로 보류” 공식 발표, 6개월 이상 심사·집행 중단',
+      easy: '6개월 넘게 멈췄거나 공식 문서에 보류·재검토가 확인된 경우'
     },
     {
       id: 'notdone', label: '미이행·철회', short: '미이행', cls: 'st-notdone',
       criteria: '공약 기간 내 공식 추진 기록이 없거나, 공약의 철회·대체가 공식적으로 확인된 경우.',
-      example: '철회 발표·대체 공약 발표, 임기 종료까지 관련 공식 기록 없음'
+      example: '철회 발표·대체 공약 발표, 임기 종료까지 관련 공식 기록 없음',
+      easy: '공식 추진 기록이 없거나 철회·대체가 공식 확인된 경우'
     },
     {
       id: 'unverified', label: '진전 근거 확인 전', short: '확인 전', cls: 'st-unverified',
       criteria: '공약은 등록됐으나 아직 추진 여부를 판단할 공식 기록(법안·예산·공식 발표 등)을 확인하지 못한 경우. 근거가 없다는 뜻이 아니라 확인 전 단계입니다.',
-      example: '관련 법안 미발의 확인 전, 첫 추진 자료 미확인'
+      example: '관련 법안 미발의 확인 전, 첫 추진 자료 미확인',
+      easy: '아직 공식 자료에서 진행 여부를 확인하지 못한 상태 — 실패·미이행이 아님'
     }
   ];
   var STATUS_MAP = {};
@@ -2746,7 +2772,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-27 오늘의 1문';
+    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-28 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
@@ -3397,7 +3423,7 @@
       legend.innerHTML = STATUSES.map(function(s){
         var c = k.counts[s.id] || 0;
         var pct = k.total ? (c / k.total * 100) : 0;
-        return '<span><i style="background:' + stColor(s.id) + '"></i>' + esc(s.short) + ' <b>' + c.toLocaleString() + '</b>건 (' + fmtPct(pct) + '%)</span>';
+        return '<span title="쉬운 말: ' + esc(s.easy || s.criteria) + '"><i style="background:' + stColor(s.id) + '"></i>' + esc(s.short) + ' <b>' + c.toLocaleString() + '</b>건 (' + fmtPct(pct) + '%)</span>';
       }).join('');
     }
     var vr = k.total ? (k.verified / k.total * 100) : 0;
@@ -3702,6 +3728,30 @@
     render();
   }
 
+  /* ==================== 쉬운 말 풀이 ==================== */
+  var GLOSSARY = [
+    { term: '공약', easy: '정치인이 선거 때 “이렇게 하겠다”고 약속한 일이에요.' },
+    { term: '공식 확인', easy: '정부·지자체·국회·선거관리위원회 같은 공식 자료에서 진행 내용을 확인한 상태예요.' },
+    { term: '진전 근거 확인 전', easy: '아직 공식 자료에서 진행 여부를 확인하지 못한 상태예요. 실패·미이행이 아닙니다.' },
+    { term: '추진 중', easy: '법안 발의·예산 편성·계획 수립 등 공식 절차가 진행 중이고, 아직 끝났다고 확인된 기록은 없어요.' },
+    { term: '부분 이행', easy: '일부는 진행됐지만 당초 약속보다 규모·기간이 줄거나 일부만 완료된 경우예요.' },
+    { term: '이행 완료', easy: '공식 기록으로 공약이 끝까지 완료됐다고 확인된 경우예요(법 시행, 사업 준공 등).' },
+    { term: '확인율', easy: '전체 공약 중 공식 근거가 확인된 공약의 비율(공식 확인 ÷ 전체)이에요.' },
+    { term: '이행률 (공식 확인 기준)', easy: '“확인 전” 공약을 빼고 공식 확인된 공약만으로 계산한 비율이에요. 완료 = 1, 부분 이행 = 0.5로 셉니다.' },
+    { term: '전체 공약 대비 이행률', easy: '전체 공약 수를 분모로 한 비율이에요. 확인 전 공약이 많으면 낮게 보일 수 있어요.' },
+    { term: '가중 이행률', easy: '중요한 공약(⭐ 대표공약·국정과제·대규모 사업 ×3, 💰 중대형 ×2)에 더 큰 점수를 주어 계산한 비율이에요.' },
+    { term: '표본 주의', easy: '공식 확인 공약이 10건 미만이면 비율이 크게 흔들릴 수 있어요.' },
+    { term: '수록 범위 (전수 vs 5대 대표공약)', easy: '어떤 직책은 공약 전체를, 어떤 직책은 선관위 5대 대표공약만 수록해 건수·이행률을 단순 비교하기 어려워요.' }
+  ];
+  function buildGlossary(){
+    var el = document.getElementById('glossaryBody');
+    if(!el) return;
+    el.innerHTML = '<p class="crit-lead">처음 보면 어려운 말들이 있어요. 각 용어를 한 줄로 풀어 드립니다. 더 자세한 기준은 ‘⚖️ 판정 기준 보기’에서 볼 수 있습니다.</p>' +
+      '<div class="crit-list">' + GLOSSARY.map(function(g){
+        return '<div class="crit-item st-ongoing"><div class="crit-item-head"><strong>' + esc(g.term) + '</strong></div><p class="crit-desc">' + esc(g.easy) + '</p></div>';
+      }).join('') + '</div>';
+  }
+
   /* ==================== 판정 기준 모달 ==================== */
   function buildCriteria(){
     $('#criteriaBody').innerHTML =
@@ -3709,6 +3759,7 @@
       '<div class="crit-list">' + STATUSES.map(function(s){
         return '<div class="crit-item ' + s.cls + '">' +
           '<div class="crit-item-head"><span class="status-badge"><span class="status-dot" aria-hidden="true"></span>' + esc(s.label) + '</span></div>' +
+          '<p class="crit-easy"><b>쉬운 말</b>' + esc(s.easy || '') + '</p>' +
           '<p class="crit-desc">' + esc(s.criteria) + '</p>' +
           '<p class="crit-ex"><b>대표 근거</b>' + esc(s.example) + '</p>' +
         '</div>';
@@ -3732,9 +3783,9 @@
         '<span class="src-type src-report">공약관리카드·평가보고서</span><span>정부 국정과제·남양주시·경기도·구리시 공개 공약 자료</span>' +
         '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-27 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
-      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-27입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
-      '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
+      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-28 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-28입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
+      '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 서울 중구는 2026-12-24 민선 9기 공약실천계획(5대 분야 76개 사업)과 2026년 12월 기준 추진현황(정상추진 72·기타(추진시기 미도래) 4, 94.7%)을 공개해 5대 대표공약을 ‘추진 중’으로 갱신했으며, 관악구는 2026-12-23 실천계획(안)(6대 목표·58개 실천과제)을 공유했습니다(최종 확정 전). 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
       '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
       '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(⭐ 대규모 광역 교통망·국가전략 사업 키워드, 💰 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘⭐ 핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
       '<p class="crit-foot"><strong>공약 성격 구분(🆕 신규 · 🔄 기존 진행 사업 · 🏛️ 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘🔄 기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘🏛️ 국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘🆕 신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘📜 이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
@@ -5113,6 +5164,8 @@
     });
 
     $('#btnCriteria').addEventListener('click', function(){ openModal('criteriaModal'); });
+    var glB = $('#btnGlossary');
+    if(glB) glB.addEventListener('click', function(){ buildGlossary(); openModal('glossaryModal'); });
     var btnPol = $('#btnPoliticians');
     if(btnPol) btnPol.addEventListener('click', openPoliticianDirectory);
     var nkInfo = $('#kpiNewOnlyInfoBtn');
