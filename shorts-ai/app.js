@@ -117,6 +117,51 @@
   const PRESET_PREVIEW = {
     shorts: '쇼츠 <b>강조</b>', minimal: '미니멀 흰글씨', neon: '<span>네온 <b>박스</b></span>', serif: '감성 명조'
   };
+  // v0.8 — 키네틱 자막 애니메이션 프리셋 (미리보기 캔버스 + WebM 녹화 동일 경로)
+  const SUB_ANIM = {
+    fade: { id: 'fade', label: '기본(fade)', short: '기본', icon: '✨', desc: '기존과 같은 부드러운 페이드 인/아웃' },
+    pop: { id: 'pop', label: '팝(pop)', short: '팝', icon: '🎈', desc: '자막 등장 시 탄력 있게 확대(오버슈트) 후 안착' },
+    slide: { id: 'slide', label: '슬라이드업(slide)', short: '슬라이드', icon: '⬆', desc: '아래에서 부드럽게 올라오며 페이드인' },
+    type: { id: 'type', label: '타이핑(type)', short: '타이핑', icon: '⌨', desc: '글자가 순차적으로 타자처럼 나타남' },
+    karaoke: { id: 'karaoke', label: '단어 강조(karaoke)', short: '단어강조', icon: '🎤', desc: '컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동' }
+  };
+  const SUB_ANIM_IDS = ['fade', 'pop', 'slide', 'type', 'karaoke'];
+  const SAFE_ZONE_IDS = ['off', 'shorts', 'reels', 'tiktok'];
+  // v0.8 — 9:16 안전 영역 가이드 (1080×1920 기준)
+  // 2026-12 공개된 플랫폼 세로 영상 안전 영역 수치(광고 기준, 보수적)를 따름:
+  //  Shorts: 상단 15%(288) · 하단 35%(672) · 우측 192px / Reels: 상단 14%(269) · 하단 35%(672) · 좌우 6%
+  //  TikTok: 상단 12.5%(240) · 하단 34.375%(660) · 좌우 120px · 우측 버튼 열(44%~66% 높이)
+  const SAFE_ZONES = {
+    off: { id: 'off', label: '끄기', short: '끄기', top: 0, bottom: 0, rightX: W, note: '', rects: [] },
+    shorts: {
+      id: 'shorts', label: 'YouTube Shorts', short: 'Shorts', top: 288, bottom: 672, rightX: 888,
+      note: '상단 15% · 하단 35% · 우측 버튼 192px (광고 안전 영역 기준)',
+      rects: [
+        { id: 'top', short: '상단 헤더', label: '상단 상태·헤더 (0–288px)', x: 0, y: 0, w: W, h: 288 },
+        { id: 'bottom', short: '하단 제목·오디오', label: '하단 제목·채널·오디오·내비 (1248–1920px)', x: 0, y: H - 672, w: W, h: 672 },
+        { id: 'right', short: '우측 버튼', label: '우측 좋아요·댓글·공유 버튼 (x 888–1080)', x: 888, y: 700, w: 192, h: 548 }
+      ]
+    },
+    reels: {
+      id: 'reels', label: 'Instagram Reels', short: 'Reels', top: 269, bottom: 672, rightX: 820,
+      note: '상단 14% · 하단 35% · 좌우 6% · 우측 버튼 열 (광고 안전 영역 기준)',
+      rects: [
+        { id: 'top', short: '상단 헤더', label: '상단 Reels 헤더·상태바 (0–269px)', x: 0, y: 0, w: W, h: 269 },
+        { id: 'bottom', short: '하단 캡션·오디오', label: '하단 캡션·계정·오디오·내비 (1248–1920px)', x: 0, y: H - 672, w: W, h: 672 },
+        { id: 'right', short: '우측 버튼', label: '우측 좋아요·댓글·공유 버튼 (x 820–1080)', x: 820, y: 800, w: 260, h: 448 }
+      ]
+    },
+    tiktok: {
+      id: 'tiktok', label: 'TikTok', short: 'TikTok', top: 240, bottom: 660, rightX: 780,
+      note: '상단 12.5% · 하단 34.375% · 좌우 120px · 우측 버튼 열 (광고 안전 영역 기준)',
+      rects: [
+        { id: 'top', short: '상단 탭', label: '상단 Following·For You 탭·검색 (0–240px)', x: 0, y: 0, w: W, h: 240 },
+        { id: 'bottom', short: '하단 캡션·오디오', label: '하단 캡션·계정·오디오·내비 (1260–1920px)', x: 0, y: H - 660, w: W, h: 660 },
+        { id: 'right', short: '우측 버튼', label: '우측 프로필·좋아요·댓글·공유 (x 780–1080)', x: 780, y: 840, w: 300, h: 420 }
+      ]
+    }
+  };
+  const SAFE_CHIP_MSG = { top: '⚠ 상단 UI 겹침 주의', bottom: '⚠ 하단 UI 겹침 주의', right: '⚠ 우측 버튼 겹침 주의' };
   // v0.6 — 자연스러운 컷 전환 프리셋 (자동 자연 전환이 기본)
   const TRANS_LABEL = {
     auto: '✨ 자동 자연 전환 (기본)',
@@ -140,6 +185,7 @@
     media: [], cuts: [], style: 'vlog', projectName: '',
     playing: false, time: 0, playWallStart: 0, playTimeStart: 0, lastCutKey: null,
     subPreset: 'shorts', subPos: 'bottom', subSize: 1, accent: '#FFD84D', subsOn: true,
+    subAnim: 'fade', subAutoHl: false, safeZone: 'off',
     voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
     mood: 'pop', bgmVol: 0.5,
     editMode: 'story', storyboard: null, viewMode: 'cuts',
@@ -800,14 +846,150 @@
   }
 
   // ---- text layout & subtitles ----
-  function wrapSmart(c, raw, maxWidth) {
-    const paras = []; let curPa = []; let on = false;
-    for (const ch of raw) {
+  // v0.8 — 안전 영역 가이드/겹침 판정 상태
+  let lastSubBox = null;
+  let guideDrawCount = 0;
+
+  // v0.8 — `*강조*` 마크업 + 숫자/#해시태그 자동 강조 파싱
+  const AUTO_HL_HASH_RE = /^#[^\s#]+$/;
+  function looksAutoHighlight(tok) {
+    tok = String(tok || '');
+    if (!tok) return false;
+    if (/\d/.test(tok)) return true;
+    if (AUTO_HL_HASH_RE.test(tok)) return true;
+    return false;
+  }
+  // 원문 → 문단별 { ch, accent } 배열 (*강조* 수동 + autoHl 시 숫자·#해시태그 토큰 자동)
+  function parseSubChars(raw, autoHl) {
+    const paras = []; let cur = []; let on = false;
+    for (const ch of String(raw == null ? '' : raw)) {
       if (ch === '*') { on = !on; continue; }
-      if (ch === '\n') { paras.push(curPa); curPa = []; continue; }
-      curPa.push({ ch, acc: on });
+      if (ch === '\n') { paras.push(cur); cur = []; continue; }
+      cur.push({ ch: ch, accent: on, auto: false });
     }
-    paras.push(curPa);
+    paras.push(cur);
+    if (autoHl) {
+      for (const pa of paras) {
+        let tok = [];
+        const flushTok = () => {
+          if (tok.length) {
+            const t = tok.map((x) => x.ch).join('');
+            if (looksAutoHighlight(t)) tok.forEach((x) => { x.auto = true; });
+            tok = [];
+          }
+        };
+        for (const cc of pa) { if (cc.ch === ' ') flushTok(); else tok.push(cc); }
+        flushTok();
+      }
+    }
+    return paras.map((pa) => pa.map((cc) => ({ ch: cc.ch, accent: !!(cc.accent || cc.auto) })));
+  }
+  function parseSubMarkup(raw, autoHl) {
+    const paras = parseSubChars(raw, autoHl);
+    return paras.map((pa) => {
+      const runs = []; let cur = null;
+      for (const cc of pa) {
+        if (!cur || cur.accent !== cc.accent) { cur = { text: cc.ch, accent: cc.accent }; runs.push(cur); }
+        else cur.text += cc.ch;
+      }
+      return { text: pa.map((x) => x.ch).join(''), runs: runs };
+    });
+  }
+
+  // v0.8 — 키네틱 애니메이션 계산 (순수 함수 — 단위 테스트 대상)
+  function easeOutElastic(u) {
+    u = clamp(u, 0, 1);
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    return Math.pow(2, -10 * u) * Math.sin((u * 10 - 0.75) * (2 * Math.PI / 3)) + 1;
+  }
+  function kineticInDur(mode, dur, trDur) {
+    dur = Math.max(0.1, Number(dur) || 0.1);
+    const base = Math.max(0.18, Number(trDur) > 0 ? Number(trDur) : 0.22);
+    if (mode === 'type') return Math.min(dur * 0.6, Math.max(0.32, base * 1.5));
+    if (mode === 'karaoke') return Math.min(dur * 0.5, 0.14);
+    return Math.min(dur * 0.4, base);
+  }
+  // 진행률 0..1 — fade/pop/slide는 등장 구간(움직임 완료 시 1), type은 타이핑 구간, karaoke는 컷 전체 진행률
+  function kineticRaw(mode, local, dur, inDur) {
+    dur = Math.max(0.1, Number(dur) || 0.1);
+    const t = clamp(Number(local) || 0, 0, dur);
+    if (mode === 'karaoke') return clamp(t / dur, 0, 1);
+    const win = Math.max(0.05, Number(inDur) > 0 ? Number(inDur) : kineticInDur(mode, dur, 0));
+    return clamp(t / win, 0, 1);
+  }
+  function kineticProgress(mode, local, dur, inDur) {
+    const u = kineticRaw(mode, local, dur, inDur);
+    if (mode === 'fade' || mode === 'pop' || mode === 'slide') return easeOut(u);
+    return u; // type · karaoke: 선형 0..1
+  }
+  function kineticScale(mode, local, dur, inDur) {
+    if (mode !== 'pop') return 1;
+    const u = kineticRaw('pop', local, dur, inDur);
+    if (u <= 0) return 0.55;
+    if (u >= 1) return 1;
+    return 0.55 + 0.45 * easeOutElastic(u);
+  }
+  function kineticSlideOffset(mode, local, dur, inDur, fs) {
+    if (mode !== 'slide') return 0;
+    const p = kineticProgress('slide', local, dur, inDur);
+    return (1 - p) * (Number(fs) || 80) * 1.1;
+  }
+
+  // v0.8 — 9:16 안전 영역 겹침 판정 (순수 함수)
+  function rectIntersectArea(a, b) {
+    if (!a || !b) return 0;
+    const x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+    const y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    return x * y;
+  }
+  function checkSubtitleSafeZone(box, platform) {
+    const z = SAFE_ZONES[platform] || SAFE_ZONES.off;
+    const out = { platform: z.id, safe: true, hits: [], zone: z };
+    if (!box || !(box.w > 0) || !(box.h > 0) || !z.rects.length) return out;
+    const boxArea = box.w * box.h;
+    for (const r of z.rects) {
+      const area = rectIntersectArea(box, r);
+      if (area > 0) {
+        const ratio = area / boxArea;
+        if (ratio >= 0.04) out.hits.push({ id: r.id, label: r.label, short: r.short, area: area, ratio: ratio });
+      }
+    }
+    out.hits.sort((a, b) => b.area - a.area);
+    out.safe = out.hits.length === 0;
+    if (out.hits.length) out.primary = out.hits[0];
+    return out;
+  }
+  // 내보내기(export:true) 녹화 프레임에는 절대 그리지 않는다
+  function shouldDrawSafeZone(opts) {
+    if (opts && opts.export) return false;
+    const z = SAFE_ZONES[state.safeZone];
+    return !!(z && z.rects && z.rects.length);
+  }
+  function subtitleMetrics(c, raw, opts) {
+    opts = opts || {};
+    const P = SUBS[opts.subPreset || state.subPreset] || SUBS.shorts;
+    const fs = P.size * (Number(opts.subSize != null ? opts.subSize : state.subSize) || 1);
+    const font = P.weight + ' ' + fs + 'px ' + (P.serif ? FONT_SERIF : FONT_SANS);
+    c.save(); c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
+    const lines = wrapSmart(c, String(raw || '').trim(), W * P.maxW, !!opts.autoHl);
+    c.restore();
+    const lh = fs * P.lh;
+    const blockH = lines.length * lh;
+    const maxW = lines.length ? Math.max.apply(null, lines.map((l) => l.w)) : 0;
+    return { P: P, fs: fs, font: font, lines: lines, lh: lh, blockH: blockH, maxW: maxW };
+  }
+  function subtitleBoxAt(pos, m) {
+    const blockH = (m && m.blockH) || 0, maxW = (m && m.maxW) || 0;
+    let topY;
+    if (pos === 'top') topY = H * 0.14;
+    else if (pos === 'mid') topY = H * 0.5 - blockH / 2;
+    else topY = H * 0.83 - blockH;
+    return { x: (W - maxW) / 2, y: topY, w: maxW, h: blockH };
+  }
+
+  function wrapSmart(c, raw, maxWidth, autoHl) {
+    const paras = parseSubChars(raw, !!autoHl);
     const lines = [];
     for (const pa of paras) {
       const words = []; let w = [];
@@ -827,7 +1009,7 @@
             line.push(chh); lineW += cw;
           }
         } else {
-          if (line.length) { line.push({ ch: ' ', acc: false }); lineW += spaceW; }
+          if (line.length) { line.push({ ch: ' ', accent: false }); lineW += spaceW; }
           for (const chh of word) { line.push(chh); lineW += c.measureText(chh.ch).width; }
         }
       }
@@ -836,7 +1018,7 @@
     return lines.map((line) => {
       const runs = []; let cur = null;
       for (const chh of line) {
-        if (!cur || cur.accent !== chh.acc) { cur = { text: chh.ch, accent: chh.acc }; runs.push(cur); }
+        if (!cur || cur.accent !== chh.accent) { cur = { text: chh.ch, accent: chh.accent }; runs.push(cur); }
         else cur.text += chh.ch;
       }
       for (const rnn of runs) rnn.w = c.measureText(rnn.text).width;
@@ -845,21 +1027,186 @@
     });
   }
 
+  // v0.8 — 키네틱 자막 렌더러 (팝 · 슬라이드업 · 타이핑 · 단어 강조 + 프리셋 4종 스타일 유지)
+  function drawLineTyped(c, line, x0, y, maxChars, strokeW, accent, textCol, pv) {
+    let drawn = 0;
+    let x = x0;
+    for (const r of line.runs) {
+      if (maxChars <= 0) break;
+      const part = r.text.slice(0, maxChars);
+      if (part) {
+        if (strokeW > 0) { c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = strokeW; c.strokeText(part, x, y); }
+        c.fillStyle = r.accent ? accent : textCol;
+        c.fillText(part, x, y);
+        x += c.measureText(part).width;
+        drawn += part.length;
+        maxChars -= part.length;
+      }
+    }
+    return { drawn: drawn, x: x, y: y };
+  }
+  function layoutLineWords(c, line, lineIdx) {
+    const words = [];
+    const chars = [];
+    for (const r of line.runs) for (const ch of r.text) chars.push({ ch: ch, accent: !!r.accent });
+    let x = W / 2 - line.w / 2;
+    let cur = null;
+    const push = () => {
+      if (cur) { cur.w = c.measureText(cur.text).width; cur.x = cur.x0; words.push(cur); x = cur.x0 + cur.w; cur = null; }
+    };
+    for (const cc of chars) {
+      if (cc.ch === ' ') {
+        push();
+        x += c.measureText(' ').width;
+      } else {
+        if (!cur) cur = { line: lineIdx, x0: x, x: x, text: '', accent: false, w: 0 };
+        cur.text += cc.ch;
+        if (cc.accent) cur.accent = true;
+      }
+    }
+    push();
+    return words;
+  }
+  function drawSubtitleKinetic(c, cut, local, tr, m, accent, topY) {
+    const mode = state.subAnim;
+    const P = m.P, fs = m.fs, lines = m.lines, lh = m.lh, blockH = m.blockH, maxW = m.maxW;
+    const cd = Math.max(0.1, cut.duration || 0.1);
+    const trDur = (tr && tr.dur > 0) ? tr.dur : 0;
+    const inDur = kineticInDur(mode, cd, trDur);
+    const progress = kineticProgress(mode, local, cd, inDur);
+    const foutDur = Math.min(cd * 0.32, 0.22);
+    const aOut = easeInOut(clamp((cd - local) / foutDur, 0, 1));
+    const cx = W / 2, cy = topY + blockH / 2;
+    let alpha = aOut;
+    let scale = 1, ty = 0;
+    if (mode === 'pop') {
+      scale = kineticScale('pop', local, cd, inDur);
+      alpha *= clamp(kineticRaw('pop', local, cd, inDur) / 0.3, 0, 1) * aOut;
+    } else if (mode === 'slide') {
+      ty = kineticSlideOffset('slide', local, cd, inDur, fs);
+      alpha *= progress * aOut;
+    } else if (mode === 'type') {
+      alpha *= clamp(local / 0.12, 0, 1) * aOut;
+    } else if (mode === 'karaoke') {
+      alpha *= clamp(local / 0.12, 0, 1) * aOut;
+    }
+    alpha = clamp(alpha, 0, 1);
+    const strokeW = P.pv === 'p-shorts' ? fs * P.stroke : 0;
+    const textCol = P.pv === 'p-serif' ? '#FFF7EA' : '#ffffff';
+
+    c.save();
+    c.font = m.font; c.textBaseline = 'middle'; c.textAlign = 'left';
+    c.lineJoin = 'round'; c.miterLimit = 2;
+    c.translate(cx, cy + ty); c.scale(scale, scale); c.translate(-cx, -cy);
+    c.globalAlpha = alpha;
+
+    if (P.pv === 'p-neon') {
+      const padX = fs * 0.55, padY = fs * 0.36;
+      const boxW = Math.min(W * 0.92, maxW + padX * 2), boxH = blockH + padY * 2;
+      const bx = (W - boxW) / 2, by = topY - padY;
+      c.save();
+      c.shadowColor = accent; c.shadowBlur = 34;
+      roundRect(c, bx, by, boxW, boxH, fs * 0.32); c.fillStyle = 'rgba(9,10,28,.8)'; c.fill();
+      c.strokeStyle = accent; c.lineWidth = 5; c.stroke();
+      c.shadowBlur = 12; c.stroke();
+      c.restore();
+    }
+    if (P.pv === 'p-minimal' || P.pv === 'p-serif') {
+      c.shadowColor = P.pv === 'p-serif' ? 'rgba(0,0,0,.68)' : 'rgba(0,0,0,.62)';
+      c.shadowBlur = P.pv === 'p-serif' ? 18 : 16;
+      c.shadowOffsetY = P.pv === 'p-serif' ? 4 : 5;
+    }
+
+    if (mode === 'type') {
+      const totalChars = lines.reduce((a, l) => a + l.text.length, 0);
+      const vis = Math.min(totalChars, Math.floor(totalChars * progress + 1e-6));
+      let remain = vis, cursor = null;
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2;
+        const x0 = W / 2 - l.w / 2;
+        if (remain > 0) {
+          const res = drawLineTyped(c, l, x0, y, remain, strokeW, accent, textCol, P.pv);
+          remain -= res.drawn;
+          if (remain <= 0) cursor = { x: res.x, y: y };
+        }
+        if (i === 0 && remain <= 0 && !cursor) cursor = { x: x0, y: y };
+      });
+      if (progress < 1) {
+        c.save();
+        c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+        const cxp = cursor ? cursor.x : W / 2;
+        const cyp = cursor ? cursor.y : topY + lh / 2;
+        c.fillStyle = accent; c.globalAlpha = alpha * 0.9;
+        c.fillRect(cxp + fs * 0.06, cyp - fs * 0.44, fs * 0.42, fs * 0.88);
+        c.restore();
+      }
+    } else if (mode === 'karaoke') {
+      const words = [];
+      lines.forEach((l, i) => { layoutLineWords(c, l, i).forEach((w) => words.push(w)); });
+      const active = words.length ? Math.min(words.length - 1, Math.floor(progress * words.length)) : -1;
+      if (active >= 0) {
+        const w = words[active];
+        const y = topY + lh * w.line + lh / 2;
+        c.save();
+        c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+        fillRRect(c, w.x - fs * 0.12, y - lh * 0.44, w.w + fs * 0.24, lh * 0.88, fs * 0.18, accent);
+        c.restore();
+      }
+      words.forEach((w, i) => {
+        const y = topY + lh * w.line + lh / 2;
+        if (i === active) {
+          c.save();
+          c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+          c.fillStyle = '#0b0c14';
+          c.fillText(w.text, w.x, y);
+          c.restore();
+        } else if (i < active) {
+          c.fillStyle = accent;
+          c.fillText(w.text, w.x, y);
+        } else {
+          if (strokeW > 0) { c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = strokeW; c.strokeText(w.text, w.x, y); }
+          c.fillStyle = w.accent ? accent : textCol;
+          c.fillText(w.text, w.x, y);
+        }
+      });
+    } else {
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2;
+        const x0 = W / 2 - l.w / 2;
+        let x = x0;
+        if (strokeW > 0) { c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = strokeW; c.strokeText(l.text, x0, y); }
+        for (const r of l.runs) {
+          c.fillStyle = r.accent ? accent : textCol;
+          c.fillText(r.text, x, y);
+          x += r.w;
+        }
+      });
+    }
+
+    if (P.pv === 'p-serif') {
+      c.save();
+      c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+      const lineW = fs * 1.1, cyTop = topY - fs * 0.62, cyBot = topY + blockH + fs * 0.42;
+      c.strokeStyle = accent; c.lineWidth = 3; c.fillStyle = accent; c.globalAlpha = alpha * 0.92;
+      [cyTop, cyBot].forEach((cyy) => {
+        c.beginPath(); c.moveTo(W / 2 - lineW / 2, cyy); c.lineTo(W / 2 - fs * 0.2, cyy); c.stroke();
+        c.beginPath(); c.moveTo(W / 2 + fs * 0.2, cyy); c.lineTo(W / 2 + lineW / 2, cyy); c.stroke();
+        c.beginPath(); c.arc(W / 2, cyy, 5, 0, 7); c.fill();
+      });
+      c.restore();
+    }
+    c.restore();
+  }
+
   function drawSubtitle(c, cut, local, tr) {
+    lastSubBox = null;
     if (!state.subsOn) return;
     const raw = (cut.text || '').trim();
     if (!raw) return;
-    const P = SUBS[state.subPreset] || SUBS.shorts;
-    const fs = P.size * state.subSize;
-    const font = P.weight + ' ' + fs + 'px ' + (P.serif ? FONT_SERIF : FONT_SANS);
+    const m = subtitleMetrics(c, raw, { subPreset: state.subPreset, subSize: state.subSize, autoHl: state.subAutoHl });
+    if (!m.lines.length) return;
+    const P = m.P, fs = m.fs, font = m.font, lines = m.lines, lh = m.lh, blockH = m.blockH, maxW = m.maxW;
     const accent = state.accent || '#FFD84D';
-    c.save();
-    c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
-    const lines = wrapSmart(c, raw, W * P.maxW);
-    if (!lines.length) { c.restore(); return; }
-    const lh = fs * P.lh;
-    const blockH = lines.length * lh;
-    const maxW = Math.max.apply(null, lines.map((l) => l.w));
     // v0.6 — 전환 타이밍에 맞춘 부드러운 fade-in / fade-out + 미세 슬라이드 업
     const cd = Math.max(0.1, cut.duration || 0.1);
     const finDur = Math.min(cd * 0.4, Math.max(0.18, (tr && tr.dur > 0) ? tr.dur : 0.22));
@@ -872,6 +1219,14 @@
     if (state.subPos === 'top') topY = H * 0.14;
     else if (state.subPos === 'mid') topY = H * 0.5 - blockH / 2;
     else topY = H * 0.83 - blockH;
+    lastSubBox = { x: (W - maxW) / 2, y: topY, w: maxW, h: blockH };
+    // v0.8 — 키네틱 자막(팝 · 슬라이드업 · 타이핑 · 단어 강조)
+    if (state.subAnim && state.subAnim !== 'fade' && SUB_ANIM[state.subAnim]) {
+      drawSubtitleKinetic(c, cut, local, tr, m, accent, topY);
+      return;
+    }
+    c.save();
+    c.font = font; c.textBaseline = 'middle'; c.textAlign = 'left';
 
     if (P.pv === 'p-shorts') {
       const cx = W / 2, cy = topY + blockH / 2;
@@ -930,6 +1285,131 @@
     c.restore();
   }
 
+  // v0.8 — 9:16 안전 영역 가이드 오버레이 (미리보기 전용: renderProject의 opts.export=true에서는 호출되지 않는다)
+  function guidePill(c, text, x, y, bg, fg, fontPx) {
+    c.save();
+    c.font = '800 ' + (fontPx || 26) + 'px ' + FONT_SANS;
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    const tw = c.measureText(String(text || '')).width;
+    const h = (fontPx || 26) + 16;
+    fillRRect(c, x, y, tw + 26, h, h / 2, bg);
+    c.fillStyle = fg; c.fillText(String(text || ''), x + 13, y + h / 2 + 1);
+    c.restore();
+  }
+  function drawSafeZoneOverlay(c) {
+    const z = SAFE_ZONES[state.safeZone];
+    if (!z || !z.rects.length) return;
+    guideDrawCount++;
+    c.save();
+    // 1) 플랫폼 UI가 덮는 위험 영역(반투명 빨강 + 점선)
+    for (const r of z.rects) {
+      c.fillStyle = 'rgba(255, 71, 108, 0.24)';
+      c.fillRect(r.x, r.y, r.w, r.h);
+      c.save();
+      c.strokeStyle = 'rgba(255, 130, 150, 0.88)'; c.lineWidth = 4; c.setLineDash([18, 12]);
+      c.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+      c.restore();
+      if (r.id === 'right') guidePill(c, r.short, r.x + 8, r.y + 10, 'rgba(140, 16, 44, 0.88)', '#ffdbe3', 22);
+      else guidePill(c, '🚫 ' + r.short, 20, r.y + 18, 'rgba(140, 16, 44, 0.88)', '#ffdbe3', 28);
+    }
+    // 2) 안전 영역 외곽선(초록 점선)
+    const pad = 12;
+    const sx = pad, sy = z.top + pad, sw = Math.max(0, z.rightX - pad * 2), sh = Math.max(0, H - z.bottom - z.top - pad * 2);
+    c.save();
+    c.strokeStyle = 'rgba(80, 240, 170, 0.85)'; c.lineWidth = 5; c.setLineDash([22, 14]);
+    c.strokeRect(sx, sy, sw, sh);
+    c.restore();
+    guidePill(c, '✅ 안전 영역', sx + 14, sy + 14, 'rgba(8, 70, 48, 0.9)', '#b9ffd9', 28);
+    // 3) 플랫폼 배지 (미리보기 전용 안내)
+    c.save();
+    c.font = '800 30px ' + FONT_SANS; c.textBaseline = 'middle'; c.textAlign = 'center';
+    const title = z.label + ' 안전 영역 가이드 · 미리보기 전용';
+    const tw = c.measureText(title).width;
+    const bw = tw + 44, bh = 54;
+    const bx = (W - bw) / 2, by = Math.max(120, z.top - bh - 20);
+    fillRRect(c, bx, by, bw, bh, 27, 'rgba(8, 10, 24, 0.82)', 'rgba(124, 92, 255, 0.8)', 3);
+    c.fillStyle = '#e9e3ff'; c.fillText(title, W / 2, by + bh / 2 + 1);
+    c.restore();
+    c.restore();
+  }
+  // 현재 자막 상자(lastSubBox)와 플랫폼 안전 영역의 겹침을 DOM 칩·안내문으로 반영
+  function updateSafeZoneUI() {
+    const chip = $('#safeChip'); const note = $('#safeZoneNote');
+    const plat = state.safeZone || 'off';
+    const z = SAFE_ZONES[plat] || SAFE_ZONES.off;
+    if (plat === 'off' || !z.rects.length) {
+      if (chip) { chip.hidden = true; chip.textContent = ''; chip.className = 'safe-chip'; }
+      if (note) { note.textContent = '9:16 안전 영역 가이드 꺼짐 — 미리보기 캔버스에만 표시되고 내보내기(WebM)에는 찍히지 않아요.'; note.className = 'micro safe-note'; }
+      return { platform: 'off', safe: true, hits: [] };
+    }
+    const chk = checkSubtitleSafeZone(lastSubBox, plat);
+    if (chip) {
+      if (!state.subsOn || !lastSubBox) { chip.hidden = true; chip.textContent = ''; chip.className = 'safe-chip'; }
+      else if (!chk.safe && chk.primary) {
+        chip.hidden = false;
+        chip.className = 'safe-chip warn';
+        chip.textContent = SAFE_CHIP_MSG[chk.primary.id] || '⚠ UI 겹침 주의';
+        chip.title = z.label + ' · ' + chk.primary.label + ' 영역과 자막이 ' + Math.round(chk.primary.ratio * 100) + '% 겹쳐요';
+      } else {
+        chip.hidden = false;
+        chip.className = 'safe-chip ok';
+        chip.textContent = '✅ ' + z.label + ' 안전 영역';
+        chip.title = '현재 자막이 ' + z.label + ' 안전 영역 안에 있어요';
+      }
+    }
+    if (note) {
+      if (!state.subsOn) { note.textContent = '자막 표시가 꺼져 있어요.'; note.className = 'micro safe-note'; }
+      else if (!lastSubBox) { note.textContent = '자막이 있는 컷에서 겹침을 자동으로 확인해요.'; note.className = 'micro safe-note'; }
+      else if (!chk.safe && chk.primary) {
+        note.textContent = '⚠ ' + z.label + ' · ' + chk.primary.label + ' 영역과 ' + Math.round(chk.primary.ratio * 100) + '% 겹침 — [🎯 안전 위치로 이동]을 누르면 안전한 중앙으로 옮겨요.';
+        note.className = 'micro safe-note warn';
+      } else {
+        note.textContent = '✅ ' + z.label + ' 안전 영역 안에 있어요 · ' + z.note;
+        note.className = 'micro safe-note ok';
+      }
+    }
+    return chk;
+  }
+  function setSubAnim(id) {
+    if (SUB_ANIM_IDS.indexOf(id) < 0) return false;
+    state.subAnim = id; syncSubUI(); render();
+    History.push('자막 애니메이션 변경');
+    const a = SUB_ANIM[id];
+    toast('자막 애니메이션 「' + a.label + '」 — ' + a.desc);
+    return true;
+  }
+  function setSafeZone(id) {
+    if (SAFE_ZONE_IDS.indexOf(id) < 0) id = 'off';
+    state.safeZone = id; syncSubUI(); render();
+    History.push('안전 영역 가이드 변경');
+    const z = SAFE_ZONES[id];
+    toast(id === 'off' ? '안전 영역 가이드 꺼짐 — 미리보기 전용이라 내보내기에는 찍히지 않아요' : '9:16 안전 영역 가이드 「' + z.label + '」 — 미리보기 캔버스에만 표시되고 WebM 내보내기에는 찍히지 않아요');
+    return true;
+  }
+  function safeMoveSubtitle() {
+    const plat = state.safeZone || 'off';
+    if (plat === 'off' || !SAFE_ZONES[plat] || !SAFE_ZONES[plat].rects.length) {
+      toast('먼저 안전 영역 가이드에서 플랫폼(Shorts/Reels/TikTok)을 선택해 주세요'); return false;
+    }
+    const cut = state.cuts[findCutIndexAt(state.time)];
+    const raw = cut ? String(cut.text || '').trim() : '';
+    const m = raw ? subtitleMetrics(ctx, raw, { subPreset: state.subPreset, subSize: state.subSize, autoHl: state.subAutoHl }) : null;
+    const dims = (m && m.lines.length) ? m : { blockH: (SUBS[state.subPreset] || SUBS.shorts).size * state.subSize * (SUBS[state.subPreset] || SUBS.shorts).lh, maxW: W * 0.6 };
+    const order = ['bottom', 'mid', 'top'];
+    let picked = '';
+    for (const pos of order) {
+      if (checkSubtitleSafeZone(subtitleBoxAt(pos, dims), plat).safe) { picked = pos; break; }
+    }
+    if (!picked) picked = 'mid';
+    if (picked === state.subPos) { toast('자막이 이미 안전 영역 안에 있어요 (' + SAFE_ZONES[plat].label + ')'); return false; }
+    state.subPos = picked;
+    syncSubUI(); render();
+    History.push('자막 안전 위치로 이동');
+    const posName = ({ top: '상단', mid: '중앙', bottom: '하단' })[picked] || picked;
+    toast('🎯 자막을 안전 위치(' + posName + ')로 옮겼어요 — ' + SAFE_ZONES[plat].label + ' UI 겹침을 피했습니다');
+    return true;
+  }
+
   function renderProject(c, time, opts) {
     opts = opts || {};
     c.save();
@@ -953,12 +1433,15 @@
     drawGrade(c);
     drawSubtitle(c, cut, local, tr);
     drawBrand(c);
+    // v0.8 — 안전 영역 가이드는 미리보기(opts.export 아님)에서만. 내보내기 녹화에는 절대 포함되지 않는다.
+    if (shouldDrawSafeZone(opts)) drawSafeZoneOverlay(c);
     c.restore();
   }
 
   function render() {
     renderProject(ctx, state.time, {});
     updateEmptyHint();
+    updateSafeZoneUI();
   }
   function updateEmptyHint() {
     const hint = $('#emptyHint');
@@ -4956,6 +5439,10 @@
     $('#subOn').checked = state.subsOn;
     $$('#posBtns button').forEach((b) => b.classList.toggle('on', b.dataset.pos === state.subPos));
     $$('#subPresetBtns .preset-card').forEach((b) => { const on = b.dataset.preset === state.subPreset; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    $$('#subAnimBtns button').forEach((b) => { const on = b.dataset.anim === state.subAnim; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    const ahl = $('#subAutoHl'); if (ahl) ahl.checked = !!state.subAutoHl;
+    const sz = $('#safeZoneSel'); if (sz) sz.value = state.safeZone || 'off';
+    updateSafeZoneUI();
   }
   function syncBgmUI() {
     $$('#bgmBtns button').forEach((b) => b.classList.toggle('on', b.dataset.mood === state.mood));
@@ -5058,7 +5545,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.7.0-autosave-undo';
+  const APP_VERSION = '0.8.0-kinetic-safezone';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -5104,6 +5591,7 @@
       projectName: state.projectName || '',
       style: state.style || 'vlog',
       subPreset: state.subPreset, subPos: state.subPos, subSize: state.subSize, accent: state.accent, subsOn: !!state.subsOn,
+      subAnim: state.subAnim || 'fade', subAutoHl: !!state.subAutoHl, safeZone: state.safeZone || 'off',
       voiceURI: state.voiceURI || '', ttsRate: state.ttsRate, ttsPitch: state.ttsPitch, ttsOn: !!state.ttsOn,
       mood: state.mood, bgmVol: state.bgmVol,
       editMode: state.editMode, transition: state.transition, transDur: state.transDur,
@@ -5123,6 +5611,9 @@
     state.subSize = Number(core.subSize) || 1;
     state.accent = core.accent || state.accent;
     state.subsOn = core.subsOn !== false;
+    state.subAnim = SUB_ANIM_IDS.indexOf(core.subAnim) >= 0 ? core.subAnim : 'fade';
+    state.subAutoHl = core.subAutoHl === true;
+    state.safeZone = SAFE_ZONE_IDS.indexOf(core.safeZone) >= 0 ? core.safeZone : 'off';
     state.voiceURI = core.voiceURI || '';
     state.ttsRate = Number(core.ttsRate) || 1;
     state.ttsPitch = Number(core.ttsPitch) || 1;
@@ -5261,6 +5752,10 @@
     out.ui = (raw.ui && typeof raw.ui === 'object') ? raw.ui : { script: '', storyInput: '', asTopic: '', asTone: 'friendly' };
     out.projectName = raw.projectName || '';
     out.savedAt = Number(raw.savedAt) || 0;
+    // v0.8 — 구버전(0.7 이전) 드래프트·잘못된 값은 기본값으로 안전 폴백
+    out.subAnim = SUB_ANIM_IDS.indexOf(raw.subAnim) >= 0 ? raw.subAnim : 'fade';
+    out.subAutoHl = raw.subAutoHl === true;
+    out.safeZone = SAFE_ZONE_IDS.indexOf(raw.safeZone) >= 0 ? raw.safeZone : 'off';
     return out;
   }
   function draftHasWork(rec) {
@@ -5826,6 +6321,18 @@
       state.accent = b.dataset.color; $('#accentColor').value = state.accent; render(); History.push('강조색 변경');
     });
     $('#subOn').addEventListener('change', (e) => { state.subsOn = e.target.checked; render(); History.push('자막 표시 전환'); });
+    // v0.8 키네틱 자막 애니메이션 + 자동 강조 + 9:16 안전 영역 가이드
+    const animBtns = $('#subAnimBtns');
+    if (animBtns) animBtns.addEventListener('click', (e) => { const b = e.target.closest('[data-anim]'); if (b) setSubAnim(b.dataset.anim); });
+    const ahlEl = $('#subAutoHl');
+    if (ahlEl) ahlEl.addEventListener('change', (e) => {
+      state.subAutoHl = !!e.target.checked; render(); History.push('자동 강조 전환');
+      toast(state.subAutoHl ? '숫자·#해시태그 토큰을 강조색으로 자동 강조해요 (*강조*는 항상 적용)' : '자동 강조를 껐어요 — *강조* 마크업만 사용합니다');
+    });
+    const szSel = $('#safeZoneSel');
+    if (szSel) szSel.addEventListener('change', () => setSafeZone(szSel.value));
+    const szMove = $('#safeMoveBtn');
+    if (szMove) szMove.addEventListener('click', () => safeMoveSubtitle());
 
     // voice & BGM
     const sel = $('#voiceSelect');
@@ -5978,6 +6485,13 @@
     moveCut, duplicateCut, deleteCut, fillSampleCaptionData,
     History, Draft, undo: () => History.undo(), redo: () => History.redo(), newProject, openConfirm, closeConfirm,
     isEditableTarget, snapshotCore, applyCore, normalizeDraft, draftHasWork, planBlobStorage, serializeMediaForDraft, BLOB_LIMIT, HIST_LIMIT, AUTOSAVE_DEBOUNCE,
-    version: '0.7.0-autosave-undo'
+    SUB_ANIM, SUB_ANIM_IDS, SAFE_ZONES, SAFE_ZONE_IDS, SAFE_CHIP_MSG,
+    kineticInDur, kineticRaw, kineticProgress, kineticScale, kineticSlideOffset, easeOutElastic,
+    parseSubChars, parseSubMarkup, looksAutoHighlight, wrapSmart,
+    rectIntersectArea, checkSubtitleSafeZone, shouldDrawSafeZone, subtitleMetrics, subtitleBoxAt,
+    drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
+    setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
+    getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
+    version: '0.8.0-kinetic-safezone'
   };
 })();
