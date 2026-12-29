@@ -316,3 +316,22 @@ CapCut Desktop · VLLO 모바일처럼 **눈이 편하고 직관적인 실제 �
 - **스크린샷**: `downloads/cutflow_v090_desktop.png`(1920×945 — 자막 탭·9:16 프리뷰·Shorts 가이드·karaoke 자막·썸네일 타임라인), `downloads/cutflow_v090_desktop_media.png`(1920×945 — 미디어 탭), `downloads/cutflow_v090_mobile.png`(392×845 = 390×844 iframe), `downloads/cutflow_v090_mobile_sheet.png`(모바일 자막 시트), `tmp/cutflow-v09/exp/frame_100.png`(내보내기 프레임).
 - **미검증(정직)**: 실제 유효 Gemini 키 200 응답(오늘 재검증 안 함·키 없음) · 모바일 실기기(iframe 에뮬레이션만) · 1080p 내보내기(오늘은 720p만) · 오디오 실제 청취 음질 · Safari/Firefox 렌더링 · 100MB 초과/실제 QuotaExceeded(0.7.0 단위 테스트 범위 유지) · 모바일 가로 스크롤 관성 및 터치 드래그(포인터 미시뮬레이션).
 - 참고: QA 브라우저 프로필의 IndexedDB 드래프트에 0.8.0 QA 편집본(8컷, 컷 #2 `오늘 3잔 마셨어요 #와인 *한 잔*`, karaoke·자동 강조 ON·Shorts·중앙·70%·`17:20` 자동 저장)이 남아 있습니다(사용자 기기와 무관한 원격 QA 프로필).
+
+### 0.9.1 — ✨ 빈 프리뷰 '+ 영상·사진 추가' CTA · 타임라인 '+ 추가' · 모바일 탭 활성 수정 (2026-12-29, 커밋 `45f3443` → `3f7e063`, 자산 버전 `20261229f`, `window.CutFlow.version = 0.9.1-studio-ui`)
+
+김기욱님이 0.9.0에서 "컷플로우 파일 입력은 어디서 하는거야?"라고 하셔서, 파일 입력을 바로 찾지 못했던 UX를 작고 확실하게 고친 패치입니다. **기능 회귀 0건** · 외부 비용 0원 · 순수 HTML/CSS/JS 정적 배포 유지 · `localStorage` Gemini 키·IndexedDB 드래프트·40단계 Undo/Redo·안전 영역 가이드·WebM 내보내기 경로는 그대로입니다.
+
+#### 변경 3가지
+1. **빈 프리뷰 CTA (`#emptyHint`)**: 소스·컷이 모두 0인 초기/빈 상태에서 중앙 9:16 프리뷰 위에 매트 카드(`.empty-card`, `rgba(23,26,33,.94)`·헤어라인) — 민트 Primary **`+ 영상·사진 추가`**(`#emptyAddBtn`, 기존 `#fileInput` 직접 클릭) + 작은 보조 링크 **`샘플로 체험하기`**(`#emptySampleBtn`, `loadSample`). 소스·컷이 1개 이상 생기면 자동으로 숨김(`updateEmptyHint`: `!state.cuts.length && !state.media.length`, 샘플 로드처럼 소스만 생겨도 숨김). 캔버스가 아닌 **HTML 오버레이**라 WebM 내보내기·캡처 캔버스에는 절대 찍히지 않습니다. 빈 캔버스의 레거시 핑크/퍼플 그라데이션·가짜 카드(`drawIdleScreen`)도 매트 다크로 정리(보정 `3f7e063`).
+2. **타임라인 미니 툴바 `+ 추가` (`#tlAddBtn`)**: `#tlToolbar` 맨 앞에 `+ 추가` 버튼(기존 `#fileInput` 직접 클릭) — 편집 중에도 탭을 열지 않고 바로 영상·사진 추가. 데스크톱은 툴바 왼쪽(52×26), 모바일(≤900px)은 툴바에서 이 버튼만 노출(`.tl-toolbar > *:not(#tlAddBtn){display:none}`)해 가로 전체 폭 슬림 바(374×26)로 표시. 모바일 타임라인 도크 높이는 툴바 28px만큼 늘어남(빈 상태 262px).
+3. **모바일 하단 탭 활성 상태 수정**: 시트가 **닫혀 있을 때** 하단 탭 5개 모두 비활성(회색 `rgb(156,163,175)`) — 시트가 **실제로 열려 있을 때만** 현재 탭이 민트(`#2dd4bf`). `syncMobileTabs()`가 `studioIsMobile() && sidePanel.open && data-tab === studioTab`일 때만 `on`을 토글(`openSheet`·`closeSheet`·`setStudioTab`에서 호출), CSS도 `body.sheet-open .mobile-tab.on`으로만 적용, HTML 첫 탭 기본 `on` 클래스 제거. 데스크톱(≥901px) 좌측 레일 활성 표시는 기존 그대로.
+
+#### 단위·정적 검증 (`tmp/cutflow-v09/test_v09.py`)
+- `esprima.parseScript` OK · quickjs **275 PASS / 0 FAIL**(기존 257 회귀 + v0.9.1 18: CTA 표시/숨김 조건 5 · 빈 CTA→`#fileInput.click()` · 타임라인 `+ 추가`→`#fileInput.click()` · `샘플로 체험하기`→샘플 로드+CTA 숨김 · 모바일 시트 닫힘/열림/같은 탭 닫기/✕ 닫기 탭 활성 8 · 데스크톱 레일 활성 2) · **정적 HTML/CSS 검사 87 PASS**(기존 77 + v0.9.1 10: CTA·매트 카드·`+ 추가` 마크업, `#tlToolbar` 내부 배치, 모바일 탭 기본 `on` 제거, `body.sheet-open .mobile-tab.on`, CTA CSS, 모바일 `+ 추가`만 노출 CSS, app.js 배선, 숨김 조건) → 합계 **362 PASS / 0 FAIL**. `tmp/cutflow-v09/harness_060.py`(0.6.0 회귀) 정상.
+
+#### 라이브 검증 (2026-12-29, `https://dct202020-bit.github.io/salary-lupin/shorts-ai/?v=20261229f`)
+- **배포**: Pages `pages build and deployment` success(run 52507806313, `3f7e063`) · 라이브 3개 파일 SHA-256 로컬 일치(`index.html 074b77a5…` · `styles.css e54e6fa4…` · `app.js 7d2ff535…`) · `window.CutFlow.version === '0.9.1-studio-ui'` · 빈 캔버스 픽셀 매트 다크 `[18,21,28]`/`[17,33,34]`.
+- **데스크톱 1920×945 빈 상태**: 문서 `1920=1920`·`945=945` 넘침 0 · 빈 카드 250×168 중앙(프리뷰 345×615 안) · `+ 영상·사진 추가` 220×33 (배경 `rgb(45,212,191)`·글자 `rgb(4,47,46)`) · `샘플로 체험하기` 81×19 · 타임라인 `+ 추가` 52×26 · 좌측 레일 `media`만 활성 · `샘플로 체험하기` 클릭 → 소스 7개 로드·빈 CTA 숨김(`hidden=true`) · 레일 `자막` 탭 클릭 → `subs`만 활성·제목 `자막` · `🆕 새 프로젝트` → 확인 모달 → `새로 시작` → 빈 상태·CTA 복귀 · 런타임 오류 0건.
+- **모바일 390×844(동일 출처 iframe)**: `390=390` → **가로 넘침 0px**, 뷰포트 밖 요소 0 · 빈 카드 146×126(전화 164×291 안, 내부 넘침 0) · CTA 128×27 · 타임라인 `+ 추가` 374×26 전체 폭 노출(`tlSelLabel` 등은 숨김) · 닫힌 하단 탭 5개 모두 `rgb(156,163,175)` 비활성 · `미디어` 탭 탭 → 시트(390×523, y263) 열림 + 미디어만 민트 `rgb(45,212,191)` · `자막` 탭 → 자막만 민트 · `✕` 닫기 → 시트 닫힘 + 5탭 모두 회색 · `+ 추가` 클릭 → `#fileInput.click` 1회 · `+ 영상·사진 추가` 클릭 → 2회(계측 후 원복) · `샘플로 체험하기` → 소스 7개 로드 + CTA 숨김 · iframe 런타임 오류 0건.
+- **스크린샷**: `downloads/cutflow_v091_desktop_empty.png`(1920×945 — 빈 상태 데스크톱), `downloads/cutflow_v091_mobile_empty.png`(390×844 — 빈 상태 모바일: 프리뷰 CTA + 타임라인 `+ 추가` + 불 꺼진 하단 탭 바).
+- **미검증(정직)**: OS 파일 선택 대화상자에서 실제 파일 고르기(클릭 → `#fileInput.click()` 호출까지 단위·라이브 계측으로 확인) · 모바일 실기기(iframe 에뮬레이션만) · Safari/Firefox 렌더링 · 실제 유효 Gemini 키 200 응답 · 1080p 내보내기 · 100MB 초과/실제 QuotaExceeded(0.7.0 단위 테스트 범위 유지).
