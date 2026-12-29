@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261229e">
+<link rel="stylesheet" href="styles.css?v=20261229f">
 </head>
 <body class="cf-studio">
 
@@ -460,9 +460,13 @@
       <div class="phone-wrap">
         <canvas id="previewCanvas" width="1080" height="1920" aria-label="숏폼 미리보기 캔버스"></canvas>
         <div id="emptyHint" class="empty-hint">
-          <div class="empty-ico">🎬</div>
-          <p>아직 컷이 없어요</p>
-          <span><b>미디어</b> 탭에서 <b>샘플 프로젝트</b>를 불러오거나<br>영상·사진을 올려 보세요</span>
+          <div class="empty-card">
+            <div class="empty-ico" aria-hidden="true">🎬</div>
+            <p>아직 컷이 없어요</p>
+            <span class="empty-sub">영상·사진을 올려 시작하세요</span>
+            <button type="button" id="emptyAddBtn" class="empty-add-btn" title="영상·사진 파일 선택">+ 영상·사진 추가</button>
+            <button type="button" id="emptySampleBtn" class="empty-sample-link" title="샘플 프로젝트 불러오기">샘플로 체험하기</button>
+          </div>
         </div>
         <div id="safeChip" class="safe-chip" hidden role="status" aria-live="polite"></div>
       </div>
@@ -486,6 +490,7 @@
 <!-- ===================== 하단 수평 타임라인 도크 ===================== -->
 <section class="timeline-dock" aria-label="타임라인 도크">
   <div class="tl-toolbar" id="tlToolbar">
+    <button type="button" id="tlAddBtn" class="btn soft sm tl-add" title="영상·사진 추가 (파일 선택)" aria-label="영상·사진 추가">+ 추가</button>
     <span id="tlSelLabel" class="tl-sel">선택 컷 —</span>
     <div class="tl-act-group">
       <button type="button" class="btn ghost sm tl-act" data-tl-act="left" title="선택 컷 앞으로 이동">◀ 앞으로</button>
@@ -509,7 +514,7 @@
 
 <!-- ===================== 모바일 하단 도구 탭 바 ===================== -->
 <nav class="mobile-tabs" id="mobileTabs" aria-label="편집 도구">
-  <button type="button" class="mobile-tab on" data-tab="media"><span>🎞</span>미디어</button>
+  <button type="button" class="mobile-tab" data-tab="media"><span>🎞</span>미디어</button>
   <button type="button" class="mobile-tab" data-tab="story"><span>🗺</span>스토리</button>
   <button type="button" class="mobile-tab" data-tab="cuts"><span>✂</span>편집</button>
   <button type="button" class="mobile-tab" data-tab="subs"><span>💬</span>자막</button>
@@ -650,6 +655,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261229e"></script>
+<script src="app.js?v=20261229f"></script>
 </body>
 </html>

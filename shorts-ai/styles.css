@@ -1096,13 +1096,30 @@ input[type=range]{accent-color:var(--accent)}
 }
 #previewCanvas{display:block; width:100%; height:100%; object-fit:contain; background:#0b0d11}
 .empty-hint{
-  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  text-align:center; gap:5px; padding:16px; pointer-events:none;
-  background:radial-gradient(circle at 50% 40%, rgba(45,212,191,.07), rgba(11,13,17,.9) 70%);
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:12px; pointer-events:none;
+  background:radial-gradient(circle at 50% 40%, rgba(45,212,191,.09), rgba(11,13,17,.88) 70%);
 }
-.empty-hint .empty-ico{font-size:30px; filter:none}
-.empty-hint p{font-weight:800; font-size:14px}
-.empty-hint span{font-size:10.5px; color:var(--ink-2); line-height:1.55}
+.empty-card{
+  display:flex; flex-direction:column; align-items:center; gap:5px; width:100%; max-width:250px;
+  padding:16px 14px 10px; border-radius:14px; pointer-events:auto;
+  background:rgba(23,26,33,.94); border:1px solid rgba(255,255,255,.1); box-shadow:0 14px 34px rgba(0,0,0,.45);
+}
+.empty-hint .empty-ico{font-size:28px; line-height:1; filter:none}
+.empty-hint p{font-weight:800; font-size:14px; margin:0}
+.empty-hint .empty-sub{font-size:10.5px; color:var(--ink-2); line-height:1.5}
+.empty-add-btn{
+  width:100%; margin-top:5px; padding:9px 10px; border:none; border-radius:10px;
+  background:var(--accent); color:var(--accent-ink); font-family:inherit; font-size:12.5px; font-weight:800;
+  cursor:pointer; white-space:nowrap; transition:background .15s;
+}
+.empty-add-btn:hover{background:#5eead4}
+.empty-sample-link{
+  border:none; background:transparent; padding:3px 6px; cursor:pointer;
+  color:var(--muted); font-family:inherit; font-size:11px; font-weight:600;
+  text-decoration:underline; text-underline-offset:2px;
+}
+.empty-sample-link:hover{color:var(--ink-2)}
 .empty-hint[hidden]{display:none}
 .safe-chip{bottom:8px; font-size:10.5px; padding:4px 9px; box-shadow:none; backdrop-filter:none}
 .safe-chip.warn{background:rgba(153,27,27,.94); border:1px solid rgba(248,113,113,.8); animation:none}
@@ -1140,6 +1157,8 @@ input[type=range]{accent-color:var(--accent)}
 .tl-toolbar{flex:none; display:flex; align-items:center; gap:8px; min-width:0; height:30px; overflow:hidden}
 .tl-sel{font-size:11.5px; font-weight:800; color:var(--ink); white-space:nowrap; min-width:144px}
 .tl-act-group{display:flex; gap:2px; flex:none}
+.tl-add{flex:none; height:26px; padding:4px 9px; font-size:11px; color:var(--accent); background:rgba(45,212,191,.1); border-color:rgba(45,212,191,.35)}
+.tl-add:hover{background:rgba(45,212,191,.18)}
 .tl-act{padding:4px 8px; font-size:11px; color:var(--muted); border-color:transparent}
 .tl-act:not(:disabled){color:var(--ink-2); border-color:var(--line)}
 .tl-trans-sel{width:152px; flex:none; font-size:11.5px; padding:4px 7px; height:26px}
@@ -1311,7 +1330,9 @@ input[type=range]{accent-color:var(--accent)}
 
   /* 중단 가로 스크롤 타임라인 (남은 높이 채움) */
   .timeline-dock{flex:1 1 auto; height:auto; min-height:96px; padding:6px 8px 4px; gap:4px}
-  .tl-toolbar{display:none}
+  .tl-toolbar{display:flex; height:28px; gap:6px}
+  .tl-toolbar > *:not(#tlAddBtn){display:none}
+  #tlAddBtn{flex:1 1 auto; height:26px; padding:0 10px; font-size:11.5px; justify-content:center}
   .tl-scroll{flex:1 1 auto; min-height:0; border-radius:8px}
   .tl-content{height:100%; display:flex; flex-direction:column; justify-content:center}
   .tl-ruler{height:18px}
@@ -1332,8 +1353,17 @@ input[type=range]{accent-color:var(--accent)}
     font-family:inherit; cursor:pointer; padding:0; line-height:1.1;
   }
   .mobile-tab span{font-size:17px; line-height:1}
-  .mobile-tab.on{color:var(--accent)}
+  body.sheet-open .mobile-tab.on{color:var(--accent)}
   .mobile-tab:active{background:rgba(255,255,255,.04)}
+
+  /* 빈 프리뷰 CTA (모바일 좁은 프리뷰 대응) */
+  .empty-hint{padding:8px}
+  .empty-card{padding:10px 8px 6px; gap:3px; border-radius:12px}
+  .empty-hint .empty-ico{font-size:20px}
+  .empty-hint p{font-size:12px}
+  .empty-hint .empty-sub{font-size:9.5px; line-height:1.35}
+  .empty-add-btn{margin-top:3px; padding:7px 6px; font-size:11px; border-radius:8px}
+  .empty-sample-link{font-size:10px; padding:2px 4px}
 
   /* 모바일 패널 내부 정리 */
   .style-cards{grid-template-columns:1fr}

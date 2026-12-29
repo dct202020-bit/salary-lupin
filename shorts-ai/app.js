@@ -1476,7 +1476,10 @@
   }
   function updateEmptyHint() {
     const hint = $('#emptyHint');
-    if (state.cuts.length) hint.hidden = true; else hint.hidden = false;
+    if (!hint) return;
+    // v0.9.1 — 소스·컷이 하나도 없는 초기/빈 상태에서만 '+ 영상·사진 추가' CTA를 띄운다(소스가 생기면 자동으로 숨김)
+    const empty = !state.cuts.length && !state.media.length;
+    hint.hidden = !empty;
   }
 
   // ============================================================
@@ -4874,15 +4877,28 @@
 
   // ---- v0.9 스튜디오 탭 · 모바일 시트 · 모달 · 타임라인 도구 ----
   function studioIsMobile() { return !!((window.innerWidth || 1200) <= 900); }
+  function syncMobileTabs() {
+    // v0.9.1 — 모바일 하단 탭 하이라이트는 시트가 실제로 열려 있을 때만(닫히면 모든 탭 불 꺼짐). 데스크톱 탭은 좌측 레일이 담당
+    const s = $('#sidePanel');
+    const sheetOpen = !!(s && s.classList.contains('open'));
+    const mobile = studioIsMobile();
+    $$('.mobile-tab').forEach((b) => {
+      const on = mobile && sheetOpen && b.dataset.tab === studioTab;
+      b.classList.toggle('on', on);
+      if (b.setAttribute) b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
   function openSheet() {
     const s = $('#sidePanel'), bd = $('#sheetBackdrop');
     if (s) s.classList.add('open'); if (bd) bd.classList.add('open');
     try { document.body.classList.add('sheet-open'); } catch (e) { }
+    syncMobileTabs();
   }
   function closeSheet() {
     const s = $('#sidePanel'), bd = $('#sheetBackdrop');
     if (s) s.classList.remove('open'); if (bd) bd.classList.remove('open');
     try { document.body.classList.remove('sheet-open'); } catch (e) { }
+    syncMobileTabs();
   }
   function setStudioTab(tab, opts) {
     opts = opts || {};
@@ -4891,11 +4907,11 @@
     if (document.querySelectorAll) {
       $$('.rail-btn').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
       $$('.tab-panel').forEach((p) => { p.hidden = p.dataset.tabPanel !== tab; });
-      $$('.mobile-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     }
     const title = $('#tabTitle'); if (title) title.textContent = STUDIO_TABS[tab].title;
     const ps = $('#panelScroll'); if (ps && opts.scrollTop !== false) { try { ps.scrollTop = 0; } catch (e) { } }
     if (opts.openSheet && studioIsMobile()) openSheet();
+    syncMobileTabs();
     applyViewVisibility();
   }
   function onStudioTabClick(tab) {
@@ -5774,7 +5790,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.9.0-studio-ui';
+  const APP_VERSION = '0.9.1-studio-ui';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6456,6 +6472,10 @@
     ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
     dz.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
     $('#sampleBtn').addEventListener('click', loadSample);
+    // v0.9.1 — 빈 프리뷰 CTA · 타임라인 '+ 추가' 모두 기존 파일 입력(#fileInput)을 직접 트리거
+    const emptyAdd = $('#emptyAddBtn'); if (emptyAdd) emptyAdd.addEventListener('click', () => fi.click());
+    const emptySample = $('#emptySampleBtn'); if (emptySample) emptySample.addEventListener('click', () => loadSample());
+    const tlAdd = $('#tlAddBtn'); if (tlAdd) tlAdd.addEventListener('click', () => fi.click());
     $('#mediaList').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) removeMedia(b.dataset.rm); });
     $('#styleCards').addEventListener('click', (e) => { const b = e.target.closest('[data-style]'); if (b) setStyle(b.dataset.style); });
     $('#autoCutBtn').addEventListener('click', runAutoCut);
@@ -6784,8 +6804,8 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.9.0-studio-ui',
-    STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile,
+    version: '0.9.1-studio-ui',
+    STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile, syncMobileTabs,
     selectCut, updateTlToolbar, jumpCut, toggleSafeZoneQuick, tlToolAction, setSelectedCutTransition, openModalEl, closeModalEl,
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
     updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts
