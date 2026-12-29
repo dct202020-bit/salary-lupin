@@ -843,15 +843,13 @@
     c.restore();
   }
   function drawIdleScreen(c) {
+    // v0.9.1 — 매트 스튜디오 팔레트 빈 화면(레거시 핑크/퍼플 그라데이션·가짜 카드 제거, HTML '+ 영상·사진 추가' CTA가 그 위에 올라간다)
     const g = c.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#171a33'); g.addColorStop(0.5, '#241a45'); g.addColorStop(1, '#0c1226');
+    g.addColorStop(0, '#12151c'); g.addColorStop(0.5, '#0f1115'); g.addColorStop(1, '#0b0d12');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    let r = c.createRadialGradient(W * 0.3, H * 0.3, 0, W * 0.3, H * 0.3, W * 0.7);
-    r.addColorStop(0, 'rgba(255,77,141,.32)'); r.addColorStop(1, 'rgba(255,77,141,0)'); c.fillStyle = r; c.fillRect(0, 0, W, H);
-    r = c.createRadialGradient(W * 0.75, H * 0.72, 0, W * 0.75, H * 0.72, W * 0.7);
-    r.addColorStop(0, 'rgba(34,211,238,.28)'); r.addColorStop(1, 'rgba(34,211,238,0)'); c.fillStyle = r; c.fillRect(0, 0, W, H);
-    fillRRect(c, W * 0.2, H * 0.3, W * 0.6, H * 0.36, 44, 'rgba(255,255,255,.07)', 'rgba(255,255,255,.16)', 5);
-    c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(W * 0.44, H * 0.43); c.lineTo(W * 0.62, H * 0.48); c.lineTo(W * 0.44, H * 0.53); c.closePath(); c.fill();
+    const r = c.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, W * 0.75);
+    r.addColorStop(0, 'rgba(45,212,191,.1)'); r.addColorStop(1, 'rgba(45,212,191,0)');
+    c.fillStyle = r; c.fillRect(0, 0, W, H);
   }
 
   // ---- text layout & subtitles ----
