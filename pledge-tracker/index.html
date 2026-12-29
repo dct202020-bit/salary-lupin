@@ -148,6 +148,7 @@
 
   /* ---------- buttons ---------- */
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font-weight:700;font-size:13.5px;padding:10px 15px;border-radius:12px;transition:transform .12s,box-shadow .12s,background .12s,border-color .12s;white-space:nowrap;line-height:1.3}
+  a.btn{text-decoration:none;cursor:pointer}
   .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
   .btn:active{transform:translateY(0)}
   .btn-ghost-light{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.38);color:#fff}
@@ -805,6 +806,8 @@
           <button type="button" class="btn btn-share" id="btnShare" aria-label="현재 보고 있는 지역·필터를 공유">📤 공유하기</button>
           <button type="button" class="btn btn-share-light" id="btnCopyLink" aria-label="현재 조건 딥링크 주소 복사">🔗 링크 복사</button>
           <button type="button" class="btn btn-share-light" id="btnCopySummary" aria-label="현재 조건 한 줄 요약 문구 복사">📝 한 줄 요약 복사</button>
+          <a class="btn btn-share-light" id="btnShareX" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 X(트위터)에 공유">𝕏 공유</a>
+          <a class="btn btn-share-light" id="btnShareThreads" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 스레드에 공유">🧵 스레드</a>
         </div>
         <button type="button" class="btn btn-capture" id="btnCaptureSummary" aria-label="지금 보고 있는 조건의 공약 이행 현황을 1장 요약 PNG 이미지로 저장">📸 1장 요약 이미지 저장</button>
       </div>
@@ -893,7 +896,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-28 · 전국 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2026-12-29 · 전국 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -1080,7 +1083,7 @@
         <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-28 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2026-12-29 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1308,7 +1311,7 @@
 (function(){
   'use strict';
 
-  var TODAY = '2026-12-28';
+  var TODAY = '2026-12-29';
   var STORE_KEY = 'pledge-check-kr:reports:v1';
 
   /* ==================== 판정 기준 (6단계) ==================== */
@@ -2772,7 +2775,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-28 오늘의 1문';
+    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-29 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
@@ -3562,6 +3565,19 @@
       copyText(text, '한 줄 요약과 링크를 복사했습니다. (이 브라우저는 공유 창을 지원하지 않습니다)');
     }
   }
+  function snsIntentUrl(kind, text){
+    return kind === 'threads'
+      ? 'https://www.threads.net/intent/post?text=' + encodeURIComponent(text)
+      : 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  }
+  function updateShareLinks(){
+    var sx = $('#btnShareX'), st = $('#btnShareThreads');
+    if(sx || st){
+      var txt = buildShareSummary();
+      if(sx) sx.href = snsIntentUrl('x', txt);
+      if(st) st.href = snsIntentUrl('threads', txt);
+    }
+  }
   function applyUrlState(){
     var sp = null;
     try{ sp = new URLSearchParams(location.search); }catch(err){ sp = null; }
@@ -3694,6 +3710,7 @@
     updateResetButton();
     updateQueueCounts();
     renderSquare();
+    updateShareLinks();
     syncUrl();
   }
 
@@ -3783,9 +3800,10 @@
         '<span class="src-type src-report">공약관리카드·평가보고서</span><span>정부 국정과제·남양주시·경기도·구리시 공개 공약 자료</span>' +
         '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-28 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
-      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-28입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
+      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-29 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-29입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
       '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 서울 중구는 2026-12-24 민선 9기 공약실천계획(5대 분야 76개 사업)과 2026년 12월 기준 추진현황(정상추진 72·기타(추진시기 미도래) 4, 94.7%)을 공개해 5대 대표공약을 ‘추진 중’으로 갱신했으며, 관악구는 2026-12-23 실천계획(안)(6대 목표·58개 실천과제)을 공유했습니다(최종 확정 전). 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
+      '<p class="crit-foot"><strong>2026-12-29 확인된 공식 변동</strong> — 경기도 시흥시는 2026-12-29 기준 공약이행현황에서 100개 공약사업 전부를 ‘정상추진’(100%)으로 공개해 시흥시장 공약 100건을 ‘추진 중’으로 갱신했습니다. 경기도는 2026-12-29 노후계획도시 정비 사전 검토조서를 마련(1기 신도시 5곳 정비기본계획 승인 완료)하고 광역 지역특화서비스(방문 운동·맞춤형 식사 배달)와 찾아가는 문화예술교육 성과를 발표했습니다. 서울시는 2026-12-29 중장년취업사관학교 출범 첫해 성과(5개 권역·참여 3만 3,084명)를 발표해 ‘1자치구 1중장년취업사관학교 확충’을 ‘추진 중’으로 갱신했고, 12-28 서부선 민간투자사업 재공고 유찰·재정 전환, 서울안심이 최우수 공공앱 선정(12-28), 재초환 전면 재검토 긴급 간담회(12-28)를 반영했습니다. 구리시는 12-28 자원회수시설 개선 협력 업무조정회의 보도자료를 반영했습니다(공약총괄현황 기준일 2026-12-18 유지).</p>' +
       '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
       '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(⭐ 대규모 광역 교통망·국가전략 사업 키워드, 💰 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘⭐ 핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
       '<p class="crit-foot"><strong>공약 성격 구분(🆕 신규 · 🔄 기존 진행 사업 · 🏛️ 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘🔄 기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘🏛️ 국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘🆕 신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘📜 이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
@@ -4102,6 +4120,7 @@
         '<button type="button" class="btn btn-share-pol" id="btnPolImage" data-pol-image="' + esc(name) + '">📸 성적표 이미지 저장</button>' +
         '<button type="button" class="btn" id="btnPolLink" data-pol-link="' + esc(name) + '">🔗 성적표 링크 복사</button>' +
         '<button type="button" class="btn" id="btnPolSummary" data-pol-summary="' + esc(name) + '">📝 요약 문구 복사</button>' +
+        '<a class="btn" id="btnPolShareX" target="_blank" rel="noopener noreferrer" href="' + esc(snsIntentUrl('x', buildPolSummary(name))) + '">𝕏 공유</a>' +
       '</div>' +
       '<h3 class="detail-h">역대 수록 직책·임기별 성적 <small>' + order.length + '개 직책</small></h3>' +
       '<table class="pol-table"><thead><tr><th>직책·임기</th><th class="num">건수</th><th class="num">이행률(공식 확인)</th><th class="num">가중(공식 확인)</th><th class="num">신규 / 기존 · 연계</th></tr></thead><tbody>' + posRows + '</tbody></table>' +
