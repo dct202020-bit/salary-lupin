@@ -1426,8 +1426,8 @@
     syncSubUI(); render();
     History.push('자막 안전 위치로 이동');
     const posName = ({ top: '상단', mid: '중앙', bottom: '하단' })[picked] || picked;
-    const sizeNote = sizeChanged ? ' · 글자 크기 ' + Math.round(pickedSize * 100) + '%로 맞춤' : '';
-    toast('🎯 자막을 안전 위치(' + posName + ')' + sizeNote + '로 옮겼어요 — ' + SAFE_ZONES[plat].label + ' UI 겹침을 피했습니다');
+    const sizeNote = sizeChanged ? ' · 글자 크기를 ' + Math.round(pickedSize * 100) + '%로 줄여 안전 영역에 맞췄어요' : '';
+    toast('🎯 자막을 안전 위치(' + posName + ')로 옮겼어요' + sizeNote + ' — ' + SAFE_ZONES[plat].label + ' UI 겹침을 피했습니다');
     return true;
   }
 
