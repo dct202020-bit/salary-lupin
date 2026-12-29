@@ -1083,7 +1083,16 @@ function chunkDocumentText(rawText, opts = {}) {
 
   // 3) 페이지/섹션 메타 부여
   const pageOf = (pos) => { let pg = null; for (let k = 0; k < pageMarks.length; k++) { if (pageMarks[k].pos <= pos) pg = pageMarks[k].page; else break; } return pg; };
-  const sectionOf = (pos) => { let sec = null; for (let k = 0; k < heads.length; k++) { if (heads[k].pos <= pos) sec = heads[k].title; else break; } return sec; };
+  // 섹션: 청크 안에 시작한 제목이 있으면 그 제목(가장 마지막), 없으면 청크 이전의 마지막 제목
+  const sectionOf = (start, end) => {
+    let before = null, inside = null;
+    for (let k = 0; k < heads.length; k++) {
+      if (heads[k].pos <= start) before = heads[k].title;
+      else if (heads[k].pos <= end) inside = heads[k].title;
+      else break;
+    }
+    return inside || before;
+  };
   return raw.map((c, idx) => {
     const end = c.start + c.text.length - 1;
     const p1 = pageOf(c.start);
@@ -1091,7 +1100,7 @@ function chunkDocumentText(rawText, opts = {}) {
     let pageLabel = '';
     if (p1 != null) pageLabel = (p2 != null && p2 !== p1) ? `${p1}–${p2}쪽` : `${p1}쪽`;
     else if (p2 != null) pageLabel = `${p2}쪽`;
-    return { i: idx, text: c.text, start: c.start, end: end + 1, page: p1 != null ? p1 : p2, pageLabel, section: sectionOf(c.start) };
+    return { i: idx, text: c.text, start: c.start, end: end + 1, page: p1 != null ? p1 : p2, pageLabel, section: sectionOf(c.start, end) };
   });
 }
 /* 청크 토큰 빈도 — 한국어/영문 단어 + 한국어 2-gram + 숫자(가중) · 불용어 제거 */
