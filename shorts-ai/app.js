@@ -1393,20 +1393,41 @@
     }
     const cut = state.cuts[findCutIndexAt(state.time)];
     const raw = cut ? String(cut.text || '').trim() : '';
-    const m = raw ? subtitleMetrics(ctx, raw, { subPreset: state.subPreset, subSize: state.subSize, autoHl: state.subAutoHl }) : null;
-    const dims = (m && m.lines.length) ? m : { blockH: (SUBS[state.subPreset] || SUBS.shorts).size * state.subSize * (SUBS[state.subPreset] || SUBS.shorts).lh, maxW: W * 0.6 };
+    const curSize = Math.round((Number(state.subSize) || 1) * 100) / 100;
+    const P = SUBS[state.subPreset] || SUBS.shorts;
+    const calcDims = (size) => {
+      const m = raw ? subtitleMetrics(ctx, raw, { subPreset: state.subPreset, subSize: size, autoHl: state.subAutoHl }) : null;
+      return (m && m.lines.length) ? m : { blockH: P.size * size * P.lh, maxW: W * 0.6 };
+    };
     const order = ['bottom', 'mid', 'top'];
-    let picked = '';
-    for (const pos of order) {
-      if (checkSubtitleSafeZone(subtitleBoxAt(pos, dims), plat).safe) { picked = pos; break; }
+    // 1) 현재 크기에서 안전한 위치를 먼저 찾고, 없으면 글자 크기를 5%씩 줄여(최소 70%) 안전 영역에 맞춘다
+    const sizes = [curSize];
+    for (let s = Math.round((curSize - 0.05) * 100) / 100; s >= 0.7 - 1e-9; s = Math.round((s - 0.05) * 100) / 100) sizes.push(s);
+    let best = null;
+    for (const size of sizes) {
+      const dims = calcDims(size);
+      for (const pos of order) {
+        const chk = checkSubtitleSafeZone(subtitleBoxAt(pos, dims), plat);
+        const score = chk.hits.reduce((a, h) => a + h.ratio, 0);
+        if (chk.safe) { best = { pos: pos, size: size, safe: true, score: 0 }; break; }
+        if (!best || score < best.score) best = { pos: pos, size: size, safe: false, score: score };
+      }
+      if (best && best.safe) break;
     }
-    if (!picked) picked = 'mid';
-    if (picked === state.subPos) { toast('자막이 이미 안전 영역 안에 있어요 (' + SAFE_ZONES[plat].label + ')'); return false; }
+    const picked = best ? best.pos : 'mid';
+    const pickedSize = best ? best.size : curSize;
+    const sizeChanged = Math.abs(pickedSize - curSize) > 1e-6;
+    if (picked === state.subPos && !sizeChanged) {
+      toast(best && best.safe ? '자막이 이미 안전 영역 안에 있어요 (' + SAFE_ZONES[plat].label + ')' : '더 안전하게 옮길 위치가 없어요 — 자막을 줄이거나 문장을 나눠 보세요');
+      return false;
+    }
     state.subPos = picked;
+    state.subSize = pickedSize;
     syncSubUI(); render();
     History.push('자막 안전 위치로 이동');
     const posName = ({ top: '상단', mid: '중앙', bottom: '하단' })[picked] || picked;
-    toast('🎯 자막을 안전 위치(' + posName + ')로 옮겼어요 — ' + SAFE_ZONES[plat].label + ' UI 겹침을 피했습니다');
+    const sizeNote = sizeChanged ? ' · 글자 크기 ' + Math.round(pickedSize * 100) + '%로 맞춤' : '';
+    toast('🎯 자막을 안전 위치(' + posName + ')' + sizeNote + '로 옮겼어요 — ' + SAFE_ZONES[plat].label + ' UI 겹침을 피했습니다');
     return true;
   }
 
