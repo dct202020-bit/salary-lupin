@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0c14">
+<meta name="theme-color" content="#0f1115">
 <title>컷플로우 CutFlow — AI 숏폼 편집 스튜디오 (가칭 시안)</title>
 <meta name="description" content="영상·사진을 올리면 자동 컷편집·자막·AI 보이스·BGM까지 9:16 숏폼으로 만들어 주는 브라우저 시안. 서버 업로드 없이 무료로 체험합니다. (가칭 CutFlow · VLLO 등 타 서비스와 무관)">
 <meta property="og:type" content="website">
@@ -11,484 +11,583 @@
 <meta property="og:title" content="컷플로우 CutFlow — AI 숏폼 편집 스튜디오 (가칭 시안)">
 <meta property="og:description" content="영상·사진 업로드 → AI 자동 컷편집 → 자동 자막·보이스·BGM → 9:16 WebM 내보내기. 브라우저에서 무료로 체험하는 숏폼 편집 시안.">
 <meta property="og:url" content="https://dct202020-bit.github.io/salary-lupin/shorts-ai/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff4d8d'/%3E%3Cstop offset='.55' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0c14'/%3E%3Cpath d='M25 18v28l22-14z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f1115'/%3E%3Cpath d='M25 18v28l22-14z' fill='%232dd4bf'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261229c">
+<link rel="stylesheet" href="styles.css?v=20261229d">
 </head>
-<body>
-<div class="bg-glow" aria-hidden="true"></div>
+<body class="cf-studio">
 
-<header class="topbar">
-  <div class="topbar-in">
-    <div class="brand">
-      <div class="logo" aria-hidden="true"><span></span></div>
-      <div class="brand-text">
-        <h1>컷플로우 <em>CutFlow</em> <span class="proto-tag">가칭 · 시안</span></h1>
-        <p>AI 숏폼 편집 스튜디오 — 영상·사진을 올리면 알아서 컷편집 · 자막 · 보이스 · BGM</p>
-      </div>
-    </div>
-    <div class="top-chips">
-      <span class="chip chip-free">✓ 무료 시안 v0.8: 🎤 키네틱 자막(팝·슬라이드·타이핑·단어 강조) · 📱 9:16 안전 영역 가이드(Shorts/Reels/TikTok) · 💾 자동 저장 · ↶ 실행 취소/다시 실행 · 🗺 스토리라인 우선 편집 · ✨ 자연스러운 컷 전환 · 이벤트 분석·스토리보드 · 브라우저 TTS · 합성 BGM · Gemini 무료 키 화면 분석</span>
-      <span class="chip chip-soon">정식 버전 예정: Whisper STT · ElevenLabs/Typecast 보이스 · MP4 출력</span>
-      <button class="btn ghost sm" id="costBtn" type="button">💰 API 원가 계산기</button>
-    </div>
+<!-- ===================== 상단 슬림 헤더 ===================== -->
+<header class="topbar" role="banner">
+  <div class="hdr-left">
+    <span class="brand-logo" aria-hidden="true"><i></i></span>
+    <span class="brand-name">CutFlow</span>
+    <input id="projectName" class="proj-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="프로젝트명" aria-label="프로젝트명">
+    <span id="saveBadge" class="save-badge idle" title="편집하면 이 브라우저에 자동 저장됩니다">💾 자동 저장 대기</span>
   </div>
-  <div class="edit-toolbar" id="editToolbar" role="toolbar" aria-label="편집 도구 — 실행 취소 · 다시 실행 · 자동 저장">
-    <div class="et-group et-history">
-      <button id="undoBtn" class="btn ghost sm" type="button" disabled title="실행 취소 (Ctrl/Cmd+Z)">↶ 실행 취소</button>
-      <button id="redoBtn" class="btn ghost sm" type="button" disabled title="다시 실행 (Ctrl/Cmd+Shift+Z · Ctrl+Y)">↷ 다시 실행</button>
-      <span id="histInfo" class="hist-info micro">기록 0/40</span>
-    </div>
-    <div class="et-group et-proj">
-      <input id="projectName" class="proj-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="프로젝트명 (예: 별내 카페 브이로그)" aria-label="프로젝트명">
-    </div>
-    <div class="et-group et-save">
-      <span id="saveBadge" class="save-badge idle" title="편집하면 이 브라우저에 자동 저장됩니다">💾 자동 저장 대기</span>
-      <button id="newProjectBtn" class="btn ghost sm" type="button" title="현재 작업과 저장된 드래프트를 비웁니다 (Gemini API 키·모델 설정은 유지)">🆕 새 프로젝트</button>
-    </div>
+  <div class="hdr-mid">
+    <button id="undoBtn" class="hbtn" type="button" disabled title="실행 취소 (Ctrl/Cmd+Z)">↶ 실행 취소</button>
+    <button id="redoBtn" class="hbtn" type="button" disabled title="다시 실행 (Ctrl/Cmd+Shift+Z · Ctrl+Y)">↷ 다시 실행</button>
+    <span id="histInfo" class="hist-info">기록 0/40</span>
+    <button id="newProjectBtn" class="hbtn subtle" type="button" title="현재 작업과 저장된 드래프트를 비웁니다 (Gemini API 키·모델 설정은 유지)">🆕 새 프로젝트</button>
+  </div>
+  <div class="hdr-right">
+    <button id="apiSettingsBtn" class="hbtn" type="button" title="Gemini API 키·모델 설정">⚙ API 설정</button>
+    <select id="safeZoneQuick" class="hsel" aria-label="9:16 안전 영역 가이드 (퀵)" title="9:16 안전 영역 가이드 — 미리보기 전용(내보내기 미포함)">
+      <option value="off">안전 영역 끄기</option>
+      <option value="shorts">Shorts 안전</option>
+      <option value="reels">Reels 안전</option>
+      <option value="tiktok">TikTok 안전</option>
+    </select>
+    <button id="exportBtn" class="hbtn primary" type="button" title="WebM 영상 내보내기">⬇ 내보내기</button>
   </div>
 </header>
 
-<main class="app">
-  <!-- v0.7 자동 저장 드래프트 복구 배너 -->
-  <div id="recoverBanner" class="recover-banner" hidden role="status" aria-live="polite">
-    <div class="rb-text">
-      <b id="recoverMeta">💾 저장된 작업 복구 (—)</b>
-      <span class="micro">이 브라우저(IndexedDB)에 자동 저장된 드래프트가 있어요. 복구하면 편집 내용이 그대로 살아나고, 원본을 저장하지 못한 영상은 같은 파일을 다시 올려 연결할 수 있어요.</span>
-    </div>
-    <div class="rb-btns">
-      <button id="recoverBtn" class="btn grad sm" type="button">복구하기</button>
-      <button id="recoverNewBtn" class="btn soft sm" type="button">새로 시작</button>
-      <button id="recoverDelBtn" class="btn ghost sm" type="button">삭제</button>
-    </div>
+<!-- ===================== 복구 배너 (드래프트 있을 때만) ===================== -->
+<div id="recoverBanner" class="recover-banner" hidden role="status" aria-live="polite">
+  <b id="recoverMeta">💾 저장된 작업 복구 (—)</b>
+  <div class="rb-btns">
+    <button id="recoverBtn" class="btn primary sm" type="button">복구하기</button>
+    <button id="recoverNewBtn" class="btn soft sm" type="button">새로 시작</button>
+    <button id="recoverDelBtn" class="btn ghost sm" type="button">삭제</button>
   </div>
+</div>
 
-  <!-- LEFT: 9:16 preview stage -->
-  <section class="card stage" aria-label="9:16 미리보기">
-    <div class="stage-head">
-      <div class="flow-hint"><b>①</b> 스토리라인 구상 <i>→</i> <b>②</b> 샘플·소스 불러오기 <i>→</i> <b>③</b> 흐름에 맞춰 컷편집 <i>→</i> <b>④</b> 재생 · 내보내기</div>
-      <span class="pill-tiny">9:16 · 1080×1920</span>
+<!-- ===================== 스튜디오 워크스페이스 ===================== -->
+<main class="studio">
+  <!-- 좌측 아이콘+라벨 탭 레일 (데스크톱) -->
+  <nav class="rail" role="tablist" aria-label="편집 도구 탭" aria-orientation="vertical">
+    <button type="button" class="rail-btn on" data-tab="media" role="tab" aria-selected="true" title="미디어 — 소스·스타일·AI 분석"><span class="ri">🎞</span><span class="rl">미디어</span></button>
+    <button type="button" class="rail-btn" data-tab="story" role="tab" aria-selected="false" title="스토리 — 스토리라인·스토리보드"><span class="ri">🗺</span><span class="rl">스토리</span></button>
+    <button type="button" class="rail-btn" data-tab="cuts" role="tab" aria-selected="false" title="컷 편집 — 컷 목록·길이·전환·모션"><span class="ri">✂</span><span class="rl">컷 편집</span></button>
+    <button type="button" class="rail-btn" data-tab="subs" role="tab" aria-selected="false" title="자막 — 대본·자막·키네틱·안전 영역"><span class="ri">💬</span><span class="rl">자막</span></button>
+    <button type="button" class="rail-btn" data-tab="audio" role="tab" aria-selected="false" title="오디오 — 보이스·BGM"><span class="ri">🎵</span><span class="rl">오디오</span></button>
+  </nav>
+
+  <!-- 좌측 패널 (모바일에서는 하단 시트) -->
+  <aside class="side" id="sidePanel" aria-label="편집 패널">
+    <div class="sheet-grip" aria-hidden="true"><span></span></div>
+    <div class="tab-head">
+      <h2 id="tabTitle">미디어</h2>
+      <button type="button" id="sheetCloseBtn" class="icon-btn sheet-close" aria-label="패널 닫기" title="패널 닫기 (미리보기·타임라인 넓게 보기)">✕</button>
     </div>
+    <div class="panel-scroll" id="panelScroll">
 
-    <div class="phone-wrap">
-      <canvas id="previewCanvas" width="1080" height="1920" aria-label="숏폼 미리보기 캔버스"></canvas>
-      <div id="emptyHint" class="empty-hint">
-        <div class="empty-ico">🎬</div>
-        <p>아직 컷이 없어요</p>
-        <span>오른쪽에서 <b>샘플 프로젝트 불러오기</b>를 누르거나<br>영상·사진을 올려 보세요</span>
-      </div>
-      <div id="safeChip" class="safe-chip" hidden role="status" aria-live="polite"></div>
-    </div>
-
-    <div class="transport">
-      <button id="playBtn" class="play-btn" type="button" aria-label="재생">▶</button>
-      <div class="scrub-wrap">
-        <input id="scrubber" type="range" min="0" max="100" step="0.01" value="0" aria-label="재생 위치">
-        <div class="time-row">
-          <span id="timeLabel">0:00.0 / 0:00.0</span>
-          <span id="cutNowLabel" class="cut-now">컷 없음</span>
-        </div>
-      </div>
-      <button id="restartBtn" class="btn ghost sm" type="button" title="처음으로">⏮</button>
-    </div>
-
-    <div id="timelineBar" class="timeline-bar" aria-label="컷 타임라인"></div>
-
-    <div class="trans-bar" id="transBar" aria-label="컷 전환 설정">
-      <div class="ctrl grow">
-        <label for="transPreset">컷 전환 스타일</label>
-        <select id="transPreset" class="trans-select"></select>
-      </div>
-      <div class="ctrl">
-        <label>전환 길이</label>
-        <div class="seg trans-seg" id="transChips" role="group" aria-label="전환 길이">
-          <button type="button" data-tdur="0.25">0.25s</button>
-          <button type="button" data-tdur="0.4" class="on">0.4s</button>
-          <button type="button" data-tdur="0.6">0.6s</button>
-        </div>
-      </div>
-    </div>
-    <div id="transNote" class="micro trans-note">✨ 자동: 같은 장면 계열은 부드러운 크로스 디졸브, 아크·분위기가 바뀌는 곳은 살짝 긴 디졸브·블랙/화이트 페이드, 하이라이트 진입은 짧은 소프트 줌 디졸브. 컷 카드에서 컷별로 바꿀 수 있어요.</div>
-
-    <div class="stage-actions">
-      <button id="exportBtn" class="btn grad" type="button">⬇ 영상 내보내기 (WebM)</button>
-      <select id="exportQuality" class="export-quality" aria-label="내보내기 화질" title="내보내기 화질">
-        <option value="1080" selected>1080p</option>
-        <option value="720">720p · 빠름</option>
-      </select>
-      <button id="resetBtn" class="btn ghost" type="button">초기화</button>
-    </div>
-    <p class="micro">내보내기는 브라우저 실시간 녹화(WebM, 기본 1080×1920 · 옆의 화질 선택으로 720p)이며 <b>합성 BGM</b>이 함께 담깁니다. 브라우저 TTS 음성은 MediaRecorder에 녹음되지 않을 수 있어요(정직 안내). 저사양 기기에서는 녹화 프레임이 낮아질 수 있으니 720p를 선택해 보세요. 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
-  </section>
-
-  <!-- RIGHT: editor panels -->
-  <div class="editor">
-
-    <!-- 1. Storyline-first -->
-    <section class="card panel story-panel" id="secStory">
-      <div class="panel-head">
-        <span class="step-no">1</span>
-        <div class="story-head-main">
-          <h2>🗺️ 내 스토리라인 구상 <span id="storyBeatSummary" class="pill-tiny">아직 없음</span> <span class="pill-tiny">먼저 흐름 정하기</span></h2>
-          <p class="sub">편집하기 전에 <b>어떤 흐름으로 보여줄지</b> 먼저 정해요. 원하는 전개를 <b>→</b> 또는 줄바꿈으로 적거나 아래 템플릿을 고르면 단계별 카드가 생기고, <b>✨ 이 흐름에 맞춰 컷편집</b>이 클립·사진을 그 흐름대로 매칭·배치합니다.</p>
-        </div>
-      </div>
-
-      <div class="story-tpl-label">스토리 템플릿 <span class="as-opt">1클릭으로 흐름 채우기</span></div>
-      <div id="storyTemplates" class="story-tpl-row" role="group" aria-label="스토리 템플릿"></div>
-
-      <div class="story-input-row">
-        <label for="storyInput">원하는 전개 흐름 <span class="as-opt">→ 또는 줄바꿈으로 단계 구분 · 예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리</span></label>
-        <textarea id="storyInput" class="script-area story-area" rows="3" maxlength="400" placeholder="예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리"></textarea>
-      </div>
-
-      <div class="story-beats-head">
-        <span class="story-beats-title">스토리 비트 (단계)</span>
-        <span id="storyBeatHint" class="micro story-beat-hint">흐름을 적으면 단계별 비중·목표 길이를 자동으로 추정해요</span>
-      </div>
-      <div id="storyBeats" class="story-beats" aria-live="polite"></div>
-
-      <div class="row gap wrap align-center mt8 story-opts">
-        <label class="chk" title="단계별 아크(도입/전개/하이라이트/마무리)에 맞춰 자동 전환·모션·자막 표현도 함께 맞춥니다"><input id="storyAutoApply" type="checkbox" checked> 흐름에 맞춰 타임라인에 바로 반영</label>
-        <span id="storyEngineNote" class="micro story-engine-note">…</span>
-      </div>
-
-      <button id="storyEditBtn" class="btn grad big" type="button">✨ 이 흐름에 맞춰 컷편집</button>
-      <div id="storyLog" class="auto-log" aria-live="polite"></div>
-      <div id="storyStatus" class="notice" hidden></div>
-
-      <p class="micro">※ <b>로컬 무료 모드</b>: 업로드한 클립·사진의 시각(밝기·움직임·장면 전환)·오디오(RMS) 신호, 파일명, 컷 메모, 시간 순서를 분석해 각 단계에 어울리는 컷을 순서대로 매칭·배치합니다(0원). <b>Gemini 키</b>가 있으면 실제 프레임을 보고 단계별 배치·자막·전환을 AI가 정하고, 실패(503·타임아웃·키 오류) 시 로컬 흐름 편집을 그대로 유지합니다.</p>
-    </section>
-
-    <!-- 2. Source & style -->
-    <section class="card panel" id="secSource">
-      <div class="panel-head">
-        <span class="step-no">2</span>
-        <div>
-          <h2>소스 가져오기 &amp; 스타일</h2>
-          <p class="sub">사진(JPG/PNG/WebP)·짧은 영상(MP4/WebM/MOV)을 여러 개 한 번에 올려도 돼요. 모든 처리는 이 브라우저 안에서만 이뤄집니다.</p>
-        </div>
-      </div>
-
-      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="영상·사진 업로드">
-        <input id="fileInput" type="file" accept="image/*,video/*" multiple hidden>
-        <div class="dz-ico">📤</div>
-        <div class="dz-text">
-          <strong>여기로 영상·사진을 끌어다 놓거나 <u>클릭해서 선택</u></strong>
-          <span>사진 여러 장 + 짧은 영상 클립을 함께 올려도 자동으로 섞어 배치합니다</span>
-        </div>
-      </div>
-
-      <div class="row gap between wrap">
-        <button id="sampleBtn" class="btn soft" type="button">✨ 샘플 프로젝트 1클릭 불러오기</button>
-        <span id="mediaCount" class="micro">불러온 소스 0개</span>
-      </div>
-      <div id="mediaList" class="media-list"></div>
-
-      <h3 class="h3">스타일 페르소나</h3>
-      <div id="styleCards" class="style-cards" role="radiogroup" aria-label="스타일 페르소나"></div>
-
-      <button id="autoCutBtn" class="btn grad big" type="button">✨ AI 자동 컷편집 실행</button>
-      <div id="autoLog" class="auto-log" aria-live="polite"></div>
-
-      <p class="micro">※ 위 [✨ AI 자동 컷편집 실행]은 스타일 페르소나(비트 그리드) 기반 <b>빠른 자동 컷</b>입니다. 영상 하나하나를 훑어 이벤트를 뽑고 스토리보드를 짜려면 바로 아래 <b>3. AI 편집 모드 &amp; 영상 정밀 분석</b>의 [🎬 영상 정밀 분석 &amp; 스토리보드 짜기]를 눌러 주세요.</p>
-    </section>
-
-    <!-- 3. AI edit mode & event analyzer -->
-    <section class="card panel" id="secEngine">
-      <div class="panel-head">
-        <span class="step-no">3</span>
-        <div>
-          <h2>🎬 AI 편집 모드 &amp; 영상 정밀 분석 <span id="engineModeBadge" class="pill-tiny">📖 기승전결 스토리보드</span></h2>
-          <p class="sub">캡컷·블로처럼 <b>영상 하나하나를 훑어 이벤트(소리 피크·움직임·장면 전환·무음/흐림)를 뽑고</b>, 고른 편집 모드에 맞춰 스토리보드를 설계합니다. 키 없이도 실제 픽셀·오디오 신호로 동작(0원)하고, Gemini 키가 있으면 실제 프레임 내용까지 읽어 맥락 스토리보드를 만듭니다.</p>
-        </div>
-      </div>
-
-      <div id="editModes" class="mode-cards" role="radiogroup" aria-label="AI 편집 모드"></div>
-
-      <div class="row gap wrap align-center mt8 engine-opts">
-        <label class="chk"><input id="sbAutoApply" type="checkbox" checked> 분석 직후 이 스토리보드로 타임라인 자동 반영</label>
-        <span id="engineEngineNote" class="micro engine-note">…</span>
-      </div>
-
-      <button id="engineRunBtn" class="btn grad big" type="button">🎬 영상 정밀 분석 &amp; 스토리보드 짜기</button>
-      <div id="engineLog" class="auto-log" aria-live="polite"></div>
-      <div id="engineStatus" class="notice" hidden></div>
-
-      <div class="legend-row" aria-label="이벤트 타임바 색상 범례">
-        <span class="lg"><i class="sw sw-audio"></i>소리·음성 피크 (오디오 RMS)</span>
-        <span class="lg"><i class="sw sw-motion"></i>움직임 하이라이트 (프레임 차)</span>
-        <span class="lg"><i class="sw sw-scene"></i>장면 전환 (히스토그램 차)</span>
-        <span class="lg"><i class="sw sw-excl"></i>무음/흐림/정지 제외 후보</span>
-      </div>
-      <div id="sourceCards" class="source-cards"></div>
-      <p class="micro">※ 로컬 분석은 <b>장면 전환(색 히스토그램·RGB 차이)·움직임(프레임 간 차이)·오디오 RMS·선명도(그레이스케일 라플라시안 분산)·검정/단색·정지 화면</b>을 실제로 계산합니다. 화면에 무엇이 있는지(사물·행동)는 해석하지 않으므로 Gemini 키가 없을 때는 장면 묘사를 지어내지 않습니다.</p>
-    </section>
-
-    <!-- 4. Storyboard view -->
-    <section class="card panel" id="secStoryboard">
-      <div class="panel-head">
-        <span class="step-no">4</span>
-        <div class="sb-head-main">
-          <h2>📋 스토리보드 <span id="sbSummary" class="pill-tiny">아직 없음</span></h2>
-          <p class="sub">🪝 도입 훅 → 🧭 전개 → 🔥 핵심 이벤트(클라이맥스) → 🎬 마무리 흐름으로 배치된 컷 보드입니다. 🗺 스토리라인으로 편집하면 <b>1단계·2단계… 내가 정한 흐름</b>대로 단계별 카드가 표시되고, 카드를 <b>드래그</b>하거나 <b>단계 선택·↑/↓</b>로 다른 단계·순서로 옮기면 전환·자막 싱크·미리보기에 즉시 반영됩니다.</p>
-        </div>
-        <div class="seg view-seg" id="viewSeg" role="group" aria-label="보기 전환">
-          <button type="button" data-view="storyboard">📋 스토리보드</button>
-          <button type="button" data-view="cuts" class="on">🎞 컷 타임라인</button>
-        </div>
-      </div>
-      <div id="sbEmpty" class="empty-box" hidden>아직 스토리보드가 없어요. 위 <b>1. 내 스토리라인 구상</b>에서 <b>✨ 이 흐름에 맞춰 컷편집</b>을 실행하거나, <b>3. AI 편집 모드 &amp; 영상 정밀 분석</b>에서 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>를 실행해 주세요.</div>
-      <div id="sbBody" hidden>
-        <div class="sb-top">
-          <span id="sbEngineBadge" class="as-badge sb-engine-badge local">…</span>
-          <span id="sbMeta" class="micro sb-meta"></span>
-          <button id="sbApplyBtn" class="btn grad sm" type="button">이 스토리보드로 타임라인 적용</button>
-        </div>
-        <div id="sbArcs" class="sb-arcs"></div>
-        <details id="sbExcludedWrap" class="sb-excluded" hidden>
-          <summary id="sbExcludedSummary">🚫 자동 제외된 구간 0개</summary>
-          <div id="sbExcludedList" class="sb-excluded-list"></div>
-        </details>
-      </div>
-    </section>
-
-    <!-- 5. Cut timeline -->
-    <section class="card panel" id="secCuts">
-      <div class="panel-head">
-        <span class="step-no">5</span>
-        <div>
-          <h2>컷 타임라인 <span id="cutSummary" class="pill-tiny">0컷 · 0.0초</span></h2>
-          <p class="sub">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 길이·시작점·전환·전환 길이·모션·자막을 컷별로 조정할 수 있어요. 컷마다 <b>전환 배지</b>(자동 결정 포함)와 <b>🗺 스토리 N단계</b> 배지가 표시됩니다. 위 <b>📋 스토리보드</b> 보기로 전환하면 단계·아크별 카드로도 편집할 수 있어요.</p>
-        </div>
-      </div>
-      <div id="cutList" class="cut-list"></div>
-      <div id="cutEmpty" class="empty-box">아직 컷이 없어요. 위에서 소스를 불러오고 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>(또는 <b>✨ AI 자동 컷편집</b>)를 실행해 보세요.</div>
-    </section>
-
-    <!-- 6. Script & subtitles -->
-    <section class="card panel" id="secScript">
-      <div class="panel-head">
-        <span class="step-no">6</span>
-        <div>
-          <h2>대본 &amp; 자동 자막</h2>
-          <p class="sub">대본을 문장 단위로 나눠 컷 타임라인에 자동 싱크합니다. <b>*단어*</b>처럼 별표로 감싸면 강조색이 적용되고, 아래 <b>키네틱 자막 애니메이션</b>에서 팝·슬라이드업·타이핑·단어 강조 연출을 고를 수 있어요.</p>
-        </div>
-      </div>
-
-      <!-- Gemini Vision: real frame analysis -->
-      <div id="visionBox" class="visionbox">
-        <div class="vb-head">
-          <h3 class="as-title">👁 AI 화면 분석 자막 생성 <em>Gemini Vision</em></h3>
-          <span class="as-badge vb-badge">실제 영상 프레임을 보고 자막을 씁니다</span>
-        </div>
-        <p class="as-sub">타임라인 각 컷에서 <b>실제 대표 프레임</b>(사진 1장 · 영상 2장: 25%·75% 지점, 최대 긴 변 384px JPEG)을 Canvas로 뽑아 Gemini에게 직접 보내 <b>화면에 보이는 것만</b>으로 자막을 만듭니다. 컷이 5개 이상이면 <b>4컷씩 배치로 나눠</b> 요청해 90초 대기·과부하를 줄였습니다. 응답에는 자막과 함께 <b>스토리보드 역할</b>(hook → setup → highlight → ending) · <b>품질 점수</b>(1~5) · <b>추천 길이</b>가 들어와, 분석 뒤 <b>✨ 스토리보드 순서대로 정렬</b>로 두서없는 컷 순서를 바로잡을 수 있어요.</p>
-
-        <div class="vb-key-row">
-          <div class="ctrl grow">
-            <label for="geminiKey">Gemini API 키 <span class="as-opt">Google AI Studio에서 무료 발급 · 이 브라우저(localStorage)에만 저장</span></label>
-            <input id="geminiKey" class="as-topic vb-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza로 시작하는 Gemini API 키 (비밀번호처럼 가려져요)">
-          </div>
-          <div class="vb-key-btns">
-            <button id="geminiKeyToggle" class="btn ghost sm" type="button">👁 보기</button>
-            <button id="geminiKeySave" class="btn soft sm" type="button">💾 저장</button>
-            <button id="geminiKeyTest" class="btn soft sm" type="button" title="짧은 텍스트 핑으로 현재 키·모델이 살아 있는지 1~2초 만에 확인합니다">🔌 연결 테스트</button>
-            <button id="geminiKeyDel" class="btn ghost sm" type="button">🗑 삭제</button>
-          </div>
-        </div>
-        <div id="geminiKeyStatus" class="vb-key-status" aria-live="polite">키 없음</div>
-
-        <div class="vb-row">
-          <div class="ctrl grow">
-            <label for="geminiModel">모델 선택 <span class="as-opt">모두 Google AI Studio 무료 티어</span></label>
-            <select id="geminiModel" class="vb-select">
-              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite · 가장 빠름 (기본 추천)</option>
-              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite · 빠른 경량</option>
-              <option value="gemini-3.8-flash">gemini-3.8-flash · 고품질</option>
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen · 최신</option>
-            </select>
-          </div>
-          <label class="chk vb-fb" title="503 과부하·429 할당량·타임아웃이 나면 남은 모델로 즉시 자동 재시도합니다"><input id="geminiFallback" type="checkbox" checked> 자동 폴백</label>
-          <div class="vb-run">
-            <button id="visionBtn" class="btn grad" type="button">✨ 영상 분석해서 맞춤 자막 생성</button>
-          </div>
-        </div>
-
-        <div class="vb-story-row">
-          <button id="storySortBtn" class="btn soft sm" type="button" disabled title="먼저 [✨ 영상 분석해서 맞춤 자막 생성]을 실행해 주세요">✨ 스토리보드 순서대로 정렬</button>
-          <label class="chk" title="분석이 끝나면 자동으로 스토리보드 순서대로 컷을 재배열합니다"><input id="storyAutoSort" type="checkbox"> 🎬 분석 후 AI 추천 순서로 컷 재배열 + 저품질 컷(2점 이하) 표시</label>
-          <span id="storySortNote" class="micro">영상 분석 후 사용 가능 — hook → setup → highlight → ending 순서로 컷 재배열 + 추천 길이 적용</span>
-        </div>
-
-        <div id="visionStatus" class="notice" hidden></div>
-        <div class="vb-safe">🔒 Google AI Studio 무료 티어로 0원 시작 가능 · 무료 티어는 입력 프레임이 모델 개선에 쓰일 수 있으니 민감·개인 영상 주의 · 키는 본인 기기 브라우저에만 저장 (서버·GitHub 전송 없음 — 브라우저에서 Google로 직접 호출)</div>
-      </div>
-
-      <div id="visionFallbackNote" class="fallback-note" role="status">
-        <b>👁 지금은 화면을 직접 볼 수 없는 기본 모드예요.</b> 위에서 Gemini 무료 API 키를 넣으면 실제 영상 장면을 보고 자막을 써 드려요. (아래 기본 모드는 컷 메모와 샘플 씬 설명에 적힌 확인된 내용만으로 자막을 만듭니다.)
-      </div>
-
-      <div id="autoScriptBox" class="autoscript">
-        <div class="as-head">
-          <h3 class="as-title">✨ 맞춤 자막 자동 생성 <em>기본 모드</em></h3>
-          <span class="as-badge" title="Gemini API 키 없이 브라우저 안에서만 동작하는 기본 모드입니다. 화면을 보지 않고 컷 메모·샘플 씬 설명만 사용합니다.">기본 모드 · 화면 분석 없음 · 컷 메모·샘플 씬 기반 · 0원 · API 호출 없음</span>
-        </div>
-        <p class="as-sub">Gemini 키 없이도 동작하는 <b>기본 모드</b>입니다. 각 컷의 <b>컷 설명 메모</b>에 적은 내용이나 샘플 씬의 실제 설명처럼 <b>확인된 정보</b>만으로 컷 위치(도입·중간·클라이맥스·마무리)와 길이(공백 제외 초당 약 4~5자)에 맞는 담백한 문장을 만듭니다. 화면에 없는 가격·수치·과장 문구는 넣지 않아요. 핵심 단어는 <b>*강조*</b> 처리됩니다.</p>
-        <div class="as-topic-row">
-          <label for="asTopic">한 줄 주제/상황 <span class="as-opt">선택 — 비워 두면 각 컷의 컷 메모·샘플 씬 설명을 사용</span></label>
-          <input id="asTopic" class="as-topic" type="text" maxlength="60" autocomplete="off" placeholder="예) 크리스마스 가족 나들이 · 별내 카페 브이로그 · 신상 와인 후기">
-        </div>
-        <div class="as-tones" id="asTones" role="radiogroup" aria-label="말투/톤 선택">
-          <button type="button" class="as-tone on" data-tone="friendly" role="radio" aria-checked="true"><span class="as-tone-name">친근한 구어체</span><span class="as-tone-desc">브이로그·일상</span></button>
-          <button type="button" class="as-tone" data-tone="essay" role="radio" aria-checked="false"><span class="as-tone-name">담백한 에세이</span><span class="as-tone-desc">감성·잔잔한 톤</span></button>
-          <button type="button" class="as-tone" data-tone="info" role="radio" aria-checked="false"><span class="as-tone-name">정보·핵심 강조</span><span class="as-tone-desc">리뷰·꿀팁 쇼츠</span></button>
-          <button type="button" class="as-tone" data-tone="hype" role="radio" aria-checked="false"><span class="as-tone-name">유쾌한 훅 <em>(텐션 UP)</em></span><span class="as-tone-desc">쇼츠 초반 시선 집중</span></button>
-        </div>
-        <div class="row gap wrap mt8">
-          <button id="autoScriptBtn" class="btn grad sm" type="button">✨ 맞춤 자막 생성 (기본 모드)</button>
-          <button id="autoScriptAgainBtn" class="btn soft sm" type="button" disabled>↻ 다른 버전</button>
-          <span id="autoScriptStat" class="micro as-stat"></span>
-        </div>
-        <div id="rescriptHint" class="rescript-hint" hidden>
-          <span>새 컷에 맞춰 대본도 다시 생성할까요?</span>
-          <button id="rescriptBtn" class="btn soft sm" type="button">✨ 다시 생성</button>
-          <button id="rescriptDismiss" class="icon-btn sm-x" type="button" aria-label="닫기">✕</button>
-        </div>
-        <div id="autoScriptList" class="as-list" aria-live="polite"></div>
-        <p class="micro as-future">실제 화면 내용을 자막에 그대로 담고 싶다면 위 <b>👁 AI 화면 분석 자막 생성 (Gemini Vision)</b>에서 Gemini 무료 API 키를 넣고 <b>✨ 영상 분석해서 맞춤 자막 생성</b>을 누르세요. 기본 모드는 화면을 직접 보지 않으므로 <b>컷 설명 메모</b>에 적은 내용만 반영합니다.</p>
-      </div>
-
-      <textarea id="scriptInput" class="script-area" rows="4" placeholder="예) 별내 카페 다녀왔어요. 라떼가 정말 맛있었어요. 주말엔 산책 코스로 추천!"></textarea>
-      <div class="row gap wrap mt8">
-        <button id="syncScriptBtn" class="btn grad sm" type="button">⚡ 대본 자동 싱크</button>
-        <button id="sampleSubsBtn" class="btn soft sm" type="button">💬 스타일 샘플 자막 채우기</button>
-        <button id="sttBtn" class="btn soft sm" type="button">🎤 STT 데모 (브라우저 음성 인식)</button>
-        <label class="chk"><input id="syncDurChk" type="checkbox" checked> 문장 길이에 맞춰 컷 길이 조정</label>
-      </div>
-      <div id="sttStatus" class="notice" hidden></div>
-      <div class="whisper-row">
-        <span class="chip chip-soon">Whisper API 전사 · 정식 버전 연동 예정</span>
-        <span class="micro">이 시안에서는 Whisper/TTS 유료 API를 호출하지 않습니다. (API 키 미연동 배지 — 진짜 AI 호출 아님)</span>
-      </div>
-
-      <h3 class="h3">자막 디자인</h3>
-      <div id="subPresetBtns" class="preset-grid" role="radiogroup" aria-label="자막 디자인 프리셋"></div>
-
-      <div class="sub-controls">
-        <div class="ctrl">
-          <label>위치</label>
-          <div class="seg" id="posBtns" role="group" aria-label="자막 위치">
-            <button type="button" data-pos="top">상단</button>
-            <button type="button" data-pos="mid">중앙</button>
-            <button type="button" data-pos="bottom" class="on">하단</button>
-          </div>
-        </div>
-        <div class="ctrl grow">
-          <label>글자 크기 <output id="subSizeVal">100%</output></label>
-          <input id="subSize" type="range" min="0.7" max="1.3" step="0.05" value="1">
-        </div>
-        <div class="ctrl">
-          <label>강조색</label>
-          <div class="color-row">
-            <input id="accentColor" type="color" value="#FFD84D" aria-label="강조색">
-            <div class="swatches" id="accentSwatches">
-              <button type="button" data-color="#FFD84D" style="--c:#FFD84D" aria-label="옐로우"></button>
-              <button type="button" data-color="#FF4D8D" style="--c:#FF4D8D" aria-label="핑크"></button>
-              <button type="button" data-color="#22D3EE" style="--c:#22D3EE" aria-label="시안"></button>
-              <button type="button" data-color="#A3FF5C" style="--c:#A3FF5C" aria-label="라임"></button>
+      <!-- ========== 탭: 미디어 ========== -->
+      <section class="tab-panel" data-tab-panel="media">
+        <section class="panel" id="secSource">
+          <div class="panel-head">
+            <div>
+              <h2>소스 가져오기 <span id="mediaCount" class="pill-tiny">불러온 소스 0개</span></h2>
+              <p class="sub">영상·사진을 올리고 스타일을 고르면 자동 컷편집 준비 완료.</p>
             </div>
           </div>
-        </div>
-        <label class="chk"><input id="subOn" type="checkbox" checked> 자막 표시</label>
-      </div>
 
-      <h3 class="h3">키네틱 자막 애니메이션 <span class="pill-tiny">미리보기 + 내보내기 동일 반영</span></h3>
-      <div class="kinetic-row">
-        <div id="subAnimBtns" class="seg anim-seg" role="radiogroup" aria-label="자막 애니메이션 모드">
-          <button type="button" data-anim="fade" role="radio" aria-checked="true" class="on" title="기존과 같은 부드러운 페이드 인/아웃">✨ 기본 (fade)</button>
-          <button type="button" data-anim="pop" role="radio" aria-checked="false" title="자막 등장 시 탄력 있게 확대 후 안착">🎈 팝 (pop)</button>
-          <button type="button" data-anim="slide" role="radio" aria-checked="false" title="아래에서 부드럽게 올라오며 페이드인">⬆ 슬라이드업 (slide)</button>
-          <button type="button" data-anim="type" role="radio" aria-checked="false" title="글자가 순차적으로 타자처럼 나타남">⌨ 타이핑 (type)</button>
-          <button type="button" data-anim="karaoke" role="radio" aria-checked="false" title="컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동">🎤 단어 강조 (karaoke)</button>
-        </div>
-        <label class="chk" title="숫자가 들어간 토큰(예: 3잔, 2026년, 50%, 1,000원)과 #해시태그를 강조색으로 자동 강조합니다 (*강조*는 항상 적용)"><input id="subAutoHl" type="checkbox"> 숫자·#해시태그 자동 강조</label>
-      </div>
-      <p class="micro">&#42;강조&#42; 마크업은 모든 모드에서 강조색으로 표시되고, <b>단어 강조(karaoke)</b>는 컷 길이에 맞춰 현재 어절로 하이라이트 박스가 이동합니다. 자동 강조는 숫자·#해시태그 토큰에만 적용돼요(기본 꺼짐).</p>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="영상·사진 업로드">
+            <input id="fileInput" type="file" accept="image/*,video/*" multiple hidden>
+            <div class="dz-ico">📤</div>
+            <div class="dz-text">
+              <strong>영상·사진을 끌어다 놓거나 <u>클릭해서 선택</u></strong>
+              <span>사진 여러 장 + 짧은 영상 클립을 함께 올려도 자동으로 섞어 배치합니다</span>
+            </div>
+          </div>
 
-      <h3 class="h3">9:16 안전 영역 가이드 <span class="pill-tiny">미리보기 전용 · WebM 내보내기 미포함</span></h3>
-      <div class="safezone-row">
-        <div class="ctrl grow">
-          <label for="safeZoneSel">플랫폼 오버레이 <span class="as-opt">상단 상태바 · 하단 캡션/오디오 · 우측 버튼 영역 표시</span></label>
-          <select id="safeZoneSel" class="trans-select">
-            <option value="off" selected>끄기</option>
-            <option value="shorts">YouTube Shorts</option>
-            <option value="reels">Instagram Reels</option>
-            <option value="tiktok">TikTok</option>
-          </select>
-        </div>
-        <button id="safeMoveBtn" class="btn soft sm" type="button" title="자막을 플랫폼 UI와 겹치지 않는 안전한 위치(중앙/안전 하단)로 옮깁니다">🎯 안전 위치로 이동</button>
-      </div>
-      <div id="safeZoneNote" class="micro safe-note">9:16 안전 영역 가이드 꺼짐 — 미리보기 캔버스에만 표시되고 내보내기(WebM)에는 찍히지 않아요.</div>
-    </section>
+          <div class="row gap between wrap mt8">
+            <button id="sampleBtn" class="btn soft" type="button">✨ 샘플 프로젝트 불러오기</button>
+          </div>
+          <div id="mediaList" class="media-list"></div>
 
-    <!-- 7. Voice & BGM -->
-    <section class="card panel" id="secVoice">
-      <div class="panel-head">
-        <span class="step-no">7</span>
-        <div>
-          <h2>AI 보이스(TTS) &amp; BGM 리듬</h2>
-          <p class="sub">브라우저 내장 한국어 음성으로 대본을 컷 재생에 맞춰 읽어 주고, 합성 BGM이 비트에 맞춰 깔립니다.</p>
-        </div>
-      </div>
+          <h3 class="h3">스타일 페르소나</h3>
+          <div id="styleCards" class="style-cards" role="radiogroup" aria-label="스타일 페르소나"></div>
 
-      <div class="voice-grid">
-        <div class="ctrl">
-          <label>한국어 목소리</label>
-          <select id="voiceSelect"><option value="">불러오는 중…</option></select>
-        </div>
-        <div class="ctrl">
-          <label>속도 <output id="ttsRateVal">1.0×</output></label>
-          <input id="ttsRate" type="range" min="0.6" max="1.8" step="0.05" value="1">
-        </div>
-        <div class="ctrl">
-          <label>피치 <output id="ttsPitchVal">1.0</output></label>
-          <input id="ttsPitch" type="range" min="0.5" max="1.5" step="0.05" value="1">
-        </div>
-      </div>
-      <div class="row gap wrap align-center">
-        <label class="chk"><input id="ttsOn" type="checkbox" checked> 컷 재생에 맞춰 보이스 읽기</label>
-        <button id="previewVoiceBtn" class="btn soft sm" type="button">🔊 보이스 미리듣기</button>
-        <button id="stopVoiceBtn" class="btn ghost sm" type="button">■ 읽기 중지</button>
-      </div>
-      <div id="voiceNote" class="notice soft" hidden></div>
+          <button id="autoCutBtn" class="btn primary big" type="button">✨ AI 자동 컷편집 실행</button>
+          <div id="autoLog" class="auto-log" aria-live="polite"></div>
 
-      <h3 class="h3">합성 BGM (Web Audio · 저작권 걱정 없음)</h3>
-      <div class="row gap wrap align-center">
-        <div class="seg mood-seg" id="bgmBtns" role="group" aria-label="BGM 무드">
-          <button type="button" data-mood="off">끄기</button>
-          <button type="button" data-mood="pop" class="on">경쾌한 팝</button>
-          <button type="button" data-mood="lofi">로파이</button>
-          <button type="button" data-mood="calm">잔잔한 피아노</button>
-        </div>
-        <div class="ctrl grow inline">
-          <label>음량 <output id="bgmVolVal">50%</output></label>
-          <input id="bgmVol" type="range" min="0" max="1" step="0.05" value="0.5">
-        </div>
-        <span id="bgmTempo" class="pill-tiny">BPM 128</span>
-      </div>
+          <details class="more-info">
+            <summary>자세히 보기</summary>
+            <p class="micro">사진(JPG/PNG/WebP)·짧은 영상(MP4/WebM/MOV)을 여러 개 한 번에 올려도 됩니다. 모든 처리는 이 브라우저 안에서만 이뤄집니다. 위 [✨ AI 자동 컷편집 실행]은 스타일 페르소나(비트 그리드) 기반 <b>빠른 자동 컷</b>이고, 영상 하나하나를 훑어 이벤트를 뽑고 스토리보드를 짜려면 아래 <b>영상 정밀 분석</b>을 눌러 주세요.</p>
+          </details>
+        </section>
 
-      <p class="micro">현재 무료 시안: <b>브라우저 TTS(speechSynthesis) · Web Audio 합성 BGM</b> / 정식 버전 연동 예정: <b>Whisper STT · ElevenLabs/Typecast 보이스</b>. 브라우저·OS에 한국어 음성이 없으면 보이스 미리듣기가 안 될 수 있습니다.</p>
-    </section>
-  </div>
+        <section class="panel" id="secEngine">
+          <div class="panel-head">
+            <div>
+              <h2>영상 정밀 분석 <span id="engineModeBadge" class="pill-tiny">📖 기승전결 스토리보드</span></h2>
+              <p class="sub">소리 피크·움직임·장면 전환을 실제로 분석해 편집 모드에 맞는 스토리보드를 설계합니다.</p>
+            </div>
+          </div>
+
+          <div id="editModes" class="mode-cards" role="radiogroup" aria-label="AI 편집 모드"></div>
+
+          <div class="row gap wrap align-center mt8 engine-opts">
+            <label class="chk"><input id="sbAutoApply" type="checkbox" checked> 분석 직후 이 스토리보드로 타임라인 자동 반영</label>
+            <span id="engineEngineNote" class="micro engine-note">…</span>
+          </div>
+
+          <button id="engineRunBtn" class="btn primary big" type="button">🎬 영상 정밀 분석 &amp; 스토리보드 짜기</button>
+          <div id="engineLog" class="auto-log" aria-live="polite"></div>
+          <div id="engineStatus" class="notice" hidden></div>
+
+          <div id="sourceCards" class="source-cards"></div>
+
+          <details class="more-info">
+            <summary>이벤트 색상 범례 · 분석 방식 보기</summary>
+            <div class="legend-row" aria-label="이벤트 타임바 색상 범례">
+              <span class="lg"><i class="sw sw-audio"></i>소리·음성 피크 (오디오 RMS)</span>
+              <span class="lg"><i class="sw sw-motion"></i>움직임 하이라이트 (프레임 차)</span>
+              <span class="lg"><i class="sw sw-scene"></i>장면 전환 (히스토그램 차)</span>
+              <span class="lg"><i class="sw sw-excl"></i>무음/흐림/정지 제외 후보</span>
+            </div>
+            <p class="micro">※ 로컬 분석은 <b>장면 전환(색 히스토그램·RGB 차이)·움직임(프레임 간 차이)·오디오 RMS·선명도(그레이스케일 라플라시안 분산)·검정/단색·정지 화면</b>을 실제로 계산합니다. 화면에 무엇이 있는지(사물·행동)는 해석하지 않으므로 Gemini 키가 없을 때는 장면 묘사를 지어내지 않습니다. 키 없이도 0원으로 동작하고, Gemini 키가 있으면 실제 프레임 내용까지 읽어 맥락 스토리보드를 만듭니다.</p>
+          </details>
+        </section>
+      </section>
+
+      <!-- ========== 탭: 스토리 ========== -->
+      <section class="tab-panel" data-tab-panel="story" hidden>
+        <section class="panel story-panel" id="secStory">
+          <div class="panel-head">
+            <div class="story-head-main">
+              <h2>내 스토리라인 <span id="storyBeatSummary" class="pill-tiny">아직 없음</span></h2>
+              <p class="sub">어떤 흐름으로 보여줄지 먼저 정하세요. 템플릿을 고르거나 직접 적으면 단계별 카드가 생깁니다.</p>
+            </div>
+          </div>
+
+          <div class="story-tpl-label">스토리 템플릿 <span class="as-opt">1클릭으로 흐름 채우기</span></div>
+          <div id="storyTemplates" class="story-tpl-row" role="group" aria-label="스토리 템플릿"></div>
+
+          <div class="story-input-row">
+            <label for="storyInput">원하는 전개 흐름 <span class="as-opt">→ 또는 줄바꿈으로 단계 구분 · 예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리</span></label>
+            <textarea id="storyInput" class="script-area story-area" rows="3" maxlength="400" placeholder="예) 도착·설렘 → 먹방 하이라이트 → 예상 밖 해프닝 → 또 가고 싶은 마무리"></textarea>
+          </div>
+
+          <div class="story-beats-head">
+            <span class="story-beats-title">스토리 비트 (단계)</span>
+            <span id="storyBeatHint" class="micro story-beat-hint">흐름을 적으면 단계별 비중·목표 길이를 자동으로 추정해요</span>
+          </div>
+          <div id="storyBeats" class="story-beats" aria-live="polite"></div>
+
+          <div class="row gap wrap align-center mt8 story-opts">
+            <label class="chk" title="단계별 아크(도입/전개/하이라이트/마무리)에 맞춰 자동 전환·모션·자막 표현도 함께 맞춥니다"><input id="storyAutoApply" type="checkbox" checked> 흐름에 맞춰 타임라인에 바로 반영</label>
+            <span id="storyEngineNote" class="micro story-engine-note">…</span>
+          </div>
+
+          <button id="storyEditBtn" class="btn primary big" type="button">✨ 이 흐름에 맞춰 컷편집</button>
+          <div id="storyLog" class="auto-log" aria-live="polite"></div>
+          <div id="storyStatus" class="notice" hidden></div>
+
+          <details class="more-info">
+            <summary>자세히 보기</summary>
+            <p class="micro">※ <b>로컬 무료 모드</b>: 업로드한 클립·사진의 시각(밝기·움직임·장면 전환)·오디오(RMS) 신호, 파일명, 컷 메모, 시간 순서를 분석해 각 단계에 어울리는 컷을 순서대로 매칭·배치합니다(0원). <b>Gemini 키</b>가 있으면 실제 프레임을 보고 단계별 배치·자막·전환을 AI가 정하고, 실패(503·타임아웃·키 오류) 시 로컬 흐름 편집을 그대로 유지합니다.</p>
+          </details>
+        </section>
+
+        <section class="panel" id="secStoryboard">
+          <div class="panel-head">
+            <div class="sb-head-main">
+              <h2>스토리보드 <span id="sbSummary" class="pill-tiny">아직 없음</span></h2>
+            </div>
+            <div class="seg view-seg" id="viewSeg" role="group" aria-label="보기 전환">
+              <button type="button" data-view="storyboard">📋 스토리보드</button>
+              <button type="button" data-view="cuts" class="on">🎞 컷 타임라인</button>
+            </div>
+          </div>
+          <div id="sbEmpty" class="empty-box" hidden>아직 스토리보드가 없어요. 위 <b>스토리라인</b>에서 <b>✨ 이 흐름에 맞춰 컷편집</b>을 실행하거나, <b>미디어</b> 탭의 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>를 실행해 주세요.</div>
+          <div id="sbBody" hidden>
+            <div class="sb-top">
+              <span id="sbEngineBadge" class="as-badge sb-engine-badge local">…</span>
+              <span id="sbMeta" class="micro sb-meta"></span>
+              <button id="sbApplyBtn" class="btn primary sm" type="button">이 스토리보드로 타임라인 적용</button>
+            </div>
+            <div id="sbArcs" class="sb-arcs"></div>
+            <details id="sbExcludedWrap" class="sb-excluded" hidden>
+              <summary id="sbExcludedSummary">🚫 자동 제외된 구간 0개</summary>
+              <div id="sbExcludedList" class="sb-excluded-list"></div>
+            </details>
+          </div>
+        </section>
+      </section>
+
+      <!-- ========== 탭: 컷 편집 ========== -->
+      <section class="tab-panel" data-tab-panel="cuts" hidden>
+        <section class="panel" id="secCuts">
+          <div class="panel-head">
+            <div>
+              <h2>컷 편집 <span id="cutSummary" class="pill-tiny">0컷 · 0.0초</span></h2>
+              <p class="sub">핸들(⋮⋮)을 끌어 순서를 바꾸고, 길이·전환·모션·자막을 컷별로 조정합니다.</p>
+            </div>
+          </div>
+          <details class="more-info">
+            <summary>자세히 보기</summary>
+            <p class="micro">드래그 핸들(⋮⋮)로 순서를 바꾸거나 ◀ ▶ 버튼으로 이동하세요. 컷마다 <b>전환 배지</b>(자동 결정 포함)와 <b>🗺 스토리 N단계</b> 배지가 표시됩니다.</p>
+          </details>
+          <div class="trans-bar" id="transBar" aria-label="전체 컷 전환 설정">
+            <div class="ctrl grow">
+              <label for="transPreset">컷 전환 스타일 <span class="as-opt">전체 기본값</span></label>
+              <select id="transPreset" class="trans-select"></select>
+            </div>
+            <div class="ctrl">
+              <label>전환 길이</label>
+              <div class="seg trans-seg" id="transChips" role="group" aria-label="전환 길이">
+                <button type="button" data-tdur="0.25">0.25s</button>
+                <button type="button" data-tdur="0.4" class="on">0.4s</button>
+                <button type="button" data-tdur="0.6">0.6s</button>
+              </div>
+            </div>
+          </div>
+          <div id="transNote" class="micro trans-note">✨ 자동: 같은 장면 계열은 부드러운 크로스 디졸브, 아크·분위기가 바뀌는 곳은 살짝 긴 디졸브·블랙/화이트 페이드, 하이라이트 진입은 짧은 소프트 줌 디졸브. 컷 카드에서 컷별로 바꿀 수 있어요.</div>
+          <div id="cutList" class="cut-list"></div>
+          <div id="cutEmpty" class="empty-box">아직 컷이 없어요. <b>미디어</b> 탭에서 소스를 불러오고 <b>🎬 영상 정밀 분석 &amp; 스토리보드 짜기</b>(또는 <b>✨ AI 자동 컷편집</b>)를 실행해 보세요.</div>
+        </section>
+      </section>
+
+      <!-- ========== 탭: 자막 ========== -->
+      <section class="tab-panel" data-tab-panel="subs" hidden>
+        <section class="panel" id="secScript">
+          <div class="panel-head">
+            <div>
+              <h2>자막 <span class="pill-tiny">대본 · 자동 자막 · 키네틱</span></h2>
+              <p class="sub">대본을 문장으로 나눠 컷에 싱크하고, <b>*강조*</b>와 키네틱 애니메이션을 고릅니다.</p>
+            </div>
+          </div>
+
+          <!-- Gemini Vision: real frame analysis -->
+          <div id="visionBox" class="visionbox">
+            <div class="vb-head">
+              <h3 class="as-title">👁 AI 화면 분석 자막 <em>Gemini Vision</em></h3>
+              <span class="as-badge vb-badge">실제 프레임을 보고 자막 작성</span>
+            </div>
+            <div id="visionFallbackNote" class="fallback-note" role="status">
+              <b>👁 지금은 화면을 직접 볼 수 없는 기본 모드예요.</b> ⚙ API 설정에서 Gemini 무료 키를 넣으면 실제 영상 장면을 보고 자막을 써 드려요.
+            </div>
+            <div class="vb-run">
+              <button id="visionBtn" class="btn primary" type="button">✨ 영상 분석해서 맞춤 자막 생성</button>
+              <button id="apiOpenBtn" class="btn soft" type="button">⚙ API 키·모델 설정</button>
+            </div>
+            <div id="visionStatus" class="notice" hidden></div>
+            <div class="vb-story-row">
+              <button id="storySortBtn" class="btn soft sm" type="button" disabled title="먼저 [✨ 영상 분석해서 맞춤 자막 생성]을 실행해 주세요">✨ 스토리보드 순서대로 정렬</button>
+              <label class="chk" title="분석이 끝나면 자동으로 스토리보드 순서대로 컷을 재배열합니다"><input id="storyAutoSort" type="checkbox"> 🎬 분석 후 AI 추천 순서로 컷 재배열 + 저품질 컷(2점 이하) 표시</label>
+              <span id="storySortNote" class="micro">영상 분석 후 사용 가능 — hook → setup → highlight → ending 순서로 컷 재배열 + 추천 길이 적용</span>
+            </div>
+
+            <details class="more-info">
+              <summary>Gemini Vision 동작 방식 · 무료 키 안내</summary>
+              <p class="micro">타임라인 각 컷에서 <b>실제 대표 프레임</b>(사진 1장 · 영상 2장: 25%·75% 지점, 최대 긴 변 384px JPEG)을 Canvas로 뽑아 Gemini에게 직접 보내 <b>화면에 보이는 것만</b>으로 자막을 만듭니다. 컷이 5개 이상이면 <b>4컷씩 배치로 나눠</b> 요청해 90초 대기·과부하를 줄였습니다. 응답에는 자막과 함께 <b>스토리보드 역할</b>(hook → setup → highlight → ending) · <b>품질 점수</b>(1~5) · <b>추천 길이</b>가 들어와, 분석 뒤 <b>✨ 스토리보드 순서대로 정렬</b>로 두서없는 컷 순서를 바로잡을 수 있어요.</p>
+              <div class="vb-safe">🔒 Google AI Studio 무료 티어로 0원 시작 가능 · 무료 티어는 입력 프레임이 모델 개선에 쓰일 수 있으니 민감·개인 영상 주의 · 키는 본인 기기 브라우저(localStorage)에만 저장 (서버·GitHub 전송 없음 — 브라우저에서 Google로 직접 호출)</div>
+            </details>
+          </div>
+
+          <div id="autoScriptBox" class="autoscript">
+            <div class="as-head">
+              <h3 class="as-title">✨ 맞춤 자막 자동 생성 <em>기본 모드</em></h3>
+              <span class="as-badge" title="Gemini API 키 없이 브라우저 안에서만 동작하는 기본 모드입니다. 화면을 보지 않고 컷 메모·샘플 씬 설명만 사용합니다.">0원 · API 호출 없음</span>
+            </div>
+            <details class="more-info">
+              <summary>기본 모드란?</summary>
+              <p class="micro as-sub">Gemini 키 없이도 동작하는 <b>기본 모드</b>입니다. 각 컷의 <b>컷 설명 메모</b>에 적은 내용이나 샘플 씬의 실제 설명처럼 <b>확인된 정보</b>만으로 컷 위치(도입·중간·클라이맥스·마무리)와 길이(공백 제외 초당 약 4~5자)에 맞는 담백한 문장을 만듭니다. 화면에 없는 가격·수치·과장 문구는 넣지 않아요. 핵심 단어는 <b>*강조*</b> 처리됩니다.</p>
+            </details>
+            <div class="as-topic-row">
+              <label for="asTopic">한 줄 주제/상황 <span class="as-opt">선택 — 비워 두면 컷 메모·샘플 씬 설명 사용</span></label>
+              <input id="asTopic" class="as-topic" type="text" maxlength="60" autocomplete="off" placeholder="예) 크리스마스 가족 나들이 · 별내 카페 브이로그 · 신상 와인 후기">
+            </div>
+            <div class="as-tones" id="asTones" role="radiogroup" aria-label="말투/톤 선택">
+              <button type="button" class="as-tone on" data-tone="friendly" role="radio" aria-checked="true"><span class="as-tone-name">친근한 구어체</span><span class="as-tone-desc">브이로그·일상</span></button>
+              <button type="button" class="as-tone" data-tone="essay" role="radio" aria-checked="false"><span class="as-tone-name">담백한 에세이</span><span class="as-tone-desc">감성·잔잔한 톤</span></button>
+              <button type="button" class="as-tone" data-tone="info" role="radio" aria-checked="false"><span class="as-tone-name">정보·핵심 강조</span><span class="as-tone-desc">리뷰·꿀팁 쇼츠</span></button>
+              <button type="button" class="as-tone" data-tone="hype" role="radio" aria-checked="false"><span class="as-tone-name">유쾌한 훅 <em>(텐션 UP)</em></span><span class="as-tone-desc">쇼츠 초반 시선 집중</span></button>
+            </div>
+            <div class="row gap wrap mt8">
+              <button id="autoScriptBtn" class="btn primary sm" type="button">✨ 맞춤 자막 생성 (기본 모드)</button>
+              <button id="autoScriptAgainBtn" class="btn soft sm" type="button" disabled>↻ 다른 버전</button>
+              <span id="autoScriptStat" class="micro as-stat"></span>
+            </div>
+            <div id="rescriptHint" class="rescript-hint" hidden>
+              <span>새 컷에 맞춰 대본도 다시 생성할까요?</span>
+              <button id="rescriptBtn" class="btn soft sm" type="button">✨ 다시 생성</button>
+              <button id="rescriptDismiss" class="icon-btn sm-x" type="button" aria-label="닫기">✕</button>
+            </div>
+            <div id="autoScriptList" class="as-list" aria-live="polite"></div>
+            <details class="more-info">
+              <summary>실제 화면 내용으로 자막을 만들려면</summary>
+              <p class="micro as-future">위 <b>👁 AI 화면 분석 자막 (Gemini Vision)</b>의 <b>⚙ API 키·모델 설정</b>에서 Gemini 무료 API 키를 넣고 <b>✨ 영상 분석해서 맞춤 자막 생성</b>을 누르세요. 기본 모드는 화면을 직접 보지 않으므로 <b>컷 설명 메모</b>에 적은 내용만 반영합니다.</p>
+            </details>
+          </div>
+
+          <h3 class="h3">대본 입력</h3>
+          <textarea id="scriptInput" class="script-area" rows="4" placeholder="예) 별내 카페 다녀왔어요. 라떼가 정말 맛있었어요. 주말엔 산책 코스로 추천!"></textarea>
+          <div class="row gap wrap mt8">
+            <button id="syncScriptBtn" class="btn primary sm" type="button">⚡ 대본 자동 싱크</button>
+            <button id="sampleSubsBtn" class="btn soft sm" type="button">💬 스타일 샘플 자막 채우기</button>
+            <button id="sttBtn" class="btn soft sm" type="button">🎤 STT 데모 (브라우저 음성 인식)</button>
+            <label class="chk"><input id="syncDurChk" type="checkbox" checked> 문장 길이에 맞춰 컷 길이 조정</label>
+          </div>
+          <div id="sttStatus" class="notice" hidden></div>
+          <details class="more-info">
+            <summary>음성 인식·Whisper 안내</summary>
+            <div class="whisper-row">
+              <span class="chip chip-soon">Whisper API 전사 · 정식 버전 연동 예정</span>
+              <span class="micro">이 시안에서는 Whisper/TTS 유료 API를 호출하지 않습니다. (API 키 미연동 배지 — 진짜 AI 호출 아님)</span>
+            </div>
+          </details>
+
+          <h3 class="h3">자막 디자인</h3>
+          <div id="subPresetBtns" class="preset-grid" role="radiogroup" aria-label="자막 디자인 프리셋"></div>
+
+          <div class="sub-controls">
+            <div class="ctrl">
+              <label>위치</label>
+              <div class="seg" id="posBtns" role="group" aria-label="자막 위치">
+                <button type="button" data-pos="top">상단</button>
+                <button type="button" data-pos="mid">중앙</button>
+                <button type="button" data-pos="bottom" class="on">하단</button>
+              </div>
+            </div>
+            <div class="ctrl grow">
+              <label>글자 크기 <output id="subSizeVal">100%</output></label>
+              <input id="subSize" type="range" min="0.7" max="1.3" step="0.05" value="1">
+            </div>
+            <div class="ctrl">
+              <label>강조색</label>
+              <div class="color-row">
+                <input id="accentColor" type="color" value="#FFD84D" aria-label="강조색">
+                <div class="swatches" id="accentSwatches">
+                  <button type="button" data-color="#FFD84D" style="--c:#FFD84D" aria-label="옐로우"></button>
+                  <button type="button" data-color="#FF4D8D" style="--c:#FF4D8D" aria-label="핑크"></button>
+                  <button type="button" data-color="#22D3EE" style="--c:#22D3EE" aria-label="시안"></button>
+                  <button type="button" data-color="#A3FF5C" style="--c:#A3FF5C" aria-label="라임"></button>
+                </div>
+              </div>
+            </div>
+            <label class="chk"><input id="subOn" type="checkbox" checked> 자막 표시</label>
+          </div>
+
+          <h3 class="h3">자막 애니메이션 <span class="pill-tiny">미리보기 + 내보내기 동일 반영</span></h3>
+          <div class="kinetic-row">
+            <div id="subAnimBtns" class="seg anim-seg" role="radiogroup" aria-label="자막 애니메이션 모드">
+              <button type="button" data-anim="fade" role="radio" aria-checked="true" class="on" title="기존과 같은 부드러운 페이드 인/아웃">✨ 기본</button>
+              <button type="button" data-anim="pop" role="radio" aria-checked="false" title="자막 등장 시 탄력 있게 확대 후 안착">🎈 팝</button>
+              <button type="button" data-anim="slide" role="radio" aria-checked="false" title="아래에서 부드럽게 올라오며 페이드인">⬆ 슬라이드업</button>
+              <button type="button" data-anim="type" role="radio" aria-checked="false" title="글자가 순차적으로 타자처럼 나타남">⌨ 타이핑</button>
+              <button type="button" data-anim="karaoke" role="radio" aria-checked="false" title="컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동">🎤 단어 강조</button>
+            </div>
+            <label class="chk" title="숫자가 들어간 토큰(예: 3잔, 2026년, 50%, 1,000원)과 #해시태그를 강조색으로 자동 강조합니다 (*강조*는 항상 적용)"><input id="subAutoHl" type="checkbox"> 숫자·#해시태그 자동 강조</label>
+          </div>
+          <details class="more-info">
+            <summary>애니메이션 설명</summary>
+            <p class="micro">&#42;강조&#42; 마크업은 모든 모드에서 강조색으로 표시되고, <b>단어 강조(karaoke)</b>는 컷 길이에 맞춰 현재 어절로 하이라이트 박스가 이동합니다. 자동 강조는 숫자·#해시태그 토큰에만 적용돼요(기본 꺼짐).</p>
+          </details>
+
+          <h3 class="h3">9:16 안전 영역 <span class="pill-tiny">미리보기 전용 · 내보내기 미포함</span></h3>
+          <div class="safezone-row">
+            <div class="ctrl grow">
+              <label for="safeZoneSel">플랫폼 오버레이 <span class="as-opt">상단 상태바 · 하단 캡션/오디오 · 우측 버튼 영역 표시</span></label>
+              <select id="safeZoneSel" class="trans-select">
+                <option value="off" selected>끄기</option>
+                <option value="shorts">YouTube Shorts</option>
+                <option value="reels">Instagram Reels</option>
+                <option value="tiktok">TikTok</option>
+              </select>
+            </div>
+            <button id="safeMoveBtn" class="btn soft sm" type="button" title="자막을 플랫폼 UI와 겹치지 않는 안전한 위치(중앙/안전 하단)로 옮깁니다">🎯 안전 위치로 이동</button>
+          </div>
+          <div id="safeZoneNote" class="micro safe-note">9:16 안전 영역 가이드 꺼짐 — 미리보기 캔버스에만 표시되고 내보내기(WebM)에는 찍히지 않아요.</div>
+        </section>
+      </section>
+
+      <!-- ========== 탭: 오디오 ========== -->
+      <section class="tab-panel" data-tab-panel="audio" hidden>
+        <section class="panel" id="secVoice">
+          <div class="panel-head">
+            <div>
+              <h2>보이스 &amp; BGM</h2>
+              <p class="sub">브라우저 한국어 음성으로 대본을 읽고, 합성 BGM이 비트에 맞춰 깔립니다.</p>
+            </div>
+          </div>
+
+          <div class="voice-grid">
+            <div class="ctrl">
+              <label>한국어 목소리</label>
+              <select id="voiceSelect"><option value="">불러오는 중…</option></select>
+            </div>
+            <div class="ctrl">
+              <label>속도 <output id="ttsRateVal">1.0×</output></label>
+              <input id="ttsRate" type="range" min="0.6" max="1.8" step="0.05" value="1">
+            </div>
+            <div class="ctrl">
+              <label>피치 <output id="ttsPitchVal">1.0</output></label>
+              <input id="ttsPitch" type="range" min="0.5" max="1.5" step="0.05" value="1">
+            </div>
+          </div>
+          <div class="row gap wrap align-center">
+            <label class="chk"><input id="ttsOn" type="checkbox" checked> 컷 재생에 맞춰 보이스 읽기</label>
+            <button id="previewVoiceBtn" class="btn soft sm" type="button">🔊 보이스 미리듣기</button>
+            <button id="stopVoiceBtn" class="btn ghost sm" type="button">■ 읽기 중지</button>
+          </div>
+          <div id="voiceNote" class="notice soft" hidden></div>
+
+          <h3 class="h3">합성 BGM <span class="pill-tiny">저작권 걱정 없음</span></h3>
+          <div class="row gap wrap align-center">
+            <div class="seg mood-seg" id="bgmBtns" role="group" aria-label="BGM 무드">
+              <button type="button" data-mood="off">끄기</button>
+              <button type="button" data-mood="pop" class="on">경쾌한 팝</button>
+              <button type="button" data-mood="lofi">로파이</button>
+              <button type="button" data-mood="calm">잔잔한 피아노</button>
+            </div>
+            <div class="ctrl grow inline">
+              <label>음량 <output id="bgmVolVal">50%</output></label>
+              <input id="bgmVol" type="range" min="0" max="1" step="0.05" value="0.5">
+            </div>
+            <span id="bgmTempo" class="pill-tiny">BPM 128</span>
+          </div>
+
+          <details class="more-info">
+            <summary>보이스·BGM 안내</summary>
+            <p class="micro">현재 무료 시안: <b>브라우저 TTS(speechSynthesis) · Web Audio 합성 BGM</b> / 정식 버전 연동 예정: <b>Whisper STT · ElevenLabs/Typecast 보이스</b>. 브라우저·OS에 한국어 음성이 없으면 보이스 미리듣기가 안 될 수 있습니다. 브라우저 TTS 음성은 WebM 내보내기에 담기지 않을 수 있어요.</p>
+          </details>
+        </section>
+      </section>
+    </div>
+  </aside>
+
+  <!-- 중앙 프리뷰 스테이지 -->
+  <section class="stage" aria-label="9:16 미리보기">
+    <div class="viewport">
+      <div class="phone-wrap">
+        <canvas id="previewCanvas" width="1080" height="1920" aria-label="숏폼 미리보기 캔버스"></canvas>
+        <div id="emptyHint" class="empty-hint">
+          <div class="empty-ico">🎬</div>
+          <p>아직 컷이 없어요</p>
+          <span><b>미디어</b> 탭에서 <b>샘플 프로젝트</b>를 불러오거나<br>영상·사진을 올려 보세요</span>
+        </div>
+        <div id="safeChip" class="safe-chip" hidden role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="transport" role="group" aria-label="재생 컨트롤">
+      <button id="prevCutBtn" class="tr-btn" type="button" title="이전 컷 (|◀)" aria-label="이전 컷">⏮</button>
+      <button id="playBtn" class="play-btn" type="button" aria-label="재생">▶</button>
+      <span id="timeLabel" class="time-label">0:00.0 / 0:00.0</span>
+      <button id="nextCutBtn" class="tr-btn" type="button" title="다음 컷 (▶|)" aria-label="다음 컷">⏭</button>
+      <div class="scrub-wrap">
+        <input id="scrubber" type="range" min="0" max="100" step="0.01" value="0" aria-label="재생 위치">
+      </div>
+      <span id="cutNowLabel" class="cut-now">컷 없음</span>
+      <button id="safeToggleBtn" class="tr-btn" type="button" title="안전 영역 가이드 켜기/끄기 (Shorts)" aria-label="안전 영역 가이드 토글">🛡</button>
+      <button id="resetBtn" class="tr-btn" type="button" title="초기화 — 새 프로젝트" aria-label="초기화">↺</button>
+    </div>
+  </section>
 </main>
 
-<footer class="foot">
-  <p><b>컷플로우(CutFlow)</b>는 가칭 데모 시안이며 VLLO(블로)를 비롯한 어떤 서비스와도 무관합니다. · 폰트: Pretendard(OFL) · Nanum Myeongjo(OFL) · 모든 미디어는 서버에 업로드되지 않고 브라우저 메모리에서만 처리됩니다.</p>
-</footer>
+<!-- ===================== 하단 수평 타임라인 도크 ===================== -->
+<section class="timeline-dock" aria-label="타임라인 도크">
+  <div class="tl-toolbar" id="tlToolbar">
+    <span id="tlSelLabel" class="tl-sel">선택 컷 —</span>
+    <div class="tl-act-group">
+      <button type="button" class="btn ghost sm tl-act" data-tl-act="left" title="선택 컷 앞으로 이동">◀ 앞으로</button>
+      <button type="button" class="btn ghost sm tl-act" data-tl-act="right" title="선택 컷 뒤로 이동">뒤로 ▶</button>
+      <button type="button" class="btn ghost sm tl-act" data-tl-act="dup" title="선택 컷 복제">⧉ 복제</button>
+      <button type="button" class="btn ghost sm tl-act" data-tl-act="del" title="선택 컷 삭제">🗑 삭제</button>
+    </div>
+    <select id="tlTransSel" class="trans-select tl-trans-sel" aria-label="선택 컷 전환 효과" title="선택 컷 전환 효과"></select>
+    <button type="button" id="tlAutoCutBtn" class="btn soft sm" title="스타일 페르소나 기반 빠른 자동 컷">✨ 자동 컷편집</button>
+    <span class="tl-hint">클립을 누르면 선택 · 그 위치로 이동</span>
+  </div>
+  <div class="tl-scroll" id="tlScroll">
+    <div class="tl-content" id="tlContent">
+      <div class="tl-ruler" id="tlRuler" aria-hidden="true"></div>
+      <div class="tl-clips" id="timelineBar" aria-label="컷 타임라인"></div>
+      <div class="tl-subtrack" id="tlSubTrack" aria-label="자막 트랙"></div>
+      <div class="tl-playhead" id="tlPlayhead" hidden aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 모바일 하단 도구 탭 바 ===================== -->
+<nav class="mobile-tabs" id="mobileTabs" aria-label="편집 도구">
+  <button type="button" class="mobile-tab on" data-tab="media"><span>🎞</span>미디어</button>
+  <button type="button" class="mobile-tab" data-tab="story"><span>🗺</span>스토리</button>
+  <button type="button" class="mobile-tab" data-tab="cuts"><span>✂</span>편집</button>
+  <button type="button" class="mobile-tab" data-tab="subs"><span>💬</span>자막</button>
+  <button type="button" class="mobile-tab" data-tab="audio"><span>🎵</span>오디오</button>
+</nav>
+<div id="sheetBackdrop" class="sheet-backdrop" aria-hidden="true"></div>
+
+<!-- ===================== API 설정 모달 ===================== -->
+<div id="apiModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="apiTitle">
+    <div class="modal-head">
+      <h2 id="apiTitle">⚙ API 설정 <span class="pill-tiny">Gemini Vision · 선택</span></h2>
+      <button id="apiModalClose" class="icon-btn" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub">키는 이 브라우저(localStorage)에만 저장되고 서버·GitHub로 전송되지 않습니다. 비워 두면 0원 기본 모드로 동작합니다.</p>
+
+    <div class="vb-key-row">
+      <div class="ctrl grow">
+        <label for="geminiKey">Gemini API 키 <span class="as-opt">Google AI Studio에서 무료 발급 · 이 브라우저에만 저장</span></label>
+        <input id="geminiKey" class="as-topic vb-key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza로 시작하는 Gemini API 키 (비밀번호처럼 가려져요)">
+      </div>
+      <div class="vb-key-btns">
+        <button id="geminiKeyToggle" class="btn ghost sm" type="button">👁 보기</button>
+        <button id="geminiKeySave" class="btn soft sm" type="button">💾 저장</button>
+        <button id="geminiKeyTest" class="btn soft sm" type="button" title="짧은 텍스트 핑으로 현재 키·모델이 살아 있는지 1~2초 만에 확인합니다">🔌 연결 테스트</button>
+        <button id="geminiKeyDel" class="btn ghost sm" type="button">🗑 삭제</button>
+      </div>
+    </div>
+    <div id="geminiKeyStatus" class="vb-key-status" aria-live="polite">키 없음</div>
+
+    <div class="vb-row">
+      <div class="ctrl grow">
+        <label for="geminiModel">모델 선택 <span class="as-opt">모두 Google AI Studio 무료 티어</span></label>
+        <select id="geminiModel" class="vb-select">
+          <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite · 가장 빠름 (기본 추천)</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite · 빠른 경량</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash · 고품질</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen · 최신</option>
+        </select>
+      </div>
+      <label class="chk vb-fb" title="503 과부하·429 할당량·타임아웃이 나면 남은 모델로 즉시 자동 재시도합니다"><input id="geminiFallback" type="checkbox" checked> 자동 폴백</label>
+    </div>
+
+    <div class="vb-safe">🔒 Google AI Studio 무료 티어로 0원 시작 가능 · 무료 티어는 입력 프레임이 모델 개선에 쓰일 수 있으니 민감·개인 영상 주의 · 키는 본인 기기 브라우저에만 저장 (서버·GitHub 전송 없음 — 브라우저에서 Google로 직접 호출)</div>
+
+    <div class="modal-actions">
+      <button id="costBtn" class="btn soft sm" type="button">💰 API 원가 계산기</button>
+      <button id="apiModalDone" class="btn primary sm" type="button">완료</button>
+    </div>
+    <p class="micro api-foot"><b>컷플로우(CutFlow)</b>는 가칭 데모 시안이며 VLLO(블로)를 비롯한 어떤 서비스와도 무관합니다. · 폰트: Pretendard(OFL) · Nanum Myeongjo(OFL) · 모든 미디어는 서버에 업로드되지 않고 브라우저 메모리에서만 처리됩니다.</p>
+  </div>
+</div>
+
+<!-- ===================== 내보내기 모달 ===================== -->
+<div id="exportModal" class="modal" hidden>
+  <div class="modal-card export-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="modal-head">
+      <h2 id="exportTitle">⬇ 영상 내보내기 (WebM)</h2>
+      <button id="exportClose" class="icon-btn" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sub">브라우저 실시간 녹화로 9:16 WebM 파일을 만듭니다. 합성 BGM이 함께 담기며, 브라우저 TTS 음성은 녹음에 담기지 않을 수 있어요.</p>
+    <div class="ctrl exp-ctrl">
+      <label for="exportQuality">화질</label>
+      <select id="exportQuality" class="export-quality" aria-label="내보내기 화질" title="내보내기 화질">
+        <option value="1080" selected>1080p · 1080×1920 (고화질)</option>
+        <option value="720">720p · 720×1280 (빠름)</option>
+      </select>
+    </div>
+    <details class="more-info">
+      <summary>내보내기 안내</summary>
+      <p class="micro">내보내기는 브라우저 실시간 녹화(WebM)이며 <b>합성 BGM</b>이 함께 담깁니다. 안전 영역 가이드는 미리보기 전용이라 내보내기 파일에 포함되지 않습니다. 저사양 기기에서는 녹화 프레임이 낮아질 수 있으니 720p를 선택해 보세요. 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
+    </details>
+    <div class="modal-actions">
+      <button id="exportModalCancel" class="btn ghost sm" type="button">취소</button>
+      <button id="exportStartBtn" class="btn primary" type="button">⬇ 내보내기 시작</button>
+    </div>
+  </div>
+</div>
 
 <!-- Cost calculator modal -->
 <div id="costModal" class="modal" hidden>
@@ -544,13 +643,13 @@
     <p class="sub" id="confirmMsg"></p>
     <div class="confirm-actions">
       <button id="confirmCancel" class="btn ghost sm" type="button">취소</button>
-      <button id="confirmOk" class="btn grad sm" type="button">확인</button>
+      <button id="confirmOk" class="btn primary sm" type="button">확인</button>
     </div>
   </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261229c"></script>
+<script src="app.js?v=20261229d"></script>
 </body>
 </html>

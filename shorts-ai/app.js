@@ -193,6 +193,15 @@
     storyBeats: [], storyTpl: '',
     exporting: false
   };
+  // v0.9 스튜디오 UI 상태 (레이아웃 전용 — 스냅샷·저장 대상 아님)
+  const STUDIO_TABS = {
+    media: { title: '미디어' }, story: { title: '스토리' }, cuts: { title: '컷 편집' }, subs: { title: '자막' }, audio: { title: '오디오' }
+  };
+  let studioTab = 'media';
+  let selectedCutIdx = -1;
+  let tlPps = 40;
+  let lastSafePlatform = 'shorts';
+  let resizeTlTmr = 0;
   const getMedia = (id) => state.media.find((m) => m.id === id);
   const cutStart = (i) => { let s = 0; for (let k = 0; k < i; k++) s += state.cuts[k].duration; return s; };
   const totalDuration = () => state.cuts.reduce((a, c) => a + c.duration, 0);
@@ -1380,6 +1389,7 @@
   }
   function setSafeZone(id) {
     if (SAFE_ZONE_IDS.indexOf(id) < 0) id = 'off';
+    if (id !== 'off') lastSafePlatform = id;
     state.safeZone = id; syncSubUI(); render();
     History.push('안전 영역 가이드 변경');
     const z = SAFE_ZONES[id];
@@ -1534,7 +1544,7 @@
     CutAudio.reset();
     state.media = createSampleMedia();
     state.cuts = []; state.time = 0; state.lastCutKey = null;
-    state.storyboard = null; state.viewMode = 'cuts';
+    state.storyboard = null; state.viewMode = 'cuts'; selectedCutIdx = -1;
     $('#scriptInput').value = '';
     resetAutoScriptState();
     renderMediaList(); renderSourceCards(); renderStoryboard(); renderCuts(); updateTimeline(); render(); updateTransport();
@@ -4213,21 +4223,20 @@
   }
   function applyViewVisibility() {
     const sb = state.storyboard;
-    let view = state.viewMode;
-    if (view === 'storyboard' && (!sb || !sb.items || !sb.items.length)) view = 'cuts';
-    $$('#viewSeg button').forEach((b) => { const on = b.dataset.view === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-    const cutsSec = $('#secCuts');
-    const sbBody = $('#sbBody'), sbEmpty = $('#sbEmpty');
     const hasSb = !!(sb && sb.items && sb.items.length);
-    if (cutsSec) cutsSec.hidden = view === 'storyboard';
-    if (sbBody) sbBody.hidden = !(view === 'storyboard' && hasSb);
-    if (sbEmpty) sbEmpty.hidden = !(view === 'storyboard' && !hasSb);
+    // v0.9 탭 구조: 스토리보드 본문은 '스토리' 탭에, 컷 목록은 '컷 편집' 탭에 항상 표시
+    const view = studioTab === 'cuts' ? 'cuts' : (studioTab === 'story' ? 'storyboard' : state.viewMode);
+    $$('#viewSeg button').forEach((b) => { const on = b.dataset.view === view; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const sbBody = $('#sbBody'), sbEmpty = $('#sbEmpty');
+    if (sbBody) sbBody.hidden = !hasSb;
+    if (sbEmpty) sbEmpty.hidden = hasSb;
+    const cutsSec = $('#secCuts'); if (cutsSec) cutsSec.hidden = false;
   }
   function setViewMode(view, silent) {
     state.viewMode = view === 'storyboard' ? 'storyboard' : 'cuts';
     lsSet(VIEW_MODE_LS, state.viewMode);
-    applyViewVisibility();
-    if (!silent && state.viewMode === 'storyboard') { try { var s = $('#secStoryboard'); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } }
+    if (!silent) setStudioTab(state.viewMode === 'storyboard' ? 'story' : 'cuts', { openSheet: studioIsMobile() });
+    else applyViewVisibility();
   }
   function renderStoryboard() {
     const sb = state.storyboard;
@@ -4691,30 +4700,149 @@
   //  Timeline bar & transport
   // ============================================================
   let isScrubbing = false;
+  // ---- v0.9 스튜디오 타임라인: 눈금자 · 썸네일 클립 트랙 · 전환 배지 · 자막 트랙 · 플레이헤드 ----
+  function tlIsMobile() { return !!((window.innerWidth || 1200) <= 900); }
+  function tlComputePps(total) {
+    const sc = $('#tlScroll');
+    const w = (sc && sc.clientWidth) ? sc.clientWidth : 0;
+    if (!total) return 40;
+    const avail = Math.max(120, (w || (tlIsMobile() ? 375 : 1200)) - 28);
+    if (tlIsMobile()) return Math.max(46, avail / total);
+    return clamp(avail / total, 24, 120);
+  }
   function updateTimeline() {
-    const bar = $('#timelineBar'); const cuts = state.cuts;
-    bar.innerHTML = '';
-    if (!cuts.length) { bar.innerHTML = '<div class="timeline-empty">타임라인 — 컷을 만들면 여기에 표시됩니다</div>'; return; }
+    const bar = $('#timelineBar'); const ruler = $('#tlRuler'); const subTrack = $('#tlSubTrack'); const ph = $('#tlPlayhead'); const content = $('#tlContent');
+    if (!bar) return;
+    const cuts = state.cuts; const total = totalDuration();
+    if (!cuts.length) {
+      tlPps = 40; selectedCutIdx = -1;
+      bar.style.width = ''; bar.innerHTML = '<div class="timeline-empty">타임라인 — 샘플을 불러오고 자동 컷편집을 실행하면 여기에 컷이 표시됩니다</div>';
+      if (ruler) { ruler.innerHTML = ''; ruler.style.width = ''; }
+      if (subTrack) { subTrack.innerHTML = ''; subTrack.style.width = ''; }
+      if (content) content.style.width = '';
+      if (ph) ph.hidden = true;
+      updateTlToolbar();
+      return;
+    }
+    if (selectedCutIdx >= cuts.length) selectedCutIdx = cuts.length - 1;
+    tlPps = tlComputePps(total);
+    const contentW = Math.max(60, total * tlPps);
+    if (content) content.style.width = contentW + 'px';
+    // 1) 시간 눈금자
+    if (ruler) {
+      ruler.style.width = contentW + 'px';
+      let step = 30;
+      for (const cand of [0.5, 1, 2, 5, 10, 30]) { if ((total / cand) <= 26) { step = cand; break; } }
+      let rh = '';
+      for (let t = 0; t <= total + 1e-6; t += step) {
+        const mm = Math.floor(t / 60); const ss = Math.floor(t % 60);
+        const lbl = t >= 60 ? (mm + ':' + (ss < 10 ? '0' : '') + ss) : (t.toFixed(step < 1 ? 1 : 0) + 's');
+        rh += '<span class="tl-tick" style="left:' + (t * tlPps).toFixed(1) + 'px">' + lbl + '</span>';
+      }
+      ruler.innerHTML = rh;
+    }
+    // 2) 클립 트랙 (썸네일 스트립 + 번호·길이 + 경계 전환 배지)
+    bar.style.width = contentW + 'px';
+    let bh = '';
     cuts.forEach((c, i) => {
       const m = getMedia(c.mediaId);
-      const seg = document.createElement('button');
-      seg.type = 'button';
-      seg.className = 'tl-seg' + (m && m.isVideo ? (m.kind === 'sample' ? ' sample-vid' : ' vid') : '');
-      seg.style.flex = c.duration + ' 1 0';
-      seg.dataset.idx = i;
-      seg.textContent = String(i + 1);
-      seg.title = '#' + (i + 1) + ' · ' + c.duration.toFixed(1) + '초 · ' + (m ? m.name : '');
-      bar.appendChild(seg);
+      const w = Math.max(18, c.duration * tlPps);
+      const isVid = !!(m && m.isVideo);
+      const nm = m ? m.name : '삭제된 소스';
+      const subTxt = stripStars(c.text || '');
+      bh += '<button type="button" class="tl-seg tl-clip' + (isVid ? ' vid' : ' pic') + (i === selectedCutIdx ? ' sel' : '') + '" data-idx="' + i + '" style="width:' + w.toFixed(1) + 'px" title="#' + (i + 1) + ' · ' + c.duration.toFixed(1) + '초 · ' + escHtml(nm) + (subTxt ? ' · ' + escHtml(subTxt) : '') + '">' +
+        '<span class="tl-clip-thumb" data-idx="' + i + '" aria-hidden="true"></span>' +
+        '<span class="tl-clip-no">#' + (i + 1) + '</span>' +
+        '<span class="tl-clip-dur">' + c.duration.toFixed(1) + 's</span>' +
+        '</button>';
+      if (i > 0) {
+        const tr = resolveTransition(i);
+        const tx = (cutStart(i) * tlPps).toFixed(1);
+        const tlabel = (TRANS_LABEL[tr.type] || tr.type) + (tr.auto ? ' (자동)' : '') + ' · ' + Number(tr.dur || 0).toFixed(2) + '초';
+        bh += '<span class="tl-trans' + (tr.type === 'cut' ? ' hard' : '') + '" style="left:' + tx + 'px" title="전환: ' + escHtml(tlabel) + '">' + (TRANS_ICON[tr.type] || '✨') + '</span>';
+      }
     });
-    const ph = document.createElement('div'); ph.className = 'tl-playhead'; ph.id = 'tlPlayhead'; bar.appendChild(ph);
+    bar.innerHTML = bh;
+    // 3) 자막 트랙
+    if (subTrack) {
+      subTrack.style.width = contentW + 'px';
+      let sh = '';
+      cuts.forEach((c, i) => {
+        const txt = stripStars(c.text || '').trim();
+        if (!txt) return;
+        const left = cutStart(i) * tlPps;
+        const w = Math.max(10, c.duration * tlPps - 2);
+        sh += '<div class="tl-sub' + (i === selectedCutIdx ? ' sel' : '') + '" data-idx="' + i + '" style="left:' + left.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px" title="#' + (i + 1) + ' 자막 · ' + escHtml(txt) + '">' + escHtml(txt) + '</div>';
+      });
+      subTrack.innerHTML = sh;
+    }
+    if (ph) ph.hidden = false;
+    hydrateTimelineThumbs();
     updateTimelinePlayhead();
+    updateTlToolbar();
+  }
+  function hydrateTimelineThumbs() {
+    if (state.playing || state.exporting) return;
+    if (!document.querySelectorAll) return;
+    $$('#timelineBar .tl-clip-thumb').forEach((el) => {
+      if (el.dataset.ready === '1') return;
+      const idx = +el.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
+      const media = getMedia(cut.mediaId); if (!media) { el.dataset.ready = '1'; return; }
+      const t0 = media.isVideo ? (cut.inTime + 0.05) : 0;
+      const key = media.id + ':' + (media.isVideo ? Math.round(t0 * 10) : 0);
+      const apply = (url) => { if (url) { el.style.backgroundImage = 'url("' + url + '")'; el.dataset.ready = '1'; } };
+      if (thumbCache.has(key)) { apply(thumbCache.get(key)); return; }
+      if (media.kind === 'sample' || !media.isVideo) {
+        const url = makeThumbFromMedia(media, t0); thumbCache.set(key, url); apply(url);
+      } else if (media.el) {
+        el.dataset.ready = 'pending';
+        captureVideoThumb(media, t0, (url) => { if (url) { thumbCache.set(key, url); apply(url); } else { el.dataset.ready = '0'; } });
+      }
+    });
   }
   function updateTimelinePlayhead() {
-    const ph = $('#tlPlayhead'); const total = totalDuration(); if (!ph || !total) return;
-    const ratio = clamp(state.time / total, 0, 1);
-    ph.style.left = 'calc(4px + (100% - 8px) * ' + ratio.toFixed(4) + ')';
+    const ph = $('#tlPlayhead'); const total = totalDuration(); if (!ph) return;
+    if (!total) { ph.hidden = true; return; }
+    ph.hidden = false;
+    ph.style.left = (clamp(state.time, 0, total) * tlPps).toFixed(1) + 'px';
     const idx = findCutIndexAt(state.time);
     $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('active', +s.dataset.idx === idx));
+  }
+  function updateTlToolbar() {
+    const cuts = state.cuts; const n = cuts.length;
+    const cur = (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : -1;
+    const lbl = $('#tlSelLabel');
+    if (lbl) lbl.textContent = cur >= 0 ? ('선택 컷 #' + (cur + 1)) : (n ? '선택 컷 — 클립을 클릭하세요' : '컷 없음');
+    $$('#tlToolbar [data-tl-act]').forEach((b) => {
+      const a = b.dataset.tlAct;
+      b.disabled = cur < 0 || ((a === 'left' && cur === 0) || (a === 'right' && cur === n - 1));
+    });
+    const sel = $('#tlTransSel');
+    if (sel) {
+      if (sel.dataset.filled !== '1') { sel.innerHTML = optionsHtml(TRANS_LABEL, 'auto'); sel.dataset.filled = '1'; }
+      sel.disabled = cur < 0;
+      if (cur >= 0) sel.value = normTransType(cuts[cur].transition) || 'auto';
+    }
+    const ab = $('#tlAutoCutBtn'); if (ab) ab.disabled = !state.media.length;
+    $$('#tlSubTrack .tl-sub').forEach((el) => el.classList.toggle('sel', +el.dataset.idx === cur));
+  }
+  function selectCut(idx, opts) {
+    opts = opts || {};
+    const n = state.cuts.length; if (!n) { selectedCutIdx = -1; updateTlToolbar(); return; }
+    selectedCutIdx = clamp(idx, 0, n - 1);
+    $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('sel', +s.dataset.idx === selectedCutIdx));
+    $$('#cutList .cut-card').forEach((c) => c.classList.toggle('sel', +c.dataset.idx === selectedCutIdx));
+    updateTlToolbar();
+    if (opts.seek) seekTo(cutStart(selectedCutIdx) + 0.001);
+    if (opts.scroll) {
+      const sc = $('#tlScroll');
+      if (sc && sc.scrollWidth > sc.clientWidth + 4) {
+        const left = cutStart(selectedCutIdx) * tlPps;
+        if (left < sc.scrollLeft || left + 40 > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = Math.max(0, left - sc.clientWidth * 0.3);
+      }
+      const card = document.querySelector('#cutList .cut-card[data-idx="' + selectedCutIdx + '"]');
+      if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { } }
+    }
   }
   function updateActiveCard(idx) {
     $$('#cutList .cut-card').forEach((c) => c.classList.toggle('active', +c.dataset.idx === idx));
@@ -4732,8 +4860,86 @@
       lbl.textContent = '컷 #' + (idx + 1) + (txt ? ' · ' + txt.slice(0, 16) : '');
       updateActiveCard(idx);
     }
-    const ph = $('#tlPlayhead'); if (ph && total) ph.style.left = 'calc(4px + (100% - 8px) * ' + clamp(state.time / total, 0, 1).toFixed(4) + ')';
+    const ph = $('#tlPlayhead'); if (ph && total) ph.style.left = (clamp(state.time, 0, total) * tlPps).toFixed(1) + 'px';
     $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('active', +s.dataset.idx === idx));
+    // 모바일: 재생 중 플레이헤드가 화면 밖으로 나가면 가로 스크롤이 따라 이동
+    if (state.playing && total) {
+      const sc = $('#tlScroll');
+      if (sc && sc.scrollWidth > sc.clientWidth + 4) {
+        const x = state.time * tlPps;
+        if (x < sc.scrollLeft + 8 || x > sc.scrollLeft + sc.clientWidth - 20) sc.scrollLeft = Math.max(0, x - sc.clientWidth * 0.35);
+      }
+    }
+  }
+
+  // ---- v0.9 스튜디오 탭 · 모바일 시트 · 모달 · 타임라인 도구 ----
+  function studioIsMobile() { return !!((window.innerWidth || 1200) <= 900); }
+  function openSheet() {
+    const s = $('#sidePanel'), bd = $('#sheetBackdrop');
+    if (s) s.classList.add('open'); if (bd) bd.classList.add('open');
+    try { document.body.classList.add('sheet-open'); } catch (e) { }
+  }
+  function closeSheet() {
+    const s = $('#sidePanel'), bd = $('#sheetBackdrop');
+    if (s) s.classList.remove('open'); if (bd) bd.classList.remove('open');
+    try { document.body.classList.remove('sheet-open'); } catch (e) { }
+  }
+  function setStudioTab(tab, opts) {
+    opts = opts || {};
+    if (!STUDIO_TABS[tab]) tab = 'media';
+    studioTab = tab;
+    if (document.querySelectorAll) {
+      $$('.rail-btn').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      $$('.tab-panel').forEach((p) => { p.hidden = p.dataset.tabPanel !== tab; });
+      $$('.mobile-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    }
+    const title = $('#tabTitle'); if (title) title.textContent = STUDIO_TABS[tab].title;
+    const ps = $('#panelScroll'); if (ps && opts.scrollTop !== false) { try { ps.scrollTop = 0; } catch (e) { } }
+    if (opts.openSheet && studioIsMobile()) openSheet();
+    applyViewVisibility();
+  }
+  function onStudioTabClick(tab) {
+    if (studioIsMobile()) {
+      const s = $('#sidePanel');
+      const isOpen = !!(s && s.classList.contains('open'));
+      if (isOpen && studioTab === tab) { closeSheet(); return; }
+      setStudioTab(tab, { openSheet: true });
+    } else {
+      setStudioTab(tab);
+    }
+  }
+  function openModalEl(sel) { const m = $(sel); if (m) m.hidden = false; }
+  function closeModalEl(sel) { const m = $(sel); if (m) m.hidden = true; }
+  function jumpCut(dir) {
+    const n = state.cuts.length; if (!n) return;
+    let idx = findCutIndexAt(state.time);
+    if (dir < 0) { if (idx < 0) idx = 0; else if ((state.time - cutStart(idx)) <= 0.45) idx -= 1; }
+    else idx += 1;
+    idx = clamp(idx, 0, n - 1);
+    selectCut(idx);
+    seekTo(cutStart(idx) + 0.001);
+  }
+  function toggleSafeZoneQuick() {
+    if ((state.safeZone || 'off') === 'off') setSafeZone(lastSafePlatform || 'shorts');
+    else { lastSafePlatform = state.safeZone; setSafeZone('off'); }
+  }
+  function tlToolAction(act) {
+    const n = state.cuts.length; if (!n) return;
+    let idx = (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : findCutIndexAt(state.time);
+    if (idx < 0) return;
+    if (act === 'left' && idx > 0) { moveCut(idx, idx - 1); selectCut(idx - 1); }
+    else if (act === 'right' && idx < n - 1) { moveCut(idx, idx + 1); selectCut(idx + 1); }
+    else if (act === 'dup') { duplicateCut(idx); selectCut(idx + 1); }
+    else if (act === 'del') { deleteCut(idx); selectCut(Math.min(idx, state.cuts.length - 1)); }
+  }
+  function setSelectedCutTransition(val) {
+    const n = state.cuts.length; if (!n) return;
+    const idx = (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : findCutIndexAt(state.time);
+    const cut = state.cuts[idx]; if (!cut) return;
+    cut.transition = val || 'auto';
+    renderCuts(); render(); updateTimeline();
+    History.push('컷 전환 변경');
+    toast('#' + (idx + 1) + ' 컷 전환: ' + (TRANS_LABEL[cut.transition] || cut.transition));
   }
 
   // ============================================================
@@ -5463,6 +5669,8 @@
     $$('#subAnimBtns button').forEach((b) => { const on = b.dataset.anim === state.subAnim; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     const ahl = $('#subAutoHl'); if (ahl) ahl.checked = !!state.subAutoHl;
     const sz = $('#safeZoneSel'); if (sz) sz.value = state.safeZone || 'off';
+    const szq = $('#safeZoneQuick'); if (szq) szq.value = state.safeZone || 'off';
+    const stg = $('#safeToggleBtn'); if (stg) { const on = (state.safeZone || 'off') !== 'off'; stg.classList.toggle('on', on); stg.title = on ? '안전 영역 가이드 끄기' : '안전 영역 가이드 켜기 (Shorts로 시작)'; }
     updateSafeZoneUI();
   }
   function syncBgmUI() {
@@ -5566,7 +5774,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.8.0-kinetic-safezone';
+  const APP_VERSION = '0.9.0-studio-ui';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -5686,8 +5894,8 @@
     function updateUI() {
       const u = Math.max(0, idx), r = Math.max(0, stack.length - 1 - idx);
       const ub = $('#undoBtn'), rb = $('#redoBtn');
-      if (ub) { ub.disabled = u <= 0; ub.textContent = '↶ 실행 취소' + (u ? ' (' + u + ')' : ''); ub.title = u ? ('실행 취소 (Ctrl/Cmd+Z) — 남은 ' + u + '단계') : '실행 취소할 작업이 없어요'; }
-      if (rb) { rb.disabled = r <= 0; rb.textContent = '↷ 다시 실행' + (r ? ' (' + r + ')' : ''); rb.title = r ? ('다시 실행 (Ctrl/Cmd+Shift+Z · Ctrl+Y) — 남은 ' + r + '단계') : '다시 실행할 작업이 없어요'; }
+      if (ub) { ub.disabled = u <= 0; ub.textContent = '↶ 실행 취소' + (u ? ' (' + u + ')' : ''); ub.innerHTML = '↶ <span class="btn-lbl">실행 취소</span>' + (u ? ' <span class="btn-cnt">(' + u + ')</span>' : ''); ub.title = u ? ('실행 취소 (Ctrl/Cmd+Z) — 남은 ' + u + '단계') : '실행 취소할 작업이 없어요'; }
+      if (rb) { rb.disabled = r <= 0; rb.textContent = '↷ 다시 실행' + (r ? ' (' + r + ')' : ''); rb.innerHTML = '↷ <span class="btn-lbl">다시 실행</span>' + (r ? ' <span class="btn-cnt">(' + r + ')</span>' : ''); rb.title = r ? ('다시 실행 (Ctrl/Cmd+Shift+Z · Ctrl+Y) — 남은 ' + r + '단계') : '다시 실행할 작업이 없어요'; }
       const info = $('#histInfo'); if (info) info.textContent = '기록 ' + Math.max(0, idx) + '/' + HIST_LIMIT;
     }
     function reset() {
@@ -6125,7 +6333,7 @@
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
     state.media.forEach(function (m) { if (m.url) { try { URL.revokeObjectURL(m.url); } catch (e) { } } });
     state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
-    state.storyboard = null; state.viewMode = 'cuts'; state._storySig = null;
+    state.storyboard = null; state.viewMode = 'cuts'; state._storySig = null; selectedCutIdx = -1;
     state.storyBeats = []; state.storyTpl = ''; state.projectName = '';
     CutAudio.reset();
     const sIn = $('#scriptInput'); if (sIn) sIn.value = '';
@@ -6162,20 +6370,66 @@
   //  Event wiring
   // ============================================================
   function bindEvents() {
-    // play controls
+    // play controls (v0.9 slim transport: 이전 컷 · 재생 · 시간 · 다음 컷 · 안전영역 토글 · 초기화)
     $('#playBtn').addEventListener('click', () => { state.playing ? pause() : play(); });
-    $('#restartBtn').addEventListener('click', () => seekTo(0));
+    const prevCutBtn = $('#prevCutBtn'); if (prevCutBtn) prevCutBtn.addEventListener('click', () => jumpCut(-1));
+    const nextCutBtn = $('#nextCutBtn'); if (nextCutBtn) nextCutBtn.addEventListener('click', () => jumpCut(1));
+    const safeTgl = $('#safeToggleBtn'); if (safeTgl) safeTgl.addEventListener('click', toggleSafeZoneQuick);
     const scrub = $('#scrubber');
     scrub.addEventListener('input', () => { isScrubbing = true; seekTo(parseFloat(scrub.value) || 0); });
     scrub.addEventListener('change', () => { isScrubbing = false; });
     scrub.addEventListener('pointerup', () => { isScrubbing = false; });
 
-    $('#timelineBar').addEventListener('click', (e) => {
-      const seg = e.target.closest('.tl-seg'); if (seg) seekTo(cutStart(+seg.dataset.idx));
+    // v0.9 스튜디오 탭 (데스크톱 좌측 레일 + 모바일 하단 탭 바 + 하단 시트)
+    document.addEventListener('click', (e) => {
+      const tb = (e.target && e.target.closest) ? e.target.closest('.rail-btn, .mobile-tab') : null;
+      if (tb && tb.dataset && tb.dataset.tab) onStudioTabClick(tb.dataset.tab);
+    });
+    const scBtn = $('#sheetCloseBtn'); if (scBtn) scBtn.addEventListener('click', closeSheet);
+    const sbk = $('#sheetBackdrop'); if (sbk) sbk.addEventListener('click', closeSheet);
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTlTmr);
+      resizeTlTmr = setTimeout(() => { if (!studioIsMobile()) closeSheet(); updateTimeline(); }, 120);
     });
 
-    $('#exportBtn').addEventListener('click', startExport);
+    // v0.9 하단 수평 타임라인 도크 (클릭 → 해당 컷 선택·점프)
+    $('#timelineBar').addEventListener('click', (e) => {
+      const seg = e.target.closest('.tl-seg'); if (!seg) return;
+      const idx = +seg.dataset.idx;
+      selectCut(idx, { scroll: true });
+      seekTo(cutStart(idx) + 0.001);
+    });
+    const tlSub = $('#tlSubTrack'); if (tlSub) tlSub.addEventListener('click', (e) => {
+      const sb = e.target.closest('.tl-sub'); if (!sb) return;
+      const idx = +sb.dataset.idx; selectCut(idx, { scroll: true }); seekTo(cutStart(idx) + 0.001);
+    });
+    const tlToolbar = $('#tlToolbar'); if (tlToolbar) tlToolbar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tl-act]'); if (!b || b.disabled) return;
+      tlToolAction(b.dataset.tlAct);
+    });
+    const tlAuto = $('#tlAutoCutBtn'); if (tlAuto) tlAuto.addEventListener('click', () => runAutoCut());
+    const tlTr = $('#tlTransSel'); if (tlTr) tlTr.addEventListener('change', () => setSelectedCutTransition(tlTr.value));
+
+    // v0.9 내보내기 모달 (화질 선택 → 시작)
+    $('#exportBtn').addEventListener('click', () => {
+      if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+      openModalEl('#exportModal');
+    });
+    const exStart = $('#exportStartBtn'); if (exStart) exStart.addEventListener('click', () => { closeModalEl('#exportModal'); startExport(); });
+    const exClose = $('#exportClose'); if (exClose) exClose.addEventListener('click', () => closeModalEl('#exportModal'));
+    const exMCancel = $('#exportModalCancel'); if (exMCancel) exMCancel.addEventListener('click', () => closeModalEl('#exportModal'));
+    const exModal = $('#exportModal'); if (exModal) exModal.addEventListener('click', (e) => { if (e.target === exModal) closeModalEl('#exportModal'); });
     $('#exportCancelBtn').addEventListener('click', cancelExport);
+
+    // v0.9 API 설정 모달 (Gemini 키·모델 — localStorage에만 저장)
+    const openApi = () => { updateVisionUI(); openModalEl('#apiModal'); };
+    const apiBtn = $('#apiSettingsBtn'); if (apiBtn) apiBtn.addEventListener('click', openApi);
+    const apiBtn2 = $('#apiOpenBtn'); if (apiBtn2) apiBtn2.addEventListener('click', openApi);
+    const apiClose = $('#apiModalClose'); if (apiClose) apiClose.addEventListener('click', () => closeModalEl('#apiModal'));
+    const apiDone = $('#apiModalDone'); if (apiDone) apiDone.addEventListener('click', () => closeModalEl('#apiModal'));
+    const apiM = $('#apiModal'); if (apiM) apiM.addEventListener('click', (e) => { if (e.target === apiM) closeModalEl('#apiModal'); });
+    const szq = $('#safeZoneQuick'); if (szq) szq.addEventListener('change', () => setSafeZone(szq.value));
+
     const askNewProject = () => openConfirm('🆕 새 프로젝트 시작', '현재 작업과 자동 저장된 드래프트가 삭제됩니다. (Gemini API 키·모델 설정은 지워지지 않아요)', '새로 시작', newProject);
     $('#resetBtn').addEventListener('click', askNewProject);
     const npBtn = $('#newProjectBtn'); if (npBtn) npBtn.addEventListener('click', askNewProject);
@@ -6209,13 +6463,22 @@
     // cut list (delegated)
     const list = $('#cutList');
     list.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-act]'); if (!btn) return;
+      const btn = e.target.closest('[data-act]');
+      if (!btn) {
+        const cardClick = e.target.closest('.cut-card');
+        if (cardClick && !e.target.closest('input,select,textarea,label,option')) {
+          const ci = +cardClick.dataset.idx;
+          selectCut(ci);
+          seekTo(cutStart(ci) + 0.001);
+        }
+        return;
+      }
       const card = btn.closest('.cut-card'); if (!card) return;
       const idx = +card.dataset.idx; const act = btn.dataset.act;
-      if (act === 'left' && idx > 0) moveCut(idx, idx - 1);
-      else if (act === 'right' && idx < state.cuts.length - 1) moveCut(idx, idx + 1);
-      else if (act === 'dup') duplicateCut(idx);
-      else if (act === 'del') deleteCut(idx);
+      if (act === 'left' && idx > 0) { moveCut(idx, idx - 1); selectCut(idx - 1); }
+      else if (act === 'right' && idx < state.cuts.length - 1) { moveCut(idx, idx + 1); selectCut(idx + 1); }
+      else if (act === 'dup') { duplicateCut(idx); selectCut(idx + 1); }
+      else if (act === 'del') { deleteCut(idx); selectCut(Math.min(idx, state.cuts.length - 1)); }
     });
     list.addEventListener('input', (e) => {
       const field = e.target.dataset && e.target.dataset.field; if (!field) return;
@@ -6437,9 +6700,16 @@
     modal.addEventListener('click', (e) => { if (e.target === modal) closeCost(); });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.hidden) { closeCost(); return; }
-      const cm = $('#confirmModal'); if (e.key === 'Escape' && cm && !cm.hidden) { closeConfirm(); return; }
-      if (e.code === 'Space' && modal.hidden && !state.exporting && document.activeElement && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) {
+      if (e.key === 'Escape') {
+        if (!modal.hidden) { closeCost(); return; }
+        const cm0 = $('#confirmModal'); if (cm0 && !cm0.hidden) { closeConfirm(); return; }
+        const am0 = $('#apiModal'); if (am0 && !am0.hidden) { closeModalEl('#apiModal'); return; }
+        const em0 = $('#exportModal'); if (em0 && !em0.hidden) { closeModalEl('#exportModal'); return; }
+        if (studioIsMobile()) { closeSheet(); return; }
+      }
+      const apiM1 = $('#apiModal'); const exM1 = $('#exportModal');
+      const anyModalOpen = !modal.hidden || !!(apiM1 && !apiM1.hidden) || !!(exM1 && !exM1.hidden);
+      if (e.code === 'Space' && !anyModalOpen && !state.exporting && document.activeElement && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) {
         e.preventDefault(); state.playing ? pause() : play();
       }
       // v0.7 Undo/Redo 단축키 — input·textarea·select 포커스 중에는 브라우저 기본 텍스트 undo를 방해하지 않는다
@@ -6473,6 +6743,7 @@
     renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     render(); refreshVoices(); bindEvents();
+    setStudioTab('media', { scrollTop: false });
     History.reset();
     try { Draft.boot(); } catch (e) { }
     setTimeout(refreshVoices, 600);
@@ -6513,6 +6784,10 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.8.0-kinetic-safezone'
+    version: '0.9.0-studio-ui',
+    STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile,
+    selectCut, updateTlToolbar, jumpCut, toggleSafeZoneQuick, tlToolAction, setSelectedCutTransition, openModalEl, closeModalEl,
+    getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
+    updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts
   };
 })();
