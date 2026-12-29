@@ -4813,7 +4813,7 @@
     const cuts = state.cuts; const n = cuts.length;
     const cur = (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : -1;
     const lbl = $('#tlSelLabel');
-    if (lbl) lbl.textContent = cur >= 0 ? ('선택 컷 #' + (cur + 1)) : (n ? '선택 컷 — 클립을 클릭하세요' : '컷 없음');
+    if (lbl) lbl.textContent = cur >= 0 ? ('선택 컷 #' + (cur + 1)) : (n ? (studioIsMobile() ? '선택 없음' : '선택 컷 — 클립을 클릭하세요') : '컷 없음');
     $$('#tlToolbar [data-tl-act]').forEach((b) => {
       const a = b.dataset.tlAct;
       b.disabled = cur < 0 || ((a === 'left' && cur === 0) || (a === 'right' && cur === n - 1));
