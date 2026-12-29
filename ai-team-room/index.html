@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261228b">
+<link rel="stylesheet" href="styles.css?v=20261229a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.7 · 이전 결정 기억</span></h1>
-        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 🧠 이전 결정 기억 자동 참조 · 실시간 출처 인용</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.8 · 경량 RAG·컨텍스트</span></h1>
+        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 🔎 긴 문서 경량 RAG(핵심 구절 선별) · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -60,8 +60,8 @@
       <!-- 📎 파일·이미지 첨부 (v0.6 · 브라우저에서만 추출/압축 · 서버 0원) -->
       <div class="attach-box" id="attachBox">
         <div class="attach-bar">
-          <button type="button" class="btn ghost sm attach-btn" id="btnAttach" title="PDF·문서·이미지 첨부 — 끌어다 놓아도 돼요 (최대 5개 · 파일당 10MB)">📎 파일·이미지 첨부</button>
-          <span class="attach-hint" id="attachHint">PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · 문서 8,000자/개·총 20,000자</span>
+          <button type="button" class="btn ghost sm attach-btn" id="btnAttach" title="PDF·문서·이미지 첨부 — 끌어다 놓아도 돼요 (최대 5개 · 파일당 10MB · PDF 최대 120쪽)">📎 파일·이미지 첨부</button>
+          <span class="attach-hint" id="attachHint">PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · PDF 최대 120쪽 · 문서 8,000자 이하 전문 주입 · 초과 시 긴 문서 경량 RAG(핵심 구절 선별 · 합계 20,000자)</span>
           <input type="file" id="attachInput" accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,text/csv,application/json,application/pdf,image/png,image/jpeg,image/webp" multiple hidden aria-label="파일·이미지 첨부 선택">
         </div>
         <div class="attach-chips" id="attachChips" hidden aria-live="polite"></div>
@@ -183,6 +183,9 @@
       </div>
 
       <div class="estimate-row" id="estimateRow" aria-live="polite"></div>
+
+      <!-- 📏 모델별 컨텍스트 사용량 배너 (v0.8 · 예상 입력 토큰 구성 + 모델별 컨텍스트 창 사용률) -->
+      <div class="ctx-meter" id="contextUsage" aria-live="polite"></div>
 
       <div class="run-note" id="demoNotice">
         <b>데모 모의 회의</b>는 실제 AI 호출·과금 없이 미리 준비된 모의 응답으로 흐름을 체험해요.
@@ -388,6 +391,8 @@
         입력은 기본 지시문(팀원 700·PM 1,100토큰, 품질 규칙·5섹션 형식 포함) + 이전 발언(전문 1건당 850토큰≈1,450자) + 입력한 <b>배경·제약·참고 자료</b> 토큰으로 계산했어요.
         📎 <b>첨부 파일</b>: 첨부 문서는 추출 글자 수(≈1.7자/토큰)로, 이미지는 1장당 약 1,000토큰(모델·해상도에 따라 약 250~1,600토큰)으로 추정해 입력 토큰에 더합니다 — <b>첨부 문서·이미지 길이에 따라 입력 토큰이 늘어나요</b>.
         🧠 <b>이전 결정 참조</b>: 선택·추천된 이전 회의 발췌(건당 최대 1,000자 · 합계 최대 3,000자)를 글자 수(≈1.7자/토큰)로 입력 토큰에 더합니다 — 참조 건수·길이에 따라 입력 토큰이 늘어나요.
+        🔎 <b>긴 문서 경량 RAG</b>: 문서가 8,000자를 넘으면 문단/문장 경계로 청킹(≈1,100자 · 오버랩 140자)한 뒤 회의 주제·맥락(목표·예산·상황)과 관련된 핵심 구절만 선별해 합계 20,000자 안에서 주입합니다 — 입력 토큰은 <b>선별된 발췌 글자 수</b>(≈1.7자/토큰) 기준이에요.
+        📏 <b>모델별 컨텍스트 사용량 배너</b>: 최대 호출 예상 입력 토큰 ÷ 모델 컨텍스트 창(보수적 추정: OpenAI 400K · Claude 200K · Gemini 1M · 그 외/미지정 128K) — 여유(초록) → 주의 60%↑(노랑) → 경고 85%↑(빨강).
         「⚔️ 아이디어 → 역할 실행 → 반박·보완」은 R1 아이디어(문맥 없음) → R2 역할 실행(R1 3건) → R3~R(2+N) 반박·보완(직전 라운드 3건, 마지막 3회차는 R2~R4 9건) → PM 최종 정리(전체 (2+N)×3건)를 문맥으로 잡았어요.
         <b>요약 압축 ON</b>은 이전 발언을 발언당 약 500토큰(700~900자)으로 압축해 전달한다고 가정합니다.
       </p>
@@ -536,6 +541,6 @@
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261228b"></script>
+<script src="app.js?v=20261229a"></script>
 </body>
 </html>

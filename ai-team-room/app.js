@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.7 · 이전 결정 기억)
+   AI 팀 회의실 — app.js  (v0.8 · 경량 RAG·컨텍스트)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -196,16 +196,36 @@ const CTX_MAX = { goal: 600, budget: 600, situation: 600, refs: 3000 };
 /* 📎 파일·이미지 첨부 (v0.6) — 브라우저에서만 추출/리사이즈 (서버·고정비 0원) */
 const ATTACH_MAX_FILES = 5;
 const ATTACH_MAX_BYTES = 10 * 1024 * 1024;          // 파일당 10MB
-const ATTACH_TEXT_PER_FILE = 8000;                  // 문서 추출 텍스트 파일당 8,000자
-const ATTACH_TEXT_TOTAL = 20000;                    // 문서 추출 텍스트 합계 20,000자
+const ATTACH_TEXT_PER_FILE = 8000;                  // 이하이면 전문 주입(짧은 문서) · 초과 시 경량 RAG 선별
+const ATTACH_TEXT_TOTAL = 20000;                    // 프롬프트에 주입하는 문서 텍스트 합계 20,000자
+const ATTACH_FULL_MAX = 240000;                     // 원문 메모리 보관 상한(약 120쪽 분량) — 초과분은 잘라냄
 const ATTACH_IMAGE_MAX_DIM = 1280;                  // 이미지 긴 변 최대 1,280px
 const ATTACH_IMAGE_QUALITY = 0.82;
 const ATTACH_THUMB_DIM = 320;                       // 보관함 저장용 경량 썸네일
 const ATTACH_IMAGE_DATAURL_MAX = 820000;            // 압축 후 data URL 최대 길이(≈600KB) — 넘으면 품질 낮춰 재압축
 const ATTACH_PAYLOAD_MAX_BYTES = 4 * 1024 * 1024;   // 요청 1회 첨부 합계 상한 4MB
-const ATTACH_PDF_MAX_PAGES = 40;
+const ATTACH_PDF_MAX_PAGES = 120;                   // v0.8: 40쪽 → 120쪽으로 확장
 const ATTACH_PDF_MIN_TEXT = 40;                     // 이보다 적으면 스캔 PDF로 안내
 const ATTACH_IMAGE_TOKENS = 1000;                   // 이미지 1장 추정 토큰 (모델·해상도에 따라 약 250~1,600)
+/* 🔎 긴 문서 경량 RAG (v0.8) — 서버·임베딩 0원. 브라우저 안에서 문단/문장 경계로 청킹하고
+   회의 주제+맥락(목표·예산·상황)을 쿼리로 BM25 점수로 관련 구절만 선별한다. */
+const RAG_CHUNK_SIZE = 1100;          // 청크 목표 글자 수 (약 900~1,200자)
+const RAG_CHUNK_OVERLAP = 140;        // 인접 청크 오버랩 글자 수 (120~150자)
+const RAG_MIN_CHUNK = 120;            // 마지막 자투리 청크 최소 길이
+const RAG_MAX_CHUNKS = 600;           // 문서당 청크 수 안전 가드
+const RAG_MIN_DOC_BUDGET = 800;       // 긴 문서 1개에 최소한 배정하는 글자 예산
+const RAG_EXCERPT_SEP = '\n⋯\n';      // 건너뛴 구절 사이 구분자
+const RAG_PREVIEW_MAX = 600;          // 툴팁·보관함 저장용 선별 미리보기 최대 글자 수
+/* 📏 모델별 컨텍스트 창 (v0.8) — 공개 사양 기반 보수적 추정. 목록에 없는/미지정 모델은 128K로 안전 추정 */
+const CONTEXT_WINDOWS = {
+  'gpt-6-luna': 400000, 'gpt-6.1-terra': 400000, 'gpt-6.2-sol': 400000,
+  'claude-haiku-5-5': 200000, 'claude-sonnet-5-6': 200000, 'claude-opus-5-6': 200000,
+  'gemini-3.8-flash': 1000000, 'gemini-4-hydrogen': 1000000,
+  'gemini-3.5-flash-lite': 1000000, 'gemini-3.1-flash-lite': 1000000,
+};
+const CONTEXT_WINDOW_DEFAULT = 128000;
+const CONTEXT_WARN_PCT = 60;          // 주의 (노랑)
+const CONTEXT_DANGER_PCT = 85;        // 경고 (빨강)
 const ATTACH_TEXT_EXT = ['txt', 'md', 'csv', 'json'];
 const ATTACH_IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp'];
 const ATTACH_EXT_LIST = [...ATTACH_TEXT_EXT, 'pdf', ...ATTACH_IMAGE_EXT];
@@ -217,7 +237,8 @@ const ATTACH_RULES = `[📎 첨부 자료 활용 규칙]
 - [첨부 문서 자료]는 사용자가 첨부한 파일에서 브라우저로 추출한 실제 내용이다. 문서에 근거하면 파일명·항목을 밝혀 인용한다.
 - 첨부 자료·웹검색 출처 어디에도 없는 수치·사실은 지어내지 말고 '확인 불가' 또는 '추정'으로 표시한다.
 - [첨부 이미지]는 사용자가 직접 올린 화면·사진·자료다. 이미지에서 읽은 내용은 '이미지 기준'이라고 밝히고, 흐릿해 읽기 어려우면 지어내지 말고 '확인 불가'로 표시한다.
-- 스캔 PDF처럼 텍스트가 거의 없는 첨부는 그렇다고 명시하고 내용을 지어내지 않는다.`;
+- 스캔 PDF처럼 텍스트가 거의 없는 첨부는 그렇다고 명시하고 내용을 지어내지 않는다.
+- 🔎 표시된 긴 문서는 회의 주제·맥락과 관련된 핵심 구절만 선별한 발췌본이다. 인용 시 파일명과 쪽/구절 번호(예: [구절 4/166 · 3쪽])를 밝히고, 발췌되지 않은 나머지 부분은 지어내지 말고 '첨부 발췌 범위 밖(확인 불가)'로 표시한다.`;
 
 /* 🧠 이전 결정·장기 기억 자동 참조 (v0.7) — IndexedDB 보관함의 과거 회의에서 관련 결정 1~3건을 찾아
    모든 팀원·PM 프롬프트에 [이전 회의 결정 기억]으로 주입한다. (서버·임베딩·유료 API 0원) */
@@ -348,7 +369,8 @@ function cacheDom() {
    'depthChips', 'depthHint', 'contextPanel', 'ctxGoal', 'ctxBudget', 'ctxSituation', 'ctxRefs', 'ctxBadge', 'btnCtxClear',
    'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch',
    'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint',
-   'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply'
+   'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply',
+   'contextUsage'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -374,6 +396,11 @@ function fmtKrwWon(won) {
 function estimateTokens(text) {
   // 한국어 위주 텍스트의 대략적 토큰 추정 (≈1.7자 / 토큰)
   return Math.max(1, Math.ceil(String(text || '').length / 1.7));
+}
+/* 🎯 회의 주제 토큰 추정 (모든 프롬프트에 들어가는 [회의 주제] 줄) — 비용·예상 배지·컨텍스트 배너 공통 */
+function topicTokensFor(topic) {
+  const t = (topic != null) ? String(topic) : (el.topicInput ? String(el.topicInput.value || '') : '');
+  return estimateTokens('[회의 주제] ' + t);
 }
 
 /* ---------------- 🌐 웹검색 출처(groundingMetadata) 도우미 ---------------- */
@@ -871,6 +898,7 @@ function setContextInputs(ctx) {
   updateCtxBadge();
   syncEstimate();
   refreshMemoryAuto();
+  refreshAttachmentSelection();
 }
 function contextFilledCount(ctx) {
   const c = ctx || {};
@@ -959,26 +987,348 @@ function computeResizedDimensions(w, h, maxDim = ATTACH_IMAGE_MAX_DIM) {
   const ratio = limit / longest;
   return { width: Math.max(1, Math.round(W * ratio)), height: Math.max(1, Math.round(H * ratio)), scaled: true, ratio };
 }
-/* 문서 추출 텍스트 상한 적용 — 파일당 8,000자 · 전체 20,000자 */
-function applyAttachmentTextLimits(list) {
-  let remaining = ATTACH_TEXT_TOTAL;
-  (list || []).forEach(a => {
-    if (!a || a.kind === 'image' || a.status === 'processing' || a.error) return;
-    if (typeof a.fullText !== 'string') {
-      // 기록에서 복원된 항목(이미 잘려 있음): 가진 글자 수만큼 한도에서 차감
-      remaining = Math.max(0, remaining - String(a.text || '').length);
+/* ---------- 🔎 긴 문서 경량 RAG — 청킹 · BM25 선별 (서버·임베딩 0원) ---------- */
+/* 문단/문장 경계 기준 청킹 — 목표 1,100자 · 오버랩 140자 · 페이지([N쪽])·섹션(# 제목) 메타 유지 */
+function chunkDocumentText(rawText, opts = {}) {
+  const CH = Math.max(300, Number(opts.chunkSize) || RAG_CHUNK_SIZE);
+  const OV = Math.max(0, Math.min(CH - 160, opts.overlap != null ? Number(opts.overlap) : RAG_CHUNK_OVERLAP));
+  const MIN = Math.max(1, Number(opts.minChunk) || RAG_MIN_CHUNK);
+  const text = String(rawText == null ? '' : rawText).replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!text) return [];
+
+  // 페이지 마커([N쪽]) · 섹션 제목(#) 위치 인덱스
+  const pageMarks = [];
+  const rePage = /\[(\d{1,4})쪽\]/g;
+  let m;
+  while ((m = rePage.exec(text))) pageMarks.push({ pos: m.index, page: Number(m[1]) });
+  const heads = [];
+  const reHead = /(^|\n)(#{1,4})\s+([^\n]+)/g;
+  while ((m = reHead.exec(text))) heads.push({ pos: m.index + m[1].length, title: m[3].replace(/\s+/g, ' ').trim().slice(0, 50) });
+
+  // 1) 문단 → (길면) 문장 단위로 쪼개 원자 단위 목록 만들기 (모든 단위 ≤ CH)
+  const units = [];
+  const pushUnit = (s, absStart) => { const t = String(s || '').trim(); if (t) units.push({ text: t, start: absStart }); };
+  const rePara = /[^\n](?:[^\n]|\n(?!\s*\n))*/g;
+  let p;
+  while ((p = rePara.exec(text))) {
+    const para = p[0];
+    const pStart = p.index;
+    if (para.length <= CH) { pushUnit(para, pStart); continue; }
+    let segStart = 0;
+    let i = 0;
+    while (i < para.length) {
+      const ch = para[i];
+      const next = para[i + 1];
+      let brk = false;
+      if (ch === '\n') brk = true;
+      else if (/[.!?。…]/.test(ch) && (next === undefined || /\s/.test(next))) brk = true;
+      else if (i - segStart + 1 >= CH) {
+        // 너무 길면 공백/문장 경계로 뒤로 물러나 자름
+        const win = para.slice(segStart, i + 1);
+        let cut = win.lastIndexOf(' ');
+        const semi = Math.max(win.lastIndexOf('. '), win.lastIndexOf('。'));
+        if (semi > CH * 0.55) cut = semi + 1;
+        if (cut > CH * 0.55) i = segStart + cut;
+        brk = true;
+      }
+      if (brk) {
+        pushUnit(para.slice(segStart, i + 1), pStart + segStart);
+        segStart = i + 1;
+      }
+      i++;
+    }
+    if (segStart < para.length) pushUnit(para.slice(segStart), pStart + segStart);
+  }
+  if (!units.length) return [];
+
+  // 2) 단위들을 CH 이하로 묶고, 새 청크 시작 전에 직전 청크 꼬리(OV)를 오버랩으로 붙임
+  const overlapTail = (cur, curStart) => {
+    if (OV <= 0 || cur.length <= OV + 40) return null;
+    let cut = cur.length - OV;
+    const tail = cur.slice(cut);
+    const sm = tail.match(/[.!?。…]\s+|\n/);
+    if (sm && sm.index <= Math.min(48, OV * 0.5)) cut += sm.index + sm[0].length;
+    else {
+      const sp = tail.indexOf(' ');
+      if (sp >= 0 && sp <= 16) cut += sp + 1;
+    }
+    const piece = cur.slice(cut);
+    const t = piece.trim();
+    if (!t) return null;
+    return { text: t, start: curStart + cut + (piece.length - piece.trimStart().length) };
+  };
+  const raw = [];
+  let cur = '', curStart = 0;
+  for (const u of units) {
+    if (!cur) { cur = u.text; curStart = u.start; continue; }
+    const joined = cur + '\n' + u.text;
+    if (joined.length <= CH) { cur = joined; continue; }
+    const ov = overlapTail(cur, curStart);
+    raw.push({ text: cur, start: curStart });
+    if (ov && ov.text.length + 1 + u.text.length <= CH) { cur = ov.text + '\n' + u.text; curStart = ov.start; }
+    else { cur = u.text; curStart = u.start; }
+  }
+  if (cur) raw.push({ text: cur, start: curStart });
+
+  // 마지막 자투리 청크는 앞 청크에 합침
+  if (raw.length > 1) {
+    const last = raw[raw.length - 1];
+    const prev = raw[raw.length - 2];
+    if (last.text.length < MIN && prev.text.length + last.text.length <= CH + 100) {
+      prev.text = prev.text + '\n' + last.text;
+      raw.pop();
+    }
+  }
+  if (raw.length > RAG_MAX_CHUNKS) raw.length = RAG_MAX_CHUNKS;
+
+  // 3) 페이지/섹션 메타 부여
+  const pageOf = (pos) => { let pg = null; for (let k = 0; k < pageMarks.length; k++) { if (pageMarks[k].pos <= pos) pg = pageMarks[k].page; else break; } return pg; };
+  const sectionOf = (pos) => { let sec = null; for (let k = 0; k < heads.length; k++) { if (heads[k].pos <= pos) sec = heads[k].title; else break; } return sec; };
+  return raw.map((c, idx) => {
+    const end = c.start + c.text.length - 1;
+    const p1 = pageOf(c.start);
+    const p2 = pageOf(end);
+    let pageLabel = '';
+    if (p1 != null) pageLabel = (p2 != null && p2 !== p1) ? `${p1}–${p2}쪽` : `${p1}쪽`;
+    else if (p2 != null) pageLabel = `${p2}쪽`;
+    return { i: idx, text: c.text, start: c.start, end: end + 1, page: p1 != null ? p1 : p2, pageLabel, section: sectionOf(c.start) };
+  });
+}
+/* 청크 토큰 빈도 — 한국어/영문 단어 + 한국어 2-gram + 숫자(가중) · 불용어 제거 */
+function ragTokenCounts(text) {
+  const s = String(text || '').toLowerCase().replace(/[^0-9a-z가-힣\s]+/g, ' ');
+  const m = new Map();
+  const add = (tok, n) => { if (!tok) return; m.set(tok, (m.get(tok) || 0) + n); };
+  s.split(/\s+/).forEach(word => {
+    if (!word || word.length < 2) return;
+    if (MEMORY_STOPWORDS.has(word)) return;
+    add(word, /^\d+$/.test(word) ? 2 : 1);
+    if (/[가-힣]/.test(word) && word.length >= 3) {
+      for (let i = 0; i < word.length - 1; i++) add(word.slice(i, i + 2), 1);
+    }
+  });
+  return m;
+}
+function ragIndexChunks(chunks) {
+  (chunks || []).forEach(c => {
+    if (!c || c.tfMap) return;
+    const tf = ragTokenCounts(c.text);
+    c.tfMap = tf;
+    let len = 0;
+    tf.forEach(v => { len += v; });
+    c.len = Math.max(1, len);
+  });
+  return chunks;
+}
+/* BM25 점수 (쿼리 토큰 가중치 × idf × tf 정규화) */
+function ragScoreChunks(chunks, qMap) {
+  const N = (chunks || []).length;
+  const out = new Array(N).fill(0);
+  if (!N || !qMap || !qMap.size) return out;
+  ragIndexChunks(chunks);
+  const avgdl = chunks.reduce((s, c) => s + (c.len || 1), 0) / N || 1;
+  const df = new Map();
+  chunks.forEach(c => c.tfMap.forEach((cnt, tok) => { if (qMap.has(tok)) df.set(tok, (df.get(tok) || 0) + 1); }));
+  const k1 = 1.2, b = 0.75;
+  chunks.forEach((c, i) => {
+    const dl = c.len || 1;
+    let score = 0;
+    qMap.forEach((qw, tok) => {
+      const f = c.tfMap.get(tok) || 0;
+      if (!f) return;
+      const d = df.get(tok) || 0;
+      const idf = Math.log(1 + (N - d + 0.5) / (d + 0.5));
+      score += qw * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * dl / avgdl));
+    });
+    out[i] = score;
+  });
+  return out;
+}
+function ragChunkLabel(chunk, idx, total) {
+  const parts = [`구절 ${idx + 1}/${total}`];
+  if (chunk && chunk.pageLabel) parts.push(chunk.pageLabel);
+  if (chunk && chunk.section) parts.push('§ ' + chunk.section);
+  return '[' + parts.join(' · ') + ']';
+}
+function ragOneLine(s, max) {
+  const t = String(s == null ? '' : s).replace(/\[(\d{1,4})쪽\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const lim = Math.max(10, Number(max) || 90);
+  return t.length > lim ? t.slice(0, lim - 1).trim() + '…' : t;
+}
+function ragClipAtBoundary(s, room) {
+  const t = String(s || '');
+  if (t.length <= room) return t;
+  const cut = t.slice(0, room);
+  const m = cut.match(/^[\s\S]*[.!?。…](?=\s|$)/);
+  if (m && m[0].length >= room * 0.55) return m[0].trim();
+  const sp = cut.lastIndexOf(' ');
+  return ((sp > room * 0.6 ? cut.slice(0, sp) : cut).trim() + '…');
+}
+/* 긴 문서 1개에서 예산 안에서 관련 청크 선별 → { text, selected, preview, ... } (순수 함수) */
+function selectRagChunks(chunks, query, budgetChars) {
+  const list = Array.isArray(chunks) ? chunks : [];
+  const total = list.length;
+  const budget = Math.max(120, Number(budgetChars) || 0);
+  if (!total) return { text: '', selected: [], chars: 0, clipped: false, queryTerms: 0, preview: '' };
+  const q = memoryTokenize(query || '');
+  const scores = ragScoreChunks(list, q);
+  const order = list.map((c, i) => i).sort((a, b) => (scores[b] - scores[a]) || (a - b));
+  const picked = [];
+  const clipMap = new Map();
+  let used = 0, clipped = false;
+  for (const idx of order) {
+    const c = list[idx];
+    const label = ragChunkLabel(c, idx, total);
+    const need = (picked.length ? RAG_EXCERPT_SEP.length : 0) + label.length + 2 + c.text.length;
+    if (used + need <= budget) { picked.push(idx); used += need; continue; }
+    if (!picked.length) {
+      const room = budget - label.length - 2;
+      if (room >= 80) { picked.push(idx); clipMap.set(idx, ragClipAtBoundary(c.text, room)); clipped = true; }
+      break;
+    }
+  }
+  const ranked = picked.slice();   // 점수 상위 순서(미리보기에 사용)
+  picked.sort((a, b) => a - b);
+  const blocks = picked.map(idx => {
+    const c = list[idx];
+    const body = clipMap.has(idx) ? clipMap.get(idx) : c.text;
+    return ragChunkLabel(c, idx, total) + '\n' + body;
+  });
+  const text = blocks.join(RAG_EXCERPT_SEP);
+  const selected = picked.map(idx => ({
+    i: idx,
+    pageLabel: list[idx].pageLabel || '',
+    section: list[idx].section || '',
+    chars: (clipMap.has(idx) ? clipMap.get(idx) : list[idx].text).length,
+    preview: ragOneLine(list[idx].text, 120),
+  }));
+  const lines = [`🔎 긴 문서에서 회의 주제·맥락과 관련된 핵심 구절 ${picked.length}/${total}개를 선별했어요.`];
+  ranked.slice(0, 6).forEach(idx => {
+    lines.push(`${ragChunkLabel(list[idx], idx, total)} ${ragOneLine(list[idx].text, 90)}`);
+  });
+  if (ranked.length > 6) lines.push(`… 외 ${ranked.length - 6}개 구절`);
+  const preview = lines.join('\n').slice(0, RAG_PREVIEW_MAX);
+  return { text, selected, chars: text.length, clipped, queryTerms: q.size, preview };
+}
+/* RAG 쿼리 = 회의 주제 + 맥락(목표·예산·상황) */
+function ragQueryText() {
+  const topic = el.topicInput ? String(el.topicInput.value || '') : '';
+  const ctx = state.context || {};
+  return [topic, ctx.goal || '', ctx.budget || '', ctx.situation || ''].join(' ').trim();
+}
+function ensureRagChunks(a) {
+  if (!a || typeof a.fullText !== 'string') return null;
+  if (!Array.isArray(a.chunks) || a._chunksLen !== a.fullText.length) {
+    a.chunks = chunkDocumentText(a.fullText);
+    ragIndexChunks(a.chunks);
+    a._chunksLen = a.fullText.length;
+  }
+  return a.chunks;
+}
+function ragPreviewText(a) {
+  if (!a) return '';
+  if (a.rag && a.rag.preview) return String(a.rag.preview);
+  if (a.rag && a.rag.total) return `🔎 핵심 구절 ${a.rag.selectedCount || 0}/${a.rag.total}개 선별 (기록에서 복원된 발췌본)`;
+  return '';
+}
+/* 주제·맥락이 바뀌면 긴 문서의 선별 구절을 다시 계산 (실시간) */
+function refreshAttachmentSelection() {
+  if (state.running) return;
+  const list = state.attachments || [];
+  if (!list.some(a => a && typeof a.fullText === 'string' && a.fullText.length > ATTACH_TEXT_PER_FILE)) return;
+  applyAttachmentTextLimits(list, ragQueryText());
+  renderAttachments();
+  syncEstimate();
+}
+/* 문서 추출 텍스트 적용 — 짧은 문서(≤8,000자)는 전문 주입, 긴 문서는 경량 RAG로 핵심 구절만 선별
+   (총 20,000자 가드 · 긴 문서는 문서당 균형 배분, 남는 예산은 다른 긴 문서에 재분배) */
+function applyAttachmentTextLimits(list, query) {
+  const q = (query != null) ? String(query) : ragQueryText();
+  const docs = (list || []).filter(a => a && a.kind !== 'image' && a.status !== 'processing' && !a.error);
+  const fixed = [];
+  const longs = [];
+  docs.forEach(a => {
+    if (typeof a.fullText === 'string') {
+      const realFull = Math.max(Number(a.fullChars) || 0, a.fullText.length);
+      a.fullChars = realFull;
+      if (realFull > ATTACH_TEXT_PER_FILE) longs.push(a); else fixed.push(a);
+    } else {
+      fixed.push(a);   // 기록에서 복원된 항목(이미 선별·절단된 본문) — 가진 글자 수만큼 한도 차감
+    }
+  });
+  // 긴 문서가 있으면 최소 예산을 남겨 두고, 짧은 문서·복원 문서에 먼저 배분
+  const reserve = longs.length ? Math.min(ATTACH_TEXT_TOTAL, RAG_MIN_DOC_BUDGET * longs.length) : 0;
+  const fixedCap = Math.max(0, ATTACH_TEXT_TOTAL - reserve);
+  let usedFixed = 0;
+  fixed.forEach(a => {
+    if (typeof a.fullText === 'string') {
+      const room = Math.max(0, Math.min(ATTACH_TEXT_PER_FILE, fixedCap - usedFixed));
+      const keep = Math.min(a.fullText.length, room);
+      a.text = a.fullText.slice(0, keep);
+      a.chars = keep;
+      a.truncated = a.fullChars > keep;
+      a.rag = null;
+      a.textMode = 'full';
+      usedFixed += keep;
       return;
     }
-    const full = a.fullText;
-    const per = Math.min(ATTACH_TEXT_PER_FILE, Math.max(0, remaining));
-    const keep = Math.min(full.length, per);
-    a.text = full.slice(0, keep);
-    const realFull = Math.max(Number(a.fullChars) || 0, full.length);
-    a.fullChars = realFull;
-    a.chars = keep;
-    a.truncated = realFull > keep;
-    remaining -= keep;
+    const curText = String(a.text || '');
+    const room = Math.max(0, Math.min(ATTACH_TEXT_PER_FILE, fixedCap - usedFixed));
+    const keep = Math.min(curText.length, room);
+    if (keep < curText.length) { a.text = curText.slice(0, keep); a.truncated = true; }
+    a.chars = String(a.text || '').length;
+    if (!a.rag) a.textMode = 'full';
+    usedFixed += a.chars;
   });
+  if (longs.length) {
+    let pool = Math.max(0, ATTACH_TEXT_TOTAL - usedFixed);
+    const needOf = (a) => {
+      const ch = ensureRagChunks(a) || [];
+      let need = 0;
+      ch.forEach((c, i) => { need += ragChunkLabel(c, i, ch.length).length + 2 + c.text.length + RAG_EXCERPT_SEP.length; });
+      return need;
+    };
+    const budgets = new Map();
+    let pending = longs.slice();
+    let guard = 0;
+    while (pending.length && guard++ < 8) {
+      const share = Math.floor(pool / pending.length);
+      let progressed = false;
+      for (let i = 0; i < pending.length; i++) {
+        const a = pending[i];
+        const need = needOf(a);
+        if (need <= share) {
+          budgets.set(a, Math.max(RAG_MIN_DOC_BUDGET, need));
+          pool -= need;
+          pending.splice(i, 1); i--;
+          progressed = true;
+        }
+      }
+      if (!progressed) {
+        pending.forEach(a => budgets.set(a, share));
+        pool -= share * pending.length;
+        pending = [];
+      }
+    }
+    longs.forEach(a => {
+      const ch = ensureRagChunks(a) || [];
+      const budget = Math.max(RAG_MIN_DOC_BUDGET, Number(budgets.get(a)) || Math.floor(Math.max(0, ATTACH_TEXT_TOTAL - usedFixed) / longs.length));
+      const sel = selectRagChunks(ch, q, budget);
+      a.text = sel.text;
+      a.chars = sel.text.length;
+      a.truncated = true;
+      a.textMode = 'rag';
+      a.rag = {
+        total: ch.length,
+        selectedCount: sel.selected.length,
+        selected: sel.selected,
+        budget,
+        queryTerms: sel.queryTerms,
+        clipped: sel.clipped,
+        preview: sel.preview,
+      };
+    });
+  }
   return list;
 }
 function utf8ByteLength(s) {
@@ -1019,12 +1369,20 @@ function attachmentTextBlock(list) {
     if (a.scanned) notes.push(`${a.name}: ⚠ 텍스트가 거의 없는 스캔 PDF로 보임 — 내용을 지어내지 말고 '확인 불가'로 표시`);
   });
   if (!withText.length && !notes.length) return '';
+  const anyRag = withText.some(a => a.rag && Number(a.rag.total) > 0);
   const parts = [];
-  parts.push('[첨부 문서 자료] (사용자가 직접 첨부한 문서에서 브라우저로 추출한 텍스트 — 모든 발언·결론에 반드시 반영하고, 이 자료에 없는 수치·사실은 지어내지 말고 \'확인 불가\' 또는 \'추정\'으로 표시할 것)');
+  let head = '[첨부 문서 자료] (사용자가 직접 첨부한 문서에서 브라우저로 추출한 텍스트 — 모든 발언·결론에 반드시 반영하고, 이 자료에 없는 수치·사실은 지어내지 말고 \'확인 불가\' 또는 \'추정\'으로 표시할 것)';
+  if (anyRag) head += '\n- 긴 문서는 회의 주제·맥락과 관련된 핵심 구절만 선별해 넣었다(🔎 표시 · 각 구절 앞 [구절 k/M · 쪽 · §섹션] 라벨). 인용할 때는 첨부 파일명과 쪽/구절 번호를 함께 밝혀라.';
+  parts.push(head);
   withText.forEach((a, i) => {
     const meta = [attExtLabel(a)];
     if (a.pages) meta.push(`${a.pages}쪽`);
-    meta.push(`${fmtNum(a.chars)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars)}자)` : ''}`);
+    if (a.rag && Number(a.rag.total) > 0) {
+      meta.push(`🔎 핵심 구절 ${Number(a.rag.selectedCount) || 0}/${Number(a.rag.total)} 선별`);
+      meta.push(`${fmtNum(a.chars)}자 / 원문 ${fmtNum(a.fullChars)}자`);
+    } else {
+      meta.push(`${fmtNum(a.chars)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars)}자)` : ''}`);
+    }
     if (a.scanned) meta.push('⚠ 스캔 PDF 의심');
     parts.push(`--- 첨부 ${i + 1}: ${a.name} (${meta.join(' · ')}) ---\n${a.text}`);
   });
@@ -1042,20 +1400,31 @@ function attachmentImageNote(list) {
   });
   return `[첨부 이미지] 사용자가 직접 첨부한 이미지 ${imgs.length}장:\n${items.join('\n')}\n- 이미지에 보이는 텍스트·표·숫자·상황을 읽어서 발언과 결론에 반영한다. 이미지에서 읽은 내용은 '이미지 기준'이라고 밝히고, 흐릿해 읽기 어려우면 지어내지 말고 '확인 불가'로 표시한다.`;
 }
-function attachmentTokensFor(list) {
+function attachmentDocTokensFor(list) {
   let tok = 0;
   (list || []).forEach(a => {
-    if (!a || a.error || a.status === 'processing') return;
-    if (a.kind === 'image') { if (a.b64 || a.dataUrl || a.thumb) tok += ATTACH_IMAGE_TOKENS; }
-    else if (String(a.text || '').trim()) tok += estimateTokens(a.text);
+    if (!a || a.error || a.status === 'processing' || a.kind === 'image') return;
+    if (String(a.text || '').trim()) tok += estimateTokens(a.text);
   });
   return tok;
 }
+function attachmentImageTokensFor(list) {
+  let n = 0;
+  (list || []).forEach(a => {
+    if (a && a.kind === 'image' && !a.error && a.status !== 'processing' && (a.b64 || a.dataUrl || a.thumb)) n++;
+  });
+  return n * ATTACH_IMAGE_TOKENS;
+}
+function attachmentTokensFor(list) {
+  return attachmentDocTokensFor(list) + attachmentImageTokensFor(list);
+}
 function snapshotAttachmentsForRun() {
   return (state.attachments || []).filter(a => a && a.status === 'ready' && !a.error).map(a => {
-    const c = JSON.parse(JSON.stringify(a));
-    delete c.fullText;   // 실행 중에는 상한 적용된 text만 사용 — 메모리 절약
-    return c;
+    const src = Object.assign({}, a);
+    delete src.fullText;   // 실행 중에는 선별·적용된 text만 사용 — 메모리 절약
+    delete src.chunks;     // 🔎 v0.8: 청크·토큰 색인은 세션 메모리에만 (스냅샷에는 선별 본문·메타만)
+    delete src._chunksLen;
+    return JSON.parse(JSON.stringify(src));
   });
 }
 function attachmentPayloadOk(list) {
@@ -1071,6 +1440,12 @@ function attachmentForRecord(a) {
   if (!a) return null;
   const isImg = a.kind === 'image';
   const text = isImg ? '' : String(a.text || '').slice(0, ATTACH_TEXT_PER_FILE);
+  const rag = (!isImg && a.rag && Number(a.rag.total) > 0) ? {
+    total: Number(a.rag.total) || 0,
+    selectedCount: Number(a.rag.selectedCount) || 0,
+    preview: String(a.rag.preview || '').slice(0, RAG_PREVIEW_MAX),
+    queryTerms: Number(a.rag.queryTerms) || 0,
+  } : null;
   return {
     id: String(a.id || ''),
     name: String(a.name || 'file'),
@@ -1078,7 +1453,7 @@ function attachmentForRecord(a) {
     kind: a.kind || 'text',
     mime: String(a.mime || ''),
     size: Number(a.size) || 0,
-    chars: Number(a.chars) || text.length,
+    chars: text.length,
     fullChars: Number(a.fullChars) || text.length,
     truncated: !!a.truncated,
     pages: Number(a.pages) || 0,
@@ -1088,6 +1463,7 @@ function attachmentForRecord(a) {
     height: Number(a.height) || 0,
     origWidth: Number(a.origWidth) || 0,
     origHeight: Number(a.origHeight) || 0,
+    rag,
     text,
     summary: text ? text.replace(/\s+/g, ' ').trim().slice(0, 160) : '',
     thumb: isImg ? sanitizeDataUrl(a.thumb || '') : '',
@@ -1100,6 +1476,14 @@ function normalizeAttachmentRecord(raw) {
   const text = kind === 'image' ? '' : String(raw.text || '').slice(0, ATTACH_TEXT_PER_FILE);
   const thumb = kind === 'image' ? sanitizeDataUrl(raw.thumb) : '';
   const chars = Number(raw.chars) || text.length;
+  const ragRaw = (kind !== 'image' && raw.rag && typeof raw.rag === 'object') ? raw.rag : null;
+  const rag = (ragRaw && Number(ragRaw.total) > 0) ? {
+    total: Number(ragRaw.total) || 0,
+    selectedCount: Number(ragRaw.selectedCount) || 0,
+    preview: String(ragRaw.preview || '').slice(0, RAG_PREVIEW_MAX),
+    queryTerms: Number(ragRaw.queryTerms) || 0,
+    fromHistory: true,
+  } : null;
   return {
     id: String(raw.id || ('att-r-' + Math.random().toString(36).slice(2, 7))),
     name: String(raw.name || 'file').slice(0, 200),
@@ -1115,6 +1499,7 @@ function normalizeAttachmentRecord(raw) {
     height: Math.max(0, Number(raw.height) || 0),
     origWidth: Math.max(0, Number(raw.origWidth) || 0),
     origHeight: Math.max(0, Number(raw.origHeight) || 0),
+    rag,
     text,
     summary: text ? text.replace(/\s+/g, ' ').trim().slice(0, 160) : '',
     thumb, dataUrl: thumb, b64: '', imgMime: '',
@@ -1217,10 +1602,9 @@ async function processAttachedFile(file, guard) {
     const raw = await readFileAsText(file);
     const full = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
     base.fullChars = full.length;
-    base.fullText = full.slice(0, ATTACH_TEXT_TOTAL);   // 재배분에 필요한 만큼만 메모리에 보관
-    base.text = full.slice(0, ATTACH_TEXT_PER_FILE);
-    base.chars = base.text.length;
-    base.truncated = full.length > base.chars;
+    base.fullText = full.slice(0, ATTACH_FULL_MAX);   // 🔎 v0.8: 청킹·선별에 필요한 만큼 원문 보관(메모리 가드)
+    if (full.length > ATTACH_FULL_MAX) base.warning = `ℹ 원문이 아주 길어 앞 ${fmtNum(ATTACH_FULL_MAX)}자만 분석했어요 (원문 ${fmtNum(full.length)}자)`;
+    base.text = ''; base.chars = 0; base.truncated = false;
     base.status = 'ready';
     return base;
   }
@@ -1229,13 +1613,12 @@ async function processAttachedFile(file, guard) {
     const res = await extractPdfText(buf);
     const full = String(res.text || '');
     base.fullChars = full.length;
-    base.fullText = full.slice(0, ATTACH_TEXT_TOTAL);
-    base.text = full.slice(0, ATTACH_TEXT_PER_FILE);
-    base.chars = base.text.length;
-    base.truncated = full.length > base.chars;
+    base.fullText = full.slice(0, ATTACH_FULL_MAX);
+    if (full.length > ATTACH_FULL_MAX) base.warning = [res.warning || '', `ℹ 원문이 아주 길어 앞 ${fmtNum(ATTACH_FULL_MAX)}자만 분석했어요 (원문 ${fmtNum(full.length)}자)`].filter(Boolean).join(' ');
+    else base.warning = res.warning || '';
+    base.text = ''; base.chars = 0; base.truncated = false;
     base.pages = res.pages || 0;
     base.scanned = !!res.scanned;
-    base.warning = res.warning || '';
     base.status = 'ready';
     return base;
   }
@@ -1297,6 +1680,7 @@ function attachMetaText(a) {
     bits.push(attExtLabel(a));
     if (a.kind === 'pdf' && a.pages) bits.push(`${a.pages}쪽`);
     if (a.scanned) bits.push('텍스트 없음(스캔 의심)');
+    else if (a.rag && Number(a.rag.total) > 0) bits.push(`${fmtNum(a.chars || 0)}자 (원문 ${fmtNum(a.fullChars || 0)}자 · 핵심 ${a.rag.selectedCount || 0}/${a.rag.total}구절)`);
     else bits.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (앞부분 · 원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
   }
   return bits.join(' · ');
@@ -1312,7 +1696,8 @@ function renderAttachments() {
       const thumbSrc = isImg ? sanitizeDataUrl(a.thumb || a.dataUrl || '') : '';
       const ico = isImg ? (thumbSrc ? `<img class="att-thumb" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(a.name)}">` : '🖼') : (a.kind === 'pdf' ? '📕' : '📄');
       const badges = [];
-      if (a.truncated) badges.push('<span class="att-tag trunc" title="추출 텍스트가 상한(파일당 8,000자 · 합계 20,000자)을 넘어 앞부분만 포함했어요">✂ 앞부분 잘림</span>');
+      if (a.rag && Number(a.rag.total) > 0) badges.push(`<span class="att-tag rag" title="${escapeHtml(ragPreviewText(a))}">🔎 핵심 ${a.rag.selectedCount || 0}/${a.rag.total}구절 선별</span>`);
+      else if (a.truncated) badges.push('<span class="att-tag trunc" title="추출 텍스트가 상한(파일당 8,000자 · 합계 20,000자)을 넘어 앞부분만 포함했어요">✂ 앞부분 잘림</span>');
       if (a.scanned) badges.push(`<span class="att-tag warn" title="${escapeHtml(ATTACH_SCAN_WARNING)}">${escapeHtml(ATTACH_SCAN_WARNING)}</span>`);
       if (isImg && a.fromHistory && !a.b64) badges.push('<span class="att-tag info">기록에서 복원 · 이미지 원본 미저장</span>');
       if (a.warning && !a.scanned) badges.push(`<span class="att-tag info">${escapeHtml(a.warning)}</span>`);
@@ -1329,10 +1714,11 @@ function renderAttachments() {
   }
   if (el.attachHint) {
     const docChars = list.reduce((s, a) => s + (a && a.kind !== 'image' ? (a.chars || 0) : 0), 0);
+    const origChars = list.reduce((s, a) => s + (a && a.rag && Number(a.rag.total) > 0 ? (Number(a.fullChars) || 0) : 0), 0);
     const bytes = attachmentPayloadBytes(list);
     el.attachHint.textContent = n
-      ? `첨부 ${n}/${ATTACH_MAX_FILES}개 · 문서 텍스트 ${fmtNum(docChars)}자 · 요청 크기 ${fmtBytes(bytes)}/${fmtBytes(ATTACH_PAYLOAD_MAX_BYTES)}`
-      : 'PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · 문서 8,000자/개·총 20,000자';
+      ? `첨부 ${n}/${ATTACH_MAX_FILES}개 · 문서 텍스트 ${fmtNum(docChars)}자${origChars ? ` (원문 ${fmtNum(origChars)}자 중 핵심 구절 선별)` : ''} · 요청 크기 ${fmtBytes(bytes)}/${fmtBytes(ATTACH_PAYLOAD_MAX_BYTES)}`
+      : `PDF·txt·md·csv·json · png·jpg·webp · 최대 5개 · 파일당 10MB · PDF 최대 ${ATTACH_PDF_MAX_PAGES}쪽 · 문서 8,000자 이하 전문 주입 · 초과 시 긴 문서 경량 RAG(핵심 구절 선별 · 합계 20,000자)`;
   }
   syncAttachUI();
 }
@@ -1390,8 +1776,9 @@ async function handleAttachFiles(fileList) {
   syncEstimate();
   if (errors.length) setAttachMessage('⚠ ' + errors.join(' / '), 'warn');
   if (added) {
-    const truncated = (state.attachments || []).some(a => a.truncated);
-    toast(`📎 첨부 ${added}개 추가됨${truncated ? ' — 일부 문서는 앞부분만 포함(글자 상한)' : ''}`, 2800);
+    const ragN = (state.attachments || []).filter(a => a.rag && Number(a.rag.total) > 0).length;
+    const truncated = (state.attachments || []).some(a => a.truncated && !a.rag);
+    toast(`📎 첨부 ${added}개 추가됨${ragN ? ` — 긴 문서 ${ragN}개는 주제 관련 핵심 구절 선별(🔎)` : (truncated ? ' — 일부 문서는 앞부분만 포함(글자 상한)' : '')}`, 2800);
   }
   if (el.attachInput) { try { el.attachInput.value = ''; } catch (e) { /* noop */ } }
 }
@@ -2779,7 +3166,7 @@ function tokensForCall(kind, prior, opts = {}) {
   const compress = (opts.compress != null) ? opts.compress : state.summaryCompress;
   const D = DEPTH_MODES[opts.depth] || depthMode();
   const isPm = kind === 'pm';
-  const base = (isPm ? D.pmBaseInTok : D.baseInTok) + (Number(opts.ctxTok) || 0);
+  const base = (isPm ? D.pmBaseInTok : D.baseInTok) + (Number(opts.ctxTok) || 0) + (Number(opts.topicTok) || 0);
   const outTok = isPm ? D.pmOutEst : D.teamOutEst;
   const nCtx = (opts.ctxMsgs != null) ? opts.ctxMsgs : (Number(prior) || 0);
   const ctxFull = nCtx * D.fullMsgTok;
@@ -2796,6 +3183,7 @@ function tokensForCall(kind, prior, opts = {}) {
 function estimateTokensForMessage(kind, mode) {
   const depth = (state.run && state.run.depth) || state.depth;
   const ctxTok = contextTokensFor((state.run && state.run.context) || state.context) + attachmentTokensFor(runAttachments()) + memoryTokensFor(runMemoryRefs());
+  const topicTok = topicTokensFor((state.run && state.run.topic != null) ? state.run.topic : undefined);
   if (mode === 'debate3') {
     const n = Math.max(1, state.members.filter(m => m.enabled && m.id !== 'pm').length);
     const rc = activeRebuttCount();
@@ -2803,11 +3191,156 @@ function estimateTokensForMessage(kind, mode) {
     const ctxMap = debate3CtxRounds(rc);
     const ctxList = ctxMap[kind] || [];
     const ctxMsgs = (kind === 'pm') ? n * rounds.length : n * ctxList.length;
-    return tokensForCall(kind, 0, { ctxMsgs, compress: state.summaryCompress, depth, ctxTok });
+    return tokensForCall(kind, 0, { ctxMsgs, compress: state.summaryCompress, depth, ctxTok, topicTok });
   }
-  if (kind === 'brainstorm' || kind === 'idea') return tokensForCall(kind, 0, { ctxMsgs: 0, compress: false, depth, ctxTok });
+  if (kind === 'brainstorm' || kind === 'idea') return tokensForCall(kind, 0, { ctxMsgs: 0, compress: false, depth, ctxTok, topicTok });
   const prior = state.messages.filter(x => x.type === 'msg' && !x.typing && !x.error && x.memberId !== 'pm' && x.text).length;
-  return tokensForCall(kind, prior, { compress: state.summaryCompress, depth, ctxTok });
+  return tokensForCall(kind, prior, { compress: state.summaryCompress, depth, ctxTok, topicTok });
+}
+
+/* ============================================================
+   📏 모델별 컨텍스트 사용량 배너 (v0.8)
+   ------------------------------------------------------------
+   · 현재 예상 입력 토큰 = 프롬프트·주제/맥락 + 📎 첨부 문서/이미지 + 🧠 이전 결정 기억 + 예상 대화 누적
+   · 모델별 컨텍스트 창 대비 사용률 (여유 → 주의 ≥60% 노랑 → 경고 ≥85% 빨강)
+   · 미지원/미지정 모델은 128K 기본 창으로 보수적 추정 — 서버 0원, 전부 브라우저 안에서 계산
+   ============================================================ */
+function contextWindowFor(modelId) {
+  return Number(CONTEXT_WINDOWS[modelId]) || CONTEXT_WINDOW_DEFAULT;
+}
+function contextUsagePercent(inTok, windowTok) {
+  const w = Math.max(1, Number(windowTok) || CONTEXT_WINDOW_DEFAULT);
+  return Math.max(0, (Number(inTok) || 0) / w * 100);
+}
+function contextUsageBand(pct) {
+  const p = Number(pct) || 0;
+  if (p >= CONTEXT_DANGER_PCT) return 'danger';
+  if (p >= CONTEXT_WARN_PCT) return 'warn';
+  return 'ok';
+}
+function fmtContextPct(pct) {
+  const p = Math.max(0, Number(pct) || 0);
+  if (p >= 10) return Math.round(p) + '%';
+  return (Math.round(p * 10) / 10).toFixed(1) + '%';
+}
+function contextUsageSummary(enabledMembers, mode, opts = {}) {
+  const members = enabledMembers || state.members.filter(m => m.enabled) || [];
+  const freeTier = opts.freeTier != null ? opts.freeTier : state.geminiFreeTier;
+  const rebutCount = clampRebutt(opts.rebutCount != null ? opts.rebutCount : state.rebutCount);
+  const compress = opts.compress != null ? opts.compress : state.summaryCompress;
+  const depth = DEPTH_MODES[opts.depth] ? opts.depth : state.depth;
+  const D = DEPTH_MODES[depth];
+  const ctx = opts.context || state.context;
+  const atts = opts.attachments || state.attachments || [];
+  const memRefs = opts.memoryRefs !== undefined ? opts.memoryRefs : activeMemoryRefs();
+  const topicTok = opts.topicTok != null ? Number(opts.topicTok) || 0 : topicTokensFor(opts.topic);
+  const ctxTok = contextTokensFor(ctx);
+  const docTok = attachmentDocTokensFor(atts);
+  const imgTok = attachmentImageTokensFor(atts);
+  const memTok = memoryTokensFor(memRefs);
+  const extraTok = ctxTok + docTok + imgTok + memTok;
+  const calls = planCalls(members, mode, rebutCount);
+  const byModel = new Map();
+  calls.forEach(c => {
+    const mid = resolveModel(c.m, freeTier);
+    const info = modelInfo(mid);
+    if (!info) return;
+    const ctxMsgs = c.ctxMsgs != null ? c.ctxMsgs : null;
+    const t = tokensForCall(c.kind, c.prior, { ctxMsgs, compress, depth, ctxTok: extraTok, topicTok });
+    let r = byModel.get(mid);
+    if (!r) r = { modelId: mid, modelName: info.name, provider: info.provider, window: contextWindowFor(mid), inTok: 0, convoTok: 0, members: [], memberIds: [], peakKind: null };
+    if (r.memberIds.indexOf(c.m.id) < 0) { r.memberIds.push(c.m.id); r.members.push(c.m.name); }
+    if (t.inTok >= r.inTok) {
+      r.inTok = t.inTok;
+      r.peakKind = c.kind;
+      const baseTok = (c.kind === 'pm' ? D.pmBaseInTok : D.baseInTok) + topicTok + extraTok;
+      r.convoTok = Math.max(0, t.inTok - baseTok);
+    }
+    byModel.set(mid, r);
+  });
+  const models = Array.from(byModel.values()).map(r => {
+    r.pct = contextUsagePercent(r.inTok, r.window);
+    r.band = contextUsageBand(r.pct);
+    r.baseTok = (r.peakKind === 'pm' ? D.pmBaseInTok : D.baseInTok) + topicTok;
+    return r;
+  }).sort((a, b) => (b.pct - a.pct) || (b.inTok - a.inTok));
+  const peak = models[0] || null;
+  // '최대 호출 예상 입력 토큰'은 모델 창 비율이 아니라 가장 큰 단일 호출 inTok 기준
+  let maxInModel = null;
+  models.forEach(m => { if (!maxInModel || m.inTok > maxInModel.inTok) maxInModel = m; });
+  const breakdown = {
+    prompt: maxInModel ? maxInModel.baseTok : (D.baseInTok + topicTok),
+    context: ctxTok,
+    docs: docTok,
+    images: imgTok,
+    memory: memTok,
+    convo: maxInModel ? maxInModel.convoTok : 0,
+    total: maxInModel ? maxInModel.inTok : 0,
+  };
+  const maxPct = peak ? peak.pct : 0;
+  const ragDocs = atts.filter(a => a && a.rag && Number(a.rag.total) > 0 && (Number(a.rag.selectedCount) || 0) > 0);
+  return {
+    breakdown, models, peak, maxInModel, maxPct, band: contextUsageBand(maxPct),
+    ragActive: ragDocs.length > 0,
+    ragDocs: ragDocs.length,
+    ragExcerptChars: ragDocs.reduce((s, a) => s + (Number(a.chars) || 0), 0),
+    ragOrigChars: ragDocs.reduce((s, a) => s + (Number(a.fullChars) || 0), 0),
+    window: peak ? peak.window : CONTEXT_WINDOW_DEFAULT,
+    depth, topicTok,
+  };
+}
+function contextUsageNoteHtml(sum) {
+  if (!sum || !sum.peak) return '<div class="cu-note">켜져 있는 팀원이 없어 컨텍스트 사용량을 계산할 수 없어요.</div>';
+  const pct = fmtContextPct(sum.maxPct);
+  const ragTxt = sum.ragActive
+    ? ` · <b>긴 문서 핵심 구절 선별 활성</b>(원문 ${fmtNum(sum.ragOrigChars)}자 → 핵심 구절 ${fmtNum(sum.ragExcerptChars)}자 주입)`
+    : '';
+  if (sum.band === 'danger') {
+    return `<div class="cu-note danger">🔴 경고 · 최대 ${pct} — 컨텍스트 창의 ${CONTEXT_DANGER_PCT}% 이상이에요. <b>첨부·기억을 줄여 보세요.</b>${ragTxt}</div>`;
+  }
+  if (sum.band === 'warn') {
+    return `<div class="cu-note warn">🟡 주의 · 최대 ${pct} — 컨텍스트 창의 ${CONTEXT_WARN_PCT}% 이상이에요. 첨부·기억을 줄이거나 긴 문서 핵심 구절 선별을 활용하세요.${ragTxt}</div>`;
+  }
+  return `<div class="cu-note ok">🟢 여유 · 최대 ${pct} — 컨텍스트 창 대비 충분한 공간이 있어요${ragTxt}</div>`;
+}
+function contextUsageHtml(sum) {
+  if (!sum) return '';
+  const b = sum.breakdown;
+  const tile = (ico, label, val, extra) => `<span class="cu-part${val ? '' : ' is-zero'}" title="${escapeHtml(label + ' ' + fmtNum(val) + ' tok' + (extra || ''))}"><span class="cu-ico">${ico}</span>${escapeHtml(label)} <b>${fmtNum(val)}</b></span>`;
+  const parts = [
+    tile('📝', '프롬프트·주제', b.prompt),
+    tile('🧷', '맥락', b.context),
+    tile('📎', '첨부 문서', b.docs),
+    tile('🖼', '이미지', b.images),
+    tile('🧠', '이전 기억', b.memory),
+    tile('💬', '대화 누적', b.convo),
+  ].join('');
+  const bars = (sum.models || []).map(m => {
+    const w = Math.max(0, Math.min(100, m.pct));
+    return `<div class="cu-model is-${m.band}">
+      <div class="cu-model-head">
+        <span class="cu-who">${escapeHtml(m.members.join(' · '))}</span>
+        <span class="cu-mname">${escapeHtml(m.modelName)}</span>
+        <span class="cu-pct">${fmtContextPct(m.pct)}</span>
+      </div>
+      <div class="cu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(m.pct))}" aria-label="${escapeHtml(m.modelName)} 컨텍스트 사용률 ${fmtContextPct(m.pct)}"><span class="cu-fill" style="width:${w.toFixed(1)}%"></span></div>
+      <div class="cu-num">${fmtNum(m.inTok)} / ${fmtNum(m.window)} tok · 대화 누적 ${fmtNum(m.convoTok)} tok</div>
+    </div>`;
+  }).join('');
+  return `<div class="cu-head"><b>📏 모델별 컨텍스트 사용량</b> <span class="cu-sub">최대 호출 예상 입력 ${fmtNum(b.total)} tok · 추정</span></div>
+    <div class="cu-parts">${parts}</div>
+    <div class="cu-models">${bars}</div>
+    ${contextUsageNoteHtml(sum)}`;
+}
+function renderContextUsage(enabled) {
+  if (!el.contextUsage) return null;
+  const list = enabled || state.members.filter(m => m.enabled);
+  if (!list.length) { el.contextUsage.innerHTML = contextUsageNoteHtml(null); return null; }
+  const sum = contextUsageSummary(list, state.mode, {});
+  el.contextUsage.innerHTML = contextUsageHtml(sum);
+  el.contextUsage.className = 'ctx-meter has-' + sum.band + (sum.ragActive ? ' has-rag' : '');
+  el.contextUsage.title = `모델별 컨텍스트 창 기준(보수적 추정: OpenAI 400K · Claude 200K · Gemini 1M · 그 외/미지정 128K). 막대 색: 여유(초록) → 주의 ${CONTEXT_WARN_PCT}%↑ 노랑 → 경고 ${CONTEXT_DANGER_PCT}%↑ 빨강. 입력 구성 = 프롬프트·주제 + 맥락 + 첨부 문서/이미지 + 이전 결정 기억 + 예상 대화 누적(현재 깊이 모드·요약 압축·반박 횟수 기준).`;
+  return sum;
 }
 
 /* ---------------- 타임라인 렌더 ---------------- */
@@ -5175,7 +5708,8 @@ function buildMarkdownFromData(d) {
         meta.push('이미지 — 모델에 직접 첨부');
       } else {
         if (a.pages) meta.push(`${a.pages}쪽`);
-        meta.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
+        if (a.rag && Number(a.rag.total) > 0) meta.push(`${fmtNum(a.chars || 0)}자 (🔎 핵심 ${a.rag.selectedCount || 0}/${a.rag.total}구절 선별 · 원문 ${fmtNum(a.fullChars || 0)}자)`);
+        else meta.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (앞부분만 · 원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
         if (a.scanned) meta.push('텍스트 없는 스캔 PDF 의심');
         if (a.size) meta.push(`원본 ${fmtBytes(a.size)}`);
       }
@@ -5455,17 +5989,19 @@ function computePlan(members, mode, opts = {}) {
   const memRefs = opts.memoryRefs !== undefined ? opts.memoryRefs : ((state.run && Array.isArray(state.run.memoryRefs)) ? state.run.memoryRefs : activeMemoryRefs());
   const memTok = opts.memoryTok != null ? Number(opts.memoryTok) || 0 : memoryTokensFor(memRefs);
   const ctxTok = opts.ctxTok != null ? opts.ctxTok : (contextTokensFor(opts.context || state.context) + attachmentTokensFor(opts.attachments || state.attachments || []) + memTok);
+  const topicTok = opts.topicTok != null ? Number(opts.topicTok) || 0 : topicTokensFor(opts.topic);
   const calls = planCalls(members, mode, rebutCount);
   const rows = new Map();
-  let inTok = 0, outTok = 0, usd = 0, fullIn = 0, fullUsd = 0, compIn = 0, compUsd = 0;
+  let inTok = 0, outTok = 0, usd = 0, fullIn = 0, fullUsd = 0, compIn = 0, compUsd = 0, peakInTok = 0;
   calls.forEach(c => {
     const mid = resolveModel(c.m, freeTier);
     const info = modelInfo(mid);
     if (!info) return;
     const ctx = c.ctxMsgs != null ? c.ctxMsgs : null;
-    const tFull = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: false, depth, ctxTok });
-    const tComp = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: true, depth, ctxTok });
+    const tFull = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: false, depth, ctxTok, topicTok });
+    const tComp = tokensForCall(c.kind, c.prior, { ctxMsgs: ctx, compress: true, depth, ctxTok, topicTok });
     const t = compress ? tComp : tFull;
+    if (t.inTok > peakInTok) peakInTok = t.inTok;
     const u = costUsdFor(mid, t.inTok, t.outTok, freeTier);
     const uFull = costUsdFor(mid, tFull.inTok, tFull.outTok, freeTier);
     const uComp = costUsdFor(mid, tComp.inTok, tComp.outTok, freeTier);
@@ -5477,7 +6013,7 @@ function computePlan(members, mode, opts = {}) {
     compIn += tComp.inTok; compUsd += uComp;
   });
   return {
-    rebutCount, compress, freeTier, depth, ctxTok, calls: calls.length, rows, inTok, outTok, usd,
+    rebutCount, compress, freeTier, depth, ctxTok, topicTok, peakInTok, calls: calls.length, rows, inTok, outTok, usd,
     full: { inTok: fullIn, outTok, usd: fullUsd }, comp: { inTok: compIn, outTok, usd: compUsd },
   };
 }
@@ -5699,7 +6235,11 @@ function syncLensUI() {
 function syncEstimate() {
   if (!el.estimateRow) return;
   const enabled = state.members.filter(m => m.enabled);
-  if (!enabled.length) { el.estimateRow.textContent = '📊 켜져 있는 팀원이 없어 예상 비용을 계산할 수 없어요.'; return; }
+  if (!enabled.length) {
+    el.estimateRow.textContent = '📊 켜져 있는 팀원이 없어 예상 비용을 계산할 수 없어요.';
+    renderContextUsage(enabled);
+    return;
+  }
   const D = depthMode(state.depth);
   const r = computePlan(enabled, state.mode, { rebutCount: state.rebutCount, compress: state.summaryCompress });
   const label = state.mode === 'debate3' ? ` · 반박 ${state.rebutCount}회` : '';
@@ -5708,17 +6248,20 @@ function syncEstimate() {
   const attList = state.attachments || [];
   const attN = attachmentCountFor(attList);
   const attTok = attachmentTokensFor(attList);
+  const ragDocs = attList.filter(a => a && a.rag && Number(a.rag.total) > 0 && (Number(a.rag.selectedCount) || 0) > 0).length;
   const memList = activeMemoryRefs();
   const memTok = memoryTokensFor(memList);
-  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(ctxTokOnly)} tok` : ''}${attN ? ` · 📎 첨부 ${attN}개 +${fmtNum(attTok)} tok` : ''}${memList.length ? ` · 🧠 이전 결정 ${memList.length}건 +${fmtNum(memTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
-  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락·첨부 파일·참조한 이전 결정 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락 + 첨부(문서 글자 수 ≈1.7자/토큰 · 이미지 1장 약 1,000토큰, 모델·해상도에 따라 약 250~1,600토큰) + 🧠 이전 결정 기억(발췌 글자 수 ≈1.7자/토큰, 건당 최대 1,000자·합계 3,000자). 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
+  el.estimateRow.innerHTML = `<span class="est-ico" aria-hidden="true">📊</span> 예상 <b>호출 ${r.calls}회</b> · 입력 <b>${fmtNum(r.inTok)} tok</b> · 출력 <b>~${fmtNum(r.outTok)} tok</b> · 1회 ≈ <b>${fmtKrwWon(r.usd * USD_KRW)}</b> <span class="est-sub">(${D.icon} ${D.name} · ${state.summaryCompress ? '요약 압축 ON' : '전문 전달'}${label}${ctxN ? ` · 🧷 맥락 ${ctxN}항목 +${fmtNum(ctxTokOnly)} tok` : ''}${attN ? ` · 📎 첨부 ${attN}개 +${fmtNum(attTok)} tok${ragDocs ? ` (🔎 긴 문서 ${ragDocs}개 핵심 구절 선별)` : ''}` : ''}${memList.length ? ` · 🧠 이전 결정 ${memList.length}건 +${fmtNum(memTok)} tok` : ''} · 🌐 웹검색 ${state.webSearch ? 'ON' : 'OFF'} · Gemini 무료 티어 ${state.geminiFreeTier ? 'ON' : 'OFF'})</span>`;
+  el.estimateRow.title = '현재 켜진 팀원·모델·반박 횟수·깊이 모드·요약 압축·입력된 맥락·첨부 파일·참조한 이전 결정 기준 예상치예요. 입력 = 기본 지시문(팀원 700·PM 1,100) + 주제 + 이전 발언(전문 850토큰/건, 깊게 기준) + 맥락 + 첨부(문서 글자 수 ≈1.7자/토큰 · 긴 문서는 🔎 핵심 구절 선별분 · 이미지 1장 약 1,000토큰, 모델·해상도에 따라 약 250~1,600토큰) + 🧠 이전 결정 기억(발췌 글자 수 ≈1.7자/토큰, 건당 최대 1,000자·합계 3,000자). 출력 = 깊게 팀원 900·PM 1,900토큰(추정). 모델별 컨텍스트 창 대비 사용률은 아래 📏 모델별 컨텍스트 사용량 배너에 표시해요. 🧮 비용 계산기에서 깊게/빠르게·압축·반박 횟수 비교를 볼 수 있어요.';
+  renderContextUsage(enabled);
 }
 /* ---------------- 이벤트 연결 ---------------- */
 function bindEvents() {
   // 주제
   el.topicInput.addEventListener('input', () => {
-    // 🧠 주제가 바뀌면 이전 결정 자동 추천을 다시 계산
+    // 🧠 주제가 바뀌면 이전 결정 자동 추천을 다시 계산 · 🔎 긴 문서 선별 구절도 다시 계산
     refreshMemoryAuto();
+    refreshAttachmentSelection();
   });
   el.exampleChips.addEventListener('click', e => {
     const btn = e.target.closest('.chip-btn');
@@ -5726,6 +6269,7 @@ function bindEvents() {
     el.topicInput.value = btn.dataset.topic || '';
     el.topicInput.focus();
     refreshMemoryAuto();
+    refreshAttachmentSelection();
   });
 
   // 🧠 이전 결정 참조 (v0.7) — 토글 · 칩 × 제외 · 직접 선택 모달
@@ -5826,6 +6370,7 @@ function bindEvents() {
       debounceSave();
       updateCtxBadge();
       refreshMemoryAuto();
+      refreshAttachmentSelection();
       syncEstimate();
     });
   });
@@ -6162,7 +6707,10 @@ window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList,
   depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI,
   parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown,
   handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData,
-  recommendMeetings, activeMemoryRefs, refreshMemoryAuto, renderMemoryUI, memoryBlockFor, memoryBlock, runMemoryRefs, memoryOutcomeOf, memoryRefsForRecord, memoryTokensFor, conclusionMemoryHtml, startNewFromDecision, openMemoryPicker, renderMemoryPickerList, toggleMemoryPick, applyMemoryPick, removeMemoryRef, setMemoryEnabled: (v) => { state.memoryEnabled = !!v; saveState(); refreshMemoryAuto(); syncEstimate(); } };
+  recommendMeetings, activeMemoryRefs, refreshMemoryAuto, renderMemoryUI, memoryBlockFor, memoryBlock, runMemoryRefs, memoryOutcomeOf, memoryRefsForRecord, memoryTokensFor, conclusionMemoryHtml, startNewFromDecision, openMemoryPicker, renderMemoryPickerList, toggleMemoryPick, applyMemoryPick, removeMemoryRef, setMemoryEnabled: (v) => { state.memoryEnabled = !!v; saveState(); refreshMemoryAuto(); syncEstimate(); },
+  chunkDocumentText, ragTokenCounts, ragIndexChunks, ragScoreChunks, ragChunkLabel, selectRagChunks, ragQueryText, refreshAttachmentSelection, ragPreviewText, ensureRagChunks, ragClipAtBoundary,
+  attachmentDocTokensFor, attachmentImageTokensFor, topicTokensFor, contextWindowFor, contextUsagePercent, contextUsageBand, fmtContextPct, contextUsageSummary, contextUsageHtml, contextUsageNoteHtml, renderContextUsage, CONTEXT_WINDOWS, CONTEXT_WINDOW_DEFAULT };
+
 
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
