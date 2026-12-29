@@ -5788,7 +5788,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.9.1-studio-ui';
+  const APP_VERSION = '0.9.2-studio-ui';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6802,7 +6802,7 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.9.1-studio-ui',
+    version: '0.9.2-studio-ui',
     STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile, syncMobileTabs,
     selectCut, updateTlToolbar, jumpCut, toggleSafeZoneQuick, tlToolAction, setSelectedCutTransition, openModalEl, closeModalEl,
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
