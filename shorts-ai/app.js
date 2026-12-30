@@ -5435,7 +5435,9 @@
     }
     if (media && media.kind === 'video' && media.el && !media.el.paused) {
       const target = cut.inTime + local;
-      if (Math.abs(media.el.currentTime - target) > 0.25 && target < media.duration - 0.05) { try { media.el.currentTime = target; } catch (e) { } }
+      // v0.10.1 — 느린 디코드 환경에서 보정 seek가 매 프레임(30fps) 반복되면 readyState가 계속 1('영상 준비 중…')로 떨어져 업로드 영상이 내보내기에 안 그려진다 → 준비된 상태에서만 보정
+      const ready = (media.el.readyState == null) || media.el.readyState >= 2;
+      if (ready && !media.el.seeking && Math.abs(media.el.currentTime - target) > 0.25 && target < media.duration - 0.05) { try { media.el.currentTime = target; } catch (e) { } }
     }
   }
   // ============================================================
@@ -7357,6 +7359,6 @@
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
     updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts,
     // v0.10.1 — 업로드 → 타임라인 즉시 배치 (테스트용 노출)
-    addFiles, appendUploadCuts, uploadCutDuration, updateEmptyHint
+    addFiles, appendUploadCuts, uploadCutDuration, updateEmptyHint, exportStepVideos
   };
 })();
