@@ -678,6 +678,8 @@ async function historyInit() {
   await historyReload();
   history.ready = true;
   renderHistoryBadge();
+  // v0.9 — 보관함 로드가 끝난 뒤 드라이브 미동기화 카운트·상단 배지 갱신
+  if (typeof updateDriveStatusUI === 'function') updateDriveStatusUI();
 }
 async function historyReload() {
   let list = [];
@@ -2467,6 +2469,7 @@ async function deleteRecordWithConfirm(id) {
   if (!ok) return;
   await historyRemove(id);
   if (state.activeRecordId === id) state.activeRecordId = null;
+  if (typeof updateDriveStatusUI === 'function') updateDriveStatusUI();
   renderHistoryList();
   toast('🗑 회의 기록을 삭제했어요');
 }
@@ -2597,6 +2600,7 @@ async function restoreHistoryJson(file) {
   await historyReload();
   renderHistoryBadge();
   renderHistoryList();
+  if (typeof updateDriveStatusUI === 'function') updateDriveStatusUI();
   toast(`⬆ JSON 복원 완료 — 추가 ${added}건 · 중복 id 병합 ${merged}건${skipped ? ` · 건너뜀 ${skipped}건` : ''}`, 3800);
 }
 
