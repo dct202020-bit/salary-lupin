@@ -1575,12 +1575,14 @@
     if (newCuts.length) {
       const firstIdx = state.cuts.length - newCuts.length;
       if (state.viewMode !== 'cuts') setViewMode('cuts', true);
-      state.time = cutStart(firstIdx); state.lastCutKey = null; state._storySig = null;
+      state.lastCutKey = null; state._storySig = null;
       renderCuts();
       updateTimeline();
       selectCut(firstIdx, { scroll: true });
-      render();
-      updateTransport();
+      // 앞 컷과의 진입 전환 구간을 지나 새 컷이 온전히 보이는 시점에 플레이헤드를 둔다(첫 컷이면 0)
+      const trIn = resolveTransition(firstIdx);
+      const off = (firstIdx > 0 && trIn.type !== 'cut' && trIn.dur > 0) ? Math.min(trIn.dur + 0.05, Math.max(0, state.cuts[firstIdx].duration - 0.05)) : 0;
+      seekTo(cutStart(firstIdx) + off);
     } else if (relinked) {
       // 원본 다시 연결 직후에도 프리뷰·타임라인 썸네일을 바로 갱신
       renderCuts(); updateTimeline(); render(); updateTransport();
