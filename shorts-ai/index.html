@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261229g">
+<link rel="stylesheet" href="styles.css?v=20261230a">
 </head>
 <body class="cf-studio">
 
@@ -43,7 +43,7 @@
       <option value="reels">Reels 안전</option>
       <option value="tiktok">TikTok 안전</option>
     </select>
-    <button id="exportBtn" class="hbtn primary" type="button" title="WebM 영상 내보내기">⬇ 내보내기</button>
+    <button id="exportBtn" class="hbtn primary" type="button" title="영상 내보내기 (MP4 · WebM)">⬇ 내보내기</button>
   </div>
 </header>
 
@@ -572,10 +572,18 @@
 <div id="exportModal" class="modal" hidden>
   <div class="modal-card export-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
     <div class="modal-head">
-      <h2 id="exportTitle">⬇ 영상 내보내기 (WebM)</h2>
+      <h2 id="exportTitle">⬇ 영상 내보내기 (MP4 · H.264/AAC)</h2>
       <button id="exportClose" class="icon-btn" type="button" aria-label="닫기">✕</button>
     </div>
-    <p class="sub">브라우저 실시간 녹화로 9:16 WebM 파일을 만듭니다. 합성 BGM이 함께 담기며, 브라우저 TTS 음성은 녹음에 담기지 않을 수 있어요.</p>
+    <p class="sub" id="exportDesc">브라우저 안에서 H.264/AAC MP4로 인코딩해 바로 저장합니다. 서버 업로드 없이 0원, 기기·플랫폼 호환성이 가장 좋아요.</p>
+    <div id="exportFmtBadge" class="exp-fmt-badge probe" role="status" aria-live="polite">⏳ 이 브라우저의 MP4 인코딩 지원 확인 중…</div>
+    <div class="ctrl exp-ctrl">
+      <label for="exportFormat">포맷</label>
+      <select id="exportFormat" class="export-quality" aria-label="내보내기 포맷" title="내보내기 포맷">
+        <option value="mp4" selected>MP4 (H.264/AAC · 호환성 추천)</option>
+        <option value="webm">WebM (빠른 호환 폴백)</option>
+      </select>
+    </div>
     <div class="ctrl exp-ctrl">
       <label for="exportQuality">화질</label>
       <select id="exportQuality" class="export-quality" aria-label="내보내기 화질" title="내보내기 화질">
@@ -585,7 +593,7 @@
     </div>
     <details class="more-info">
       <summary>내보내기 안내</summary>
-      <p class="micro">내보내기는 브라우저 실시간 녹화(WebM)이며 <b>합성 BGM</b>이 함께 담깁니다. 안전 영역 가이드는 미리보기 전용이라 내보내기 파일에 포함되지 않습니다. 저사양 기기에서는 녹화 프레임이 낮아질 수 있으니 720p를 선택해 보세요. 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
+      <p class="micro">MP4는 브라우저 내장 <b>WebCodecs(H.264 + AAC)</b> 인코더로 프레임을 직접 만들어 용량이 작고 카카오톡·인스타·틱톡·아이폰에서 잘 열립니다. <b>합성 BGM·영상 원본 소리</b>가 함께 담기고, 안전 영역 가이드는 미리보기 전용이라 파일에 포함되지 않습니다. 브라우저가 MP4 인코딩을 지원하지 않거나 인코딩에 실패하면 <b>WebM 실시간 녹화로 자동 전환</b>합니다. 브라우저 TTS 음성은 WebM·MP4 모두에 담기지 않습니다. 정식 버전은 서버에서 TTS·BGM·자막을 합쳐 MP4로 출력합니다.</p>
     </details>
     <div class="modal-actions">
       <button id="exportModalCancel" class="btn ghost sm" type="button">취소</button>
@@ -630,10 +638,10 @@
 <div id="exportOverlay" class="overlay" hidden>
   <div class="overlay-card" role="dialog" aria-modal="true" aria-label="영상 내보내기 진행">
     <div class="rec-dot"></div>
-    <h3>영상 내보내기 중…</h3>
+    <h3 id="exportOverlayTitle">영상 내보내기 중…</h3>
     <div class="bar"><div id="exportBar"></div></div>
     <div class="pct"><span id="exportPct">0%</span> · <span id="exportTimeNote">실시간 렌더링</span></div>
-    <p class="micro">실시간 녹화라서 영상 길이만큼 걸립니다. 이 창을 닫지 마세요.<br>합성 BGM은 함께 녹음되지만, 브라우저 TTS 음성은 포함되지 않을 수 있습니다.</p>
+    <p class="micro">영상 길이만큼 걸립니다(실시간 캡처 + 인코딩). 이 창을 닫지 마세요.<br>합성 BGM·영상 원본 소리는 함께 담기지만, 브라우저 TTS 음성은 포함되지 않습니다.</p>
     <button id="exportCancelBtn" class="btn ghost sm" type="button">취소</button>
   </div>
 </div>
@@ -655,6 +663,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261229g"></script>
+<script src="app.js?v=20261230a"></script>
 </body>
 </html>

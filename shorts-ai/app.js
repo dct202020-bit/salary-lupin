@@ -5372,7 +5372,155 @@
       if (Math.abs(media.el.currentTime - target) > 0.25 && target < media.duration - 0.05) { try { media.el.currentTime = target; } catch (e) { } }
     }
   }
+  // ============================================================
+  //  v0.10.0 Export — 포맷 선택(MP4 H.264/AAC · WebM) · 지원 탐지 · 자동 폴백
+  //  MP4: WebCodecs VideoEncoder/AudioEncoder + mp4-muxer (버전 고정 CDN, 0원)
+  //  WebM: 기존 canvas.captureStream + MediaRecorder 실시간 녹화 (폴백)
+  // ============================================================
+  const MP4_MUXER_URLS = [
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js',
+    'https://unpkg.com/mp4-muxer@5.2.2/build/mp4-muxer.js'
+  ];
+  // 지원 프로파일 자동 탐지: High@4.0 → Main@4.0 → Baseline@3.1 → High@5.0 → Main@5.0
+  const MP4_VIDEO_CANDS = ['avc1.640028', 'avc1.4d0028', 'avc1.42001f', 'avc1.640032', 'avc1.4d0032'];
+  const MP4_AUDIO_CODEC = 'mp4a.40.2';
+  const MP4_FPS = 30;
+  const MP4_KEYFRAME_EVERY = 60; // 2초 키프레임 (숏폼 업로드 권장)
+  function mp4VideoBitrate(qh) { return qh >= 1080 ? 8000000 : 5000000; }
+  function mp4VideoConfig(codec, qw, qh2, qh) {
+    return { codec: codec, width: qw, height: qh2, bitrate: mp4VideoBitrate(qh || qw), framerate: MP4_FPS, avc: { format: 'avc' }, latencyMode: 'quality' };
+  }
+  function mp4AudioConfig(sampleRate) { return { codec: MP4_AUDIO_CODEC, sampleRate: sampleRate || 48000, numberOfChannels: 2, bitrate: 128000 }; }
+  let exportSupport = { probed: false, mp4: false, videoCodec: '', audio: false, reason: '' };
+  let exportProbePromise = null;
+
+  // probe: 720p 기준 VideoEncoder H.264 + AudioEncoder AAC 지원 여부 (주입 가능)
+  async function detectMp4Support(isSupportedVideo, isSupportedAudio) {
+    const res = { mp4: false, videoCodec: '', audio: false, reason: '' };
+    const vsup = isSupportedVideo || ((typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' && VideoEncoder.isConfigSupported) ? (cfg) => VideoEncoder.isConfigSupported(cfg) : null);
+    if (!vsup) { res.reason = 'WebCodecs 미지원'; return res; }
+    let codec = '';
+    for (let i = 0; i < MP4_VIDEO_CANDS.length; i++) {
+      try { const r = await vsup(mp4VideoConfig(MP4_VIDEO_CANDS[i], 720, 1280, 720)); if (r && r.supported) { codec = MP4_VIDEO_CANDS[i]; break; } } catch (e) { }
+    }
+    if (!codec) { res.reason = 'H.264 인코더 미지원'; return res; }
+    res.videoCodec = codec; res.mp4 = true;
+    const asup = isSupportedAudio || ((typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined' && AudioEncoder.isConfigSupported) ? (cfg) => AudioEncoder.isConfigSupported(cfg) : null);
+    if (asup) {
+      try { const ar = await asup(mp4AudioConfig(48000)); res.audio = !!(ar && ar.supported); } catch (e) { res.audio = false; }
+    }
+    return res;
+  }
+  function probeExportSupport(force) {
+    if (exportSupport.probed && !force) return Promise.resolve(exportSupport);
+    if (exportProbePromise) return exportProbePromise;
+    exportProbePromise = detectMp4Support().then((r) => {
+      exportSupport = Object.assign({ probed: true, reason: '' }, r);
+      exportProbePromise = null;
+      updateExportFormatUI();
+      return exportSupport;
+    }).catch(() => {
+      exportSupport = { probed: true, mp4: false, videoCodec: '', audio: false, reason: '지원 확인 실패' };
+      exportProbePromise = null;
+      updateExportFormatUI();
+      return exportSupport;
+    });
+    return exportProbePromise;
+  }
+  function exportFormatBadgeInfo(sup) {
+    sup = sup || exportSupport;
+    if (!sup.probed) return { cls: 'probe', mp4: true, text: '⏳ 이 브라우저의 MP4 인코딩 지원 확인 중…' };
+    if (!sup.mp4) return { cls: 'warn', mp4: false, text: '⚠ 이 브라우저는 MP4 미지원 → WebM 자동 전환' };
+    if (!sup.audio) return { cls: 'warn', mp4: true, text: '✅ MP4 지원 (' + (sup.videoCodec || 'H.264') + ') · AAC 오디오 미지원 → 무음 MP4로 내보내요' };
+    return { cls: 'ok', mp4: true, text: '✅ MP4 지원 · ' + (sup.videoCodec || 'H.264') + ' / AAC' };
+  }
+  function updateExportFormatUI() {
+    const info = exportFormatBadgeInfo(exportSupport);
+    const sel = $('#exportFormat');
+    if (sel) {
+      const opts = sel.options || [];
+      for (let i = 0; i < opts.length; i++) { if (opts[i] && opts[i].value === 'mp4') opts[i].disabled = !info.mp4; }
+      if (!info.mp4) sel.value = 'webm';
+      else if (sel.value !== 'webm' && sel.value !== 'mp4') sel.value = 'mp4';
+    }
+    const fmt = (sel && sel.value === 'webm') ? 'webm' : 'mp4';
+    const badge = $('#exportFmtBadge');
+    if (badge) { badge.textContent = info.text; badge.className = 'exp-fmt-badge ' + info.cls; }
+    const title = $('#exportTitle');
+    if (title) title.textContent = fmt === 'mp4' && info.mp4 ? '⬇ 영상 내보내기 (MP4 · H.264/AAC)' : '⬇ 영상 내보내기 (WebM)';
+    const desc = $('#exportDesc');
+    if (desc) desc.textContent = (fmt === 'mp4' && info.mp4)
+      ? '브라우저 안에서 H.264/AAC MP4로 인코딩해 바로 저장합니다. 서버 업로드 없이 0원, 기기·플랫폼 호환성이 가장 좋아요.'
+      : '브라우저 실시간 녹화로 9:16 WebM 파일을 만듭니다. 합성 BGM이 함께 담기며, 브라우저 TTS 음성은 녹음에 담기지 않을 수 있어요.';
+    return { info: info, fmt: fmt };
+  }
+  function getExportFormatChoice() {
+    const sel = $('#exportFormat');
+    if (sel && sel.value === 'webm') return 'webm';
+    if (!exportSupport.probed) return 'mp4'; // 미탐지 상태에서도 startExportMp4가 자체 탐지 후 폴백
+    return exportSupport.mp4 ? 'mp4' : 'webm';
+  }
+
+  let mp4MuxerLib = null, mp4MuxerLoadPromise = null;
+  function loadMp4Muxer() {
+    if (mp4MuxerLib) return Promise.resolve(mp4MuxerLib);
+    if (mp4MuxerLoadPromise) return mp4MuxerLoadPromise;
+    mp4MuxerLoadPromise = new Promise((resolve, reject) => {
+      let i = 0;
+      const tryNext = () => {
+        if (i >= MP4_MUXER_URLS.length) { mp4MuxerLoadPromise = null; reject(new Error('mp4-muxer 스크립트를 불러오지 못했어요')); return; }
+        const url = MP4_MUXER_URLS[i++];
+        const s = document.createElement('script');
+        s.src = url; s.async = true;
+        let done = false;
+        const fail = () => { if (done) return; done = true; try { s.remove(); } catch (e) { } tryNext(); };
+        s.onload = () => {
+          if (done) return; done = true;
+          const lib = window.Mp4Muxer || (typeof Mp4Muxer !== 'undefined' ? Mp4Muxer : null);
+          if (lib && lib.Muxer && lib.ArrayBufferTarget) { mp4MuxerLib = lib; mp4MuxerLoadPromise = null; resolve(lib); }
+          else fail();
+        };
+        s.onerror = fail;
+        try { (document.head || document.body || document.documentElement).appendChild(s); } catch (e) { fail(); }
+      };
+      tryNext();
+    });
+    return mp4MuxerLoadPromise;
+  }
+  // 수집한 오디오 청크(PCM) → 비디오 시작 시각(loopStartUs) 이후부터 targetSamples 만큼 잘라 Float32 planar 2채널로
+  function pcmSliceFromChunks(chunks, startUs, targetSamples, sampleRate) {
+    const N = Math.max(0, targetSamples | 0);
+    const L = new Float32Array(N), R = new Float32Array(N);
+    let written = 0, skipped = 0;
+    for (let ci = 0; ci < chunks.length && written < N; ci++) {
+      const ch = chunks[ci]; const f = ch.frames || 0;
+      let from = 0;
+      if (startUs) {
+        const skip = Math.ceil((startUs - ch.ts) * sampleRate / 1e6);
+        if (skip > 0) { from = Math.min(f, skip); skipped += from; }
+      }
+      const avail = f - from;
+      const take = Math.min(avail, N - written);
+      if (take > 0) { L.set(ch.l.subarray(from, from + take), written); R.set(ch.r.subarray(from, from + take), written); written += take; }
+    }
+    return { l: L, r: R, samples: written, skippedSamples: skipped };
+  }
+  function exportPlanMp4(qh, total, frameCount) {
+    const qw = qh >= 1080 ? 1080 : 720, qh2 = Math.round(qw * 16 / 9);
+    return { qw: qw, qh2: qh2, bitrate: mp4VideoBitrate(qh), fps: MP4_FPS, expectedFrames: Math.ceil(total * MP4_FPS), remaining: Math.max(0, Math.ceil(total * MP4_FPS) - frameCount) };
+  }
+  function setExportOverlayNote(txt) { const el = $('#exportTimeNote'); if (el) el.textContent = txt; }
+
   function startExport() {
+    if (state.exporting) return;
+    if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+    const fmt = getExportFormatChoice();
+    if (fmt === 'mp4') { startExportMp4(); return; }
+    if (($('#exportFormat') || {}).value === 'mp4') toast('이 브라우저는 MP4 미지원 → WebM으로 자동 전환했어요');
+    startExportWebm();
+  }
+
+  function startExportWebm() {
     if (state.exporting) return;
     if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
     if (!('MediaRecorder' in window)) { toast('이 브라우저는 MediaRecorder를 지원하지 않아요 (Chrome·Edge 최신 버전 권장)'); return; }
@@ -5403,7 +5551,7 @@
       try { rec = new MediaRecorder(stream); } catch (e2) { toast('녹화기를 초기화하지 못했어요: ' + e2.message); Bgm.stop(); return; }
     }
     const chunks = [];
-    exportState = { rec, ec, ex, fc, fctx, stream, vStream, cancelled: false, timer: 0, chunks, frameCount: 0, wallStart: 0 };
+    exportState = { mode: 'webm', rec, ec, ex, fc, fctx, stream, vStream, cancelled: false, timer: 0, chunks, frameCount: 0, wallStart: 0 };
     if (vTrack && 'mirrorStream' in vTrack) { try { vTrack.mirrorStream(false); } catch (e) { } }
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
@@ -5419,7 +5567,7 @@
       if (cancelled) { toast('내보내기를 취소했어요'); updateTransport(); render(); return; }
       if (!chunks.length) { toast('녹화된 데이터가 없어요. 다시 시도해 주세요'); return; }
       const blob = new Blob(chunks, { type: 'video/webm' });
-      if (window.CutFlow) window.CutFlow.lastExport = { frames: frameCount, blocks: chunks.length, size: blob.size, manualFrames, quality: qh, mime };
+      if (window.CutFlow) window.CutFlow.lastExport = { format: 'webm', frames: frameCount, blocks: chunks.length, size: blob.size, manualFrames, quality: qh, mime };
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'cutflow_' + state.style + '_' + Date.now() + '.webm';
       document.body.appendChild(a); a.click(); a.remove();
@@ -5430,8 +5578,9 @@
     };
     state.exporting = true; state.lastCutKey = null;
     $('#exportOverlay').hidden = false;
+    const ot = $('#exportOverlayTitle'); if (ot) ot.textContent = 'WebM 녹화 중…';
     $('#exportPct').textContent = '0%'; $('#exportBar').style.width = '0%';
-    $('#exportTimeNote').textContent = '영상 길이 ' + total.toFixed(1) + '초 · ' + (qh === 720 ? '720×1280' : '1080×1920') + ' WebM 실시간 렌더링';
+    setExportOverlayNote('영상 길이 ' + total.toFixed(1) + '초 · ' + (qh === 720 ? '720×1280' : '1080×1920') + ' WebM 실시간 렌더링');
     pauseAllVideos();
     state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.currentTime = 0; } catch (e) { } } });
     try { rec.start(1000); } catch (e) { toast('녹화를 시작하지 못했어요: ' + e.message); state.exporting = false; exportState = null; $('#exportOverlay').hidden = true; Bgm.stop(); return; }
@@ -5461,7 +5610,251 @@
     }
     exportState.timer = setTimeout(loop, 0);
   }
-  function cancelExport() { if (exportState) { exportState.cancelled = true; clearTimeout(exportState.timer); try { exportState.rec.stop(); } catch (e) { } } }
+
+  // ---------- MP4 (WebCodecs H.264/AAC + mp4-muxer) ----------
+  async function startExportMp4() {
+    if (state.exporting) return;
+    if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+    if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+      exportSupport = Object.assign({}, exportSupport, { probed: true, mp4: false, reason: 'WebCodecs 미지원' });
+      updateExportFormatUI();
+      toast('이 브라우저는 MP4 미지원 → WebM으로 자동 전환했어요');
+      startExportWebm(); return;
+    }
+    pause();
+    CutAudio.stopAll(0.02);
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+    state.exporting = true;
+    const total = totalDuration();
+    const qSel = $('#exportQuality');
+    const qh = qSel && qSel.value === '720' ? 720 : 1080;
+    const plan = exportPlanMp4(qh, total, 0);
+    const qw = plan.qw, qh2 = plan.qh2;
+    const failToWebm = (why) => {
+      state.exporting = false;
+      const ov = $('#exportOverlay'); if (ov) ov.hidden = true;
+      try { Bgm.stop(); } catch (e) { }
+      try { CutAudio.stopAll(0.02); } catch (e) { }
+      pauseAllVideos();
+      toast('MP4 인코딩을 시작하지 못해 WebM으로 자동 전환해요' + (why ? ' (' + why + ')' : ''));
+      startExportWebm();
+    };
+    // 1) 선택 화질에서 쓸 H.264 프로파일 탐지
+    let codec = '';
+    for (let i = 0; i < MP4_VIDEO_CANDS.length; i++) {
+      try { const r = await VideoEncoder.isConfigSupported(mp4VideoConfig(MP4_VIDEO_CANDS[i], qw, qh2, qh)); if (r && r.supported) { codec = MP4_VIDEO_CANDS[i]; break; } } catch (e) { }
+    }
+    if (!codec) {
+      exportSupport = Object.assign({}, exportSupport, { probed: true, mp4: false, reason: 'H.264 인코더 미지원' });
+      updateExportFormatUI();
+      failToWebm('H.264 미지원'); return;
+    }
+    // 2) AAC 오디오 인코더 지원 확인 (미지원이면 무음 MP4)
+    let ac = null; try { ac = Bgm.ensure ? Bgm.ensure() : null; } catch (e) { ac = null; }
+    const audioRate = (ac && ac.sampleRate) || 48000;
+    const wantAudio = (state.mood !== 'off') || state.media.some((m) => m.kind === 'video' && m.el);
+    let hasAudio = false;
+    if (wantAudio && typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
+      try { const ar = await AudioEncoder.isConfigSupported(mp4AudioConfig(audioRate)); hasAudio = !!(ar && ar.supported); } catch (e) { hasAudio = false; }
+    }
+    // 3) mp4-muxer 로드 (버전 고정 CDN 2곳, 실패 시 WebM 폴백)
+    let lib = null;
+    try { lib = await loadMp4Muxer(); } catch (e) { failToWebm('muxer 로드 실패'); return; }
+    // 4) Muxer + 인코더 구성
+    const ec = document.createElement('canvas'); ec.width = qw; ec.height = qh2; const ex = ec.getContext('2d', { willReadFrequently: true });
+    const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const fctx = fc.getContext('2d', { willReadFrequently: true });
+    let muxer = null, target = null, videoEncoder = null, audioEncoder = null;
+    let encFatal = null, audioFatal = null, videoChunkCount = 0, audioChunkCount = 0;
+    try {
+      target = new lib.ArrayBufferTarget();
+      const muxOpts = { target: target, video: { codec: 'avc', width: qw, height: qh2, frameRate: MP4_FPS }, fastStart: 'in-memory' };
+      if (hasAudio) muxOpts.audio = { codec: 'aac', numberOfChannels: 2, sampleRate: audioRate };
+      muxer = new lib.Muxer(muxOpts);
+      videoEncoder = new VideoEncoder({
+        output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); videoChunkCount++; } catch (e) { encFatal = e; } },
+        error: (e) => { encFatal = e; }
+      });
+      videoEncoder.configure(mp4VideoConfig(codec, qw, qh2, qh));
+      if (hasAudio) {
+        audioEncoder = new AudioEncoder({
+          output: (chunk, meta) => { try { muxer.addAudioChunk(chunk, meta); audioChunkCount++; } catch (e) { audioFatal = e; } },
+          error: (e) => { audioFatal = e; }
+        });
+        audioEncoder.configure(mp4AudioConfig(audioRate));
+      }
+    } catch (e) {
+      try { if (videoEncoder && videoEncoder.state !== 'closed') videoEncoder.close(); } catch (e2) { }
+      try { if (audioEncoder && audioEncoder.state !== 'closed') audioEncoder.close(); } catch (e2) { }
+      failToWebm('인코더 초기화 실패'); return;
+    }
+    // 5) 오디오 PCM 수집 — 기존 WebM 경로와 같은 그래프(Bgm.start(0,true) → streamDest)를 그대로 탭
+    let aStream = null; let reader = null; let pumpDone = null;
+    const audioChunks = [];
+    try { if (hasAudio) aStream = Bgm.start(0, true); } catch (e) { aStream = null; }
+    if (hasAudio && aStream && typeof MediaStreamTrackProcessor !== 'undefined') {
+      try {
+        const tr = aStream.getAudioTracks ? aStream.getAudioTracks()[0] : null;
+        if (tr) {
+          const proc = new MediaStreamTrackProcessor({ track: tr });
+          reader = proc.readable.getReader();
+          pumpDone = (async () => {
+            try {
+              while (true) {
+                const r = await reader.read(); if (r.done) break;
+                const ad = r.value; const frames = ad.numberOfFrames; const nch = ad.numberOfChannels;
+                const l = new Float32Array(frames); const rr = new Float32Array(frames);
+                try {
+                  ad.copyTo(l, { planeIndex: 0, format: 'f32-planar' });
+                  ad.copyTo(rr, { planeIndex: Math.min(1, Math.max(0, nch - 1)), format: 'f32-planar' });
+                } catch (e) { }
+                const ts = ad.timestamp; try { ad.close(); } catch (e) { }
+                if (!exportState || exportState.cancelled) break;
+                audioChunks.push({ l: l, r: rr, ts: ts, frames: frames });
+                if (audioChunks.length > 60000) break;
+              }
+            } catch (e) { }
+          })();
+        }
+      } catch (e) { reader = null; }
+    }
+    exportState = { mode: 'mp4', ec, ex, fc, fctx, cancelled: false, timer: 0, frameCount: 0, lastPct: -1, codec: codec, qh: qh, qh2: qh2, qw: qw, hasAudio: hasAudio, muxer: muxer, target: target, videoEncoder: videoEncoder, audioEncoder: audioEncoder, reader: reader, pumpDone: pumpDone, audioChunks: audioChunks, audioRate: audioRate, loopStartUs: 0, keyFrames: 0, finishing: false };
+    state.lastCutKey = null;
+    const ov = $('#exportOverlay'); if (ov) ov.hidden = false;
+    const ot = $('#exportOverlayTitle'); if (ot) ot.textContent = 'MP4 인코딩 중…';
+    $('#exportPct').textContent = '0%'; $('#exportBar').style.width = '0%';
+    setExportOverlayNote('MP4 ' + qw + '×' + qh2 + ' · ' + codec + (hasAudio ? ' · AAC' : ' · 무음') + ' · 남은 프레임 ' + plan.expectedFrames);
+    pauseAllVideos();
+    state.media.forEach((m) => { if (m.kind === 'video' && m.el) { try { m.el.currentTime = 0; } catch (e) { } } });
+    const wallStart = performance.now();
+    exportState.wallStart = wallStart;
+    exportState.loopStartUs = wallStart * 1000;
+    const frameMs = 1000 / MP4_FPS;
+    let frameN = 0;
+    function loop() {
+      if (!exportState || exportState.mode !== 'mp4') return;
+      if (exportState.cancelled) { finishMp4Cancel(); return; }
+      if (encFatal) { finishMp4Abort('인코딩 오류', encFatal); return; }
+      const elapsed = (performance.now() - wallStart) / 1000;
+      const t = Math.min(elapsed, Math.max(0, total - 0.001));
+      exportStepVideos(t);
+      renderProject(fctx, t, { export: true });
+      if (ec.width === W) ex.drawImage(fc, 0, 0); else ex.drawImage(fc, 0, 0, ec.width, ec.height);
+      const tsUs = Math.round(exportState.frameCount * 1e6 / MP4_FPS);
+      let vf = null;
+      try {
+        vf = new VideoFrame(ec, { timestamp: tsUs, duration: Math.round(1e6 / MP4_FPS) });
+        const isKey = exportState.frameCount % MP4_KEYFRAME_EVERY === 0;
+        videoEncoder.encode(vf, { keyFrame: isKey });
+        if (isKey) exportState.keyFrames++;
+      } catch (e) { encFatal = e; } finally { if (vf) { try { vf.close(); } catch (e) { } } }
+      exportState.frameCount++;
+      const pct = Math.min(100, Math.round((elapsed / total) * 100));
+      if (pct !== exportState.lastPct) {
+        exportState.lastPct = pct;
+        $('#exportPct').textContent = pct + '%'; $('#exportBar').style.width = pct + '%';
+        const remain = Math.max(0, Math.ceil(total * MP4_FPS) - exportState.frameCount);
+        setExportOverlayNote('MP4 ' + qw + '×' + qh2 + ' · ' + codec + (hasAudio ? ' · AAC' : ' · 무음') + ' · 남은 프레임 ' + remain);
+      }
+      if (elapsed >= total) { finishMp4Encode(); return; }
+      frameN++;
+      const delay = Math.max(0, wallStart + frameN * frameMs - performance.now());
+      exportState.timer = setTimeout(loop, delay);
+    }
+    exportState.timer = setTimeout(loop, 0);
+
+    async function finishMp4Encode() {
+      const st = exportState;
+      if (!st || st.mode !== 'mp4' || st.finishing) return;
+      st.finishing = true;
+      clearTimeout(st.timer);
+      // 오디오 수집 종료
+      try { if (st.reader) await Promise.race([st.reader.cancel(), new Promise((r) => setTimeout(r, 150))]); } catch (e) { }
+      try { if (st.pumpDone) await Promise.race([st.pumpDone, new Promise((r) => setTimeout(r, 200))]); } catch (e) { }
+      try { Bgm.stop(); } catch (e) { }
+      try { CutAudio.stopAll(0.02); } catch (e) { }
+      pauseAllVideos();
+      try { if (st.reader && st.reader.releaseLock) st.reader.releaseLock(); } catch (e) { }
+      // 남은 비디오 프레임 flush
+      try { await st.videoEncoder.flush(); } catch (e) { encFatal = encFatal || e; }
+      try { if (st.videoEncoder.state !== 'closed') st.videoEncoder.close(); } catch (e) { }
+      if (exportState !== st || st.cancelled) { if (exportState === st) finishMp4Cancel(); return; }
+      if (encFatal) { finishMp4Abort('비디오 인코딩 오류', encFatal); return; }
+      // 오디오 PCM → AAC (1024프레임 블록)
+      if (st.hasAudio && st.audioEncoder) {
+        try {
+          const vidDur = st.frameCount / MP4_FPS;
+          const targetSamples = Math.max(0, Math.round(vidDur * st.audioRate));
+          const pcm = pcmSliceFromChunks(st.audioChunks, st.loopStartUs, targetSamples, st.audioRate);
+          st.audioSamples = pcm.samples; st.audioSkipped = pcm.skippedSamples;
+          const CH = 1024;
+          for (let off = 0; off < targetSamples; off += CH) {
+            const n = Math.min(CH, targetSamples - off);
+            const buf = new Float32Array(n * 2);
+            buf.set(pcm.l.subarray(off, off + n), 0); buf.set(pcm.r.subarray(off, off + n), n);
+            const ad = new AudioData({ format: 'f32-planar', sampleRate: st.audioRate, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(off / st.audioRate * 1e6), data: buf });
+            try { st.audioEncoder.encode(ad); } catch (e) { audioFatal = audioFatal || e; }
+            try { ad.close(); } catch (e) { }
+            if (off % (CH * 400) === 0) await new Promise((r) => setTimeout(r, 0));
+            if (exportState !== st || st.cancelled) { if (exportState === st) finishMp4Cancel(); return; }
+          }
+          await st.audioEncoder.flush();
+        } catch (e) { audioFatal = audioFatal || e; }
+      }
+      try { if (st.audioEncoder && st.audioEncoder.state !== 'closed') st.audioEncoder.close(); } catch (e) { }
+      if (exportState !== st || st.cancelled) { if (exportState === st) finishMp4Cancel(); return; }
+      let buf = null;
+      try { st.muxer.finalize(); buf = st.target.buffer; } catch (e) { finishMp4Abort('MP4 마무리 오류', e); return; }
+      if (!buf || !buf.byteLength) { finishMp4Abort('빈 MP4 결과', null); return; }
+      const blob = new Blob([buf], { type: 'video/mp4' });
+      const head = new Uint8Array(buf, 0, Math.min(64, buf.byteLength));
+      const magic = head.length >= 8 ? String.fromCharCode(head[4], head[5], head[6], head[7]) : '';
+      state.exporting = false;
+      const ovEl = $('#exportOverlay'); if (ovEl) ovEl.hidden = true;
+      exportState = null;
+      if (window.CutFlow) window.CutFlow.lastExport = { format: 'mp4', codec: st.codec, audio: st.hasAudio, audioChunks: audioChunkCount, audioSamples: st.audioSamples || 0, audioSkipped: st.audioSkipped || 0, frames: st.frameCount, keyFrames: st.keyFrames, videoChunks: videoChunkCount, size: blob.size, quality: st.qh, mime: 'video/mp4', magic: magic, duration: st.frameCount / MP4_FPS, audioError: audioFatal ? String((audioFatal && audioFatal.message) || audioFatal) : '' };
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = 'cutflow_' + state.style + '_' + Date.now() + '.mp4';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } }, 60000);
+      state.time = 0; state.lastCutKey = null;
+      updateTransport(); render();
+      toast('✓ MP4 내보내기 완료! ' + (blob.size / 1024 / 1024).toFixed(1) + 'MB · ' + st.frameCount + '프레임' + (st.hasAudio ? ' · AAC 오디오' : ' · 무음'));
+    }
+  }
+  function finishMp4Cancel() {
+    const st = exportState; if (!st) return;
+    exportState = null;
+    state.exporting = false;
+    try { if (st.reader) { st.reader.cancel().catch(() => { }); if (st.reader.releaseLock) st.reader.releaseLock(); } } catch (e) { }
+    try { if (st.videoEncoder && st.videoEncoder.state !== 'closed') st.videoEncoder.close(); } catch (e) { }
+    try { if (st.audioEncoder && st.audioEncoder.state !== 'closed') st.audioEncoder.close(); } catch (e) { }
+    try { Bgm.stop(); } catch (e) { }
+    try { CutAudio.stopAll(0.02); } catch (e) { }
+    pauseAllVideos();
+    const ov = $('#exportOverlay'); if (ov) ov.hidden = true;
+    toast('내보내기를 취소했어요'); updateTransport(); render();
+  }
+  function finishMp4Abort(why, err) {
+    const st = exportState; exportState = null;
+    try { if (st && st.reader) st.reader.cancel().catch(() => { }); } catch (e) { }
+    try { if (st && st.videoEncoder && st.videoEncoder.state !== 'closed') st.videoEncoder.close(); } catch (e) { }
+    try { if (st && st.audioEncoder && st.audioEncoder.state !== 'closed') st.audioEncoder.close(); } catch (e) { }
+    try { Bgm.stop(); } catch (e) { }
+    try { CutAudio.stopAll(0.02); } catch (e) { }
+    pauseAllVideos();
+    const ov = $('#exportOverlay'); if (ov) ov.hidden = true;
+    state.exporting = false;
+    if (window.CutFlow) window.CutFlow.lastExportError = String((err && err.message) || err || why || '');
+    toast('MP4 ' + why + ' → WebM으로 자동 전환해 다시 내보내요');
+    startExportWebm();
+  }
+  function cancelExport() {
+    if (!exportState) return;
+    exportState.cancelled = true;
+    clearTimeout(exportState.timer);
+    if (exportState.mode === 'mp4') { finishMp4Cancel(); return; }
+    try { exportState.rec.stop(); } catch (e) { }
+  }
 
   // ============================================================
   //  Cut list UI
@@ -5788,7 +6181,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.9.2-studio-ui';
+  const APP_VERSION = '0.10.0-mp4-export';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6424,11 +6817,14 @@
     const tlAuto = $('#tlAutoCutBtn'); if (tlAuto) tlAuto.addEventListener('click', () => runAutoCut());
     const tlTr = $('#tlTransSel'); if (tlTr) tlTr.addEventListener('change', () => setSelectedCutTransition(tlTr.value));
 
-    // v0.9 내보내기 모달 (화질 선택 → 시작)
+    // v0.9 내보내기 모달 (v0.10.0: 포맷 선택 MP4/WebM + 지원 상태 배지 → 시작)
     $('#exportBtn').addEventListener('click', () => {
       if (!state.cuts.length) { toast('내보낼 컷이 없어요. 먼저 AI 자동 컷편집을 실행해 주세요'); return; }
+      updateExportFormatUI();
+      probeExportSupport();
       openModalEl('#exportModal');
     });
+    const exFmt = $('#exportFormat'); if (exFmt) exFmt.addEventListener('change', () => { updateExportFormatUI(); });
     const exStart = $('#exportStartBtn'); if (exStart) exStart.addEventListener('click', () => { closeModalEl('#exportModal'); startExport(); });
     const exClose = $('#exportClose'); if (exClose) exClose.addEventListener('click', () => closeModalEl('#exportModal'));
     const exMCancel = $('#exportModalCancel'); if (exMCancel) exMCancel.addEventListener('click', () => closeModalEl('#exportModal'));
@@ -6802,7 +7198,10 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.9.2-studio-ui',
+    version: '0.10.0-mp4-export',
+    startExportWebm, startExportMp4, cancelExport, probeExportSupport, detectMp4Support, exportFormatBadgeInfo, updateExportFormatUI, getExportFormatChoice,
+    pcmSliceFromChunks, exportPlanMp4, mp4VideoConfig, mp4AudioConfig, mp4VideoBitrate, MP4_VIDEO_CANDS, MP4_AUDIO_CODEC, MP4_FPS, MP4_KEYFRAME_EVERY, MP4_MUXER_URLS,
+    getExportSupport: () => exportSupport, _setExportSupport: (s) => { exportSupport = Object.assign({ probed: true, mp4: false, videoCodec: '', audio: false, reason: '' }, s || {}); }, _setMp4MuxerLib: (l) => { mp4MuxerLib = l; },
     STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile, syncMobileTabs,
     selectCut, updateTlToolbar, jumpCut, toggleSafeZoneQuick, tlToolAction, setSelectedCutTransition, openModalEl, closeModalEl,
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
