@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#102a44">
+<meta name="theme-color" content="#f8f9fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <meta name="description" content="공약체크 KR — 의견이 아닌 공식 기록과 출처로 공약 이행을 추적하는 비당파 공익 공약 추적 사이트입니다. 대통령(이재명 정부 국정과제)과 전국 17개 시·도(광역단체장 민선 9기 5대 공약·기초자치단체장·제22대 지역구 국회의원 공약) · 서울 25개 자치구 · 남양주시 읍·면·동별 공약 · 구리시 공약을 공식 공개 기록 기반으로 수록했습니다. ‘진전 근거 확인 전’ 공약은 분모에서 분리해 ‘공식 확인 공약 기준’과 ‘전체 공약 대비’ 이행률을 확인율과 함께 보여 줍니다.">
 <title>공약체크 KR — 전국 17개 시·도 · 대통령 · 기초자치단체장 · 지역구 국회의원 공약 이행 추적</title>
 <link rel="canonical" href="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/">
@@ -22,656 +25,334 @@
 <meta name="twitter:description" content="전국 17개 시·도·대통령·기초자치단체장·지역구 국회의원 공약 4,400여 건을 공식 기록과 출처로 추적합니다.">
 <meta name="twitter:image" content="https://dct202020-bit.github.io/salary-lupin/pledge-tracker/og-image.png">
 <style>
-  *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
   :root{
     color-scheme: light dark;
-    --bg:#f1f3f0;
-    --bg-grad: radial-gradient(1100px 460px at 50% -160px, #ffffff 0%, rgba(255,255,255,0) 72%);
-    --surface:#ffffff;
-    --surface-2:#ecf0ec;
-    --surface-3:#f7f8f6;
-    --ink:#16202a;
-    --ink-2:#36414f;
-    --muted:#64707e;
-    --border:#dce1dd;
-    --border-strong:#c4cdc7;
-    --navy:#16395c;
-    --navy-2:#235078;
-    --navy-soft:#e7eef5;
-    --gold:#f0c14b;
-    --gold-dark:#d9a72f;
-    --shadow-sm:0 1px 2px rgba(16,24,40,.06);
-    --shadow:0 2px 4px rgba(16,24,40,.04), 0 12px 28px rgba(16,24,40,.08);
-    --radius:18px;
-    --font:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
+    --bg:#F8F9FA;
+    --surface:#FFFFFF;
+    --surface-2:#F3F4F6;
+    --surface-3:#F9FAFB;
+    --ink:#111827;
+    --ink-2:#4B5563;
+    --muted:#6B7280;
+    --border:#E5E7EB;
+    --border-strong:#D1D5DB;
+    --primary:#0F172A;
+    --primary-hover:#1E293B;
+    --on-primary:#FFFFFF;
+    --accent:#1D4ED8;
+    --accent-hover:#1E40AF;
+    --accent-soft:#EFF6FF;
+    --navy:#0F172A;
+    --navy-2:#1D4ED8;
+    --navy-soft:#F1F5F9;
+    --gold:#B45309;
+    --gold-dark:#92400E;
+    --danger:#B91C1C;
+    --success-bg:#F0FBF4;
+    --success-border:#C6EAD3;
+    --success-ink:#166534;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.04);
+    --shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 24px rgba(15,23,42,.06);
+    --radius:12px;
+    --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 
-    --done:#15803d; --done-soft:#e2f4e8;
-    --partial:#4d7c0f; --partial-soft:#edf6da;
-    --ongoing:#1d4ed8; --ongoing-soft:#e3ebfd;
-    --stalled:#b45309; --stalled-soft:#fdf0d9;
-    --notdone:#c81e1e; --notdone-soft:#fde7e7;
-    --unverified:#5b6b7f; --unverified-soft:#e9eef3;
-
-    --success-bg:#effcf3; --success-border:#86d9a4; --success-ink:#125a31;
-    --danger:#c81e1e;
+    --done:#15803D; --done-soft:#F0FBF4; --done-line:#C6EAD3;
+    --partial:#B45309; --partial-soft:#FEF6EC; --partial-line:#F0D3AC;
+    --ongoing:#1D4ED8; --ongoing-soft:#EEF4FF; --ongoing-line:#C7D8FB;
+    --stalled:#6B7280; --stalled-soft:#F3F4F6; --stalled-line:#DDE1E7;
+    --notdone:#B91C1C; --notdone-soft:#FEF2F2; --notdone-line:#F2C7C7;
+    --unverified:#9CA3AF; --unverified-soft:#F5F6F8; --unverified-line:#E3E6EB;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0f151c;
-      --bg-grad: radial-gradient(1100px 460px at 50% -160px, #18222d 0%, rgba(24,34,45,0) 72%);
-      --surface:#18212b;
-      --surface-2:#222d39;
-      --surface-3:#1c2631;
-      --ink:#eef2f6;
-      --ink-2:#c3cdd8;
-      --muted:#94a2b1;
-      --border:#2a3744;
-      --border-strong:#3a4a5b;
-      --navy:#16395c;
-      --navy-2:#7fb2e0;
-      --navy-soft:#1a2c40;
+      --bg:#0B0F17;
+      --surface:#131823;
+      --surface-2:#1A2130;
+      --surface-3:#161C28;
+      --ink:#F3F4F6;
+      --ink-2:#CBD5E1;
+      --muted:#94A3B8;
+      --border:#222938;
+      --border-strong:#334155;
+      --primary:#F3F4F6;
+      --primary-hover:#E5E7EB;
+      --on-primary:#0B0F17;
+      --accent:#7BA3FF;
+      --accent-hover:#A5C0FF;
+      --accent-soft:#17233D;
+      --navy:#F3F4F6;
+      --navy-2:#7BA3FF;
+      --navy-soft:#1A2130;
+      --gold:#FBBF24;
+      --gold-dark:#F59E0B;
+      --danger:#F87171;
+      --success-bg:#0F2A1B;
+      --success-border:#1F5137;
+      --success-ink:#86EFAC;
       --shadow-sm:0 1px 2px rgba(0,0,0,.3);
-      --shadow:0 12px 30px rgba(0,0,0,.4);
-      --done:#4ade80; --done-soft:#12301f;
-      --partial:#a3e635; --partial-soft:#26310f;
-      --ongoing:#7aa8ff; --ongoing-soft:#172544;
-      --stalled:#fbbf24; --stalled-soft:#3a2a0d;
-      --notdone:#f87171; --notdone-soft:#3b1717;
-      --unverified:#a3b3c6; --unverified-soft:#24303d;
-      --success-bg:#122e1d; --success-border:#2c6e45; --success-ink:#b9f0cd;
-      --danger:#f87171;
+      --shadow:0 8px 24px rgba(0,0,0,.35);
+
+      --done:#4ADE80; --done-soft:rgba(74,222,128,.10); --done-line:rgba(74,222,128,.28);
+      --partial:#FBBF24; --partial-soft:rgba(251,191,36,.10); --partial-line:rgba(251,191,36,.28);
+      --ongoing:#7BA3FF; --ongoing-soft:rgba(123,163,255,.10); --ongoing-line:rgba(123,163,255,.28);
+      --stalled:#9CA3AF; --stalled-soft:rgba(156,163,175,.10); --stalled-line:rgba(156,163,175,.26);
+      --notdone:#F87171; --notdone-soft:rgba(248,113,113,.10); --notdone-line:rgba(248,113,113,.28);
+      --unverified:#6B7280; --unverified-soft:rgba(107,114,128,.14); --unverified-line:rgba(107,114,128,.32);
     }
   }
-  .st-done{--st-color:var(--done);--st-soft:var(--done-soft)}
-  .st-partial{--st-color:var(--partial);--st-soft:var(--partial-soft)}
-  .st-ongoing{--st-color:var(--ongoing);--st-soft:var(--ongoing-soft)}
-  .st-stalled{--st-color:var(--stalled);--st-soft:var(--stalled-soft)}
-  .st-notdone{--st-color:var(--notdone);--st-soft:var(--notdone-soft)}
-  .st-unverified{--st-color:var(--unverified);--st-soft:var(--unverified-soft)}
+  .st-done{--st-color:var(--done);--st-soft:var(--done-soft);--st-line:var(--done-line)}
+  .st-partial{--st-color:var(--partial);--st-soft:var(--partial-soft);--st-line:var(--partial-line)}
+  .st-ongoing{--st-color:var(--ongoing);--st-soft:var(--ongoing-soft);--st-line:var(--ongoing-line)}
+  .st-stalled{--st-color:var(--stalled);--st-soft:var(--stalled-soft);--st-line:var(--stalled-line)}
+  .st-notdone{--st-color:var(--notdone);--st-soft:var(--notdone-soft);--st-line:var(--notdone-line)}
+  .st-unverified{--st-color:var(--unverified);--st-soft:var(--unverified-soft);--st-line:var(--unverified-line)}
 
   body{
     margin:0;
     font-family:var(--font);
-    background-color:var(--bg);
-    background-image:var(--bg-grad);
-    background-repeat:no-repeat;
+    background:var(--bg);
     color:var(--ink);
-    line-height:1.55;
+    font-size:14px;
+    line-height:1.6;
+    font-variant-numeric:tabular-nums;
     -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
     min-height:100vh;
+    text-rendering:optimizeLegibility;
   }
   body.modal-open{overflow:hidden}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
-  h1,h2,h3,p{margin:0}
-  :focus-visible{outline:3px solid rgba(45,125,210,.55);outline-offset:2px}
+  h1,h2,h3,h4,p{margin:0}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .wrap{width:min(100% - 36px,1180px);margin:0 auto}
-  @media (max-width:560px){.wrap{width:min(100% - 26px,1180px)}}
+  .wrap{width:min(100% - 40px,1160px);margin:0 auto}
+  @media (max-width:600px){.wrap{width:min(100% - 28px,1160px)}}
+  .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 
-  /* ---------- prototype sample banner ---------- */
-  .sample-banner{background:#fff4cf;color:#5a4500;border-bottom:1px solid #ecd27f;font-size:12.5px;padding:8px 0;line-height:1.5}
-  .banner-inner{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;text-align:center}
-  .tag-sample{background:#5a4500;color:#fff4cf;font-weight:800;font-size:11px;padding:2px 9px;border-radius:999px;white-space:nowrap}
-  @media (prefers-color-scheme: dark){
-    .sample-banner{background:#352b0c;color:#f4dea0;border-bottom-color:#5a4a16}
-    .tag-sample{background:#f0c14b;color:#2a2000}
+  /* ---------- 상단 메타 스트립 ---------- */
+  .meta-strip{background:var(--surface);border-bottom:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.4}
+  .meta-strip-inner{display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:6px 0;text-align:center;flex-wrap:wrap}
+  .meta-strip .sep{color:var(--border-strong)}
+
+  /* ---------- 헤더 (스티키 화이트 바) ---------- */
+  .site-header{position:sticky;top:0;z-index:60;background:var(--surface);border-bottom:1px solid var(--border)}
+  @supports (backdrop-filter: blur(8px)){
+    .site-header{background:color-mix(in srgb, var(--surface) 88%, transparent);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
+  }
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;min-height:60px;flex-wrap:wrap;padding:8px 0}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--ink)}
+  .brand-mark{flex:none;width:30px;height:30px;border-radius:8px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center}
+  .brand-mark svg{width:18px;height:18px}
+  .brand-name{font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
+  .brand-kr{color:var(--accent);font-weight:800;margin-left:2px}
+  .header-nav{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+  .nav-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;color:var(--ink-2);font-size:13px;font-weight:600;padding:7px 11px;border-radius:8px;line-height:1.3;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  .nav-btn:hover{background:var(--surface-2);color:var(--ink)}
+  .nav-btn.btn-local-auth{border-color:var(--border-strong);background:var(--surface);color:var(--ink);font-weight:650}
+  .nav-btn.btn-local-auth:hover{border-color:var(--primary);background:var(--surface-2)}
+  .nav-btn.btn-local-auth.is-verified{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .nav-btn.btn-local-auth.is-verified::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+  .nav-btn.btn-report-top{color:var(--ink-2)}
+  @media (max-width:720px){
+    .header-row{gap:4px 12px;padding:8px 0 8px}
+    .header-nav{width:100%;justify-content:flex-start;gap:0;margin-left:-8px}
+    .nav-btn{padding:6px 8px;font-size:12.5px}
+    .nav-btn.btn-local-auth{padding:6px 10px}
   }
 
+  /* ---------- 버튼 ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font-weight:600;font-size:13px;padding:0 13px;min-height:36px;border-radius:8px;line-height:1.3;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+  @media (max-width:600px){.btn{min-height:36px;padding:0 11px;font-size:12.5px}}
+  .btn:hover{background:var(--surface-2);border-color:var(--border-strong);color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:var(--on-primary)}
+  .btn-capture{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .btn-capture:hover{background:var(--primary-hover);border-color:var(--primary-hover);color:var(--on-primary)}
+  .btn-reset{background:var(--surface);color:var(--ink-2)}
+  .btn-block{width:100%;min-height:42px;font-size:14px}
+  .link-btn{background:none;border:0;padding:2px 0;font-size:12px;font-weight:600;color:var(--accent);text-decoration:none;cursor:pointer;line-height:1.5}
+  .link-btn:hover{text-decoration:underline;text-underline-offset:3px}
 
-  .filter-group{margin-top:12px}
-  .filter-label{font-size:12px;font-weight:800;color:var(--muted);margin:0 0 6px 2px;letter-spacing:.02em}
-  .more-wrap{display:flex;justify-content:center;margin-top:22px}
-  .more-wrap[hidden]{display:none}
-  .btn-more{padding:12px 24px;border-radius:999px;background:var(--surface);border:1.5px solid var(--border-strong);font-weight:700;font-size:14px;color:var(--ink-2);transition:all .15s}
-  .btn-more:hover{border-color:var(--navy-2);color:var(--navy-2);background:var(--surface-3)}
-  .btn-more small{font-weight:600;color:var(--muted);margin-left:6px}
-
-  /* ---------- header ---------- */
-  .site-header{background:linear-gradient(135deg,#102a44 0%,#1a476e 62%,#215a88 100%);color:#fff;padding:24px 0 26px;position:relative;overflow:hidden}
-  .site-header::before{content:"";position:absolute;right:-120px;top:-170px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(240,193,75,.20) 0%,rgba(240,193,75,0) 68%);pointer-events:none}
-  .header-row{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;position:relative}
-  .brand-block{min-width:0}
-  .brand{display:flex;align-items:center;gap:13px}
-  .brand-mark{flex:none;width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);display:grid;place-items:center;color:#ffe9ad}
-  .brand-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  .brand-line h1{font-size:clamp(24px,3.4vw,31px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
-  .brand-kr{color:#ffd978;font-weight:800}
-  .proto-pill{font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.10);padding:2px 9px;border-radius:999px;color:#e7f0f8;white-space:nowrap}
-  .tagline{font-size:14px;color:#d3e2ef;margin-top:5px;line-height:1.5}
-  .header-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-  .hchip{font-size:11.5px;font-weight:600;color:#dce9f4;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:3px 9px;border-radius:999px}
-  .hchip b{color:#ffd978}
-  .header-actions{display:flex;gap:9px;flex-wrap:wrap}
-
-  /* ---------- buttons ---------- */
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font-weight:700;font-size:13.5px;padding:10px 15px;border-radius:12px;transition:transform .12s,box-shadow .12s,background .12s,border-color .12s;white-space:nowrap;line-height:1.3}
-  a.btn{text-decoration:none;cursor:pointer}
-  .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
-  .btn:active{transform:translateY(0)}
-  .btn-ghost-light{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.38);color:#fff}
-  .btn-ghost-light:hover{background:rgba(255,255,255,.18)}
-  .btn-gold{background:var(--gold);border-color:var(--gold-dark);color:#2c2200;box-shadow:0 6px 18px rgba(240,193,75,.28)}
-  .btn-gold:hover{background:#f6cb5c}
-  .btn-primary{background:var(--navy);border-color:var(--navy);color:#fff}
-  .btn-primary:hover{background:var(--navy-2);border-color:var(--navy-2)}
-  .btn-reset{background:var(--surface-2)}
-  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
-  .btn-block{width:100%;padding:12px 16px;font-size:14.5px}
-  .link-btn{background:none;border:0;padding:2px 4px;font-size:12px;font-weight:700;color:var(--navy-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  @media (prefers-color-scheme: dark){
-    .btn-primary{background:#2c6ea8;border-color:#2c6ea8}
-    .btn-primary:hover{background:#3a82c2;border-color:#3a82c2}
+  /* ---------- 메인 / 인트로 ---------- */
+  main{padding:28px 0 12px}
+  .kicker{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);line-height:1.3}
+  .intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px}
+  .intro-main{min-width:0}
+  .intro h1{font-size:clamp(26px,3.1vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:6px}
+  .intro-meta{font-size:12.5px;color:var(--muted);margin-top:7px;line-height:1.5}
+  .count-pill{display:inline-block;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0;vertical-align:middle;margin-left:4px;white-space:nowrap}
+  .intro-meta b{color:var(--ink);font-weight:700}
+  .scope-line{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.55}
+  .scope-label{flex:none;font-weight:650;color:var(--ink-2)}
+  .intro-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;flex:1 1 480px}
+  .share-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  .x-mark{font-weight:800;font-size:13px;line-height:1;font-family:Georgia,"Times New Roman",serif}
+  @media (max-width:720px){
+    .intro{align-items:flex-start}
+    .intro-actions{flex:1 1 100%;justify-content:flex-start}
+    .share-bar{justify-content:flex-start}
+    .site-header{position:static}
   }
 
-  /* ---------- main / dashboard ---------- */
-  main{padding:24px 0 10px}
-  .kicker{font-size:11.5px;font-weight:800;letter-spacing:.09em;color:var(--navy-2);text-transform:uppercase;line-height:1.3}
-  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  .section-head h2{font-size:21px;font-weight:800;letter-spacing:-.015em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px;line-height:1.3}
-  .count-pill{font-size:12px;font-weight:700;color:var(--navy-2);background:var(--navy-soft);border:1px solid var(--border);padding:2px 9px;border-radius:999px}
-  .scope-note{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);background:var(--surface-3);border:1px solid var(--border);border-radius:999px;padding:5px 11px;line-height:1.4}
-  .live-dot{width:8px;height:8px;border-radius:50%;background:#22a05a;box-shadow:0 0 0 3px rgba(34,160,90,.18);flex:none;animation:pulse 2.4s infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,160,90,.35)}50%{box-shadow:0 0 0 4px rgba(34,160,90,0)}}
-  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px}
-  @media (max-width:640px){.panel{padding:18px 15px}}
-
-  .stack{display:flex;gap:2px;height:38px;border-radius:12px;overflow:hidden;background:var(--surface-2)}
-  .stack-empty{flex:1;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--muted)}
-  .stack-seg{flex:1 1 0;min-width:4px;border:0;padding:0 4px;background:var(--st-color);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;transition:filter .15s,opacity .15s;letter-spacing:-.01em;line-height:1}
-  .stack-seg:hover{filter:brightness(1.09)}
-  .stack-seg.is-dim{opacity:.32}
-  .stack-seg.is-active{box-shadow:inset 0 0 0 3px rgba(255,255,255,.9)}
-  .seg-mini{display:none}
-  @media (max-width:760px){
-    .stack-seg{font-size:11.5px;padding:0 2px}
-    .seg-full{display:none}
-    .seg-mini{display:inline}
+  /* ---------- 요약 카드 ---------- */
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px 18px;box-shadow:var(--shadow-sm)}
+  @media (max-width:600px){.summary-card{padding:16px 16px 14px}}
+  .qs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .qs-badge{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase;line-height:1.4;display:inline-flex;align-items:center;gap:7px}
+  .qs-badge::before{content:"";width:3px;height:12px;border-radius:1px;background:var(--accent)}
+  .cov-badge{font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 8px;line-height:1.4;border:1px solid var(--border);background:var(--surface-3);color:var(--ink-2);white-space:normal;max-width:100%;word-break:keep-all}
+  .cov-badge.is-full{color:var(--done);background:var(--done-soft);border-color:var(--done-line)}
+  .cov-badge.is-five{color:var(--partial);background:var(--partial-soft);border-color:var(--partial-line)}
+  .cov-badge.is-mixed{color:var(--ink-2);background:var(--surface-2);border-color:var(--border)}
+  .kpi-chip{display:inline-flex;align-items:center;font-size:11.5px;font-weight:650;border-radius:6px;padding:3px 8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);line-height:1.4;white-space:normal;max-width:100%}
+  .kpi-chip.is-low{color:var(--partial);background:var(--partial-soft);border-color:var(--partial-line)}
+  .kpi-chip.is-ok{color:var(--done);background:var(--done-soft);border-color:var(--done-line)}
+  .qs-warn{font-size:11.5px;font-weight:650;color:var(--notdone);background:var(--notdone-soft);border:1px solid var(--notdone-line);border-radius:6px;padding:3px 8px;line-height:1.4}
+  .qs-warn[hidden]{display:none}
+  .qs-today{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:7px;padding:5px 10px;line-height:1.4;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s,color .15s}
+  .qs-today:hover{border-color:var(--primary)}
+  .qs-today.is-on{color:var(--on-primary);background:var(--primary);border-color:var(--primary)}
+  .qs-today[hidden]{display:none}
+  .qs-line{font-size:16.5px;font-weight:600;line-height:1.58;margin:12px 0 0;color:var(--ink);word-break:keep-all;letter-spacing:-.01em}
+  .qs-line b{font-weight:750}
+  .qs-line .qs-ok{color:var(--done)}
+  .qs-line .qs-wait{color:var(--muted)}
+  .qs-split{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--surface-2);margin-top:14px;gap:2px}
+  .qs-split span{display:block;height:100%;transition:width .3s}
+  .qs-verified{background:var(--done);border-radius:99px}
+  .qs-unverified{background:var(--border-strong);border-radius:99px}
+  .qs-legend{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:11px;font-size:12px;font-weight:500;color:var(--ink-2);line-height:1.5}
+  .qs-legend span{display:inline-flex;align-items:center;white-space:nowrap}
+  .qs-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;flex:none}
+  .qs-legend b{font-weight:700;color:var(--ink)}
+  .qs-jump{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+  .qs-jump[hidden]{display:none}
+  .qs-jump-btn{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font-family:inherit;font-weight:600;font-size:12px;padding:5px 10px;border-radius:7px;cursor:pointer;line-height:1.4;transition:background .15s,border-color .15s,color .15s}
+  .qs-jump-btn:hover{border-color:var(--border-strong);color:var(--ink)}
+  .qs-jump-btn.is-on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+  .qs-note{font-size:11.5px;color:var(--muted);margin:12px 0 0;padding-top:11px;border-top:1px solid var(--border);line-height:1.65;word-break:keep-all}
+  @media (max-width:600px){
+    .qs-line{font-size:15px}
+    .qs-today{margin-left:0}
+    .qs-jump{gap:5px}
+    .qs-jump-btn{font-size:11.5px;padding:5px 9px}
   }
-  @media (prefers-color-scheme: dark){
-    .stack-seg{color:#0c131b}
-    .stack-seg.is-active{box-shadow:inset 0 0 0 3px rgba(0,0,0,.55)}
-  }
-  .stack-caption{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.5}
-  .stack-caption strong{color:var(--ink)}
 
-  .status-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:14px}
-  @media (max-width:1040px){.status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @media (max-width:560px){.status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-  .status-card{position:relative;overflow:hidden;text-align:left;border:1.5px solid var(--border);background:var(--surface);border-radius:13px;padding:12px 12px 11px 15px;display:flex;flex-direction:column;transition:border-color .15s,transform .15s,background .15s;font:inherit;color:var(--ink)}
-  .status-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--st-color)}
-  .status-card:hover{border-color:var(--st-color);transform:translateY(-1px)}
-  .status-card[aria-pressed="true"]{border-color:var(--st-color);background:var(--st-soft)}
-  .status-name{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink-2);line-height:1.35}
-  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--st-color);flex:none}
-  .status-count{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:5px;font-variant-numeric:tabular-nums}
-  .status-count small{font-size:11.5px;font-weight:600;color:var(--muted);margin-left:2px}
-  .status-pct{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .status-meter{height:4px;border-radius:99px;background:var(--surface-2);margin-top:8px;overflow:hidden}
-  .status-meter span{display:block;height:100%;background:var(--st-color);border-radius:99px;transition:width .25s}
-  .dash-foot{font-size:11.5px;color:var(--muted);margin-top:13px;line-height:1.5}
-
-  /* ---------- KPI (달성률 수치화) ---------- */
-  .dash-head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-  .btn-capture{background:var(--navy);border-color:var(--navy);color:#fff}
-  .btn-capture:hover{background:var(--navy-2);border-color:var(--navy-2)}
-  @media (prefers-color-scheme: dark){.btn-capture{background:#2c6ea8;border-color:#2c6ea8}.btn-capture:hover{background:#3a82c2;border-color:#3a82c2}}
-  .kpi-row{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr;gap:12px;margin-top:16px}
-  @media (max-width:980px){.kpi-row{grid-template-columns:1fr 1fr}.kpi-hero{grid-column:1 / -1}}
-  @media (max-width:520px){.kpi-row{grid-template-columns:1fr}}
-  .kpi-card{position:relative;border:1.5px solid var(--border);border-radius:15px;background:var(--surface-3);padding:13px 15px 13px 19px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-  .kpi-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kpi-accent,var(--navy))}
-  .kpi-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:15px;background:linear-gradient(135deg,var(--navy-soft) 0%,var(--surface-3) 78%);--kpi-accent:var(--navy)}
-  .kpi-label{font-size:12.5px;font-weight:800;color:var(--ink-2);letter-spacing:-.01em;display:flex;align-items:center;gap:6px;line-height:1.35}
-  .kpi-info{flex:none;border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1;padding:0}
-  .kpi-info:hover,.kpi-info:focus-visible{color:var(--navy-2);border-color:var(--navy-2)}
-  .kpi-big{display:flex;align-items:baseline;gap:2px;margin-top:6px}
-  .kpi-num{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .kpi-unit{font-size:14px;font-weight:800;color:var(--muted)}
-  .kpi-count{font-size:12.5px;font-weight:700;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
-  .kpi-eq{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:5px;word-break:keep-all;font-variant-numeric:tabular-nums}
-  .kpi-bar{height:6px;border-radius:99px;background:var(--surface-2);margin-top:9px;overflow:hidden}
-  .kpi-bar span{display:block;height:100%;background:var(--kpi-accent,var(--navy));border-radius:99px;transition:width .3s}
-  .donut-wrap{position:relative;width:110px;height:110px;flex:none}
+  /* ---------- KPI ---------- */
+  .kpi-section{margin-top:12px}
+  .kpi-grid{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr));gap:10px}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px 15px;display:flex;flex-direction:column;min-width:0;box-shadow:var(--shadow-sm)}
+  .kpi-hero{grid-row:span 2;display:flex;align-items:center;gap:20px;padding:20px 22px}
+  .kpi-label{font-size:12.5px;font-weight:650;color:var(--ink-2);letter-spacing:-.01em;display:flex;align-items:center;gap:6px;line-height:1.4}
+  .kpi-info{flex:none;border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:700;display:grid;place-items:center;line-height:1;padding:0;font-style:italic;font-family:Georgia,"Times New Roman",serif}
+  .kpi-info:hover,.kpi-info:focus-visible{color:var(--accent);border-color:var(--accent)}
+  .donut-wrap{position:relative;width:124px;height:124px;flex:none}
   .donut-wrap svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
-  .donut-track{fill:none;stroke:var(--surface-2);stroke-width:13}
-  .donut-arc{fill:none;stroke:var(--navy);stroke-width:13;stroke-linecap:round;transition:stroke-dashoffset .45s ease}
-  @media (prefers-color-scheme: dark){.donut-arc{stroke:#6aa5da}}
+  .donut-track{fill:none;stroke:var(--surface-2);stroke-width:10}
+  .donut-arc{fill:none;stroke:var(--primary);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
   .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
-  .donut-num{font-size:24px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  .donut-unit{font-size:11px;font-weight:800;color:var(--muted);margin-top:2px}
-  .kpi-hero-side{min-width:0}
-  .kpi-hero-side .kpi-num{font-size:clamp(30px,3.4vw,38px)}
-  .kpi-foot{font-size:11.5px;color:var(--muted);margin:10px 0 6px;line-height:1.5}
-  .stack-wrap{margin-top:14px}
-
-  /* ---------- toolbar ---------- */
-  .toolbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-top:16px;box-shadow:var(--shadow-sm)}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap}
-  .tab{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:600;transition:all .15s;white-space:nowrap;line-height:1.3}
-  .tab:hover{border-color:var(--border-strong);background:var(--surface-3)}
-  .tab[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 4px 12px rgba(22,57,92,.25)}
-  .tab-count{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(0,0,0,.07);color:inherit;opacity:.85;font-variant-numeric:tabular-nums}
-  .tab[aria-pressed="true"] .tab-count{background:rgba(255,255,255,.22)}
-  @media (prefers-color-scheme: dark){
-    .tab[aria-pressed="true"]{background:#2c6ea8;border-color:#2c6ea8}
+  .donut-num{font-size:29px;font-weight:800;letter-spacing:-.04em}
+  .donut-unit{font-size:12px;font-weight:700;color:var(--muted);margin-top:1px}
+  .donut-sub{font-size:10px;font-weight:600;color:var(--muted);margin-top:4px;letter-spacing:-.01em}
+  .kpi-hero-side{min-width:0;display:flex;flex-direction:column;gap:6px}
+  .kpi-hero-side .kpi-label{font-size:14px;font-weight:700;color:var(--ink)}
+  .kpi-big{display:flex;align-items:baseline;gap:2px;margin-top:8px}
+  .kpi-num{font-size:30px;font-weight:800;letter-spacing:-.035em;line-height:1.05;color:var(--ink)}
+  .kpi-unit{font-size:14px;font-weight:700;color:var(--muted)}
+  .kpi-subline{font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.55;font-variant-numeric:tabular-nums}
+  .kpi-subline b{color:var(--ink-2);font-weight:700}
+  .kpi-subline .muted{color:var(--muted);font-weight:500}
+  .kpi-bar{height:4px;border-radius:99px;background:var(--surface-2);margin-top:auto;overflow:hidden;position:relative}
+  .kpi-bar span{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .3s}
+  .kpi-newonly .kpi-bar span{background:var(--accent)}
+  .kpi-card .kpi-big + .kpi-subline{margin-top:4px}
+  .kpi-card .kpi-bar{margin-top:12px}
+  .kpi-num.is-loading{opacity:.4}
+  .kpi-method{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+  .kpi-method summary{cursor:pointer;list-style:none;padding:11px 16px;font-size:12.5px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+  .kpi-method summary::-webkit-details-marker{display:none}
+  .kpi-method summary::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-left:auto;transition:transform .15s}
+  .kpi-method[open] summary::after{transform:rotate(-135deg)}
+  .kpi-method summary:hover{color:var(--ink)}
+  .kpi-method-body{padding:0 16px 16px;border-top:1px solid var(--border)}
+  .kpi-method-body p{font-size:11.5px;line-height:1.65;color:var(--muted);margin-top:8px;word-break:keep-all}
+  .kpi-method-body p:first-child{margin-top:12px}
+  .kpi-foot{font-size:11.5px;color:var(--muted);line-height:1.65;margin:0}
+  @media (max-width:1020px){
+    .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi-hero{grid-column:1 / -1;grid-row:auto}
   }
-  select,input[type="search"],input[type="url"],input[type="text"]{width:100%;border:1px solid var(--border-strong);background:var(--surface);border-radius:11px;padding:10px 12px;font-size:14px;transition:border-color .15s,box-shadow .15s;line-height:1.4}
-  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2366717f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
-  select:focus,input:focus,textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(45,125,210,.22);outline:none}
-  .search-wrap{position:relative}
-  .search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-  .search-wrap input{padding-left:38px}
-  input[type="search"]::-webkit-search-cancel-button{cursor:pointer}
-
-  /* ---------- pledge list ---------- */
-  .list-section{margin-top:26px}
-  .list-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:0 4px}
-  .list-head h2{font-size:21px;font-weight:800;letter-spacing:-.015em;margin-top:3px;line-height:1.3}
-  .result-line{font-size:13px;color:var(--muted);line-height:1.5}
-  .result-line b{color:var(--ink);font-weight:700}
-  .result-total{opacity:.8}
-  .active-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 14px}
-  .active-chips[hidden]{display:none}
-  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:5px 11px;color:var(--ink-2);cursor:pointer;line-height:1.35}
-  .chip:hover{border-color:var(--navy-2);color:var(--navy-2)}
-  .chip span{font-size:11px;opacity:.7}
-
-  .pledge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-  @media (max-width:420px){.pledge-grid{grid-template-columns:1fr}}
-  .pledge-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px 18px 15px;box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;position:relative;overflow:hidden}
-  .pledge-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--st-color)}
-  .pledge-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--border-strong)}
-  .pledge-card:focus-visible{outline:3px solid rgba(45,125,210,.5);outline-offset:2px}
-  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
-  .tags{display:flex;gap:5px;flex-wrap:wrap;min-width:0}
-  .tag{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--border);line-height:1.35;white-space:nowrap}
-  .tag-actor{background:var(--navy-soft);color:var(--navy-2);font-weight:700}
-  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--st-soft);color:var(--st-color);border:1px solid var(--st-color);white-space:nowrap;line-height:1.2;flex:none}
-  .status-badge .status-dot{width:7px;height:7px;border-radius:50%;background:var(--st-color);flex:none}
-  .card-title{font-size:16.5px;font-weight:800;line-height:1.42;margin:0 0 6px;letter-spacing:-.015em;word-break:keep-all}
-  .card-summary{font-size:13.5px;color:var(--ink-2);line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;word-break:keep-all}
-  .card-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:12px;font-size:11.5px;color:var(--muted);align-items:center}
-  .method-chip{font-size:11.5px;font-weight:700;color:var(--navy-2);background:var(--navy-soft);padding:2px 7px;border-radius:6px;border:1px solid var(--border)}
-  .card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted);line-height:1.4}
-  .card-foot .more{color:var(--navy-2);font-weight:700;white-space:nowrap}
-
-  .empty-state{text-align:center;padding:52px 20px;border:1.5px dashed var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--muted)}
-  .empty-state[hidden]{display:none}
-  .empty-state .emo{font-size:34px;line-height:1}
-  .empty-state h3{color:var(--ink);font-size:17px;font-weight:800;margin:9px 0 4px}
-  .empty-state p{font-size:13px}
-  .empty-state .btn{margin-top:14px}
-  .noscript{margin-top:18px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font-size:13px}
-
-  /* ---------- footer ---------- */
-  .site-footer{margin-top:48px;border-top:1px solid var(--border);background:var(--surface);padding:26px 0 34px}
-  .footer-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:22px}
-  @media (max-width:820px){.footer-grid{grid-template-columns:1fr;gap:16px}}
-  .site-footer strong{font-size:13.5px}
-  .site-footer p,.site-footer li{font-size:12.5px;color:var(--muted);line-height:1.65}
-  .site-footer p{margin-top:5px}
-  .footer-col ul{margin:6px 0 0;padding-left:16px}
-  .footer-note{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--muted);line-height:1.6}
-
-  /* ---------- modals ---------- */
-  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(9,17,27,.58);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .16s ease}
-  .modal-backdrop[hidden]{display:none}
-  .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.38);width:min(100%,820px);max-height:min(88vh,880px);max-height:min(88dvh,880px);display:flex;flex-direction:column;overflow:hidden;animation:popIn .18s cubic-bezier(.2,.9,.3,1.1)}
-  .modal.modal-sm{width:min(100%,580px)}
-  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-  @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
-  @keyframes slideUp{from{opacity:.6;transform:translateY(30px)}to{opacity:1;transform:none}}
-  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:18px 22px 14px;border-bottom:1px solid var(--border);flex:none}
-  .modal-head h2{font-size:20px;letter-spacing:-.01em;margin-top:2px;line-height:1.35}
-  .modal-body{padding:18px 22px 22px;overflow-y:auto;overscroll-behavior:contain}
-  .modal-foot{flex:none;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:13px 22px;border-top:1px solid var(--border);background:var(--surface-3)}
-  .icon-close{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font-size:15px;display:grid;place-items:center;line-height:1}
-  .icon-close:hover{background:var(--surface-2)}
-  @media (max-width:640px){
-    .modal-backdrop{align-items:flex-end;padding:0}
-    .modal,.modal.modal-sm{width:100%;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;border-bottom:0;animation:slideUp .22s ease}
-    .modal-body{padding:16px 16px 20px}
-    .modal-head{padding:16px 16px 12px}
-    .modal-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
-    .modal-foot .btn{flex:1}
+  @media (max-width:600px){
+    .kpi-grid{gap:8px}
+    .kpi-hero{padding:16px;gap:16px}
+    .donut-wrap{width:104px;height:104px}
+    .donut-num{font-size:25px}
+    .kpi-card{padding:13px 13px 12px}
+    .kpi-num{font-size:24px}
+    .kpi-hero-side .kpi-label{font-size:13.5px}
   }
 
-  /* detail modal */
-  .detail-head-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
-  .detail-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-  .detail-updated{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .detail-title{font-size:clamp(19px,2.6vw,23px);line-height:1.35;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;word-break:keep-all}
-  .detail-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px}
-  .detail-meta>div{background:var(--surface-3);border:1px solid var(--border);border-radius:11px;padding:9px 11px;display:flex;flex-direction:column;gap:1px}
-  .meta-k{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.35}
-  .meta-v{font-size:13.5px;font-weight:700;line-height:1.4}
-  .verdict-box{border-left:4px solid var(--st-color);background:var(--st-soft);border-radius:10px;padding:12px 14px;margin-bottom:18px}
-  .verdict-label{font-size:12px;font-weight:800;color:var(--st-color);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-  .verdict-date{font-weight:600;color:var(--muted)}
-  .verdict-box p{font-size:13.5px;line-height:1.65;color:var(--ink);word-break:keep-all}
-  .detail-h{font-size:15px;font-weight:800;margin:20px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;letter-spacing:-.01em;line-height:1.4}
-  .detail-h small{font-size:12px;font-weight:500;color:var(--muted)}
-  .quote{margin:0;background:var(--surface-3);border:1px solid var(--border);border-left:4px solid var(--navy);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.75;color:var(--ink);word-break:keep-all}
-  .quote cite{display:block;margin-top:8px;font-style:normal;font-size:12px;color:var(--muted)}
-  .timeline{list-style:none;margin:0;padding:0}
-  .timeline li{position:relative;margin-left:6px;padding:0 0 16px 22px;border-left:2px solid var(--border)}
-  .timeline li:last-child{padding-bottom:0;border-left-color:transparent}
-  .timeline li::before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--navy-2);border:3px solid var(--surface);box-shadow:0 0 0 1px var(--border)}
-  .timeline li.latest::before{background:var(--gold);box-shadow:0 0 0 1px #d9a72f,0 0 0 4px rgba(240,193,75,.25)}
-  .tl-date{font-size:12.5px;font-weight:700;color:var(--navy-2);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;margin-bottom:3px;line-height:1.4}
-  .tl-latest{font-size:10.5px;font-weight:800;background:var(--gold);color:#3a2b00;padding:1px 6px;border-radius:999px}
-  .tl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin-bottom:2px;line-height:1.45}
-  .tl-kind{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);color:var(--ink-2);white-space:nowrap}
-  .tl-body p{font-size:13px;color:var(--ink-2);line-height:1.6;margin:0;word-break:keep-all}
-  .src-note{font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.55}
-  .source-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .source-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);background:var(--surface-3);border-radius:12px;padding:11px 12px}
-  .src-type{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;border:1px solid transparent;line-height:1.4}
-  .src-bill{background:#ede9fe;color:#5b21b6;border-color:#d6c9fb}
-  .src-ord{background:#cffafe;color:#0e6273;border-color:#a6e5f0}
-  .src-budget{background:#dcfce7;color:#166534;border-color:#b3e8c3}
-  .src-press{background:#ffedd5;color:#9a3412;border-color:#f8cfa5}
-  .src-pledge{background:#e2e8f0;color:#334155;border-color:#cbd5e1}
-  .src-report{background:#e0f2fe;color:#075985;border-color:#bae6fd}
-  .src-news{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
-  @media (prefers-color-scheme: dark){
-    .src-bill{background:#2b2152;color:#c9b8ff;border-color:#443577}
-    .src-ord{background:#12313a;color:#8fe3f2;border-color:#1d4c59}
-    .src-budget{background:#12301f;color:#86e0a6;border-color:#245c3a}
-    .src-press{background:#3a2412;color:#fdc28f;border-color:#5e3a1d}
-    .src-pledge{background:#24303d;color:#c3d2e2;border-color:#36485b}
-    .src-report{background:#0d2a3b;color:#8fd3f5;border-color:#1a4359}
-    .src-news{background:#242c36;color:#bcc9d8;border-color:#3a4655}
+  /* ---------- 상태 분포 ---------- */
+  .dist-panel{margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px 14px;box-shadow:var(--shadow-sm)}
+  .stack-wrap{margin-top:0}
+  .stack{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:var(--surface-2)}
+  .stack-empty{flex:1;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted);height:10px;line-height:1}
+  .stack-seg{flex:1 1 0;min-width:3px;border:0;padding:0;background:var(--st-color);color:transparent;font-size:0;overflow:hidden;transition:opacity .15s,filter .15s;position:relative;cursor:pointer}
+  .stack-seg:hover{filter:brightness(1.08)}
+  .stack-seg.is-dim{opacity:.28}
+  .stack-seg.is-active{box-shadow:inset 0 0 0 2px var(--surface)}
+  .stack-seg .seg-full,.stack-seg .seg-mini{display:none}
+  .stack-caption{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5}
+  .stack-caption strong{color:var(--ink);font-weight:700}
+  .status-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:14px;border-top:1px solid var(--border)}
+  .status-card{position:relative;text-align:left;border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:12px 12px 11px;display:flex;flex-direction:column;transition:border-color .15s,background .15s;font:inherit;color:var(--ink);min-width:0}
+  .status-card:hover{border-color:var(--border-strong);background:var(--surface)}
+  .status-card[aria-pressed="true"]{border-color:var(--st-color);background:var(--st-soft)}
+  .status-name{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink-2);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--st-color);flex:none}
+  .status-count{font-size:23px;font-weight:750;letter-spacing:-.03em;line-height:1.2;margin-top:6px}
+  .status-count small{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}
+  .status-pct{font-size:11.5px;color:var(--muted);line-height:1.4}
+  .status-meter{height:3px;border-radius:99px;background:var(--surface-2);margin-top:8px;overflow:hidden}
+  .status-meter span{display:block;height:100%;background:var(--st-color);border-radius:99px;transition:width .25s}
+  .dash-foot{font-size:11.5px;color:var(--muted);margin-top:12px;line-height:1.6;word-break:keep-all}
+  @media (max-width:960px){.status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:600px){
+    .dist-panel{padding:15px 14px 12px}
+    .status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .status-count{font-size:21px}
   }
-  .src-main{flex:1;min-width:0}
-  .src-label{font-size:13.5px;font-weight:700;line-height:1.45;word-break:keep-all}
-  .src-url{display:block;font-family:var(--mono);font-size:11.5px;color:var(--navy-2);word-break:break-all;margin:3px 0 2px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  .src-note-line{font-size:12px;color:var(--muted);line-height:1.5}
-  .src-sample{flex:none;font-size:10.5px;font-weight:700;color:var(--muted);border:1px dashed var(--border-strong);padding:2px 5px;border-radius:6px;white-space:nowrap;margin-top:1px}
 
-  /* criteria modal */
-  .crit-lead{font-size:13.5px;color:var(--ink-2);line-height:1.7;margin-bottom:14px;word-break:keep-all}
-  .crit-list{display:flex;flex-direction:column;gap:8px}
-  .crit-item{border:1px solid var(--border);border-left:4px solid var(--st-color);border-radius:11px;padding:11px 13px;background:var(--surface-3)}
-  .crit-item-head{margin-bottom:5px}
-  .crit-desc{font-size:13px;line-height:1.65;color:var(--ink);word-break:keep-all}
-  .crit-ex{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.55;word-break:keep-all}
-  .crit-ex b{color:var(--ink-2);margin-right:4px}
-  .crit-easy{font-size:12.5px;line-height:1.6;color:var(--ink);background:rgba(14,138,110,.10);border-radius:8px;padding:6px 9px;margin-bottom:6px;word-break:keep-all}
-  .crit-easy b{color:#0e8a6e;margin-right:5px}
-  .principle-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px}
-  .principle-list li{font-size:13px;line-height:1.65;color:var(--ink-2);word-break:keep-all}
-  .principle-list strong{color:var(--ink)}
-  .src-legend{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center;font-size:12.5px;color:var(--muted)}
-  .crit-foot{margin-top:16px;padding:11px 13px;border-radius:11px;background:var(--navy-soft);font-size:12.5px;line-height:1.65;color:var(--ink-2);word-break:keep-all}
-
-  /* report modal */
-  .report-lead{font-size:13px;color:var(--ink-2);line-height:1.65;margin-bottom:14px;word-break:keep-all}
-  .field{margin-bottom:13px}
-  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;line-height:1.4}
-  .req{color:var(--danger);margin-left:2px}
-  .field-error{font-size:12px;color:var(--danger);margin-top:4px;font-weight:600;line-height:1.4}
-  .field-error[hidden]{display:none}
-  .form-hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
-  .form-note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55;text-align:center}
-  input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--danger)}
-  .success-box{border:1px solid var(--success-border);background:var(--success-bg);color:var(--success-ink);border-radius:12px;padding:13px 15px;margin-bottom:14px;font-size:13px;line-height:1.6}
-  .success-box[hidden]{display:none}
-  .success-box strong{display:block;font-size:14px;margin-bottom:3px}
-  .success-box .success-sub{font-size:12px;opacity:.85;margin-top:4px}
-  .success-box .status-badge{margin-left:2px}
-  .queue-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
-  .queue-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
-  .queue-head h3{font-size:14px;font-weight:800}
-  .queue-head h3 span{font-size:11.5px;font-weight:700;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:1px 7px;margin-left:4px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-  .queue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-  .queue-empty{font-size:12.5px;color:var(--muted);padding:12px;border:1px dashed var(--border-strong);border-radius:11px;text-align:center;line-height:1.5}
-  .queue-item{border:1px solid var(--border);background:var(--surface-3);border-radius:11px;padding:10px 12px}
-  .queue-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-  .queue-date{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:1;min-width:0}
-  .queue-item .status-badge{font-size:10.5px;padding:2px 8px}
-  .q-del{flex:none;border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:7px;font-size:12px;display:grid;place-items:center;line-height:1}
-  .q-del:hover{background:var(--surface-2);color:var(--danger)}
-  .queue-title{font-size:13px;font-weight:700;line-height:1.45;word-break:keep-all}
-  .queue-url{display:block;font-family:var(--mono);font-size:11px;word-break:break-all;margin:2px 0;color:var(--navy-2)}
-  .queue-desc{font-size:12.5px;color:var(--ink-2);line-height:1.55;word-break:break-word;margin:0}
-
-  /* toast */
-  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:#17212b;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:300;max-width:calc(100vw - 30px);text-align:center;line-height:1.45}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-  @media (prefers-color-scheme: dark){.toast{background:#e8eef5;color:#10171f}}
-
-
-
-  /* ===== 💬 우리 동네 광장 (프로토타입) ===== */
-  .square-panel{margin-top:22px}
-  .square-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
-  @media (max-width:860px){.square-grid{grid-template-columns:1fr}}
-  .square-card{border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
-  .square-card h3{font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-  .square-card h3 small{font-size:11.5px;font-weight:600;color:var(--muted)}
-  .square-idchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap}
-  .square-idchip.is-active{background:var(--navy);border-color:var(--navy);color:#fff}
-  .clean-rules-card{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:13px 15px;margin-bottom:14px}
-  .clean-rules-card > strong{display:block;font-size:13.5px;font-weight:800;margin-bottom:8px}
-  .clean-rules-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
-  .clean-rules-chips span{font-size:11.5px;font-weight:700;background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;padding:4px 9px;color:var(--ink-2);line-height:1.35}
-  .vote-q{font-size:15px;font-weight:800;line-height:1.5;margin:4px 0 12px;word-break:keep-all}
-  .vote-options{display:flex;flex-direction:column;gap:8px}
-  .vote-opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--border-strong);background:var(--surface-3);border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink)}
-  .vote-opt:hover{border-color:var(--navy-2)}
-  .vote-opt .vote-bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--navy-soft);z-index:0;transition:width .35s ease}
-  .vote-opt.is-mine{border-color:var(--navy);box-shadow:0 0 0 2px rgba(22,57,92,.12)}
-  .vote-opt .vote-label,.vote-opt .vote-pct{position:relative;z-index:1}
-  .vote-opt .vote-pct{font-variant-numeric:tabular-nums;font-weight:800;color:var(--navy-2);white-space:nowrap}
-  .vote-meta{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.55}
-  .square-post{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:12px 14px;margin-bottom:10px}
-  .square-post.is-blind{background:var(--surface-2);opacity:.9}
-  .square-post-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
-  .square-id{font-size:11.5px;font-weight:800;color:var(--navy-2);font-variant-numeric:tabular-nums}
-  .square-region{font-size:11.5px;font-weight:700;color:var(--ink-2)}
-  .square-date{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .square-report{margin-left:auto;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:4px 9px;font-size:11.5px;font-weight:700;color:var(--ink-2);line-height:1.3}
-  .square-report:hover{border-color:var(--notdone);color:var(--notdone)}
-  .square-body{font-size:13.5px;line-height:1.65;color:var(--ink);word-break:keep-all;margin:0 0 8px}
-  .square-blind-msg{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px;background:var(--surface);border:1px dashed var(--border-strong);border-radius:10px;padding:9px 11px}
-  .square-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .square-tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:4px 9px;color:var(--navy-2);line-height:1.35;text-align:left}
-  .square-tag:hover{border-color:var(--navy-2)}
-  .square-source{font-size:11px;font-family:var(--mono);color:var(--navy-2);word-break:break-all;text-decoration:underline}
-  .square-lock{border:1px dashed var(--border-strong);background:var(--surface-3);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.6;color:var(--ink-2);margin-bottom:10px}
-  .square-lock .btn{margin:8px 8px 0 0}
-  .square-lock[hidden]{display:none}
-  .square-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media (max-width:600px){.square-field-row{grid-template-columns:1fr}}
-  .square-author-preview{font-size:11.5px;font-weight:700;color:var(--muted)}
-  .square-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .square-msg{font-size:12.5px;font-weight:600;line-height:1.55;border-radius:10px;padding:9px 11px;margin-top:10px;word-break:keep-all}
-  .square-msg[hidden]{display:none}
-  .square-msg.is-error{background:var(--notdone-soft);color:var(--notdone);border:1px solid var(--notdone)}
-  .square-msg.is-ok{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-border)}
-  .square-empty{font-size:12.5px;color:var(--muted);padding:10px 2px;line-height:1.6}
-  .rule-list{display:grid;gap:10px}
-  .rule-item{border:1px solid var(--border);background:var(--surface-3);border-radius:12px;padding:11px 13px}
-  .rule-item strong{display:block;font-size:13.5px;margin-bottom:3px}
-  .rule-item p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0;word-break:keep-all}
-  /* 내 지역 인증 (프로토타입) */
-  .btn-local-auth.is-verified{background:var(--gold);border-color:var(--gold-dark);color:#2c2200;font-weight:800}
-  .auth-step{border:1px solid var(--border);background:var(--surface-3);border-radius:14px;padding:14px 15px;margin-bottom:12px}
-  .auth-step h3{font-size:14px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
-  .auth-step .form-hint{margin:0 0 10px}
-  .auth-status{font-size:12.5px;font-weight:600;line-height:1.55;border-radius:10px;padding:9px 11px;margin:10px 0 0;word-break:keep-all}
-  .auth-status[hidden]{display:none}
-  .auth-status.is-error{background:var(--notdone-soft);color:var(--notdone);border:1px solid var(--notdone)}
-  .auth-status.is-ok{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-border)}
-  .auth-current{font-size:13px;color:var(--ink-2);line-height:1.6;background:var(--navy-soft);border-radius:12px;padding:11px 13px;margin-bottom:12px;word-break:keep-all}
-  .auth-current b{color:var(--ink)}
-  .auth-demo-note{font-size:12px;color:var(--ink-2);line-height:1.6;background:#fff7dd;border:1px solid #ecd27f;border-radius:12px;padding:11px 13px;margin-top:4px;word-break:keep-all}
-  @media (prefers-color-scheme: dark){.auth-demo-note{background:#3a2f10;border-color:#7a6120;color:#f3e2ad}}
-
-  /* ---------- v3: 지역 목차 · 중요도 가중치 · 로딩 스켈레톤 ---------- */
-  .tabs{scrollbar-width:thin}
-  .tag-weight{font-weight:800;border:1px solid transparent}
-  .tag-weight.w3{background:#fff4cf;color:#6a4d00;border-color:#ecd27f}
-  .tag-weight.w2{background:#e3ebfd;color:#1d4ed8;border-color:#b6c8f7}
-  @media (prefers-color-scheme: dark){
-    .tag-weight.w3{background:#3a2f10;color:#f3e2ad;border-color:#7a6120}
-    .tag-weight.w2{background:#16264a;color:#a9c2ff;border-color:#2c4585}
-  }
-  .directory-section{margin-top:14px}
-  .dir-toggle{display:inline-flex;align-items:center;gap:8px;font-weight:800;border:1.5px solid var(--border-strong);background:var(--surface);box-shadow:var(--shadow-sm);padding:11px 16px;border-radius:14px}
-  .dir-toggle:hover{border-color:var(--navy-2)}
-  .dir-toggle.is-open{border-color:var(--navy);background:var(--navy-soft)}
-  .dir-toggle-hint{font-size:11.5px;font-weight:600;color:var(--muted)}
-  .region-directory{margin-top:8px;border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:12px 14px 14px;box-shadow:var(--shadow-sm)}
-  .dir-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
-  .dir-head h2{font-size:15px;font-weight:800;letter-spacing:-.01em;line-height:1.3}
-  .dir-sub{font-size:11.5px;color:var(--muted);line-height:1.45;word-break:keep-all}
-  .dir-acc{border:1px solid var(--border);border-radius:12px;background:var(--surface-3);overflow:hidden;transition:border-color .15s ease,background-color .15s ease}
-  .dir-acc + .dir-acc{margin-top:6px}
-  .dir-acc.is-open{border-color:var(--navy-2);background:var(--surface);box-shadow:var(--shadow-sm)}
-  .dir-acc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:9px 12px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:800;letter-spacing:-.01em;text-align:left;cursor:pointer;line-height:1.25}
-  .dir-acc-head:hover{background:var(--surface-2)}
-  .dir-acc.is-open > .dir-acc-head{background:var(--navy-soft)}
-  .dir-acc-head:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
-  .dir-acc-name{display:flex;align-items:center;gap:6px;min-width:0;word-break:keep-all}
-  .dir-acc-icon{flex:none;font-size:15px;line-height:1}
-  .dir-acc-sum{flex:none;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .dir-acc-sum .dir-count{font-size:11px}
-  .dir-acc-chev{flex:none;width:14px;height:14px;color:var(--muted);transition:transform .18s ease,color .18s ease}
-  .dir-acc-head[aria-expanded="true"] .dir-acc-chev{transform:rotate(180deg);color:var(--navy)}
-  .dir-acc-panel{padding:8px 8px 9px;border-top:1px solid var(--border);background:var(--surface)}
-  .dir-acc-panel[hidden]{display:none}
-  .dir-acc-panel:not([hidden]){animation:dirReveal .16s ease-out}
-  @keyframes dirReveal{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}
-  .dir-acc-note{margin:0 2px 6px;font-size:11px;color:var(--muted);line-height:1.4;word-break:keep-all}
-  .dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:5px}
-  .dir-grid.is-admins{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-  .dir-item{display:flex;align-items:center;justify-content:space-between;gap:4px 6px;flex-wrap:wrap;border:1px solid var(--border);background:var(--surface-3);border-radius:9px;padding:7px 9px;font-size:12px;font-weight:700;color:var(--ink);text-align:left;line-height:1.25;min-width:0;cursor:pointer}
-  .dir-item:hover{border-color:var(--navy-2);background:var(--surface)}
-  .dir-item.is-active{border-color:var(--navy);background:var(--navy);color:#fff}
-  .dir-item.is-active .dir-count,.dir-item.is-active .dir-rate{color:#dbe8f5}
-  .dir-item .dir-name{white-space:normal;word-break:keep-all;line-height:1.25}
-  .dir-item .dir-meta{flex:none;display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
-  .dir-count{font-size:11px;font-weight:700;color:var(--muted)}
-  .dir-rate{font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px;background:var(--surface-2);color:var(--navy-2);white-space:nowrap}
-  .dir-item.is-active .dir-rate{background:rgba(255,255,255,.18);color:#fff}
-  .dir-loading{font-size:12.5px;color:var(--muted);padding:8px 2px}
-  @media (max-width:520px){
-    .dir-toggle{display:flex;width:100%;flex-wrap:wrap;row-gap:2px;padding:10px 12px}
-    .dir-toggle-hint{flex-basis:100%;font-size:10.5px;line-height:1.35}
-    .region-directory{padding:10px 10px 11px;border-radius:13px}
-    .dir-head{margin-bottom:6px}
-    .dir-head h2{font-size:14px}
-    .dir-sub{font-size:10.5px;line-height:1.4}
-    .dir-acc + .dir-acc{margin-top:5px}
-    .dir-acc-head{min-height:40px;padding:8px 10px;font-size:12.5px;gap:6px}
-    .dir-acc-icon{font-size:14px}
-    .dir-acc-sum{gap:5px}
-    .dir-acc-panel{padding:6px 6px 7px}
-    .dir-acc-note{font-size:10.5px;margin:0 2px 5px}
-    .dir-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-    .dir-grid.is-admins{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-    .dir-item{padding:6px 7px;font-size:11.5px;gap:2px 4px;border-radius:8px}
-    .dir-grid.is-admins .dir-item{flex-direction:column;align-items:stretch;gap:2px;padding:5px 6px}
-    .dir-grid.is-admins .dir-item .dir-meta{width:100%;justify-content:space-between;gap:3px}
-    .dir-count{font-size:10.5px}
-    .dir-rate{font-size:10px;padding:1px 4px}
-  }
-  .data-status{margin:8px 0 4px;font-size:12.5px;font-weight:600;padding:9px 12px;border-radius:10px;line-height:1.5;border:1px solid var(--border);background:var(--surface-3);color:var(--ink-2)}
-  .data-status.is-loading{background:var(--navy-soft);border-color:#b9cde0}
-  .data-status.is-done{background:var(--success-bg);border-color:var(--success-border);color:var(--success-ink)}
-  .data-status.is-error{background:var(--notdone-soft);border-color:var(--notdone);color:var(--notdone)}
-  .data-status b{font-variant-numeric:tabular-nums}
-  .sk-card{height:172px;border-radius:16px;border:1px solid var(--border);background:linear-gradient(100deg,var(--surface-2) 20%,var(--surface) 40%,var(--surface-2) 60%);background-size:220% 100%;animation:skShimmer 1.15s linear infinite}
-  @keyframes skShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
-  .kpi-num.is-loading{opacity:.45}
-
-
-  /* ===== 공약 성격(신규·기존·국책) · 정치인 이력 ===== */
-  .kpi-row{grid-template-columns:1.45fr 1fr 1fr 1fr 1fr}
-  @media (max-width:980px){.kpi-row{grid-template-columns:1fr 1fr}.kpi-hero{grid-column:1 / -1}}
-  @media (max-width:520px){.kpi-row{grid-template-columns:1fr}}
-  .kpi-newonly{--kpi-accent:#0e8a6e}
-  .filter-sub{display:inline-block;font-weight:500;color:var(--muted);font-size:11.5px;margin-left:6px}
-  .tag-origin{font-weight:800;border:1px solid transparent;white-space:nowrap}
-  .tag-origin-continued{background:#fff1d6;color:#8a5200;border-color:#ecc380}
-  .tag-origin-national{background:#e0ecff;color:#1e429f;border-color:#b3cbfa}
-  .tag-origin-reported{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
-  @media (prefers-color-scheme:dark){
-    .tag-origin-continued{background:#3b2c10;color:#ffd58a;border-color:#7a5a1c}
-    .tag-origin-national{background:#14264d;color:#a8c4ff;border-color:#2e4b8c}
-    .tag-origin-reported{background:#2c1b45;color:#dcb8ff;border-color:#55307f}
-  }
-  .tag-politician{cursor:pointer;text-decoration:none}
-  .tag-politician:hover,.tag-politician:focus-visible{background:var(--navy);color:#fff;border-color:var(--navy);outline:none}
-  .origin-banner{border:1px solid var(--border);border-left:4px solid var(--muted);border-radius:11px;padding:10px 13px;margin:0 0 14px;font-size:12.5px;line-height:1.55;background:var(--surface-3);color:var(--ink-2);word-break:keep-all}
-  .origin-banner strong{display:block;font-size:13px;margin-bottom:2px;color:var(--ink)}
-  .origin-banner.origin-continued{border-left-color:#c9871a;background:#fff8e8}
-  .origin-banner.origin-national_linked{border-left-color:#2f6bd8;background:#eef4ff}
-  .origin-banner.origin-reported{border-left-color:#8b3fd6;background:#f7f0ff}
-  @media (prefers-color-scheme:dark){
-    .origin-banner.origin-continued{background:#2a2110}
-    .origin-banner.origin-national_linked{background:#13213f}
-    .origin-banner.origin-reported{background:#251638}
-  }
-  .origin-banner .link-btn{margin-left:6px}
-  .origin-report-form{border:1px solid var(--border);border-radius:13px;background:var(--surface-3);padding:13px 14px 10px;margin-bottom:6px}
-  .origin-report-form .field-row3{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px}
-  @media (max-width:520px){.origin-report-form .field-row3{grid-template-columns:1fr}}
-  .tl-date .tl-reported{font-size:10.5px;font-weight:800;background:#8b3fd6;color:#fff;padding:1px 6px;border-radius:999px}
-  .timeline li.reported::before{background:#8b3fd6}
-  .timeline li.reported .tl-kind{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
-  .pol-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:4px 0 14px}
-  .pol-stat{border:1px solid var(--border);border-radius:12px;background:var(--surface-3);padding:10px 12px}
-  .pol-stat .k{font-size:11.5px;font-weight:700;color:var(--muted)}
-  .pol-stat .v{font-size:21px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .pol-stat .v small{font-size:12px;font-weight:700;color:var(--muted)}
-  .pol-stat .s{font-size:11.5px;color:var(--muted)}
-  .pol-bar{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);font-size:11px;font-weight:800;color:#fff;margin:6px 0 8px}
-  .pol-bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
-  .pol-bar .seg-new{background:#0e8a6e}.pol-bar .seg-continued{background:#c9871a}.pol-bar .seg-national{background:#2f6bd8}
-  .pol-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:4px}
-  .pol-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
-  .pol-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
-  .pol-table th,.pol-table td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
-  .pol-table th{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
-  .pol-table td.num,.pol-table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .pol-table tr:last-child td{border-bottom:0}
-  .pol-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
-  .pol-pledge-item{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;text-align:left;width:100%;border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.45;cursor:pointer}
-  .pol-pledge-item:hover{border-color:var(--navy-2);background:var(--navy-soft)}
-  .pol-pledge-item .t{font-weight:700;flex:1;min-width:0;word-break:keep-all}
-  .pol-pledge-item small{color:var(--muted);font-size:11.5px}
-  .pol-dir-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px}
-  .pol-dir-item{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;border:1px solid var(--border);border-radius:11px;background:var(--surface-3);padding:9px 11px;cursor:pointer}
-  .pol-dir-item:hover{border-color:var(--navy-2);background:var(--navy-soft)}
-  .pol-dir-item .n{font-weight:800;font-size:14px}
-  .pol-dir-item .m{font-size:11.5px;color:var(--muted)}
-  .pol-dir-item[hidden]{display:none}
-  .pol-src{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
-  .pol-src li{font-size:12px;line-height:1.5;word-break:keep-all}
-  .pol-src details summary{cursor:pointer;font-weight:700;color:var(--navy-2);padding:4px 0}
-  .pol-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
-
-  /* ===== 🔽 지역·필터 드롭다운 개편 ===== */
-  .filter-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end}
+  /* ---------- 필터 바 ---------- */
+  .toolbar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px 18px;margin-top:22px;box-shadow:var(--shadow-sm)}
+  .filter-bar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 10px;align-items:end}
   .fgroup{min-width:0;display:flex;flex-direction:column}
-  .fgroup > .filter-label{margin:0 0 5px 2px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.02em;line-height:1.25}
+  .fgroup > .filter-label{margin:0 0 5px 1px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.01em;line-height:1.3}
   .fgroup-region{grid-column:span 4}
   .fgroup-sub{grid-column:span 4}
   .fgroup-pos{grid-column:span 4}
   .fgroup-status,.fgroup-origin,.fgroup-field,.fgroup-sort{grid-column:span 3}
   .fgroup-search{grid-column:span 9}
   .fgroup-reset{grid-column:span 3;justify-content:flex-end}
-  .fgroup-reset .btn-reset{width:100%;min-height:42px}
-  .filter-bar select{min-height:42px;font-weight:700;font-size:14px;text-overflow:ellipsis;padding-top:9px;padding-bottom:9px}
-  .filter-bar select:disabled{opacity:.62;background-color:var(--surface-2);cursor:not-allowed}
-  .filter-bar .search-wrap input{min-height:42px}
-  .fgroup-region select,.fgroup-sub select{font-weight:800}
+  .fgroup-reset .btn-reset{width:100%;min-height:40px}
+  select,input[type="search"],input[type="url"],input[type="text"],textarea{width:100%;border:1px solid var(--border-strong);background:var(--surface);border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.4;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  select{min-height:40px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%236B7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:32px;text-overflow:ellipsis}
+  .filter-bar select{min-height:40px;font-weight:500;font-size:13.5px}
+  .filter-bar .search-wrap input{min-height:40px}
+  .filter-bar select:disabled{opacity:.55;background-color:var(--surface-2);cursor:not-allowed}
+  .fgroup-region select,.fgroup-sub select{font-weight:600}
+  select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(29,78,216,.14);outline:none}
+  .search-wrap{position:relative}
+  .search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  .search-wrap input{padding-left:34px}
+  input[type="search"]::-webkit-search-cancel-button{cursor:pointer}
+  textarea{resize:vertical;min-height:84px}
   @media (max-width:980px){
     .fgroup-region,.fgroup-sub{grid-column:span 6}
     .fgroup-pos{grid-column:span 12}
@@ -679,78 +360,349 @@
     .fgroup-search{grid-column:span 12}
     .fgroup-reset{grid-column:span 12}
   }
-  @media (max-width:560px){
-    .filter-bar{gap:9px}
+  @media (max-width:600px){
+    .toolbar{padding:14px 14px 16px}
+    .filter-bar{gap:10px 8px}
     .fgroup-region,.fgroup-sub,.fgroup-pos{grid-column:span 12}
     .fgroup-status,.fgroup-origin,.fgroup-field,.fgroup-sort{grid-column:span 6}
+    .fgroup-status select,.fgroup-origin select,.fgroup-field select,.fgroup-sort select{font-size:12.5px;padding-left:9px;padding-right:26px;background-position:right 8px center}
     .fgroup-search{grid-column:span 12}
     .fgroup-reset{grid-column:span 12}
-    .filter-bar select,.filter-bar .search-wrap input{font-size:13.5px;min-height:40px;padding-top:8px;padding-bottom:8px}
-    .filter-bar select{padding-right:30px;background-position:right 10px center}
+    .filter-bar select,.filter-bar .search-wrap input{min-height:40px}
     .fgroup > .filter-label{font-size:11px;margin-bottom:4px}
   }
-  /* ===== 3초 요약 · 확인율 · 수록 범위 · 공유 ===== */
-  .quick-summary{border:1.5px solid #a9d4bd;border-radius:16px;padding:14px 16px 13px;margin-top:16px;background:linear-gradient(135deg,#eefaf3 0%,var(--surface-3) 72%)}
-  @media (prefers-color-scheme:dark){.quick-summary{border-color:#2e5b47;background:linear-gradient(135deg,#12281f 0%,var(--surface-3) 72%)}}
-  .qs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .qs-badge{font-size:11.5px;font-weight:800;color:#0b5c3a;background:#d2f1e0;border:1px solid #8fd2b0;border-radius:999px;padding:3px 10px;line-height:1.35}
-  @media (prefers-color-scheme:dark){.qs-badge{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}}
-  .cov-badge{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;line-height:1.35;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);white-space:nowrap}
-  .cov-badge.is-full{color:#0b5c3a;background:#e2f6ea;border-color:#8fd2b0}
-  .cov-badge.is-five{color:#8a4b00;background:#fff3d9;border-color:#e6c173}
-  .cov-badge.is-mixed{color:#164b8a;background:#e6f0ff;border-color:#a9c6ee}
-  .qs-warn{font-size:11.5px;font-weight:800;color:#8a1f1f;background:#fde8e8;border:1px solid #e8a3a3;border-radius:999px;padding:3px 10px;line-height:1.35}
-  .qs-warn[hidden]{display:none}
-  .qs-today{font-size:11.5px;font-weight:800;color:#164b8a;background:#e6f0ff;border:1px solid #a9c6ee;border-radius:999px;padding:3px 10px;line-height:1.35;cursor:pointer;font-family:inherit}
-  .qs-today.is-on{color:#fff;background:#1d5bbf;border-color:#1d5bbf}
-  .qs-today[hidden]{display:none}
-  @media (prefers-color-scheme:dark){.qs-today{color:#a8c4ff;background:#14264d;border-color:#2e4b8c}.qs-today.is-on{color:#0b1220;background:#8fb4ff;border-color:#8fb4ff}}
-  @media (prefers-color-scheme:dark){.qs-warn{color:#ffb4b4;background:#3d1a1a;border-color:#8a4444}}
-  @media (prefers-color-scheme:dark){
-    .cov-badge.is-full{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}
-    .cov-badge.is-five{color:#ffd58a;background:#3b2c10;border-color:#7a5a1c}
-    .cov-badge.is-mixed{color:#a8c4ff;background:#14264d;border-color:#2e4b8c}
+
+  /* ---------- 공약 목록 ---------- */
+  .list-section{margin-top:28px}
+  .list-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+  .list-head h2{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-top:4px;line-height:1.3}
+  .result-line{font-size:12.5px;color:var(--muted);line-height:1.5}
+  .result-line b{color:var(--ink);font-weight:650}
+  .result-total{opacity:.85}
+  .active-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .active-chips[hidden]{display:none}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border:1px solid var(--border-strong);background:var(--surface);border-radius:7px;padding:4px 9px;color:var(--ink-2);cursor:pointer;line-height:1.4}
+  .chip:hover{border-color:var(--primary);color:var(--ink)}
+  .chip span{font-size:13px;line-height:1;color:var(--muted)}
+  .data-status{margin:0 0 12px;font-size:12px;font-weight:500;padding:9px 12px;border-radius:8px;line-height:1.5;border:1px solid var(--border);background:var(--surface);color:var(--ink-2)}
+  .data-status.is-loading{background:var(--surface);border-color:var(--border)}
+  .data-status.is-done{background:var(--surface);border-color:var(--border);color:var(--ink-2)}
+  .data-status.is-error{background:var(--notdone-soft);border-color:var(--notdone-line);color:var(--notdone)}
+  .data-status b{font-weight:650;color:var(--ink)}
+  .data-status .link-btn{margin-left:6px}
+
+  .pledge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .pledge-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s;position:relative}
+  .pledge-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow)}
+  .pledge-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px}
+  .tags{display:flex;gap:4px 6px;flex-wrap:wrap;min-width:0}
+  .tag{font-size:11.5px;font-weight:500;padding:2px 7px;border-radius:5px;background:var(--surface-2);color:var(--ink-2);border:1px solid transparent;line-height:1.45;white-space:nowrap}
+  .tag-actor{background:transparent;color:var(--ink);font-weight:650;padding-left:0;padding-right:4px}
+  .tag-politician{cursor:pointer;text-decoration:none}
+  .tag-politician:hover,.tag-politician:focus-visible{color:var(--accent);outline:none;text-decoration:underline;text-underline-offset:3px}
+  .tag-weight{font-weight:650}
+  .tag-weight.w3{background:var(--surface-2);color:var(--ink);border-color:var(--border-strong)}
+  .tag-weight.w2{background:var(--surface-2);color:var(--ink-2);border-color:var(--border)}
+  .tag-origin{font-weight:550;background:transparent;border-color:var(--border);color:var(--muted)}
+  .tag-origin-continued{background:var(--partial-soft);color:var(--partial);border-color:var(--partial-line)}
+  .tag-origin-national{background:var(--surface-2);color:var(--ink-2);border-color:var(--border)}
+  .tag-origin-reported{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+  .status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;padding:2px 0;border-radius:0;background:transparent;color:var(--st-color);white-space:nowrap;line-height:1.35;flex:none}
+  .status-badge .status-dot{width:6px;height:6px}
+  .card-title{font-size:16px;font-weight:700;line-height:1.44;margin:0 0 6px;letter-spacing:-.015em;word-break:keep-all;color:var(--ink)}
+  .card-summary{font-size:13px;color:var(--ink-2);line-height:1.68;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;word-break:keep-all}
+  .card-meta{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:12px;font-size:11.5px;color:var(--muted);align-items:center;line-height:1.4}
+  .method-chip{font-size:11px;font-weight:550;color:var(--ink-2);background:transparent;padding:1px 6px;border-radius:5px;border:1px solid var(--border)}
+  .updated{}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.4}
+  .card-foot .more{color:var(--ink);font-weight:600;white-space:nowrap}
+  .pledge-card:hover .card-foot .more{color:var(--accent)}
+  .sk-card{height:180px;border-radius:var(--radius);border:1px solid var(--border);background:linear-gradient(100deg,var(--surface-2) 20%,var(--surface) 40%,var(--surface-2) 60%);background-size:220% 100%;animation:skShimmer 1.15s linear infinite}
+  @keyframes skShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+  .dir-loading{grid-column:1 / -1;font-size:13px;color:var(--muted);padding:28px 8px;text-align:center}
+  .more-wrap{display:flex;justify-content:center;margin-top:20px}
+  .more-wrap[hidden]{display:none}
+  .btn-more{min-height:40px;padding:0 22px;font-size:13px}
+  .btn-more small{font-weight:500;color:var(--muted);margin-left:4px}
+  .empty-state{text-align:center;padding:48px 20px;border:1px dashed var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--muted)}
+  .empty-state[hidden]{display:none}
+  .empty-state h3{color:var(--ink);font-size:16px;font-weight:700;margin:0 0 4px}
+  .empty-state p{font-size:13px}
+  .empty-state .btn{margin-top:14px}
+  .noscript{margin-top:18px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px}
+  @media (max-width:430px){
+    .pledge-grid{grid-template-columns:1fr}
+    .pledge-card{padding:16px 15px 13px}
   }
-  .qs-line{font-size:16px;font-weight:700;line-height:1.58;margin:9px 0 0;color:var(--ink);word-break:keep-all}
-  .qs-line b{font-weight:800;font-variant-numeric:tabular-nums}
-  .qs-line .qs-ok{color:#0b7a43}
-  .qs-line .qs-wait{color:var(--muted)}
-  @media (prefers-color-scheme:dark){.qs-line .qs-ok{color:#6fe0a0}}
-  .qs-split{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--surface-2);margin-top:11px;gap:2px}
-  .qs-split span{display:block;height:100%;transition:width .3s}
-  .qs-verified{background:linear-gradient(90deg,#15803d,#22a05a)}
-  .qs-unverified{background:#9aa7b6}
-  .qs-legend{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:9px;font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.5}
-  .qs-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
-  .qs-note{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.55;word-break:keep-all}
-  .qs-jump{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-  .qs-jump[hidden]{display:none}
-  .qs-jump-btn{border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);font-family:inherit;font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;line-height:1.35}
-  .qs-jump-btn:hover{border-color:var(--navy-2);color:var(--ink)}
-  .qs-jump-btn.is-on{background:var(--navy);color:#fff;border-color:var(--navy)}
-  @media (max-width:560px){.qs-line{font-size:14.5px}}
-  .kpi-subline{font-size:11.5px;font-weight:700;color:var(--ink-2);margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums}
-  .kpi-subline .muted{color:var(--muted);font-weight:600}
-  .kpi-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);margin-left:auto;white-space:nowrap;line-height:1.5}
-  .kpi-chip.is-low{color:#8a4b00;background:#fff3d9;border-color:#e6c173}
-  .kpi-chip.is-ok{color:#0b5c3a;background:#e2f6ea;border-color:#8fd2b0}
-  @media (prefers-color-scheme:dark){
-    .kpi-chip.is-low{color:#ffd58a;background:#3b2c10;border-color:#7a5a1c}
-    .kpi-chip.is-ok{color:#a6f0c9;background:#133a2a;border-color:#2f6e52}
+
+  /* ---------- 우리 동네 광장 ---------- */
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:22px 24px}
+  @media (max-width:640px){.panel{padding:18px 15px}}
+  .square-panel{margin-top:26px}
+  .square-panel .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .square-panel .section-head h2{font-size:20px;font-weight:750;letter-spacing:-.02em;margin-top:4px;line-height:1.3}
+  .dash-head-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .square-idchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink-2);border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.35;white-space:nowrap}
+  .square-idchip.is-active{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+  .clean-rules-card{border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:13px 15px;margin-bottom:14px}
+  .clean-rules-card > strong{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+  .clean-rules-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+  .clean-rules-chips span{font-size:11.5px;font-weight:500;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 9px;color:var(--ink-2);line-height:1.4}
+  .square-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:12px;align-items:start}
+  @media (max-width:860px){.square-grid{grid-template-columns:1fr}}
+  .square-card{border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:15px 16px}
+  .square-card h3{font-size:14px;font-weight:700;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;line-height:1.4}
+  .square-card h3 small{font-size:11.5px;font-weight:500;color:var(--muted)}
+  .vote-q{font-size:15px;font-weight:700;line-height:1.5;margin:2px 0 12px;word-break:keep-all}
+  .vote-options{display:flex;flex-direction:column;gap:6px}
+  .vote-opt{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border-strong);background:var(--surface);border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;text-align:left;cursor:pointer;overflow:hidden;color:var(--ink);font-family:inherit}
+  .vote-opt:hover{border-color:var(--ink-2)}
+  .vote-opt.is-mine{border-color:var(--accent)}
+  .vote-opt .vote-bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--surface-2);z-index:0;transition:width .35s ease}
+  .vote-opt.is-mine .vote-bar{background:var(--accent-soft)}
+  .vote-opt .vote-label,.vote-opt .vote-pct{position:relative;z-index:1}
+  .vote-opt.is-mine .vote-label{display:inline-flex;align-items:center;gap:7px}
+  .vote-opt.is-mine .vote-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+  .vote-opt .vote-pct{font-weight:700;color:var(--ink-2);white-space:nowrap;font-size:12.5px}
+  .vote-opt .vote-pct small{font-weight:500;color:var(--muted)}
+  .vote-meta{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .square-post{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:12px 13px;margin-bottom:8px}
+  .square-post:last-child{margin-bottom:0}
+  .square-post.is-blind{background:var(--surface-2);opacity:.85}
+  .square-post-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .square-id{font-size:11px;font-weight:650;color:var(--ink-2)}
+  .square-region{font-size:11.5px;font-weight:500;color:var(--muted)}
+  .square-date{font-size:11px;color:var(--muted)}
+  .square-report{margin-left:auto;border:1px solid transparent;background:transparent;border-radius:5px;padding:2px 5px;font-size:11px;font-weight:550;color:var(--muted);line-height:1.4}
+  .square-report:hover{color:var(--notdone);border-color:var(--notdone-line);background:var(--notdone-soft)}
+  .square-body{font-size:13px;line-height:1.68;color:var(--ink);word-break:keep-all;margin:0 0 8px}
+  .square-blind-msg{font-size:12px;font-weight:550;color:var(--muted);margin:0 0 6px;background:var(--surface-2);border-radius:7px;padding:8px 10px}
+  .square-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .square-tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:550;border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:3px 8px;color:var(--ink-2);line-height:1.4;text-align:left;max-width:100%}
+  .square-tag:hover{border-color:var(--accent);color:var(--accent)}
+  .square-source{font-size:11.5px;color:var(--accent);word-break:break-all;text-decoration:none}
+  .square-source:hover{text-decoration:underline}
+  .square-lock{border:1px dashed var(--border-strong);background:var(--surface);border-radius:9px;padding:12px 13px;font-size:12.5px;line-height:1.6;color:var(--ink-2);margin-bottom:10px}
+  .square-lock .btn{margin:10px 6px 0 0}
+  .square-lock[hidden]{display:none}
+  .square-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:600px){.square-field-row{grid-template-columns:1fr}}
+  .square-author-preview{font-size:11.5px;font-weight:500;color:var(--muted)}
+  .square-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .square-msg{font-size:12.5px;font-weight:550;line-height:1.55;border-radius:8px;padding:9px 11px;margin-top:10px;word-break:keep-all}
+  .square-msg[hidden]{display:none}
+  .square-msg.is-error{background:var(--notdone-soft);color:var(--notdone);border:1px solid var(--notdone-line)}
+  .square-msg.is-ok{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-border)}
+  .square-empty{font-size:12.5px;color:var(--muted);padding:10px 2px;line-height:1.6}
+  .rule-list{display:grid;gap:8px}
+  .rule-item{border:1px solid var(--border);background:var(--surface-3);border-radius:9px;padding:11px 13px}
+  .rule-item strong{display:block;font-size:13px;font-weight:650;margin-bottom:3px}
+  .rule-item p{font-size:12.5px;line-height:1.65;color:var(--ink-2);margin:0;word-break:keep-all}
+  .auth-step{border:1px solid var(--border);background:var(--surface-3);border-radius:10px;padding:14px 15px;margin-bottom:10px}
+  .auth-step h3{font-size:13.5px;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}
+  .auth-step .form-hint{margin:0 0 10px}
+  .auth-status{font-size:12.5px;font-weight:500;line-height:1.55;border-radius:8px;padding:9px 11px;margin:10px 0 0;word-break:keep-all}
+  .auth-status[hidden]{display:none}
+  .auth-status.is-error{background:var(--notdone-soft);color:var(--notdone);border:1px solid var(--notdone-line)}
+  .auth-status.is-ok{background:var(--success-bg);color:var(--success-ink);border:1px solid var(--success-border)}
+  .auth-current{font-size:12.5px;color:var(--ink-2);line-height:1.6;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:12px;word-break:keep-all}
+  .auth-current b{color:var(--ink)}
+  .auth-demo-note{font-size:12px;color:var(--muted);line-height:1.6;background:var(--surface-3);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-top:4px;word-break:keep-all}
+
+  /* ---------- 푸터 ---------- */
+  .site-footer{margin-top:44px;border-top:1px solid var(--border);background:var(--surface);padding:26px 0 32px}
+  .footer-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px}
+  @media (max-width:820px){.footer-grid{grid-template-columns:1fr;gap:18px}}
+  .site-footer strong{font-size:13px;font-weight:700;color:var(--ink)}
+  .site-footer p,.site-footer li{font-size:12px;color:var(--muted);line-height:1.7}
+  .site-footer p{margin-top:6px}
+  .footer-col ul{margin:6px 0 0;padding-left:16px}
+  .footer-note{margin-top:18px;padding-top:14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.6}
+
+  /* ---------- 모달 ---------- */
+  .modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .14s ease}
+  .modal-backdrop[hidden]{display:none}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 24px 64px rgba(15,23,42,.22);width:min(100%,820px);max-height:min(88vh,880px);max-height:min(88dvh,880px);display:flex;flex-direction:column;overflow:hidden;animation:popIn .16s ease}
+  .modal.modal-sm{width:min(100%,580px)}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+  @keyframes slideUp{from{opacity:.7;transform:translateY(24px)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:18px 22px 14px;border-bottom:1px solid var(--border);flex:none}
+  .modal-head h2{font-size:19px;font-weight:750;letter-spacing:-.02em;margin-top:2px;line-height:1.35}
+  .modal-body{padding:18px 22px 22px;overflow-y:auto;overscroll-behavior:contain}
+  .modal-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:12px 22px;border-top:1px solid var(--border);background:var(--surface-3)}
+  .icon-close{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:15px;display:grid;place-items:center;line-height:1}
+  .icon-close:hover{background:var(--surface-2);color:var(--ink)}
+  @media (max-width:640px){
+    .modal-backdrop{align-items:flex-end;padding:0}
+    .modal,.modal.modal-sm{width:100%;max-height:92vh;max-height:92dvh;border-radius:16px 16px 0 0;border-bottom:0;animation:slideUp .2s ease}
+    .modal-body{padding:16px 16px 20px}
+    .modal-head{padding:16px 16px 12px}
+    .modal-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+    .modal-foot .btn{flex:1}
   }
-  .donut-sub{font-size:9.5px;font-weight:800;color:var(--muted);margin-top:3px;letter-spacing:-.01em}
-  .share-bar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-  .btn-share{background:#0e8a6e;border-color:#0e8a6e;color:#fff}
-  .btn-share:hover{background:#0b735d;border-color:#0b735d}
-  .btn-share-light{background:var(--surface);border-color:var(--border-strong);color:var(--ink-2)}
-  .btn-share-light:hover{border-color:#0e8a6e;color:#0b735d}
-  @media (prefers-color-scheme:dark){
-    .btn-share{background:#149d7e;border-color:#149d7e}
-    .btn-share:hover{background:#19b08e;border-color:#19b08e}
-    .btn-share-light:hover{color:#6fe0a0;border-color:#2f9b7c}
+
+  /* detail modal */
+  .detail-head-tags{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;min-width:0}
+  .detail-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .detail-updated{font-size:12px;color:var(--muted)}
+  .detail-title{font-size:clamp(19px,2.5vw,22px);line-height:1.38;letter-spacing:-.02em;margin:0 0 14px;font-weight:750;word-break:keep-all}
+  .detail-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+  .detail-meta>div{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+  .meta-k{font-size:11px;color:var(--muted);font-weight:500;line-height:1.35}
+  .meta-v{font-size:13px;font-weight:600;line-height:1.45;word-break:keep-all}
+  .verdict-box{border:1px solid var(--st-line);background:var(--st-soft);border-radius:10px;padding:13px 15px;margin-bottom:18px}
+  .verdict-label{font-size:12px;font-weight:700;color:var(--st-color);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .verdict-date{font-weight:500;color:var(--muted)}
+  .verdict-box p{font-size:13.5px;line-height:1.68;color:var(--ink);word-break:keep-all}
+  .detail-h{font-size:15px;font-weight:700;margin:22px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;letter-spacing:-.015em;line-height:1.4}
+  .detail-h small{font-size:12px;font-weight:500;color:var(--muted)}
+  .quote{margin:0;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;padding:15px 17px;font-size:13.5px;line-height:1.8;color:var(--ink);word-break:keep-all}
+  .quote cite{display:block;margin-top:8px;font-style:normal;font-size:12px;color:var(--muted)}
+  .timeline{list-style:none;margin:0;padding:0}
+  .timeline li{position:relative;margin-left:5px;padding:0 0 16px 20px;border-left:1px solid var(--border)}
+  .timeline li:last-child{padding-bottom:0;border-left-color:transparent}
+  .timeline li::before{content:"";position:absolute;left:-4.5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--border-strong);border:2px solid var(--surface)}
+  .timeline li.latest::before{background:var(--accent)}
+  .timeline li.reported::before{background:var(--accent)}
+  .tl-date{font-size:12px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px;margin-bottom:4px;line-height:1.4}
+  .tl-latest{font-size:10px;font-weight:700;background:var(--primary);color:var(--on-primary);padding:1px 6px;border-radius:4px;line-height:1.5}
+  .tl-reported{font-size:10px;font-weight:650;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:4px;line-height:1.5}
+  .tl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;margin-bottom:3px;line-height:1.5}
+  .tl-kind{font-size:10.5px;font-weight:550;padding:1px 6px;border-radius:4px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+  .tl-body p{font-size:13px;color:var(--ink-2);line-height:1.65;margin:0;word-break:keep-all}
+  .src-note{font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.6;word-break:keep-all}
+  .source-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .source-item{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:11px 12px}
+  .src-type{flex:none;font-size:10.5px;font-weight:650;padding:2px 7px;border-radius:4px;white-space:nowrap;line-height:1.5}
+  .src-bill{background:#F3F0FF;color:#5B21B6}
+  .src-ord{background:#ECF6F8;color:#0E6273}
+  .src-budget{background:#ECFDF3;color:#166534}
+  .src-press{background:#FFF4E8;color:#9A3412}
+  .src-pledge{background:#F1F5F9;color:#334155}
+  .src-report{background:#EFF6FF;color:#1D4ED8}
+  .src-news{background:#F3F4F6;color:#4B5563}
+  @media (prefers-color-scheme: dark){
+    .src-bill{background:rgba(167,139,250,.14);color:#C4B5FD}
+    .src-ord{background:rgba(103,232,249,.12);color:#7DD3E8}
+    .src-budget{background:rgba(74,222,128,.12);color:#86E0A6}
+    .src-press{background:rgba(251,146,60,.14);color:#FDBA74}
+    .src-pledge{background:var(--surface-2);color:#CBD5E1}
+    .src-report{background:rgba(123,163,255,.14);color:#9DBBFF}
+    .src-news{background:var(--surface-2);color:#A8B3C1}
   }
-  .pol-actions .btn-share-pol{background:#0e8a6e;border-color:#0e8a6e;color:#fff}
-  .pol-actions .btn-share-pol:hover{background:#0b735d}
+  .src-main{flex:1;min-width:0}
+  .src-label{font-size:13px;font-weight:600;line-height:1.5;word-break:keep-all}
+  .src-url{display:block;font-family:var(--mono);font-size:11px;color:var(--accent);word-break:break-all;margin:3px 0 2px;text-decoration:none}
+  .src-url:hover{text-decoration:underline;text-underline-offset:2px}
+  .src-note-line{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .src-sample{flex:none;font-size:10px;font-weight:600;color:var(--muted);border:1px solid var(--border);padding:1px 5px;border-radius:4px;white-space:nowrap;margin-top:1px}
+
+  /* 판정 기준 · 쉬운 말 모달 */
+  .crit-lead{font-size:13px;color:var(--ink-2);line-height:1.7;margin-bottom:14px;word-break:keep-all}
+  .crit-list{display:flex;flex-direction:column;gap:8px}
+  .crit-item{border:1px solid var(--border);border-left:1px solid var(--border);border-radius:9px;padding:12px 14px;background:var(--surface-3)}
+  .crit-item-head{margin-bottom:6px}
+  .crit-desc{font-size:12.5px;line-height:1.68;color:var(--ink-2);word-break:keep-all}
+  .crit-ex{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.6;word-break:keep-all}
+  .crit-ex b{color:var(--ink-2);margin-right:5px;font-weight:600}
+  .crit-easy{font-size:12.5px;line-height:1.65;color:var(--ink);background:var(--surface-2);border-radius:6px;padding:7px 10px;margin-bottom:6px;word-break:keep-all}
+  .crit-easy b{color:var(--ink-2);margin-right:6px;font-weight:650}
+  .principle-list{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:7px}
+  .principle-list li{font-size:12.5px;line-height:1.68;color:var(--ink-2);word-break:keep-all}
+  .principle-list strong{color:var(--ink);font-weight:650}
+  .src-legend{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center;font-size:12px;color:var(--muted)}
+  .crit-foot{margin-top:14px;padding:12px 14px;border-radius:9px;background:var(--surface-3);border:1px solid var(--border);font-size:12px;line-height:1.7;color:var(--ink-2);word-break:keep-all}
+  .crit-foot strong{color:var(--ink);font-weight:650}
+
+  /* 제보 모달 */
+  .report-lead{font-size:13px;color:var(--ink-2);line-height:1.65;margin-bottom:14px;word-break:keep-all}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12.5px;font-weight:650;margin-bottom:5px;line-height:1.4}
+  .req{color:var(--danger);margin-left:2px}
+  .field-error{font-size:11.5px;color:var(--danger);margin-top:4px;font-weight:550;line-height:1.4}
+  .field-error[hidden]{display:none}
+  .form-hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.55}
+  .form-note{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.55;text-align:center}
+  input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--danger)}
+  .success-box{border:1px solid var(--success-border);background:var(--success-bg);color:var(--success-ink);border-radius:9px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;line-height:1.6}
+  .success-box[hidden]{display:none}
+  .success-box strong{display:block;font-size:13px;margin-bottom:3px;font-weight:700}
+  .success-box .success-sub{font-size:11.5px;opacity:.85;margin-top:4px}
+  .success-box .status-badge{margin-left:2px}
+  .queue-block{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+  .queue-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+  .queue-head h3{font-size:13.5px;font-weight:700}
+  .queue-head h3 span{font-size:11px;font-weight:650;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;margin-left:4px;color:var(--ink-2)}
+  .queue-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .queue-empty{font-size:12.5px;color:var(--muted);padding:12px;border:1px dashed var(--border-strong);border-radius:9px;text-align:center;line-height:1.5}
+  .queue-item{border:1px solid var(--border);background:var(--surface-3);border-radius:9px;padding:10px 12px}
+  .queue-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .queue-date{font-size:11.5px;color:var(--muted);flex:1;min-width:0}
+  .queue-item .status-badge{font-size:10.5px;padding:1px 0}
+  .q-del{flex:none;border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:6px;font-size:15px;display:grid;place-items:center;line-height:1}
+  .q-del:hover{background:var(--surface-2);color:var(--danger)}
+  .queue-title{font-size:13px;font-weight:650;line-height:1.45;word-break:keep-all}
+  .queue-url{display:block;font-family:var(--mono);font-size:11px;word-break:break-all;margin:2px 0;color:var(--accent);text-decoration:none}
+  .queue-desc{font-size:12.5px;color:var(--ink-2);line-height:1.55;word-break:break-word;margin:0}
+
+  /* 정치인 모달 */
+  .pol-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:4px 0 14px}
+  .pol-stat{border:1px solid var(--border);border-radius:9px;background:var(--surface-3);padding:10px 12px}
+  .pol-stat .k{font-size:11px;font-weight:600;color:var(--muted);line-height:1.4}
+  .pol-stat .v{font-size:21px;font-weight:750;letter-spacing:-.03em;line-height:1.25;margin-top:3px}
+  .pol-stat .v small{font-size:11.5px;font-weight:600;color:var(--muted)}
+  .pol-stat .s{font-size:11px;color:var(--muted);line-height:1.5;margin-top:2px}
+  .pol-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--surface-2);font-size:0;margin:6px 0 8px;gap:2px}
+  .pol-bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:transparent;font-size:0}
+  .pol-bar .seg-new{background:var(--accent)}
+  .pol-bar .seg-continued{background:var(--partial)}
+  .pol-bar .seg-national{background:var(--unverified)}
+  .pol-legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:4px}
+  .pol-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+  .pol-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  .pol-table th,.pol-table td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
+  .pol-table th{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .pol-table td.num,.pol-table th.num{text-align:right;white-space:nowrap}
+  .pol-table tr:last-child td{border-bottom:0}
+  .pol-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .pol-pledge-item{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;text-align:left;width:100%;border:1px solid var(--border);background:var(--surface-3);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .pol-pledge-item:hover{border-color:var(--border-strong);background:var(--surface)}
+  .pol-pledge-item .t{font-weight:600;flex:1;min-width:0;word-break:keep-all}
+  .pol-pledge-item small{color:var(--muted);font-size:11.5px}
+  .pol-dir-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;margin-top:10px}
+  .pol-dir-item{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;border:1px solid var(--border);border-radius:9px;background:var(--surface-3);padding:9px 11px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .pol-dir-item:hover{border-color:var(--border-strong);background:var(--surface)}
+  .pol-dir-item .n{font-weight:650;font-size:13.5px}
+  .pol-dir-item .m{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .pol-dir-item[hidden]{display:none}
+  .pol-src{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
+  .pol-src li{font-size:12px;line-height:1.55;word-break:keep-all}
+  .pol-src details summary{cursor:pointer;font-weight:600;color:var(--ink-2);padding:4px 0}
+  .pol-actions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+  .pol-actions .btn{min-height:32px;font-size:12.5px;padding:0 10px}
+  .pol-actions .btn-share-pol{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+
+  /* 기존 공약 성격 배너 · 폼 */
+  .origin-banner{border:1px solid var(--border);border-radius:9px;padding:10px 13px;margin:0 0 14px;font-size:12.5px;line-height:1.6;background:var(--surface-3);color:var(--ink-2);word-break:keep-all}
+  .origin-banner strong{display:block;font-size:12.5px;font-weight:650;margin-bottom:2px;color:var(--ink)}
+  .origin-banner.origin-new{background:var(--surface-3)}
+  .origin-banner.origin-continued{background:var(--partial-soft);border-color:var(--partial-line)}
+  .origin-banner.origin-continued strong{color:var(--partial)}
+  .origin-banner.origin-national{background:var(--surface-2)}
+  .origin-banner.origin-national_linked{background:var(--surface-2)}
+  .origin-banner.origin-reported{background:var(--accent-soft);border-color:transparent}
+  .origin-banner.origin-reported strong{color:var(--accent)}
+  .origin-banner .link-btn{margin-left:6px}
+  .origin-report-form{border:1px solid var(--border);border-radius:9px;background:var(--surface-3);padding:13px 14px 10px;margin-bottom:6px}
+  .origin-report-form .field-row3{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px}
+  @media (max-width:520px){.origin-report-form .field-row3{grid-template-columns:1fr}}
+
+  /* ---------- 토스트 ---------- */
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--primary);color:var(--on-primary);font-size:13px;font-weight:550;padding:10px 16px;border-radius:8px;box-shadow:0 8px 28px rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:300;max-width:calc(100vw - 28px);text-align:center;line-height:1.5}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
   @media (prefers-reduced-motion: reduce){
     *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   }
@@ -758,83 +710,70 @@
 </head>
 <body>
 
-<div class="sample-banner" role="note">
-  <div class="wrap banner-inner">
-    <span class="tag-sample">공식 데이터</span>
-    <span>실데이터: 대통령 · 전국 17개 시·도(광역·기초단체장·지역구 국회의원) — 공식 공개 기록 기반</span>
+<div class="meta-strip" role="note">
+  <div class="wrap meta-strip-inner">
+    <span>공식 공개 기록 기반</span><span class="sep" aria-hidden="true">·</span><span>대통령 및 전국 17개 시·도</span>
   </div>
 </div>
 
 <header class="site-header">
   <div class="wrap header-row">
-    <div class="brand-block">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M4 21V10"/><path d="M20 21V10"/><path d="M2 10h20"/><path d="M12 3 2 10h20L12 3Z"/><path d="M8 21v-7"/><path d="M12 21v-7"/><path d="M16 21v-7"/></svg>
-        </span>
-        <div>
-          <div class="brand-line">
-            <h1>공약체크 <span class="brand-kr">KR</span></h1>
-            <span class="proto-pill">공식 데이터</span>
-          </div>
-          <p class="tagline">의견이 아닌 공식 기록과 출처로 공약 이행을 추적합니다.</p>
-        </div>
-      </div>
-      <div class="header-chips">
-        <span class="hchip">비당파 · 공익</span>
-        <span class="hchip">모든 판정에 출처·확인일 표기</span>
-        <span class="hchip" id="headerChip">수록 공약 <b id="headerTotal">…</b>건</span>
-      </div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 15l3.2-4.2 3 2.2L19 7"/></svg>
+      </span>
+      <span class="brand-name">공약체크 <span class="brand-kr">KR</span></span>
     </div>
-    <div class="header-actions">
-      <button type="button" class="btn btn-ghost-light" id="btnPoliticians" aria-haspopup="dialog" aria-controls="politicianModal">👤 정치인별 이력</button>
-      <button type="button" class="btn btn-ghost-light btn-local-auth" id="btnLocalAuth" aria-haspopup="dialog" aria-controls="localAuthModal">📍 내 지역 인증</button>
-      <button type="button" class="btn btn-ghost-light" id="btnCriteria">⚖️ 판정 기준 보기</button>
-      <button type="button" class="btn btn-ghost-light" id="btnGlossary" aria-haspopup="dialog" aria-controls="glossaryModal">📖 쉬운 말 풀이</button>
-      <button type="button" class="btn btn-gold" id="btnReportTop">📩 근거 자료 제보하기</button>
-    </div>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <button type="button" class="nav-btn" id="btnPoliticians" aria-haspopup="dialog" aria-controls="politicianModal">정치인별 이력</button>
+      <button type="button" class="nav-btn btn-local-auth" id="btnLocalAuth" aria-haspopup="dialog" aria-controls="localAuthModal">내 지역 인증</button>
+      <button type="button" class="nav-btn" id="btnCriteria">판정 기준</button>
+      <button type="button" class="nav-btn" id="btnGlossary" aria-haspopup="dialog" aria-controls="glossaryModal">쉬운 말 풀이</button>
+      <button type="button" class="nav-btn btn-report-top" id="btnReportTop">근거 제보</button>
+    </nav>
   </div>
 </header>
 
 <main class="wrap">
 
-  <section class="panel dash" aria-labelledby="dashTitle">
-    <div class="section-head">
-      <div>
-        <div class="kicker">지역·단위별 공약 이행 대시보드</div>
-        <h2 id="dashTitle">공약 이행 현황 <span class="count-pill" id="dashTotalPill">…</span></h2>
-      </div>
-      <div class="dash-head-right">
-        <div class="scope-note"><span class="live-dot" aria-hidden="true"></span><span id="scopeText">직위: 전체 · 분야: 전체</span></div>
-        <div class="share-bar" role="group" aria-label="현재 조건 공유하기">
-          <button type="button" class="btn btn-share" id="btnShare" aria-label="현재 보고 있는 지역·필터를 공유">📤 공유하기</button>
-          <button type="button" class="btn btn-share-light" id="btnCopyLink" aria-label="현재 조건 딥링크 주소 복사">🔗 링크 복사</button>
-          <button type="button" class="btn btn-share-light" id="btnCopySummary" aria-label="현재 조건 한 줄 요약 문구 복사">📝 한 줄 요약 복사</button>
-          <a class="btn btn-share-light" id="btnShareX" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 X(트위터)에 공유">𝕏 공유</a>
-          <a class="btn btn-share-light" id="btnShareThreads" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 스레드에 공유">🧵 스레드</a>
-        </div>
-        <button type="button" class="btn btn-capture" id="btnCaptureSummary" aria-label="지금 보고 있는 조건의 공약 이행 현황을 1장 요약 PNG 이미지로 저장">📸 1장 요약 이미지 저장</button>
-      </div>
+  <section class="intro" aria-labelledby="dashTitle">
+    <div class="intro-main">
+      <div class="kicker">지역·단위별 공약 이행 대시보드</div>
+      <h1 id="dashTitle">공약 이행 현황 <span class="count-pill" id="dashTotalPill">…</span></h1>
+      <p class="intro-meta"><span id="headerChip">수록 공약 <b id="headerTotal">…</b>건</span> · 기준일 2026-12-30 · 비당파 공익</p>
+      <p class="scope-line"><span class="scope-label">현재 조건</span><span id="scopeText">지역·단위: 전체 · 인물·직책: 전체 · 분야: 전체</span></p>
     </div>
-
-    <div class="quick-summary" id="quickSummary" aria-live="polite">
-      <div class="qs-top">
-        <span class="qs-badge">⏱️ 3초 요약</span>
-        <span class="cov-badge" id="qsCoverage">수록 범위 확인 중…</span>
-        <span class="kpi-chip" id="kpiConfirmBadge">확인율 —</span>
-        <span class="qs-warn" id="qsWarn" hidden></span>
-        <button type="button" class="qs-today" id="qsTodayBtn" aria-pressed="false" hidden></button>
+    <div class="intro-actions">
+      <div class="share-bar" role="group" aria-label="현재 조건 공유하기">
+        <button type="button" class="btn btn-primary" id="btnShare" aria-label="현재 보고 있는 지역·필터를 공유"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>공유하기</button>
+        <button type="button" class="btn" id="btnCopyLink" aria-label="현재 조건 딥링크 주소 복사"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.1-2.1a5 5 0 0 0-7.1-7.1L11 5"/><path d="M14 11a5 5 0 0 0-7.1 0L4.8 13.1a5 5 0 0 0 7.1 7.1L13 19"/></svg>링크 복사</button>
+        <button type="button" class="btn" id="btnCopySummary" aria-label="현재 조건 한 줄 요약 문구 복사"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>한 줄 요약 복사</button>
+        <a class="btn" id="btnShareX" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 X(트위터)에 공유"><span class="x-mark" aria-hidden="true">X</span>공유</a>
+        <a class="btn" id="btnShareThreads" target="_blank" rel="noopener noreferrer" aria-label="현재 조건 한 줄 요약과 링크를 스레드에 공유"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>스레드</a>
       </div>
-      <p class="qs-line" id="qsLine">공약 데이터를 불러오는 중…</p>
-      <div class="qs-split" aria-hidden="true"><span class="qs-verified" id="qsVerifiedBar" style="width:0%"></span><span class="qs-unverified" id="qsUnverifiedBar" style="width:100%"></span></div>
-      <div class="qs-legend" id="qsLegend"></div>
-      <div class="qs-jump" id="qsJump" role="group" aria-label="상태·가중치별로 바로 보기"></div>
-      <p class="qs-note" id="qsNote"></p>
+      <button type="button" class="btn btn-capture" id="btnCaptureSummary" aria-label="지금 보고 있는 조건의 공약 이행 현황을 1장 요약 PNG 이미지로 저장"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>1장 요약 이미지 저장</button>
     </div>
+  </section>
 
-    <div class="kpi-row" id="kpiRow" role="group" aria-label="현재 조건 기준 핵심 달성률 — 공식 확인 공약 기준">
-      <div class="kpi-card kpi-hero">
-        <div class="donut-wrap">
+  <section class="summary-card" id="quickSummary" aria-live="polite" aria-label="3초 요약">
+    <div class="qs-top">
+      <span class="qs-badge">3초 요약</span>
+      <span class="cov-badge" id="qsCoverage">수록 범위 확인 중…</span>
+      <span class="kpi-chip" id="kpiConfirmBadge">확인율 —</span>
+      <span class="qs-warn" id="qsWarn" hidden></span>
+      <button type="button" class="qs-today" id="qsTodayBtn" aria-pressed="false" hidden></button>
+    </div>
+    <p class="qs-line" id="qsLine">공약 데이터를 불러오는 중…</p>
+    <div class="qs-split" aria-hidden="true"><span class="qs-verified" id="qsVerifiedBar" style="width:0%"></span><span class="qs-unverified" id="qsUnverifiedBar" style="width:100%"></span></div>
+    <div class="qs-legend" id="qsLegend"></div>
+    <div class="qs-jump" id="qsJump" role="group" aria-label="상태·가중치별로 바로 보기"></div>
+    <p class="qs-note" id="qsNote"></p>
+  </section>
+
+  <section class="kpi-section" aria-label="현재 조건 기준 핵심 달성률 — 공식 확인 공약 기준">
+    <div class="kpi-grid" id="kpiRow" role="group" aria-label="현재 조건 기준 핵심 달성률 — 공식 확인 공약 기준">
+      <div class="kpi-hero">
+        <div class="donut-wrap" role="img" aria-label="공식 확인 공약 기준 종합 이행률">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="donut-track" cx="60" cy="60" r="52"></circle>
             <circle class="donut-arc" id="kpiDonutArc" cx="60" cy="60" r="52"></circle>
@@ -849,55 +788,58 @@
           <div class="kpi-label">공식 확인 공약 기준 종합 이행률
             <button type="button" class="kpi-info" id="kpiInfoBtn" aria-label="공식 확인 공약 기준 종합 이행률 계산식 보기" title="(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약(진전 근거 확인 전 제외) × 100&#10;부분 이행은 절반(0.5)만 인정해 가중 합산합니다.">i</button>
           </div>
-          <div class="kpi-eq" id="kpiCompositeEq">(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약 × 100</div>
-          <div class="kpi-count" id="kpiCompositeNote">이행 완료 0건 + 부분 이행 0건×0.5 = 0.0 / 0건</div>
           <div class="kpi-subline" id="kpiOverallNote">전체 공약 대비 — · 확인율 —</div>
         </div>
       </div>
-      <div class="kpi-card" id="kpiWeightedCard" style="--kpi-accent:var(--gold-dark)">
+      <div class="kpi-card" id="kpiWeightedCard">
         <div class="kpi-label">핵심·규모 가중 이행률
-          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치(전 직책 동일 기준): ⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 ×3 · 💰 시설·예산·법률 등 중대형 ×2 · 일반 ×1">i</button>
+          <button type="button" class="kpi-info" id="kpiWeightedInfoBtn" aria-label="핵심·규모 가중 이행률 계산식 보기" title="(이행 완료 × 가중치 + 부분 이행 × 가중치 × 0.5) ÷ 공식 확인 공약 가중치 합 × 100&#10;가중치(전 직책 동일 기준): 핵심 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 ×3 · 중대형(시설·예산·법률) ×2 · 일반 ×1">i</button>
         </div>
-        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiWeightedNum">0.0</span><span class="kpi-unit">%</span></div>
-        <div class="kpi-count" id="kpiWeightedCount">0 / 0점</div>
-        <div class="kpi-eq">= (완료×1 + 부분×0.5) 가중 합 ÷ 공식 확인 가중치 합 × 100 · ⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1 (전 직책 동일)</div>
         <div class="kpi-subline" id="kpiWeightedSub">전체 기준 —</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiWeightedBar" style="width:0%"></span></div>
       </div>
       <div class="kpi-card kpi-newonly" id="kpiNewOnlyCard">
-        <div class="kpi-label">🆕 신규 공약 단독 이행률
-          <button type="button" class="kpi-info" id="kpiNewOnlyInfoBtn" aria-label="신규 공약 단독 이행률 계산식 보기" title="기존 진행 사업(🔄)·국책/상위기관 연계(🏛️) 공약을 제외하고 신규 공약만으로 계산한 종합 이행률 = (신규 공약 이행 완료 + 부분 이행×0.5) ÷ 공식 확인 신규 공약 × 100">i</button>
+        <div class="kpi-label">신규 공약 단독 이행률
+          <button type="button" class="kpi-info" id="kpiNewOnlyInfoBtn" aria-label="신규 공약 단독 이행률 계산식 보기" title="기존 진행 사업·국책/상위기관 연계 공약을 제외하고 신규 공약만으로 계산한 종합 이행률 = (신규 공약 이행 완료 + 부분 이행×0.5) ÷ 공식 확인 신규 공약 × 100">i</button>
         </div>
-        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiNewOnlyNum">0.0</span><span class="kpi-unit">%</span></div>
-        <div class="kpi-count" id="kpiNewOnlyCount">신규 0 / 전체 0건 (0.0%)</div>
-        <div class="kpi-eq" id="kpiNewOnlyEq">전체 이행률 대비 —</div>
+        <div class="kpi-subline" id="kpiNewOnlyCount">신규 0 / 전체 0건 (0.0%)</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiNewOnlyBar" style="width:0%"></span></div>
       </div>
-      <div class="kpi-card" style="--kpi-accent:var(--done)">
+      <div class="kpi-card">
         <div class="kpi-label">완전 이행률</div>
-        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiFullNum">0.0</span><span class="kpi-unit">%</span></div>
-        <div class="kpi-count" id="kpiFullCount">0 / 0건</div>
-        <div class="kpi-eq" id="kpiFullEq">이행 완료 ÷ 공식 확인 공약 × 100</div>
+        <div class="kpi-subline" id="kpiFullCount">0 / 0건</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiFullBar" style="width:0%"></span></div>
       </div>
-      <div class="kpi-card" style="--kpi-accent:var(--ongoing)">
+      <div class="kpi-card">
         <div class="kpi-label">정상 추진 이상 비율</div>
-        <div class="kpi-subline" style="margin-top:0">공식 확인 기준</div>
         <div class="kpi-big"><span class="kpi-num" id="kpiHealthyNum">0.0</span><span class="kpi-unit">%</span></div>
-        <div class="kpi-count" id="kpiHealthyCount">0 / 0건</div>
-        <div class="kpi-eq" id="kpiHealthyEq">(이행 완료 + 부분 이행 + 추진 중) ÷ 공식 확인 공약 × 100</div>
+        <div class="kpi-subline" id="kpiHealthyCount">0 / 0건</div>
         <div class="kpi-bar" aria-hidden="true"><span id="kpiHealthyBar" style="width:0%"></span></div>
       </div>
     </div>
-    <p class="kpi-foot" id="kpiFoot">달성률 모수 = 지역·단위·인물·분야·검색 조건에 맞는 공약(상태 필터 제외) · <b>‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약</b>이므로 5개 지표 모두 <b>공식 확인 공약 기준</b>으로 계산하고, <b>전체 공약 대비</b> 수치와 <b>확인율</b>을 함께 표시합니다 · 계산식은 ⓘ에 마우스를 올려 확인하세요.</p>
+    <details class="kpi-method">
+      <summary>산정 기준 · 계산식 보기</summary>
+      <div class="kpi-method-body">
+        <p id="kpiCompositeEq">(이행 완료 × 1 + 부분 이행 × 0.5) ÷ 공식 확인 공약 × 100</p>
+        <p id="kpiCompositeNote">이행 완료 0건 + 부분 이행 0건×0.5 = 0.0 / 0건</p>
+        <p id="kpiWeightedCount">0 / 0점</p>
+        <p id="kpiNewOnlyEq">전체 이행률 대비 —</p>
+        <p id="kpiFullEq">이행 완료 ÷ 공식 확인 공약 × 100</p>
+        <p id="kpiHealthyEq">(이행 완료 + 부분 이행 + 추진 중) ÷ 공식 확인 공약 × 100</p>
+        <p class="kpi-foot" id="kpiFoot">달성률 모수 = 지역·단위·인물·분야·검색 조건에 맞는 공약(상태 필터 제외) · ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약이므로 5개 지표 모두 공식 확인 공약 기준으로 계산하고, 전체 공약 대비 수치와 확인율을 함께 표시합니다.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="dist-panel" aria-label="상태별 분포">
     <div class="stack-wrap">
       <div class="stack" id="stackBar" role="group" aria-label="상태별 비율 막대 — 구간을 클릭해 해당 상태만 보기"></div>
       <div class="stack-caption">
         <span id="stackCaption">상태별 비율 — 막대 구간이나 아래 카드를 클릭하면 해당 상태만 모아 볼 수 있습니다.</span>
-        <button type="button" class="link-btn" id="btnClearStatus" hidden>상태 필터 해제 ✕</button>
+        <button type="button" class="link-btn" id="btnClearStatus" hidden>상태 필터 해제</button>
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
@@ -933,7 +875,7 @@
       <div class="fgroup fgroup-sort">
         <label for="sortSelect" class="filter-label">정렬</label>
         <select id="sortSelect">
-          <option value="local">📍 인증 지역 우선</option>
+          <option value="local">인증 지역 우선</option>
           <option value="recent">최근 업데이트순</option>
           <option value="status">상태별 묶음</option>
           <option value="title">제목 가나다순</option>
@@ -942,7 +884,7 @@
       <div class="fgroup fgroup-search">
         <label for="searchInput" class="filter-label">키워드 검색</label>
         <div class="search-wrap">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="searchInput" type="search" placeholder="공약 제목·내용·대상 검색 (예: 주거, 버스, 청년, GTX)" autocomplete="off">
         </div>
       </div>
@@ -967,7 +909,6 @@
       <button type="button" class="btn btn-more" id="btnMore">더 보기 <small id="moreCount"></small></button>
     </div>
     <div class="empty-state" id="emptyState" hidden>
-      <div class="emo" aria-hidden="true">🔎</div>
       <h3>조건에 맞는 공약이 없습니다</h3>
       <p>다른 상태·분야를 선택하거나 검색어를 지워 보세요.</p>
       <button type="button" class="btn btn-primary" id="btnEmptyReset">필터 초기화</button>
@@ -979,38 +920,38 @@
     <div class="section-head">
       <div>
         <div class="kicker">주민 참여 · 프로토타입</div>
-        <h2 id="squareTitle">💬 우리 동네 광장</h2>
+        <h2 id="squareTitle">우리 동네 광장</h2>
       </div>
       <div class="dash-head-right">
-        <span class="square-idchip" id="squareIdChip">🪪 고유ID 미발급</span>
+        <span class="square-idchip" id="squareIdChip">고유ID 미발급</span>
       </div>
     </div>
 
     <div class="clean-rules-card" aria-label="클린 커뮤니티 운영 원칙 요약">
-      <strong>🛡️ 클린 커뮤니티 운영 원칙</strong>
+      <strong>클린 커뮤니티 운영 원칙</strong>
       <div class="clean-rules-chips">
-        <span>🪪 1인 1고유 ID(CI)</span>
-        <span>🌐 해외/VPN 글쓰기 차단(WAF)</span>
-        <span>📍 30일 GPS 동네 인증 갱신</span>
-        <span>⛔ 종교/포교/정당 홍보 금지</span>
+        <span>1인 1고유 ID(CI)</span>
+        <span>해외·VPN 글쓰기 차단(WAF)</span>
+        <span>30일 GPS 동네 인증 갱신</span>
+        <span>종교·정당 홍보 금지</span>
       </div>
       <p class="form-hint">현재는 프로토타입으로 이 브라우저(localStorage)에만 저장되며, 정식 오픈 시 PASS 본인인증(CI)·Cloudflare WAF와 연동됩니다. <button type="button" class="link-btn" id="btnCleanRules2">원칙 자세히 보기 →</button></p>
     </div>
 
     <div class="square-grid">
       <div class="square-card" aria-labelledby="voteTitle">
-        <h3 id="voteTitle">🗳️ 오늘의 동네 정책 투표 <small id="voteRegionLabel">전체</small></h3>
+        <h3 id="voteTitle">오늘의 동네 정책 투표 <small id="voteRegionLabel">전체</small></h3>
         <div id="voteCard"></div>
       </div>
 
       <div class="square-card" aria-labelledby="feedTitle">
-        <h3 id="feedTitle">📌 동네 생활 현안 ↔ 공약 연결 피드 <small id="feedCount"></small></h3>
+        <h3 id="feedTitle">동네 생활 현안 · 공약 연결 피드 <small id="feedCount"></small></h3>
         <div id="squareFeed" aria-live="polite"></div>
       </div>
     </div>
 
-    <div class="square-card" style="margin-top:14px" id="squareCompose" aria-labelledby="squareComposeTitle">
-      <h3 id="squareComposeTitle">✍️ 생활 현안 남기기 <span class="square-author-preview" id="squareAuthorPreview"></span></h3>
+    <div class="square-card" style="margin-top:12px" id="squareCompose" aria-labelledby="squareComposeTitle">
+      <h3 id="squareComposeTitle">생활 현안 남기기 <span class="square-author-preview" id="squareAuthorPreview"></span></h3>
       <div class="square-lock" id="squareLock" hidden></div>
       <form id="squareForm" novalidate>
         <div class="square-field-row">
@@ -1055,7 +996,7 @@
         </div>
         <div class="square-actions">
           <button type="submit" class="btn btn-primary" id="btnSquareSubmit">광장에 올리기</button>
-          <button type="button" class="btn" id="btnSquareId">🪪 주민 고유 ID 발급</button>
+          <button type="button" class="btn" id="btnSquareId">주민 고유 ID 발급</button>
         </div>
         <p class="form-note">프로토타입: 글·투표·신고는 외부로 전송되지 않고 이 브라우저(localStorage)에만 저장됩니다.</p>
       </form>
@@ -1085,10 +1026,10 @@
       </div>
       <div class="footer-col">
         <strong>시민 참여</strong>
-        <p>오류·누락·새 근거는 [📩 근거 자료 제보하기]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
+        <p>오류·누락·새 근거는 [근거 제보]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-30 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 CDN·추적 스크립트 없음 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2026-12-30 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 추적 스크립트 없음 · 웹폰트(Pretendard)만 CDN에서 불러옵니다 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1100,7 +1041,7 @@
         <div class="kicker">판정 기준</div>
         <h2 id="criteriaTitle">6단계 판정 기준표</h2>
       </div>
-      <button class="icon-close" type="button" data-close="criteriaModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="criteriaModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body" id="criteriaBody"></div>
     <div class="modal-foot">
@@ -1115,9 +1056,9 @@
     <div class="modal-head">
       <div>
         <div class="kicker">처음 보는 분들을 위한 안내</div>
-        <h2 id="glossaryTitle">📖 쉬운 말 풀이</h2>
+        <h2 id="glossaryTitle">쉬운 말 풀이</h2>
       </div>
-      <button class="icon-close" type="button" data-close="glossaryModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="glossaryModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body" id="glossaryBody"></div>
     <div class="modal-foot">
@@ -1131,7 +1072,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal-head">
       <div class="detail-head-tags" id="detailHeadTags"></div>
-      <button class="icon-close" type="button" data-close="detailModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="detailModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body" id="detailBody"></div>
     <div class="modal-foot" id="detailFoot"></div>
@@ -1144,9 +1085,9 @@
     <div class="modal-head">
       <div>
         <div class="kicker">정치인 개인별 누적 성적표 · 이력 꼬리표</div>
-        <h2 id="politicianTitle">👤 정치인 이력</h2>
+        <h2 id="politicianTitle">정치인 이력</h2>
       </div>
-      <button class="icon-close" type="button" data-close="politicianModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="politicianModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body" id="politicianBody"></div>
     <div class="modal-foot">
@@ -1163,7 +1104,7 @@
         <div class="kicker">시민 근거 제보</div>
         <h2 id="reportTitle">근거 자료 제보하기</h2>
       </div>
-      <button class="icon-close" type="button" data-close="reportModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="reportModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
       <p class="report-lead">공식 자료(법안·조례·예산서·보도자료 등) 링크와 한 줄 설명을 보내 주세요. 담당 검토자가 출처를 확인한 뒤 판정에 반영합니다.</p>
@@ -1211,9 +1152,9 @@
     <div class="modal-head">
       <div>
         <div class="kicker">내 지역 인증 · 프로토타입</div>
-        <h2 id="localAuthTitle">📍 내 지역 인증</h2>
+        <h2 id="localAuthTitle">내 지역 인증</h2>
       </div>
-      <button class="icon-close" type="button" data-close="localAuthModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="localAuthModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
       <p class="report-lead">인증한 지역의 공약을 최우선으로 보여 드립니다. 인증하면 첫 화면의 지역 드롭다운이 해당 지역으로 자동 선택되고, <b>전체</b>에서도 <b>내 지역 → 대통령 → 광역 → 타 기초자치단체</b> 순으로 우선 정렬됩니다.</p>
@@ -1221,7 +1162,7 @@
       <div class="auth-step">
         <h3>① 현재 위치(GPS)로 지역 확인</h3>
         <p class="form-hint">현재 위치 좌표를 전국 17개 시·도(남양주시·구리시 포함) 경계와 비교해 내 지역을 확인합니다. 권한을 거부하거나 확인에 실패하면 아래 ②에서 직접 선택해 인증할 수 있습니다.</p>
-        <button type="button" class="btn btn-block" id="btnGeoAuth">📡 현재 위치로 내 지역 확인</button>
+        <button type="button" class="btn btn-block" id="btnGeoAuth">현재 위치로 내 지역 확인</button>
         <p class="auth-status" id="geoStatus" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="auth-step">
@@ -1269,18 +1210,18 @@
     <div class="modal-head">
       <div>
         <div class="kicker">우리 동네 광장 운영 원칙</div>
-        <h2 id="cleanRulesTitle">🛡️ 클린 커뮤니티 운영 원칙</h2>
+        <h2 id="cleanRulesTitle">클린 커뮤니티 운영 원칙</h2>
       </div>
-      <button class="icon-close" type="button" data-close="cleanRulesModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="cleanRulesModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
       <p class="crit-lead">우리 동네 광장은 선동·포교·외부 유도를 차단하고, 공식 기록과 출처로 이야기하는 주민 공간입니다.</p>
       <div class="rule-list">
-        <div class="rule-item"><strong>🪪 1인 1고유 ID(CI)</strong><p>정식 서비스에서는 PASS 등 본인확인(CI)으로 1인 1계정·1고유 ID를 발급합니다. 프로토타입에서는 이 브라우저에서 발급한 고유 ID(#KR-0000)로 표시됩니다.</p></div>
-        <div class="rule-item"><strong>🌐 해외/VPN 글쓰기 차단(WAF)</strong><p>해외 IP·VPN·데이터센터 접속을 Cloudflare WAF로 차단하고, 글쓰기에는 자동화 방지(Turnstile)를 적용합니다. 프로토타입에서는 클라이언트 검증만 동작합니다.</p></div>
-        <div class="rule-item"><strong>📍 30일 GPS 동네 인증 갱신</strong><p>현재 위치(GPS) 또는 직접 선택으로 동네를 인증하고, 정식 서비스에서는 30일마다 GPS 동네 인증을 갱신하도록 안내합니다.</p></div>
-        <div class="rule-item"><strong>⛔ 종교·포교·정당 홍보 금지</strong><p>종교 포교·전도, 정당·후보 홍보, 집회·모집, 오픈채팅·외부 링크 유도 글은 1차 필터에서 등록이 차단됩니다. 부적절한 글은 주민 신고 3회 누적으로 즉시 블라인드 처리됩니다.</p></div>
-        <div class="rule-item"><strong>📎 근거 출처 URL 입력</strong><p>공약과 연결된 생활 현안은 근거가 되는 공식 자료·기사 주소를 ‘근거 출처 URL’ 입력란에 남겨 주세요. 본문 내 외부 링크는 차단됩니다.</p></div>
+        <div class="rule-item"><strong>1인 1고유 ID(CI)</strong><p>정식 서비스에서는 PASS 등 본인확인(CI)으로 1인 1계정·1고유 ID를 발급합니다. 프로토타입에서는 이 브라우저에서 발급한 고유 ID(#KR-0000)로 표시됩니다.</p></div>
+        <div class="rule-item"><strong>해외·VPN 글쓰기 차단(WAF)</strong><p>해외 IP·VPN·데이터센터 접속을 Cloudflare WAF로 차단하고, 글쓰기에는 자동화 방지(Turnstile)를 적용합니다. 프로토타입에서는 클라이언트 검증만 동작합니다.</p></div>
+        <div class="rule-item"><strong>30일 GPS 동네 인증 갱신</strong><p>현재 위치(GPS) 또는 직접 선택으로 동네를 인증하고, 정식 서비스에서는 30일마다 GPS 동네 인증을 갱신하도록 안내합니다.</p></div>
+        <div class="rule-item"><strong>종교·포교·정당 홍보 금지</strong><p>종교 포교·전도, 정당·후보 홍보, 집회·모집, 오픈채팅·외부 링크 유도 글은 1차 필터에서 등록이 차단됩니다. 부적절한 글은 주민 신고 3회 누적 시 즉시 블라인드 처리됩니다.</p></div>
+        <div class="rule-item"><strong>근거 출처 URL 입력</strong><p>공약과 연결된 생활 현안은 근거가 되는 공식 자료·기사 주소를 ‘근거 출처 URL’ 입력란에 남겨 주세요. 본문 내 외부 링크는 차단됩니다.</p></div>
       </div>
       <div class="auth-demo-note" role="note" style="margin-top:12px">현재 프로토타입은 브라우저 저장 방식이며, 정식 오픈 시 PASS 본인인증(CI)·Cloudflare WAF·해외/VPN 차단과 연동됩니다.</div>
     </div>
@@ -1296,9 +1237,9 @@
     <div class="modal-head">
       <div>
         <div class="kicker">1차 필터 · 게시 차단</div>
-        <h2 id="filterBlockTitle">🚫 등록이 차단되었습니다</h2>
+        <h2 id="filterBlockTitle">등록이 차단되었습니다</h2>
       </div>
-      <button class="icon-close" type="button" data-close="filterBlockModal" aria-label="닫기">✕</button>
+      <button class="icon-close" type="button" data-close="filterBlockModal" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
       <p class="crit-lead" id="filterBlockBody"></p>
@@ -2343,8 +2284,8 @@
   }
   function statusOf(id){ return STATUS_MAP[id]; }
   function posLabel(id){ return POS_MAP[id] || id; }
-  function weightLabel(w){ return w === 3 ? '⭐ 핵심 공약 (×3)' : (w === 2 ? '💰 대형 사업 (×2)' : '일반 공약 (×1)'); }
-  function weightTag(p){ var w = p && p.weight; if(w === 3) return '<span class="tag tag-weight w3" title="' + esc(p.weightReason || '') + '">⭐ 핵심 공약 ×3</span>'; if(w === 2) return '<span class="tag tag-weight w2" title="' + esc(p.weightReason || '') + '">💰 대형 사업 ×2</span>'; return ''; }
+  function weightLabel(w){ return w === 3 ? '핵심 공약 (×3)' : (w === 2 ? '대형 사업 (×2)' : '일반 공약 (×1)'); }
+  function weightTag(p){ var w = p && p.weight; if(w === 3) return '<span class="tag tag-weight w3" title="' + esc(p.weightReason || '') + '">핵심 공약 ×3</span>'; if(w === 2) return '<span class="tag tag-weight w2" title="' + esc(p.weightReason || '') + '">대형 사업 ×2</span>'; return ''; }
   function srcClass(t){
     return { '법안': 'src-bill', '조례': 'src-ord', '예산서': 'src-budget', '보도자료': 'src-press', '공약서': 'src-pledge', '공약관리카드': 'src-report', '평가보고서': 'src-report', '언론보도': 'src-news' }[t] || 'src-pledge';
   }
@@ -2353,9 +2294,9 @@
   var ORIGIN_KEY = 'pledge-check-kr:origin-reports:v1';
   var ORIGIN_FILTERS = [
     { id: 'all', label: '전체' },
-    { id: 'new', label: '🆕 신규 공약만' },
-    { id: 'continued', label: '🔄 기존·계속 사업' },
-    { id: 'national_linked', label: '🏛️ 국책·상위기관 연계' }
+    { id: 'new', label: '신규 공약만' },
+    { id: 'continued', label: '기존·계속 사업' },
+    { id: 'national_linked', label: '국책·상위기관 연계' }
   ];
   var memOriginReports = [];
   var originReports = [];
@@ -2385,11 +2326,11 @@
     var reps = reportsFor(p.id);
     if(reps.length){
       var y = reps[0].year;
-      return '<span class="tag tag-origin tag-origin-reported" title="사용자 제보 반영 · 최초 착수 연도 ' + esc(y) + '">📜 이전 추진 제보 · ' + esc(y) + '년</span>';
+      return '<span class="tag tag-origin tag-origin-reported" title="사용자 제보 반영 · 최초 착수 연도 ' + esc(y) + '">이전 추진 제보 · ' + esc(y) + '년</span>';
     }
     var t = p.originType;
-    if(t === 'continued') return '<span class="tag tag-origin tag-origin-continued" title="' + esc(p.originNote || '') + '">🔄 기존 진행 사업</span>';
-    if(t === 'national_linked') return '<span class="tag tag-origin tag-origin-national" title="' + esc(p.originNote || '') + '">🏛️ 국책·상위기관 연계</span>';
+    if(t === 'continued') return '<span class="tag tag-origin tag-origin-continued" title="' + esc(p.originNote || '') + '">기존 진행 사업</span>';
+    if(t === 'national_linked') return '<span class="tag tag-origin tag-origin-national" title="' + esc(p.originNote || '') + '">국책·상위기관 연계</span>';
     return '';
   }
   function matchesOrigin(p){
@@ -2531,11 +2472,11 @@
     var btn = $('#btnLocalAuth');
     if(btn){
       if(localRegion){
-        btn.textContent = '📍 인증됨: ' + localRegion.label + ' (변경)';
+        btn.textContent = '인증됨: ' + localRegion.label + ' (변경)';
         btn.classList.add('is-verified');
         btn.setAttribute('aria-label', '내 지역 인증됨: ' + localRegion.label + ' — 변경 또는 해제');
       }else{
-        btn.textContent = '📍 내 지역 인증';
+        btn.textContent = '내 지역 인증';
         btn.classList.remove('is-verified');
         btn.setAttribute('aria-label', '내 지역 인증하기');
       }
@@ -2548,7 +2489,7 @@
           var t0 = Date.parse(localRegion.at);
           if(!isNaN(t0)){
             var days = Math.floor((Date.now() - t0) / 86400000);
-            ageTxt = days >= 30 ? ' · ⏰ 인증 후 ' + days + '일 경과 — 30일 GPS 동네 인증 갱신이 필요합니다' : ' · 30일마다 GPS 동네 인증 갱신 안내';
+            ageTxt = days >= 30 ? ' · 인증 후 ' + days + '일 경과 — 30일 GPS 동네 인증 갱신이 필요합니다' : ' · 30일마다 GPS 동네 인증 갱신 안내';
           }
         }
         cur.innerHTML = '현재 인증 지역: <b>' + esc(localRegion.label) + '</b> · 확인 방법: ' + (localRegion.method === 'gps' ? '현재 위치(GPS)' : '직접 선택') + ' · 이 브라우저(localStorage)에 저장됨' + ageTxt;
@@ -2644,7 +2585,7 @@
     applyLocalRegion(id, 'manual');
   }
 
-  /* ==================== 💬 우리 동네 광장 (프로토타입) ==================== */
+  /* ==================== 우리 동네 광장 (프로토타입) ==================== */
   var SQUARE_KEY = 'pledge-check-kr:square:v1';
   var SQUARE_REGIONS = ['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju','namyangju','guri'];
   var SQUARE_VOTE_QUESTIONS = {
@@ -2722,7 +2663,7 @@
   function residentLabel(){
     if(!squareState || !squareState.residentId) return '';
     var txt = '고유ID #KR-' + squareState.residentId;
-    if(localRegion) txt += ' · 📍' + localRegion.label + ' 인증';
+    if(localRegion) txt += ' · ' + localRegion.label + ' 인증';
     return txt;
   }
   function renderSquareIdentity(){
@@ -2731,9 +2672,9 @@
     var lock = $('#squareLock');
     var id = squareState ? squareState.residentId : null;
     if(chip){
-      if(id && localRegion){ chip.textContent = '🪪 고유ID #KR-' + id + ' · 📍' + localRegion.label + ' 인증'; chip.classList.add('is-active'); }
-      else if(id){ chip.textContent = '🪪 고유ID #KR-' + id + ' · 지역 미인증'; chip.classList.add('is-active'); }
-      else { chip.textContent = '🪪 고유ID 미발급'; chip.classList.remove('is-active'); }
+      if(id && localRegion){ chip.textContent = '고유ID #KR-' + id + ' · ' + localRegion.label + ' 인증'; chip.classList.add('is-active'); }
+      else if(id){ chip.textContent = '고유ID #KR-' + id + ' · 지역 미인증'; chip.classList.add('is-active'); }
+      else { chip.textContent = '고유ID 미발급'; chip.classList.remove('is-active'); }
     }
     if(prev) prev.textContent = residentLabel() ? ('작성자: ' + residentLabel()) : '';
     var canWrite = !!(localRegion || id);
@@ -2743,9 +2684,9 @@
         lock.innerHTML = '';
       }else{
         lock.hidden = false;
-        lock.innerHTML = '🔒 글쓰기는 <b>내 지역 인증 완료자</b> 또는 <b>주민 고유 ID 발급자</b>만 가능합니다. 선동·포교·정당 홍보를 막기 위한 최소한의 조건입니다.' +
-          '<div><button type="button" class="btn btn-primary" id="btnSquareGoAuth">📍 내 지역 인증하고 글쓰기</button>' +
-          '<button type="button" class="btn" id="btnSquareGoId">🪪 고유 ID만 먼저 발급받기</button></div>';
+        lock.innerHTML = '글쓰기는 <b>내 지역 인증 완료자</b> 또는 <b>주민 고유 ID 발급자</b>만 가능합니다. 선동·포교·정당 홍보를 막기 위한 최소한의 조건입니다.' +
+          '<div><button type="button" class="btn btn-primary" id="btnSquareGoAuth">내 지역 인증하고 글쓰기</button>' +
+          '<button type="button" class="btn" id="btnSquareGoId">고유 ID만 먼저 발급받기</button></div>';
         var b1 = $('#btnSquareGoAuth'), b2 = $('#btnSquareGoId');
         if(b1) b1.addEventListener('click', function(){ openLocalAuthModal(); });
         if(b2) b2.addEventListener('click', function(){ ensureResidentId(); renderSquareIdentity(); toast('주민 고유 ID #KR-' + squareState.residentId + '를 발급했습니다.'); });
@@ -2780,7 +2721,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = '📍 ' + (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-30 오늘의 1문';
+    if(lbl) lbl.textContent = (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-30 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
@@ -2791,7 +2732,7 @@
       var pct = Math.round(counts[i] / total * 1000) / 10;
       html += '<button type="button" class="vote-opt' + (my === i ? ' is-mine' : '') + '" data-vote="' + i + '" aria-pressed="' + (my === i) + '">' +
         '<span class="vote-bar" style="width:' + pct + '%"></span>' +
-        '<span class="vote-label">' + (my === i ? '✔ ' : '') + esc(opt) + '</span>' +
+        '<span class="vote-label">' + esc(opt) + '</span>' +
         '<span class="vote-pct">' + pct.toFixed(1) + '% <small>(' + counts[i] + ')</small></span>' +
         '</button>';
     });
@@ -2854,21 +2795,21 @@
     }
     box.innerHTML = list.map(function(p){
       var pl = p.pledgeId ? PLEDGES.filter(function(x){ return x.id === p.pledgeId; })[0] : null;
-      var reportTxt = '🚨 신고 (' + (p.reports || 0) + '/3)';
+      var reportTxt = '신고 (' + (p.reports || 0) + '/3)';
       var srcSafe = /^https?:\/\//i.test(p.sourceUrl || '') ? p.sourceUrl : '';
       return '<article class="square-post' + (p.blind ? ' is-blind' : '') + '" data-post="' + esc(p.id) + '">' +
         '<div class="square-post-head">' +
           '<span class="square-id">고유ID #' + esc(p.authorId || 'KR-0000') + '</span>' +
-          '<span class="square-region">📍' + esc(squareRegionLabel(p.authorRegion)) + ' 인증</span>' +
+          '<span class="square-region">' + esc(squareRegionLabel(p.authorRegion)) + ' 인증</span>' +
           '<span class="square-date">' + esc(p.date || '') + '</span>' +
           (p.blind ? '' : '<button type="button" class="square-report" data-report="' + esc(p.id) + '">' + reportTxt + '</button>') +
         '</div>' +
         (p.blind
-          ? '<p class="square-blind-msg">🚨 주민 신고 누적으로 블라인드 처리되었습니다</p>'
+          ? '<p class="square-blind-msg">주민 신고 누적으로 블라인드 처리되었습니다</p>'
           : '<p class="square-body">' + esc(p.body || '') + '</p>') +
         '<div class="square-links">' +
-          (pl ? '<button type="button" class="square-tag" data-open-pledge="' + esc(pl.id) + '">📌 관련 공약: ' + esc(pl.title) + '</button>' : '') +
-          (srcSafe ? '<a class="square-source" href="' + esc(srcSafe) + '" target="_blank" rel="noopener noreferrer">근거 출처 ↗</a>' : '') +
+          (pl ? '<button type="button" class="square-tag" data-open-pledge="' + esc(pl.id) + '">관련 공약: ' + esc(pl.title) + '</button>' : '') +
+          (srcSafe ? '<a class="square-source" href="' + esc(srcSafe) + '" target="_blank" rel="noopener noreferrer">근거 출처</a>' : '') +
         '</div>' +
       '</article>';
     }).join('');
@@ -2884,7 +2825,7 @@
     if(post.reports >= 3) post.blind = true;
     saveSquareState();
     renderSquareFeed();
-    if(post.blind) toast('🚨 주민 신고 3회 누적 — 글이 블라인드 처리되었습니다.');
+    if(post.blind) toast('주민 신고 3회 누적 — 글이 블라인드 처리되었습니다.');
     else toast('신고가 접수되었습니다. (' + post.reports + '/3)');
   }
   function fillSquarePledgeSelect(){
@@ -2922,7 +2863,7 @@
     var hit = squareSanitizeCheck(body);
     if(hit){
       var why = '1차 필터에 걸렸습니다. 사유: 【' + hit.cat + '】 해당 표현(' + hit.word + ')이(가) 포함되어 있습니다.';
-      showSquareMsg('🚫 ' + why, false);
+      showSquareMsg(why, false);
       var fb = $('#filterBlockBody');
       if(fb) fb.innerHTML = '<b>' + esc(hit.cat) + '</b>에 해당하는 표현이 감지되어 등록을 차단했습니다.<br>감지된 표현: <b>' + esc(hit.word) + '</b><br><br>우리 동네 광장은 종교 포교·정당 홍보·집회 모집·오픈채팅 및 외부 링크 유도 글을 허용하지 않습니다.';
       openModal('filterBlockModal');
@@ -2944,7 +2885,7 @@
     squareState.posts.unshift(post);
     saveSquareState();
     $('#sqBody').value = ''; $('#sqSource').value = ''; $('#sqPledge').value = ''; $('#sqBodyCount').textContent = '0';
-    showSquareMsg('광장에 올렸습니다. 고유ID #KR-' + squareState.residentId + ' · 📍' + squareRegionLabel(post.authorRegion) + ' 인증', true);
+    showSquareMsg('광장에 올렸습니다. 고유ID #KR-' + squareState.residentId + ' · ' + squareRegionLabel(post.authorRegion) + ' 인증', true);
     renderSquareFeed();
     renderSquareIdentity();
   }
@@ -3013,7 +2954,7 @@
   };
 
   /* ==================== 렌더링 ==================== */
-  /* ==================== 🔽 드롭다운 필터 렌더링 ==================== */
+  /* ==================== 드롭다운 필터 렌더링 ==================== */
   /* 지정한 축(skip)을 제외한 현재 필터 조건과 맞는지 판단 */
   function filterMatchExcept(p, skip){
     if(skip.indexOf('region') < 0 && state.region !== 'all' && !regionMatch(p, state.region)) return false;
@@ -3201,7 +3142,7 @@
     if(state.person) parts.push('인물: ' + state.person);
     parts.push('분야: ' + (state.field === 'all' ? '전체' : state.field));
     if(state.origin !== 'all'){ for(var oi = 0; oi < ORIGIN_FILTERS.length; oi++){ if(ORIGIN_FILTERS[oi].id === state.origin){ parts.push('공약 성격: ' + ORIGIN_FILTERS[oi].label); break; } } }
-    if(state.weight !== 'all') parts.push('중요도: ' + (state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)')));
+    if(state.weight !== 'all') parts.push('중요도: ' + (state.weight === '3' ? '핵심 대표공약(×3)' : (state.weight === '2' ? '중대형(×2)' : '일반 공약(×1)')));
     if(state.status !== 'all') parts.push('상태: ' + statusOf(state.status).label);
     if(state.today) parts.push('오늘 반영(' + TODAY + ')');
     if(state.q.trim()) parts.push('검색: “' + state.q.trim() + '”');
@@ -3254,7 +3195,7 @@
     var loadedFiles = Object.keys(DATA_STATE.loadedKeys).length;
     var footTxt = '기준일 ' + TODAY + ' · 선택 조건에 맞는 공약 ' + total + '건 중 ' + visible + '건 표시 — 대통령·전국 17개 시·도 공식 공개 자료 기반(현재 ' + PLEDGES.length.toLocaleString() + '건 로드 · 지역별 JSON ' + loadedFiles + '/' + DATA_STATE.total + '개 파일).';
     if(loadedFiles < DATA_STATE.total) footTxt += ' 나머지 시·도는 지역 드롭다운에서 선택하거나 전체를 선택하면 자동으로 불러옵니다.';
-    if(localRegion && state.sort === 'local') footTxt += ' 📍 인증 지역 우선 정렬: ' + localRegion.label + ' → 대통령 → 광역 → 타 기초자치단체.';
+    if(localRegion && state.sort === 'local') footTxt += ' · 인증 지역 우선 정렬: ' + localRegion.label + ' → 대통령 → 광역 → 타 기초자치단체.';
     $('#dashFoot').textContent = footTxt;
   }
 
@@ -3384,21 +3325,21 @@
   };
   function coverageInfo(base){
     var total = base.length;
-    if(!total) return { mode:'none', label:'📚 수록 범위: 공약 없음', note:'', detailed:0, five:0 };
+    if(!total) return { mode:'none', label:'수록 범위: 공약 없음', note:'', detailed:0, five:0 };
     var byPos = {};
     base.forEach(function(p){ byPos[p.position] = (byPos[p.position] || 0) + 1; });
     var detailed = 0, five = 0;
     Object.keys(byPos).forEach(function(id){ if(byPos[id] >= 6) detailed++; else five++; });
     if(!five) return {
-      mode:'full', label:'📚 수록 범위: 전수·상세 수록', detailed:detailed, five:five,
+      mode:'full', label:'수록 범위: 전수·상세 수록', detailed:detailed, five:five,
       note:'전수·상세 공개 자료(공약이행현황·공약총괄현황·전수 공약관리카드 등)를 바탕으로 한 조건입니다. 수록 범위가 다른 지역·직책과의 단순 비교는 지양하세요.'
     };
     if(!detailed) return {
-      mode:'five', label:'📚 수록 범위: 5대 대표공약 중심(전수 아님)', detailed:detailed, five:five,
+      mode:'five', label:'수록 범위: 5대 대표공약 중심(전수 아님)', detailed:detailed, five:five,
       note:'※ 이 조건의 공약은 중앙선거관리위원회 5대 대표공약 중심으로 수록되어 전수 공약이 아닙니다. 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과 건수·이행률을 단순 비교할 수 없습니다.'
     };
     return {
-      mode:'mixed', label:'📚 수록 범위: 혼합(전수·상세 ' + detailed + '개 직책 · 5대 공약 ' + five + '개 직책)', detailed:detailed, five:five,
+      mode:'mixed', label:'수록 범위: 혼합(전수·상세 ' + detailed + '개 직책 · 5대 공약 ' + five + '개 직책)', detailed:detailed, five:five,
       note:'※ 전수·상세 수록 직책 ' + detailed + '개와 5대 대표공약만 수록된 직책 ' + five + '개가 섞여 있습니다. 수록 범위가 다른 지역·인물과 단순 비교에 주의하세요.'
     };
   }
@@ -3413,7 +3354,7 @@
     if(warnEl){
       if(k.verified > 0 && k.verified < 10){
         warnEl.hidden = false;
-        warnEl.textContent = '⚠️ 표본 주의 — 공식 확인 ' + k.verified.toLocaleString() + '건 기준';
+        warnEl.textContent = '표본 주의 — 공식 확인 ' + k.verified.toLocaleString() + '건 기준';
         warnEl.title = '공식 근거가 확인된 공약이 10건 미만이라 이행률 비율이 크게 흔들릴 수 있습니다. 확인 전 공약은 미이행이 아닙니다.';
       }else{ warnEl.hidden = true; warnEl.textContent = ''; }
     }
@@ -3426,8 +3367,8 @@
         todayBtn.classList.toggle('is-on', !!state.today);
         todayBtn.setAttribute('aria-pressed', state.today ? 'true' : 'false');
         todayBtn.textContent = state.today
-          ? ('🆕 오늘(' + TODAY.slice(5) + ') 반영 ' + todayN.toLocaleString() + '건만 보는 중 ✕')
-          : ('🆕 오늘(' + TODAY.slice(5) + ') 반영 ' + todayN.toLocaleString() + '건만 보기');
+          ? ('오늘(' + TODAY.slice(5) + ') 반영 ' + todayN.toLocaleString() + '건만 보는 중 ×')
+          : ('오늘(' + TODAY.slice(5) + ') 반영 ' + todayN.toLocaleString() + '건만 보기');
         todayBtn.title = '기준일 ' + TODAY + '에 공식 자료로 새로 갱신된 공약만 모아 봅니다. (updated = ' + TODAY + ')';
       }else{ todayBtn.hidden = true; }
     }
@@ -3470,8 +3411,8 @@
         var on = state.weight === id;
         return '<button type="button" class="qs-jump-btn' + (on ? ' is-on' : '') + '" data-wjump="' + id + '" aria-pressed="' + on + '">' + label + ' ' + cnt.toLocaleString() + '건만 보기</button>';
       }
-      if(w3n) jb += wbtn('3', '⭐ 핵심 대표공약 ×3', w3n);
-      if(w2n) jb += wbtn('2', '💰 중대형 ×2', w2n);
+      if(w3n) jb += wbtn('3', '핵심 대표공약 ×3', w3n);
+      if(w2n) jb += wbtn('2', '중대형 ×2', w2n);
       jumpEl.innerHTML = jb;
       jumpEl.hidden = !jb;
     }
@@ -3480,7 +3421,7 @@
       if(!k.verified) msg += '아직 공식 근거가 확인된 공약이 없어 이행률을 계산할 수 없습니다. ';
       msg += '‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 이행률은 공식 확인 공약 기준으로 계산하며, 전체 공약 대비 수치와 확인율을 함께 표시합니다.';
       if(cov.note) msg += ' ' + cov.note;
-      msg += ' 중요도 가중치(⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1)는 모든 직책에 동일한 기준으로 적용합니다.';
+      msg += ' 중요도 가중치(선관위 5대 대표공약·국정과제·국가전략 ×3 · 중대형 ×2 · 일반 ×1)는 모든 직책에 동일한 기준으로 적용합니다.';
       note.textContent = msg;
     }
   }
@@ -3525,8 +3466,8 @@
     if(state.position !== 'all') parts.push(posLabel(state.position));
     if(state.person) parts.push(state.person);
     if(state.status !== 'all') parts.push(statusOf(state.status).label);
-    if(state.origin !== 'all'){ for(var i = 0; i < ORIGIN_FILTERS.length; i++){ if(ORIGIN_FILTERS[i].id === state.origin){ parts.push(ORIGIN_FILTERS[i].label.replace(/^\S+\s+/, '')); break; } } }
-    if(state.weight !== 'all') parts.push(state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)'));
+    if(state.origin !== 'all'){ for(var i = 0; i < ORIGIN_FILTERS.length; i++){ if(ORIGIN_FILTERS[i].id === state.origin){ parts.push(ORIGIN_FILTERS[i].label.replace(/만$/, '')); break; } } }
+    if(state.weight !== 'all') parts.push(state.weight === '3' ? '핵심 대표공약(×3)' : (state.weight === '2' ? '중대형(×2)' : '일반 공약(×1)'));
     if(state.field !== 'all') parts.push(state.field);
     if(state.today) parts.push('오늘 반영');
     if(state.q.trim()) parts.push('‘' + state.q.trim() + '’ 검색');
@@ -3651,7 +3592,7 @@
       var s = statusOf(p.status);
       return '<article class="pledge-card ' + s.cls + '" data-id="' + p.id + '" role="button" tabindex="0" aria-label="' + esc(p.title) + ' — 상세 타임라인과 출처 보기">' +
         '<div class="card-top">' +
-          '<div class="tags"><span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span><span class="tag">' + esc(p.field) + '</span>' + weightTag(p) + originBadge(p) + '</div>' +
+          '<div class="tags"><span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">' + esc(p.actor) + '</span><span class="tag">' + esc(p.field) + '</span>' + weightTag(p) + originBadge(p) + '</div>' +
           '<span class="status-badge"><span class="status-dot" aria-hidden="true"></span>' + esc(s.label) + '</span>' +
         '</div>' +
         '<h3 class="card-title">' + esc(p.title) + '</h3>' +
@@ -3685,13 +3626,13 @@
     if(state.q.trim()) chips.push(['q', '검색: “' + state.q.trim() + '”']);
     if(state.status !== 'all') chips.push(['status', '상태: ' + statusOf(state.status).label]);
     if(state.origin !== 'all'){ for(var oi = 0; oi < ORIGIN_FILTERS.length; oi++){ if(ORIGIN_FILTERS[oi].id === state.origin){ chips.push(['origin', '공약 성격: ' + ORIGIN_FILTERS[oi].label]); break; } } }
-    if(state.weight !== 'all') chips.push(['weight', '중요도: ' + (state.weight === '3' ? '⭐ 핵심 대표공약(×3)' : (state.weight === '2' ? '💰 중대형(×2)' : '일반 공약(×1)'))]);
+    if(state.weight !== 'all') chips.push(['weight', '중요도: ' + (state.weight === '3' ? '핵심 대표공약(×3)' : (state.weight === '2' ? '중대형(×2)' : '일반 공약(×1)'))]);
     if(state.today) chips.push(['today', '오늘 반영: ' + TODAY + ' 업데이트']);
     var el = $('#activeChips');
     if(!chips.length){ el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = chips.map(function(c){
-      return '<button type="button" class="chip" data-clear="' + c[0] + '" aria-label="' + esc(c[1]) + ' 필터 해제">' + esc(c[1]) + ' <span aria-hidden="true">✕</span></button>';
+      return '<button type="button" class="chip" data-clear="' + c[0] + '" aria-label="' + esc(c[1]) + ' 필터 해제">' + esc(c[1]) + ' <span aria-hidden="true">×</span></button>';
     }).join('');
   }
 
@@ -3729,7 +3670,7 @@
     renderList(list, base.length);
     if(regionLoading){
       var pg = $('#pledgeGrid');
-      if(pg) pg.innerHTML = '<div class="dir-loading">⏳ ' + esc(regionLabel(state.region)) + ' 공약 데이터를 불러오는 중입니다…</div>';
+      if(pg) pg.innerHTML = '<div class="dir-loading">' + esc(regionLabel(state.region)) + ' 공약 데이터를 불러오는 중입니다…</div>';
       var bm = $('#btnMore'); if(bm) bm.hidden = true;
     }
     renderChips();
@@ -3783,14 +3724,14 @@
     { term: '확인율', easy: '전체 공약 중 공식 근거가 확인된 공약의 비율(공식 확인 ÷ 전체)이에요.' },
     { term: '이행률 (공식 확인 기준)', easy: '“확인 전” 공약을 빼고 공식 확인된 공약만으로 계산한 비율이에요. 완료 = 1, 부분 이행 = 0.5로 셉니다.' },
     { term: '전체 공약 대비 이행률', easy: '전체 공약 수를 분모로 한 비율이에요. 확인 전 공약이 많으면 낮게 보일 수 있어요.' },
-    { term: '가중 이행률', easy: '중요한 공약(⭐ 대표공약·국정과제·대규모 사업 ×3, 💰 중대형 ×2)에 더 큰 점수를 주어 계산한 비율이에요.' },
+    { term: '가중 이행률', easy: '중요한 공약(핵심 대표공약·국정과제·대규모 사업 ×3, 중대형 ×2)에 더 큰 점수를 주어 계산한 비율이에요.' },
     { term: '표본 주의', easy: '공식 확인 공약이 10건 미만이면 비율이 크게 흔들릴 수 있어요.' },
     { term: '수록 범위 (전수 vs 5대 대표공약)', easy: '어떤 직책은 공약 전체를, 어떤 직책은 선관위 5대 대표공약만 수록해 건수·이행률을 단순 비교하기 어려워요.' }
   ];
   function buildGlossary(){
     var el = document.getElementById('glossaryBody');
     if(!el) return;
-    el.innerHTML = '<p class="crit-lead">처음 보면 어려운 말들이 있어요. 각 용어를 한 줄로 풀어 드립니다. 더 자세한 기준은 ‘⚖️ 판정 기준 보기’에서 볼 수 있습니다.</p>' +
+    el.innerHTML = '<p class="crit-lead">처음 보면 어려운 말들이 있어요. 각 용어를 한 줄로 풀어 드립니다. 더 자세한 기준은 ‘판정 기준 보기’에서 볼 수 있습니다.</p>' +
       '<div class="crit-list">' + GLOSSARY.map(function(g){
         return '<div class="crit-item st-ongoing"><div class="crit-item-head"><strong>' + esc(g.term) + '</strong></div><p class="crit-desc">' + esc(g.easy) + '</p></div>';
       }).join('') + '</div>';
@@ -3832,8 +3773,8 @@
       '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 서울 중구는 2026-12-24 민선 9기 공약실천계획(5대 분야 76개 사업)과 2026년 12월 기준 추진현황(정상추진 72·기타(추진시기 미도래) 4, 94.7%)을 공개해 5대 대표공약을 ‘추진 중’으로 갱신했으며, 관악구는 2026-12-23 실천계획(안)(6대 목표·58개 실천과제)을 공유했습니다(최종 확정 전). 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
       '<p class="crit-foot"><strong>2026-12-30 확인된 공식 변동</strong> — 대통령 국정과제는 2026-12-29 제56회 국무회의에 보고된 ‘2026년 국정과제 추진 성과 및 2027년 추진계획’에서 123대 국정과제·564개 실천과제 중 510개(90%)가 정상 추진 중으로 보고돼(입법 필요 986건 중 432건·44% 제·개정) 123건의 타임라인·출처를 갱신했습니다. 인천시는 2026-12-29 주민배심원단 심의를 거쳐 14개 분야 204개 공약·총사업비 15조 4천억 원 규모의 민선 9기 공약실천계획을 확정했습니다(임기 내 133개·신규 114개·ABC+E 40개 중 33개 신규). 서울시는 2026-12-30 ‘민간 도심복합개발사업(주거중심형) 운영기준’ 발표(‘주택1’ 추진 중 갱신)와 ‘2027 달라지는 서울생활’(혼인지원금 100만 원, 아이맞이 지원금 최대 1,500만 원 등)을 반영해 ‘결혼·가족 형성 지원 강화’·‘임신·출산·산후조리 통합 지원’을 ‘추진 중’으로 갱신했고, 12-30 ‘외로움안녕120’ 상담 10만 건 돌파, 12-29 주거실태조사 보도자료를 반영했습니다. 경기도는 12-29 제5차 국가철도망 도민설명회(신규 29개·830.7㎞)와 포천~철원 고속도로 예타 통과(‘광역도로망 확충’ 추진 중)를 반영했습니다. 남양주시는 12-29 ‘어르신 지혜은행’ 조례 제정·평내동 공영주차장 착공을 ‘추진 중’으로 갱신하고 경의중앙선 개선방안·출산축하금·시정연구원 보도자료를 반영했습니다. 12-29 국회 본회의에서 일몰법 3건(청년고용촉진특별법·예금자보호법·지방세특례제한법)과 파병연장 동의안 4건이 통과되고 지방세기본법은 필리버스터에 들어가 기존 수록 국회의원 공약과 직접 연계된 변동은 확인되지 않았습니다.</p>' +
       '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
-      '<p class="crit-foot"><strong>중요도 가중(⭐×3 · 💰×2 · 일반×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(⭐ 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 💰 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(⭐ 대규모 광역 교통망·국가전략 사업 키워드, 💰 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘⭐ 핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
-      '<p class="crit-foot"><strong>공약 성격 구분(🆕 신규 · 🔄 기존 진행 사업 · 🏛️ 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘🔄 기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘🏛️ 국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘🆕 신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘📜 이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
+      '<p class="crit-foot"><strong>중요도 가중(핵심 ×3 · 중대형 ×2 · 일반 ×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(핵심: 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 중대형: 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(핵심 대규모 광역 교통망·국가전략 사업 키워드, 중대형 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
+      '<p class="crit-foot"><strong>공약 성격 구분(신규 · 기존 진행 사업 · 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
   }
 
   /* ==================== 모달 공통 ==================== */
@@ -3871,29 +3812,29 @@
     if(reps.length){
       var items = reps.map(function(r){
         return '<div>· 최초 착수 <b>' + esc(r.year) + '년</b> — ' + esc(r.memo) +
-          ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">공식 근거 자료 ↗</a>' +
+          ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">공식 근거 자료</a>' +
           ' <button type="button" class="link-btn" data-del-origin="' + esc(r.id) + '">삭제</button></div>';
       }).join('');
-      return '<div class="origin-banner origin-reported"><strong>📜 이전 추진 제보 반영 (사용자 제보 · 프로토타입)</strong>' + items + '</div>';
+      return '<div class="origin-banner origin-reported"><strong>이전 추진 제보 반영 (사용자 제보 · 프로토타입)</strong>' + items + '</div>';
     }
     var t = p.originType;
     if(t === 'continued'){
-      return '<div class="origin-banner origin-continued"><strong>🔄 기존 진행 사업</strong>' + esc(p.originNote || '기존·계속 사업으로 분류') + '</div>';
+      return '<div class="origin-banner origin-continued"><strong>기존 진행 사업</strong>' + esc(p.originNote || '기존·계속 사업으로 분류') + '</div>';
     }
     if(t === 'national_linked'){
-      return '<div class="origin-banner origin-national"><strong>🏛️ 국책·상위기관 연계</strong>' + esc(p.originNote || '국가·광역 계획 연계 사업') + '</div>';
+      return '<div class="origin-banner origin-national"><strong>국책·상위기관 연계</strong>' + esc(p.originNote || '국가·광역 계획 연계 사업') + '</div>';
     }
-    return '<div class="origin-banner origin-new"><strong>🆕 신규 공약</strong>임기 시작 전 착수 기록·국가/광역 상위계획 연계가 확인되지 않아 신규 공약으로 분류한 항목입니다. 다른 근거를 알고 있다면 아래 ‘📜 이전 추진 근거 제보’로 알려 주세요.</div>';
+    return '<div class="origin-banner origin-new"><strong>신규 공약</strong>임기 시작 전 착수 기록·국가/광역 상위계획 연계가 확인되지 않아 신규 공약으로 분류한 항목입니다. 다른 근거를 알고 있다면 아래 ‘이전 추진 근거 제보’로 알려 주세요.</div>';
   }
   function originTypeLabel(p){
     var t = originOf(p);
-    if(reportsFor(p.id).length) return '📜 이전 추진 제보 반영';
-    return t === 'continued' ? '🔄 기존 진행 사업' : (t === 'national_linked' ? '🏛️ 국책·상위기관 연계' : '🆕 신규 공약');
+    if(reportsFor(p.id).length) return '이전 추진 제보 반영';
+    return t === 'continued' ? '기존 진행 사업' : (t === 'national_linked' ? '국책·상위기관 연계' : '신규 공약');
   }
   function renderDetail(p){
     var s = statusOf(p.status);
     $('#detailHeadTags').innerHTML =
-      '<span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">👤 ' + esc(p.actor) + '</span>' +
+      '<span class="tag tag-actor tag-politician" data-politician="' + esc(politicianKey(p)) + '" role="button" tabindex="0" title="' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기">' + esc(p.actor) + '</span>' +
       '<span class="tag">' + esc(p.field) + '</span>' +
       '<span class="tag">' + esc(p.positionLabel) + '</span>' +
       originBadge(p);
@@ -3907,12 +3848,12 @@
       var cls = ((latest ? 'latest ' : '') + (t.reported ? 'reported' : '')).trim();
       return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' +
         '<div class="tl-date">' + (t.reported ? ('최초 착수 ' + esc(t.date) + '년') : esc(t.date)) +
-          (t.reported ? '<span class="tl-reported">📜 제보</span>' : '') +
+          (t.reported ? '<span class="tl-reported">제보</span>' : '') +
           (latest ? '<span class="tl-latest">최신</span>' : '') + '</div>' +
         '<div class="tl-body">' +
           '<div class="tl-head"><span class="tl-kind">' + esc(t.kind) + '</span><strong>' + esc(t.title) + '</strong></div>' +
           '<p>' + esc(t.desc) +
-            (t.reported ? ' <a class="src-url" style="display:inline;word-break:break-all" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">공식 근거 링크 ↗</a>' +
+            (t.reported ? ' <a class="src-url" style="display:inline;word-break:break-all" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">공식 근거 링크</a>' +
               ' <button type="button" class="link-btn" data-del-origin="' + esc(t.rep.id) + '">내 제보 삭제</button>' : '') +
           '</p>' +
         '</div>' +
@@ -3954,12 +3895,12 @@
       '</div>' +
       '<h3 class="detail-h">공약 원문 <small>공식 선거공보·공약사업 자료</small></h3>' +
       '<blockquote class="quote">' + esc(p.pledgeText) + '<cite>— ' + esc(p.pledgeCite || (p.actor + ' 선거공보')) + '</cite></blockquote>' +
-      '<h3 class="detail-h">진행 타임라인 <small>' + tlItems.length + '단계' + (reps.length ? ' · 📜 사용자 제보 ' + reps.length + '건 반영' : '') + '</small></h3>' +
+      '<h3 class="detail-h">진행 타임라인 <small>' + tlItems.length + '단계' + (reps.length ? ' · 사용자 제보 ' + reps.length + '건 반영' : '') + '</small></h3>' +
       '<ol class="timeline">' + timelineHtml + '</ol>' +
       '<h3 class="detail-h">공식 근거 출처 <small>' + p.sources.length + '건 · 공식 페이지 연결</small></h3>' +
       '<p class="src-note">아래 링크는 정부·경기도·서울시·남양주시·구리시·국회 의안정보시스템·중앙선거관리위원회 등 공식 페이지이며 새 창에서 열립니다. 확인 기준일 ' + TODAY + '.</p>' +
       '<ul class="source-list">' + sourcesHtml + '</ul>' +
-      '<h3 class="detail-h">📜 이전 추진 근거 제보 <small>프로토타입 · 이 브라우저(localStorage)에만 저장</small></h3>' +
+      '<h3 class="detail-h">이전 추진 근거 제보 <small>프로토타입 · 이 브라우저(localStorage)에만 저장</small></h3>' +
       '<p class="src-note">이 공약이 임기 시작 전(이전 연도)부터 이미 추진된 사업이라는 공식 근거를 알고 있다면 알려 주세요. 등록한 내용은 이 공약의 <b>타임라인 최상단</b>과 <b>배지</b>에 바로 표시되고, ‘신규 공약만’ 집계에서 기존·계속 사업으로 반영됩니다.</p>' +
       '<form id="originReportForm" class="origin-report-form" data-pledge="' + esc(p.id) + '" novalidate>' +
         '<div class="field-row3">' +
@@ -3967,15 +3908,15 @@
           '<div class="field"><label for="orUrl">공식 근거 URL <span class="req">*</span></label><input id="orUrl" type="url" placeholder="https://... (공식 자료·보도자료 주소)" autocomplete="off" aria-required="true"><p class="field-error" id="errOrUrl" hidden></p></div>' +
         '</div>' +
         '<div class="field"><label for="orMemo">한 줄 메모 <span class="req">*</span></label><input id="orMemo" type="text" maxlength="140" placeholder="예: 2021년 8월 시 보도자료에서 사업 착수 공고 확인" autocomplete="off" aria-required="true"><p class="field-error" id="errOrMemo" hidden></p></div>' +
-        '<button type="submit" class="btn btn-primary" id="btnOriginReportSubmit">📜 이전 추진 근거 등록</button>' +
+        '<button type="submit" class="btn btn-primary" id="btnOriginReportSubmit">이전 추진 근거 등록</button>' +
         '<p class="form-note">※ 데모: 입력 내용은 외부 서버로 전송되지 않고 이 브라우저(localStorage)에만 저장됩니다.</p>' +
       '</form>' +
-      '<p class="src-note" style="margin-top:10px">이 공약의 대상 인물 이력: <button type="button" class="link-btn" data-politician="' + esc(politicianKey(p)) + '">👤 ' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기 →</button></p>';
+      '<p class="src-note" style="margin-top:10px">이 공약의 대상 인물 이력: <button type="button" class="link-btn" data-politician="' + esc(politicianKey(p)) + '">' + esc(politicianKey(p)) + ' 개인별 누적 성적표 보기 →</button></p>';
 
     $('#detailFoot').innerHTML =
-      '<button type="button" class="btn" id="btnCapturePledge" data-pledge="' + p.id + '">📸 이 공약 요약 카드 저장</button>' +
+      '<button type="button" class="btn" id="btnCapturePledge" data-pledge="' + p.id + '">이 공약 요약 카드 저장</button>' +
       '<button type="button" class="btn" data-close="detailModal">닫기</button>' +
-      '<button type="button" class="btn btn-primary" id="btnReportFromDetail" data-pledge="' + p.id + '">📩 이 공약에 근거 제보하기</button>';
+      '<button type="button" class="btn btn-primary" id="btnReportFromDetail" data-pledge="' + p.id + '">이 공약에 근거 제보하기</button>';
   }
   function openDetail(id){
     var p = findPledge(id);
@@ -4008,7 +3949,7 @@
     var p = findPledge(pledgeId);
     if(p) renderDetail(p);
     render();
-    toast('📜 이전 추진 근거 제보를 등록했습니다. 타임라인 최상단과 배지에 반영했습니다.');
+    toast('이전 추진 근거 제보를 등록했습니다. 타임라인 최상단과 배지에 반영했습니다.');
   }
   function deleteOriginReport(rid){
     saveOriginReports(loadOriginReports().filter(function(r){ return r.id !== rid; }));
@@ -4018,7 +3959,7 @@
     toast('제보를 삭제했습니다.');
   }
 
-  /* ==================== 👤 정치인 개인별 누적 성적표 & 이력 꼬리표 ==================== */
+  /* ==================== 정치인 개인별 누적 성적표 & 이력 꼬리표 ==================== */
   function politicianGroups(){
     var map = {};
     PLEDGES.forEach(function(p){
@@ -4045,13 +3986,13 @@
         var g = map[n]; var k = calcKpis(g.pledges);
         var actorsTxt = g.actors.join(' · ');
         return '<button type="button" class="pol-dir-item" data-politician-name="' + esc(n) + '" data-pol-item data-search="' + esc((n + ' ' + actorsTxt).toLowerCase()) + '">' +
-          '<span class="n">👤 ' + esc(n) + '</span>' +
+          '<span class="n">' + esc(n) + '</span>' +
           '<span class="m">' + esc(actorsTxt) + '</span>' +
           '<span class="m">공약 ' + g.pledges.length + '건 · 공식 확인 ' + k.verified + '건(' + fmtPct(k.confirmRate) + '%) · 공식 확인 기준 ' + (k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) + '%' : '—') + ' (전체 기준 ' + fmtPct(k.composite) + '%)</span>' +
         '</button>';
       }).join('') + '</div>';
     activePoliticianKey = null; syncUrl();
-    $('#politicianTitle').textContent = '👤 정치인별 누적 성적표 · 이력 꼬리표';
+    $('#politicianTitle').textContent = '정치인별 누적 성적표 · 이력 꼬리표';
     $('#politicianBody').innerHTML = html;
     openModal('politicianModal', '#polSearch');
   }
@@ -4092,10 +4033,10 @@
     var pctNew = oc['new'] / tot * 100, pctC = oc['continued'] / tot * 100, pctN = oc['national_linked'] / tot * 100;
     var bar = '<div class="pol-bar" role="img" aria-label="신규 공약 ' + oc['new'] + '건, 기존·계속 ' + oc['continued'] + '건, 국책·상위기관 연계 ' + oc['national_linked'] + '건">' +
       '<span class="seg-new" style="width:' + pctNew.toFixed(1) + '%">' + (pctNew >= 14 ? '신규 ' + oc['new'] + '건' : (oc['new'] ? oc['new'] : '')) + '</span>' +
-      '<span class="seg-continued" style="width:' + pctC.toFixed(1) + '%">' + (pctC >= 14 ? '🔄 기존 ' + oc['continued'] + '건' : (oc['continued'] ? oc['continued'] : '')) + '</span>' +
-      '<span class="seg-national" style="width:' + pctN.toFixed(1) + '%">' + (pctN >= 14 ? '🏛️ 연계 ' + oc['national_linked'] + '건' : (oc['national_linked'] ? oc['national_linked'] : '')) + '</span>' +
+      '<span class="seg-continued" style="width:' + pctC.toFixed(1) + '%">' + (pctC >= 14 ? '기존 ' + oc['continued'] + '건' : (oc['continued'] ? oc['continued'] : '')) + '</span>' +
+      '<span class="seg-national" style="width:' + pctN.toFixed(1) + '%">' + (pctN >= 14 ? '연계 ' + oc['national_linked'] + '건' : (oc['national_linked'] ? oc['national_linked'] : '')) + '</span>' +
     '</div>' +
-    '<div class="pol-legend"><span><i style="background:#0e8a6e"></i>🆕 신규 공약 ' + oc['new'] + '건 (' + fmtPct(pctNew) + '%)</span><span><i style="background:#c9871a"></i>🔄 기존·계속 사업 ' + oc['continued'] + '건 (' + fmtPct(pctC) + '%)</span><span><i style="background:#2f6bd8"></i>🏛️ 국책·상위기관 연계 ' + oc['national_linked'] + '건 (' + fmtPct(pctN) + '%)</span>' + (reportedN ? '<span><i style="background:#8b3fd6"></i>📜 사용자 제보 반영 ' + reportedN + '건</span>' : '') + '</div>';
+    '<div class="pol-legend"><span><i style="background:#1D4ED8"></i>신규 공약 ' + oc['new'] + '건 (' + fmtPct(pctNew) + '%)</span><span><i style="background:#B45309"></i>기존·계속 사업 ' + oc['continued'] + '건 (' + fmtPct(pctC) + '%)</span><span><i style="background:#9CA3AF"></i>국책·상위기관 연계 ' + oc['national_linked'] + '건 (' + fmtPct(pctN) + '%)</span>' + (reportedN ? '<span><i style="background:#7C3AED"></i>사용자 제보 반영 ' + reportedN + '건</span>' : '') + '</div>';
 
     var newOnly = list.filter(function(p){ return originOf(p) === 'new'; });
     var kn = calcKpis(newOnly);
@@ -4129,7 +4070,7 @@
       : '<p class="src-note">수록된 공식 출처 링크가 없습니다.</p>';
 
     var actorTxt = g.actors.join(' · ');
-    var titleTxt = '👤 ' + name + ' — 누적 성적표';
+    var titleTxt = name + ' — 누적 성적표';
     var html =
       '<div class="kicker">정치인 개인별 누적 성적표 · 이력 꼬리표</div>' +
       '<h2 style="font-size:21px;letter-spacing:-.02em;margin:2px 0 4px">' + esc(titleTxt) + '</h2>' +
@@ -4141,13 +4082,13 @@
         '<div class="pol-stat"><div class="k">신규 공약 단독 이행률</div><div class="v">' + (kn.compositeConfirmed !== null ? fmtPct(kn.compositeConfirmed) : '—') + '<small>%</small></div><div class="s">신규 ' + kn.total + '건 · 공식 확인 ' + kn.verified + '건</div></div>' +
         '<div class="pol-stat"><div class="k">완료 · 추진 · 부분 · 미이행</div><div class="v">' + k.counts.done + '<small>건 완료</small></div><div class="s">추진 ' + k.counts.ongoing + ' · 부분 ' + k.counts.partial + ' · 미이행·교착 ' + (k.counts.notdone + k.counts.stalled) + ' · 확인 전 ' + k.counts.unverified + '</div></div>' +
       '</div>' +
-      '<p class="crit-foot">이행률은 ‘진전 근거 확인 전’ 공약을 제외한 <b>공식 확인 공약 기준</b>이며, 전체 공약 대비 수치와 확인율을 함께 표시합니다. 5대 대표공약만 수록된 직책은 확인 전 공약이 많아 확인율이 낮을 수 있습니다.' + (k.verified > 0 && k.verified < 10 ? ' <b>⚠️ 이 직책은 공식 확인 ' + k.verified + '건 기준으로 표본이 적어 이행률 비율이 크게 흔들릴 수 있습니다.</b>' : '') + '</p>' +
+      '<p class="crit-foot">이행률은 ‘진전 근거 확인 전’ 공약을 제외한 <b>공식 확인 공약 기준</b>이며, 전체 공약 대비 수치와 확인율을 함께 표시합니다. 5대 대표공약만 수록된 직책은 확인 전 공약이 많아 확인율이 낮을 수 있습니다.' + (k.verified > 0 && k.verified < 10 ? ' <b>이 직책은 공식 확인 ' + k.verified + '건 기준으로 표본이 적어 이행률 비율이 크게 흔들릴 수 있습니다.</b>' : '') + '</p>' +
       '<div class="pol-actions">' +
         '<button type="button" class="btn btn-primary" id="btnPolFilter" data-pol-filter="' + esc(name) + '">이 정치인의 공약만 목록에서 보기 →</button>' +
-        '<button type="button" class="btn btn-share-pol" id="btnPolImage" data-pol-image="' + esc(name) + '">📸 성적표 이미지 저장</button>' +
-        '<button type="button" class="btn" id="btnPolLink" data-pol-link="' + esc(name) + '">🔗 성적표 링크 복사</button>' +
-        '<button type="button" class="btn" id="btnPolSummary" data-pol-summary="' + esc(name) + '">📝 요약 문구 복사</button>' +
-        '<a class="btn" id="btnPolShareX" target="_blank" rel="noopener noreferrer" href="' + esc(snsIntentUrl('x', buildPolSummary(name))) + '">𝕏 공유</a>' +
+        '<button type="button" class="btn btn-share-pol" id="btnPolImage" data-pol-image="' + esc(name) + '">성적표 이미지 저장</button>' +
+        '<button type="button" class="btn" id="btnPolLink" data-pol-link="' + esc(name) + '">성적표 링크 복사</button>' +
+        '<button type="button" class="btn" id="btnPolSummary" data-pol-summary="' + esc(name) + '">요약 문구 복사</button>' +
+        '<a class="btn" id="btnPolShareX" target="_blank" rel="noopener noreferrer" href="' + esc(snsIntentUrl('x', buildPolSummary(name))) + '">X 공유</a>' +
       '</div>' +
       '<h3 class="detail-h">역대 수록 직책·임기별 성적 <small>' + order.length + '개 직책</small></h3>' +
       '<table class="pol-table"><thead><tr><th>직책·임기</th><th class="num">건수</th><th class="num">이행률(공식 확인)</th><th class="num">가중(공식 확인)</th><th class="num">신규 / 기존 · 연계</th></tr></thead><tbody>' + posRows + '</tbody></table>' +
@@ -4157,7 +4098,7 @@
       '<h3 class="detail-h">공식 출처 모음 <small>' + srcItems.length + '건 (선관위·지자체·국회 등)</small></h3>' +
       '<p class="src-note">선관위 정책·공약마당, 지자체 공식 홈페이지, 국회 의안정보시스템 등 공개 공식 자료 링크만 모았습니다.</p>' + srcHtml;
 
-    $('#politicianTitle').textContent = '👤 정치인별 누적 성적표 · 이력 꼬리표';
+    $('#politicianTitle').textContent = '정치인별 누적 성적표 · 이력 꼬리표';
     $('#politicianBody').innerHTML = html;
     openModal('politicianModal');
   }
@@ -4230,7 +4171,7 @@
         '<div class="queue-top">' +
           '<span class="queue-date">' + esc(fmtDateTime(r.createdAt)) + '</span>' +
           (sm ? '<span class="status-badge ' + sm.cls + '"><span class="status-dot" aria-hidden="true"></span>' + esc(sm.label) + '</span>' : '') +
-          '<button type="button" class="q-del" data-del="' + esc(r.id) + '" aria-label="이 제보 삭제">✕</button>' +
+          '<button type="button" class="q-del" data-del="' + esc(r.id) + '" aria-label="이 제보 삭제">×</button>' +
         '</div>' +
         '<div class="queue-title">' + esc(p ? p.title : '(알 수 없는 공약)') + '</div>' +
         urlHtml +
@@ -4251,10 +4192,10 @@
   var IMG_FONT = '"Pretendard","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif';
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   var C = {
-    paper: '#ffffff', bg: '#eef1ee', ink: '#16202a', ink2: '#36414f', muted: '#64707e', line: '#dce1dd',
-    navy: '#102a44', navy2: '#1a476e', gold: '#ffd978', goldInk: '#2c2200',
-    done: '#15803d', partial: '#4d7c0f', ongoing: '#1d4ed8', stalled: '#b45309', notdone: '#c81e1e', unverified: '#5b6b7f',
-    doneSoft: '#e2f4e8', partialSoft: '#edf6da', ongoingSoft: '#e3ebfd', stalledSoft: '#fdf0d9', notdoneSoft: '#fde7e7', unverifiedSoft: '#e9eef3'
+    paper: '#FFFFFF', bg: '#F8F9FA', ink: '#111827', ink2: '#374151', muted: '#6B7280', line: '#E5E7EB',
+    navy: '#0F172A', navy2: '#1D4ED8', gold: '#0F172A', goldInk: '#FFFFFF',
+    done: '#15803D', partial: '#B45309', ongoing: '#1D4ED8', stalled: '#6B7280', notdone: '#B91C1C', unverified: '#9CA3AF',
+    doneSoft: '#F0FBF4', partialSoft: '#FEF6EC', ongoingSoft: '#EEF4FF', stalledSoft: '#F3F4F6', notdoneSoft: '#FEF2F2', unverifiedSoft: '#F5F6F8'
   };
   var ST_COLORS = { done: C.done, partial: C.partial, ongoing: C.ongoing, stalled: C.stalled, notdone: C.notdone, unverified: C.unverified };
   var ST_SOFT = { done: C.doneSoft, partial: C.partialSoft, ongoing: C.ongoingSoft, stalled: C.stalledSoft, notdone: C.notdoneSoft, unverified: C.unverifiedSoft };
@@ -4325,44 +4266,36 @@
     return canvas;
   }
   function drawHeader(ctx, stamp, subtitle){
-    var g = ctx.createLinearGradient(0, 0, IMG_W, 300);
-    g.addColorStop(0, '#102a44');
-    g.addColorStop(.62, '#1a476e');
-    g.addColorStop(1, '#215a88');
-    ctx.fillStyle = g;
+    ctx.fillStyle = C.paper;
     ctx.fillRect(0, 0, IMG_W, 300);
-    try{
-      var rg = ctx.createRadialGradient(IMG_W - 80, 10, 10, IMG_W - 80, 10, 340);
-      rg.addColorStop(0, 'rgba(240,193,75,.22)');
-      rg.addColorStop(1, 'rgba(240,193,75,0)');
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, IMG_W, 300);
-    }catch(err){}
+    ctx.fillStyle = C.line;
+    ctx.fillRect(0, 298, IMG_W, 2);
 
-    box(ctx, 64, 56, 76, 76, 19, 'rgba(255,255,255,.10)', 'rgba(255,255,255,.28)');
-    ctx.fillStyle = C.gold;
-    ctx.font = cfont('800', 27);
+    box(ctx, 64, 54, 58, 58, 14, C.navy, null);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = cfont('800', 21);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('KR', 102, 95);
+    ctx.fillText('KR', 93, 84);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = cfont('800', 41);
-    ctx.fillText('공약체크 KR', 160, 100);
-    ctx.fillStyle = '#cfe0ee';
-    ctx.font = cfont('600', 24);
-    ctx.fillText(subtitle || '· 공약 이행 현황 요약', 160, 140);
+    ctx.fillStyle = C.ink;
+    ctx.font = cfont('800', 40);
+    ctx.fillText('공약체크 KR', 138, 90);
+    ctx.fillStyle = C.muted;
+    ctx.font = cfont('500', 22);
+    ctx.fillText(subtitle || '· 공약 이행 현황 요약', 138, 126);
 
-    var label = '📅 기준일: ' + stamp.date;
-    ctx.font = cfont('800', 30);
-    var tw = ctx.measureText(label).width;
-    var pillW = tw + 52;
-    if(pillW > IMG_W - 128) pillW = IMG_W - 128;
-    box(ctx, 64, 190, pillW, 68, 16, 'rgba(255,255,255,.13)', 'rgba(255,255,255,.34)');
-    ctx.fillStyle = C.gold;
-    ctx.fillText(fitText(ctx, label, pillW - 52), 90, 234);
+    ctx.fillStyle = C.line;
+    ctx.fillRect(64, 176, IMG_W - 128, 2);
+
+    ctx.fillStyle = C.muted;
+    ctx.font = cfont('600', 20);
+    ctx.fillText('기준일', 64, 232);
+    ctx.fillStyle = C.ink;
+    ctx.font = cfont('700', 26);
+    ctx.fillText(stamp.date, 130, 232);
   }
   function drawFooter(ctx, stamp){
     var X = 64, W = IMG_W - 128;
@@ -4431,23 +4364,23 @@
     var pw = ctx.measureText(pill).width + 32;
     var pill2 = '확인율 ' + fmtPct(k.confirmRate) + '%';
     var pw2 = ctx.measureText(pill2).width + 32;
-    box(ctx, X + W - pw2, 330, pw2, 40, 20, k.confirmRate >= 50 ? '#e2f6ea' : '#fff3d9', k.confirmRate >= 50 ? '#8fd2b0' : '#e6c173');
-    ctx.fillStyle = k.confirmRate >= 50 ? '#0b5c3a' : '#8a4b00';
+    box(ctx, X + W - pw2, 330, pw2, 40, 20, k.confirmRate >= 50 ? '#F0FBF4' : '#FEF6EC', k.confirmRate >= 50 ? '#C6EAD3' : '#F0D3AC');
+    ctx.fillStyle = k.confirmRate >= 50 ? '#166534' : '#B45309';
     ctx.textAlign = 'center';
     ctx.fillText(pill2, X + W - pw2 / 2, 357);
     ctx.textAlign = 'left';
-    box(ctx, X + W - pw2 - 10 - pw, 330, pw, 40, 20, '#fff4cf', '#ecd27f');
+    box(ctx, X + W - pw2 - 10 - pw, 330, pw, 40, 20, '#F3F4F6', '#E5E7EB');
     if(k.verified > 0 && k.verified < 10){
-      var pill3 = '⚠️ 표본 적음(공식 확인 ' + k.verified + '건)';
+      var pill3 = '표본 적음(공식 확인 ' + k.verified + '건)';
       ctx.font = cfont('800', 19);
       var pw3 = ctx.measureText(pill3).width + 32;
-      box(ctx, X + W - pw2 - 10 - pw - 10 - pw3, 330, pw3, 40, 20, '#fde8e8', '#e8a3a3');
-      ctx.fillStyle = '#8a1f1f';
+      box(ctx, X + W - pw2 - 10 - pw - 10 - pw3, 330, pw3, 40, 20, '#FEF2F2', '#F2C7C7');
+      ctx.fillStyle = '#B91C1C';
       ctx.textAlign = 'center';
       ctx.fillText(pill3, X + W - pw2 - 10 - pw - 10 - pw3 / 2, 357);
       ctx.textAlign = 'left';
     }
-    ctx.fillStyle = '#5a4500';
+    ctx.fillStyle = '#374151';
     ctx.textAlign = 'center';
     ctx.fillText(pill, X + W - pw2 - 10 - pw / 2, 357);
     ctx.textAlign = 'left';
@@ -4493,7 +4426,7 @@
     /* 도넛 */
     var dcx = IMG_W - 158, dcy = 562, dr = 84, dlw = 26;
     ctx.lineWidth = dlw;
-    ctx.strokeStyle = '#e6eae7';
+    ctx.strokeStyle = '#E5E7EB';
     ctx.beginPath();
     ctx.arc(dcx, dcy, dr, 0, Math.PI * 2);
     ctx.stroke();
@@ -4526,7 +4459,7 @@
     ];
     boxes.forEach(function(b, i){
       var bx = X + i * (bxW + gap);
-      box(ctx, bx, bxY, bxW, bxH, 14, '#f7f8f6', '#dce1dd');
+      box(ctx, bx, bxY, bxW, bxH, 14, '#F9FAFB', '#E5E7EB');
       box(ctx, bx, bxY, 6, bxH, 3, b.accent, null);
       ctx.fillStyle = C.muted;
       ctx.font = cfont('700', 19);
@@ -4586,7 +4519,7 @@
       });
       ctx.restore();
     }else{
-      box(ctx, X, sby, W, sbh, 11, '#ecf0ec', null);
+      box(ctx, X, sby, W, sbh, 11, '#F3F4F6', null);
       ctx.fillStyle = C.muted;
       ctx.font = cfont('600', 19);
       ctx.textAlign = 'center';
@@ -4620,7 +4553,7 @@
       ctx.textAlign = 'left';
     });
 
-    /* 대표 공약 4건 — 공식 근거가 확인된 공약·고가중(⭐×3·💰×2) 공약 우선, 부족하면 확인 전 공약으로 채움 */
+    /* 대표 공약 4건 — 공식 근거가 확인된 공약·고가중(핵심 ×3·중대형 ×2) 공약 우선, 부족하면 확인 전 공약으로 채움 */
     function repW(p){ return (p.weight === 3 || p.weight === 2 || p.weight === 1) ? p.weight : 1; }
     function repPick(arr){
       return arr.map(function(p, i){ return { p: p, i: i }; }).sort(function(a, b){
@@ -4650,7 +4583,7 @@
     }
     rows.forEach(function(p, i){
       var ry = 1128 + i * 42;
-      ctx.fillStyle = '#eef1ee';
+      ctx.fillStyle = '#F3F4F6';
       ctx.beginPath();
       ctx.arc(X + 13, ry - 8, 13, 0, Math.PI * 2);
       ctx.fill();
@@ -4671,7 +4604,7 @@
 
       ctx.fillStyle = C.ink;
       ctx.font = cfont('700', 24);
-      var repTag = p.weight === 3 ? '⭐ ' : (p.weight === 2 ? '💰 ' : '');
+      var repTag = p.weight === 3 ? '핵심 · ' : (p.weight === 2 ? '중대형 · ' : '');
       ctx.fillText(fitText(ctx, repTag + p.title, W - 60 - bw - 20), X + 38, ry);
     });
 
@@ -4729,7 +4662,7 @@
     ctx.font = cfont('600', 24);
     var quoteLines = wrapLines(ctx, p.pledgeText, W - 56, 5);
     var qH = 40 + quoteLines.length * 35;
-    box(ctx, X, qbY + 16, W, qH, 14, '#f7f8f6', '#dce1dd');
+    box(ctx, X, qbY + 16, W, qH, 14, '#F9FAFB', '#E5E7EB');
     ctx.fillStyle = C.ink2;
     ctx.font = cfont('600', 24);
     drawLines(ctx, quoteLines, X + 28, qbY + 56, 35);
@@ -4742,7 +4675,7 @@
     var recent = p.timeline.slice(-3);
     recent.forEach(function(t, i){
       var ry = tlY + 44 + i * 52;
-      ctx.fillStyle = '#eef1ee';
+      ctx.fillStyle = '#F3F4F6';
       ctx.beginPath();
       ctx.arc(X + 9, ry - 7, 8, 0, Math.PI * 2);
       ctx.fill();
@@ -4765,7 +4698,7 @@
     var mGap = 12, mW = (W - mGap * 3) / 4, mH = 84;
     cells.forEach(function(m, i){
       var mx = X + i * (mW + mGap);
-      box(ctx, mx, metaY, mW, mH, 12, '#f7f8f6', '#dce1dd');
+      box(ctx, mx, metaY, mW, mH, 12, '#F9FAFB', '#E5E7EB');
       ctx.fillStyle = C.muted;
       ctx.font = cfont('700', 16);
       ctx.fillText(fitText(ctx, m[0], mW - 32), mx + 16, metaY + 30);
@@ -4890,8 +4823,8 @@
     ctx.font = cfont('800', 20);
     var badge = '확인율 ' + fmtPct(k.confirmRate) + '%';
     var bw = ctx.measureText(badge).width + 34;
-    box(ctx, X + W - bw, 330, bw, 42, 21, k.confirmRate >= 50 ? '#e2f6ea' : '#fff3d9', k.confirmRate >= 50 ? '#8fd2b0' : '#e6c173');
-    ctx.fillStyle = k.confirmRate >= 50 ? '#0b5c3a' : '#8a4b00';
+    box(ctx, X + W - bw, 330, bw, 42, 21, k.confirmRate >= 50 ? '#F0FBF4' : '#FEF6EC', k.confirmRate >= 50 ? '#C6EAD3' : '#F0D3AC');
+    ctx.fillStyle = k.confirmRate >= 50 ? '#166534' : '#B45309';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(badge, X + W - bw / 2, 352);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -4912,11 +4845,11 @@
       { k: '공식 확인 기준 이행률', v: k.compositeConfirmed !== null ? fmtPct(k.compositeConfirmed) : '—', u: '%', s: '공식 확인 ' + k.verified + '건 기준', c: C.navy },
       { k: '전체 공약 대비 이행률', v: fmtPct(k.composite), u: '%', s: '전체 ' + k.total + '건 기준', c: C.muted },
       { k: '완전 이행률 (공식 확인)', v: k.fullConfirmed !== null ? fmtPct(k.fullConfirmed) : '—', u: '%', s: '완료 ' + k.counts.done + ' / 확인 ' + k.verified + '건', c: C.done },
-      { k: '가중 이행률 (공식 확인)', v: k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) : '—', u: '%', s: '⭐×3 · 💰×2 · 일반×1', c: '#b98900' }
+      { k: '가중 이행률 (공식 확인)', v: k.wCompositeConfirmed !== null ? fmtPct(k.wCompositeConfirmed) : '—', u: '%', s: '핵심 ×3 · 중대형 ×2 · 일반 ×1', c: '#0F172A' }
     ];
     stats.forEach(function(st, i){
       var sx = X + i * (sw + sgap);
-      box(ctx, sx, sy, sw, sh, 14, '#f7f8f6', '#dce1dd');
+      box(ctx, sx, sy, sw, sh, 14, '#F9FAFB', '#E5E7EB');
       box(ctx, sx, sy, 6, sh, 3, st.c, null);
       ctx.fillStyle = C.muted; ctx.font = cfont('700', 16);
       ctx.fillText(fitText(ctx, st.k, sw - 30), sx + 18, sy + 27);
@@ -5215,7 +5148,7 @@
     var btnPol = $('#btnPoliticians');
     if(btnPol) btnPol.addEventListener('click', openPoliticianDirectory);
     var nkInfo = $('#kpiNewOnlyInfoBtn');
-    if(nkInfo) nkInfo.addEventListener('click', function(){ toast('신규 공약 단독 이행률 = 기존 진행 사업(🔄)·국책/상위기관 연계(🏛️) 공약을 제외한 신규 공약만으로 계산한 종합 이행률(완료×1 + 부분×0.5 ÷ 신규 공약수 × 100)입니다.'); });
+    if(nkInfo) nkInfo.addEventListener('click', function(){ toast('신규 공약 단독 이행률 = 기존 진행 사업·국책/상위기관 연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률(완료×1 + 부분×0.5 ÷ 신규 공약수 × 100)입니다.'); });
     var dht = $('#detailHeadTags');
     if(dht){
       dht.addEventListener('click', function(e){ var pol = e.target.closest('[data-politician]'); if(pol) openPolitician(pol.getAttribute('data-politician')); });
@@ -5280,7 +5213,7 @@
     var clB = $('#btnCopyLink'); if(clB) clB.addEventListener('click', function(){ copyText(buildShareUrl(true), '현재 조건의 공유 링크를 복사했습니다.'); });
     var csB = $('#btnCopySummary'); if(csB) csB.addEventListener('click', function(){ copyText(buildShareSummary(), '한 줄 요약 문구를 복사했습니다.'); });
     var kwBtn = $('#kpiWeightedInfoBtn');
-    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 공식 확인 공약 가중치 합 × 100 — ⭐ 선관위 5대 대표공약·국정과제·국가전략 ×3 · 💰 중대형 ×2 · 일반 ×1 (전 직책 동일 기준). 확인 전 공약은 분모에서 제외합니다.'); });
+    if(kwBtn) kwBtn.addEventListener('click', function(){ toast('핵심·규모 가중 이행률 = (이행 완료×가중치 + 부분 이행×가중치×0.5) ÷ 공식 확인 공약 가중치 합 × 100 — 핵심 대표공약·국정과제·국가전략 ×3 · 중대형 ×2 · 일반 ×1 (전 직책 동일 기준). 확인 전 공약은 분모에서 제외합니다.'); });
     $('#kpiInfoBtn').addEventListener('click', function(){
       toast('공식 확인 공약 기준 종합 이행률 = (이행 완료×1 + 부분 이행×0.5) ÷ 공식 확인 공약(진전 근거 확인 전 제외) × 100 — 부분 이행은 절반만 인정해 합산합니다. 확인 전 공약은 미이행이 아닙니다.');
     });
@@ -5408,7 +5341,7 @@
     _headerTotalHtml = ''; var hc0 = $('#headerChip'); if(hc0) hc0.innerHTML = '수록 공약 <b id="headerTotal">…</b>건 로드 중';
     ['kpiCompositeNum', 'kpiFullNum', 'kpiHealthyNum', 'kpiWeightedNum', 'kpiNewOnlyNum'].forEach(function(id){ var e = document.getElementById(id); if(e){ e.textContent = '…'; e.classList.add('is-loading'); } });
     ['kpiFullCount', 'kpiHealthyCount', 'kpiCompositeNote', 'kpiWeightedCount', 'kpiNewOnlyCount', 'kpiNewOnlyEq'].forEach(function(id){ var e = document.getElementById(id); if(e) e.textContent = '데이터를 불러오는 중…'; });
-    var rs = $('#resultSummary'); if(rs) rs.innerHTML = '⏳ 공약 데이터를 불러오는 중…';
+    var rs = $('#resultSummary'); if(rs) rs.innerHTML = '공약 데이터를 불러오는 중…';
     var foot = $('#dashFoot'); if(foot) foot.textContent = '지역별 JSON 데이터를 불러오는 중입니다…';
     var sc = $('#scopeText'); if(sc) sc.textContent = '데이터 로딩 중…';
     var grid2 = $('#pledgeGrid'); if(grid2) grid2.setAttribute('aria-busy', 'true');
@@ -5426,10 +5359,10 @@
     el.hidden = false;
     if(DATA_STATE.loading){
       el.className = 'data-status is-loading';
-      el.innerHTML = '⏳ 공약 데이터를 불러오는 중… <b>' + loadedCount + ' / ' + DATA_STATE.total + '</b>개 파일 · 현재 <b>' + PLEDGES.length.toLocaleString() + '</b>건' + (DATA_STATE.failed.length ? ' · 일부 지연: ' + esc(DATA_STATE.failed.join(', ')) : '');
+      el.innerHTML = '공약 데이터를 불러오는 중… <b>' + loadedCount + ' / ' + DATA_STATE.total + '</b>개 파일 · 현재 <b>' + PLEDGES.length.toLocaleString() + '</b>건' + (DATA_STATE.failed.length ? ' · 일부 지연: ' + esc(DATA_STATE.failed.join(', ')) : '');
     }else{
       el.className = 'data-status is-done' + (DATA_STATE.failed.length ? ' is-error' : '');
-      el.innerHTML = (DATA_STATE.failed.length ? '⚠️ 일부 데이터 파일을 불러오지 못했습니다 (' + esc(DATA_STATE.failed.join(', ')) + ') — ' : '✅ ') +
+      el.innerHTML = (DATA_STATE.failed.length ? '일부 데이터 파일을 불러오지 못했습니다 (' + esc(DATA_STATE.failed.join(', ')) + ') — ' : '') +
         '공약 <b>' + PLEDGES.length.toLocaleString() + '</b>건 로드 완료 (지역별 JSON ' + loadedCount + '/' + DATA_STATE.total + '개 파일' + (loadedCount < DATA_STATE.total ? ' — 나머지 시·도는 지역 선택 시 자동 로드' : '') + ')' +
         (DATA_STATE.failed.length ? ' <button type="button" class="link-btn" id="btnRetryLoad">다시 불러오기</button>' : '');
       var rb = $('#btnRetryLoad');
@@ -5578,7 +5511,7 @@
     var ss = $('#sortSelect');
     if(!ss) return;
     var opt = ss.querySelector('option[value="local"]');
-    if(opt) opt.textContent = localRegion ? ('📍 인증 지역 우선 (' + localRegion.label + ')') : '📍 인증 지역 우선';
+    if(opt) opt.textContent = localRegion ? ('인증 지역 우선 (' + localRegion.label + ')') : '인증 지역 우선';
   }
 
   originReports = loadOriginReports();
