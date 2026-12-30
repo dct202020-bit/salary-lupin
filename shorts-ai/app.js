@@ -757,7 +757,12 @@
       const el = media.el;
       if (el && el.readyState >= 2 && el.videoWidth) {
         const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, Math.min(1.4, p)) : { s: 1, ox: 0, oy: 0 };
+        if (__exportDraw) cacheLastVideoFrame(media, el);
         drawCoverTransformed(c, el, el.videoWidth, el.videoHeight, m);
+      } else if (__exportDraw && media._lastFrame) {
+        // v0.10.1 — 내보내기 중 시킹·디코드 지연으로 프레임이 잠시 비면 마지막 정상 프레임을 그대로 그린다('영상 준비 중…' 문구가 파일에 찍히지 않게)
+        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, Math.min(1.4, p)) : { s: 1, ox: 0, oy: 0 };
+        drawCoverTransformed(c, media._lastFrame, media._lastFrame.width, media._lastFrame.height, m);
       } else {
         c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H);
         c.fillStyle = 'rgba(255,255,255,.3)'; c.font = '600 40px ' + FONT_SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1439,7 +1444,24 @@
     return true;
   }
 
+  // v0.10.1 — 내보내기 렌더 중에만 켜지는 플래그(영상 프레임이 잠시 준비 안 됐을 때 마지막 정상 프레임으로 대체)
+  let __exportDraw = false;
+  function cacheLastVideoFrame(media, el) {
+    try {
+      let cv = media._lastFrame;
+      if (!cv) {
+        cv = document.createElement('canvas');
+        cv.width = 360; cv.height = Math.max(2, Math.round(360 * (el.videoHeight || 640) / Math.max(1, el.videoWidth || 360)));
+        media._lastFrame = cv;
+      }
+      cv.getContext('2d').drawImage(el, 0, 0, cv.width, cv.height);
+    } catch (e) { }
+  }
   function renderProject(c, time, opts) {
+    const prevDraw = __exportDraw; __exportDraw = !!(opts && opts.export);
+    try { renderProjectCore(c, time, opts); } finally { __exportDraw = prevDraw; }
+  }
+  function renderProjectCore(c, time, opts) {
     opts = opts || {};
     c.save();
     c.fillStyle = '#05060c'; c.fillRect(0, 0, W, H);
