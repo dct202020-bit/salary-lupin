@@ -1,4 +1,4 @@
-# 🤖 AI 팀 회의실 — 개인용 멀티 AI 팀 토론 웹 시안 (v0.8 · 경량 RAG·컨텍스트)
+# 🤖 AI 팀 회의실 — 개인용 멀티 AI 팀 토론 웹 시안 (v0.9 · 드라이브 재인증 UX)
 
 ChatGPT(발산 기획) → Gemini(🌐 실시간 웹검색 리서치 · 📎 PDF·이미지 첨부 분석 · 팩트 검수) → Claude(구조·최종 산출물) → 토리(PM)가 한 방에서 토론하고
 **하나의 추천안 · 핵심 비교표 · 반박에서 살아남은 근거/기각된 주장 · 바로 복붙해 쓰는 실행 산출물 · 추가 확인 필요 항목**까지 정리해 주는 브라우저 시안입니다.
@@ -6,6 +6,16 @@ ChatGPT(발산 기획) → Gemini(🌐 실시간 웹검색 리서치 · 📎 PDF
 - 라이브: https://dct202020-bit.github.io/salary-lupin/ai-team-room/
 - 서버 없음(정적 HTML/CSS/JS) · API 키는 **이 브라우저(localStorage)에만** 저장
 - API 키가 없어도 **데모 모의 회의**로 전체 흐름을 바로 체험할 수 있습니다.
+
+## v0.9 드라이브 자동 저장 재인증 UX (2026-12-30)
+`ModelCouncil`(OAuth 토큰 만료 시 재인증 요구·중단된 Diamond 질의 Resume 버튼), `Suprmind`(스트리밍 자동 복구·문서 자동 저장)처럼 **자동 저장이 조용히 실패하고 사용자가 원할 때만 다시 연결**하는 흐름을 `Google Drive` 자동 저장에도 적용했습니다. v0.8까지는 토큰이 만료됐거나 가짜/무효 Client ID(`invalid_client`)인 상태에서 회의(데모 포함)가 끝나면 백그라운드 자동 업로드가 **갑자기 새 Google 로그인 탭(팝업)을 여는** 문제가 있었습니다.
+1. **원인 교정 — 자동 팝업 절대 금지** — 배경 자동 저장 경로(`shouldAutoUploadDrive` → `uploadRecordToDrive({auto:true})` → `driveEnsureToken`)는 이제 토큰이 없거나 만료되면 GIS 스크립트·OAuth 창을 **전혀 건드리지 않고** 즉시 실패 사유만 분류합니다. `requestDriveToken({interactive:false})`는 즉시 `false`를 돌려주는 하드 가드가 걸려 있고, `popupCalls`(실제 OAuth 요청 횟수)는 사용자가 버튼을 직접 누른 경우에만 증가합니다.
+2. **실패 사유 9종 구분** — `reauth`(토큰 만료 → `⚠️ 드라이브 재연결 필요`) · `not_connected`(미연결) · `no_client`(Client ID 없음) · `client_config`(`invalid_client`·`origin_mismatch` 등 → `⚠️ 드라이브 설정 확인 필요 (invalid_client)`) · `permission`(Drive API 미사용/권한 부족) · `network` · `script`(로그인 스크립트 로드 실패) · `cancelled`(로그인 창 닫힘·거부) · `error`(그 외 HTTP). 마지막 실패 사유(`lastFailKind`)는 `aiTeamRoom.drive.v1`에 함께 저장됩니다(기존 `clientId`·`autoSave`·`format`·`folderId`·`linked` 필드는 그대로 유지).
+3. **상단·보관함·설정 3곳 상태 배지** — 상단 바에 `⚠️ 드라이브 재연결 필요 · 미동기화 N건`(또는 `설정 확인 필요`·`권한 부족`·`네트워크 오류` 등) 칩, 보관함 드로어에 상태 배지 + `🔄 재연결`/`⚙️ 설정 확인` + `☁️ 미동기화 N건 전송` 버튼, 설정 모달에 원인·해결 안내 박스(`driveFailBox`)를 띄웁니다. **사용자가 이 배지·버튼을 직접 눌렀을 때만** OAuth 로그인 창이 열립니다(설정 오류면 팝업 대신 설정 모달로 안내).
+4. **로컬 안전 저장 + 밀린 기록 이어 보내기** — 자동 저장이 실패해도 회의 기록은 IndexedDB(`IDB_VERSION=1`)에 그대로 남고 기록 카드에 `⚠️ 로컬 저장 완료 · 드라이브 재연결 필요` 배지가 붙습니다. 실패 표시가 있는 미저장 기록을 **미동기화(pending)** 로 세어 `☁️ 미동기화 N건 전송` 버튼으로 **최신 실패 건부터** 순서대로 재전송합니다. 재연결에 성공하면 밀린 기록을 자동으로 이어서 전송하고, 전송 도중 토큰이 만료되면 추가 팝업 없이 멈추고 다시 재연결 배지만 띄웁니다. `☁️ 드라이브 전체 동기화`도 미연결이면 연결 1회 후 미저장 전체를 올립니다.
+5. **기존 설정·기록 보존** — `localStorage`의 `aiTeamRoom.v1`(API 키·프록시·모델 설정)과 IndexedDB `IDB_VERSION=1` 기록은 손대지 않습니다. 구버전 기록의 `driveError`('reauth' 또는 예전 오류 문자열)도 그대로 호환되며 미동기화 건으로 집계됩니다.
+6. **버전·캐시 버스터** — `v0.9 · 드라이브 재인증 UX`, 자산 `?v=20261230a`.
+7. **검증** — quickjs 단위/모의 테스트 76건(자동 경로 팝업 0회, invalid_client·popup_closed·script·401/403/네트워크/500 분류, 수동 재연결 1회 팝업 + 최신순 이어 보내기, localStorage 보존, 데모 e2e) 통과.
 
 ## v0.8 긴 문서 경량 RAG · 모델별 컨텍스트 사용량 배너 (2026-12-29)
 `Suprmind`(Document Intelligence Pipeline — 텍스트 추출·청킹·검색 후 질의 시 관련 구절 인용, 파일별 **모델별 컨텍스트 사용량 배너**)·`ModelCouncil`(**Smart Context** 질의별 선택 추출)이 갖췄고 우리에게 없던 **긴 문서 검색·선별 주입**과 **모델별 컨텍스트 사용량 표시**를 **서버·임베딩·유료 API 0원**으로 추가했습니다.

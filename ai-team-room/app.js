@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.8 · 경량 RAG·컨텍스트)
+   AI 팀 회의실 — app.js  (v0.9 · 드라이브 재인증 UX)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -366,6 +366,7 @@ function cacheDom() {
    'btnDriveSettings', 'histTotalTag', 'driveStatusBadge', 'driveStripHint',
    'driveModal', 'driveStatusBadgeModal', 'driveStatusHint', 'driveClientId', 'btnDriveGuide', 'driveGuide',
    'driveAutoToggle', 'driveFormatList', 'btnDriveConnect', 'btnDriveDisconnect', 'btnDriveSave', 'driveLastMsg',
+   'driveTopChip', 'btnDriveQuickReconnect', 'btnDrivePendingSync', 'driveFailBox', 'drivePendingRow', 'btnDrivePendingModal',
    'depthChips', 'depthHint', 'contextPanel', 'ctxGoal', 'ctxBudget', 'ctxSituation', 'ctxRefs', 'ctxBadge', 'btnCtxClear',
    'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch',
    'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint',
@@ -2276,13 +2277,25 @@ function histMatchesQuery(rec, q) {
   ].join('\n').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
 }
+/* v0.9 — 기록 카드의 드라이브 실패 배지 문구 (실패 사유 코드 → 사람이 읽는 문구) */
+function driveRecordErrorInfo(code) {
+  const c = String(code || '');
+  if (c === 'reauth') return { label: '⚠️ 로컬 저장 완료 · 드라이브 재연결 필요', title: '로컬 보관함에는 저장됐어요. 상단 「드라이브 재연결 필요」 배지나 ☁️ 드라이브 설정에서 다시 연결해 주세요.' };
+  if (DRIVE_FAIL[c]) {
+    const f = DRIVE_FAIL[c];
+    return { label: '⚠️ 로컬 저장 완료 · ' + f.badge.replace(/^⚠️\s*/, ''), title: f.short + ' — ' + f.hint + ' (로컬 보관함에는 저장됐어요)' };
+  }
+  return { label: '⚠️ 드라이브 업로드 실패 · 로컬 저장됨', title: c || '드라이브 업로드 실패' };
+}
 function driveBadgeHtml(rec) {
   if (rec.driveFileId) {
     const when = rec.driveSyncedAt ? ` · ${formatDateTime(rec.driveSyncedAt)}` : '';
     return `<span class="badge drive on" title="Google 드라이브 저장됨${escapeHtml(when)}">☁️ 드라이브 저장됨</span>`;
   }
-  if (rec.driveError === 'reauth') return `<span class="badge drive warn" title="로컬 보관함에는 저장됐어요. ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.">⚠️ 로컬 저장 완료 · 드라이브 재연결 필요</span>`;
-  if (rec.driveError) return `<span class="badge drive warn" title="${escapeHtml(rec.driveError)}">⚠️ 드라이브 업로드 실패 · 로컬 저장됨</span>`;
+  if (rec.driveError) {
+    const info = driveRecordErrorInfo(rec.driveError);
+    return `<span class="badge drive warn" title="${escapeHtml(info.title)}">${escapeHtml(info.label)}</span>`;
+  }
   return `<span class="badge drive off" title="이 브라우저 보관함에만 저장됨 (드라이브 미동기화)">로컬 전용</span>`;
 }
 function historyCardHtml(rec) {
@@ -2588,12 +2601,17 @@ async function restoreHistoryJson(file) {
 }
 
 /* ============================================================
-   ☁️ Google 드라이브 자동 저장 (GIS tokenClient + Drive API v3)
+   ☁️ Google 드라이브 자동 저장 (GIS tokenClient + Drive API v3) — v0.9
    ------------------------------------------------------------
    · scope: https://www.googleapis.com/auth/drive.file (최소 권한)
      — 이 앱이 직접 만든 파일·폴더만 접근 (기존 드라이브 파일 열람 불가)
    · Client ID는 localStorage, access token은 메모리에만 보관합니다.
    · 외부 백엔드 없음 · 코드에 하드코딩된 키 없음.
+   · v0.9 — 자동 저장(배경) 경로에서는 절대 OAuth 팝업/새 탭을 열지 않습니다.
+     토큰 만료·미연결·설정 오류(invalid_client)·네트워크·권한 부족을 조용히
+     구분해 상단/보관함/설정에 `⚠️ 드라이브 재연결 필요` 배지만 띄우고,
+     사용자가 배지·버튼을 직접 눌렀을 때만 Google 로그인 창을 엽니다.
+     실패한 회의는 IndexedDB에 그대로 남고, 재연결 시 밀린 기록을 이어서 전송합니다.
    ============================================================ */
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_FOLDER_NAME = 'AI 팀 회의실 기록';
@@ -2603,6 +2621,27 @@ const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
 const DOC_MIME = 'application/vnd.google-apps.document';
 const MD_MIME = 'text/markdown';
 const DRIVE_CLIENT_ID_RE = /^[0-9a-zA-Z_-]+\.apps\.googleusercontent\.com$/;
+/* v0.9 — 실패 사유 구분 (코드 → 배지 문구 · 짧은 설명 · 다음 행동) */
+const DRIVE_FAIL = {
+  reauth: { icon: '⚠️', badge: '⚠️ 드라이브 재연결 필요', short: 'Google 드라이브 로그인(토큰)이 만료됐어요', action: 'reconnect',
+    hint: '「재연결」을 누르면 Google 로그인 창이 열리고, 로그인하면 밀린 미동기화 회의록이 이어서 전송돼요.' },
+  not_connected: { icon: '⚠️', badge: '⚠️ 드라이브 미연결', short: 'Google 드라이브에 아직 연결되지 않았어요', action: 'reconnect',
+    hint: '「재연결」을 눌러 Google 로그인을 마치면 이후 회의록이 자동 저장돼요.' },
+  no_client: { icon: '⚠️', badge: '⚠️ 드라이브 설정 필요', short: 'Google OAuth Client ID가 설정되지 않았어요', action: 'settings',
+    hint: '☁️ 드라이브 설정에서 OAuth Client ID를 붙여넣고 저장해 주세요.' },
+  client_config: { icon: '⚠️', badge: '⚠️ 드라이브 설정 확인 필요 (invalid_client)', short: 'OAuth Client ID 또는 승인된 JavaScript 원본이 맞지 않아요 (invalid_client)', action: 'settings',
+    hint: '☁️ 드라이브 설정에서 Client ID와 승인된 JavaScript 원본(https://dct202020-bit.github.io)을 확인한 뒤 다시 연결해 주세요.' },
+  permission: { icon: '⚠️', badge: '⚠️ 드라이브 권한 부족', short: '드라이브 권한이 부족해요 (Drive API 사용 설정 · drive.file 동의 확인)', action: 'reconnect',
+    hint: 'Google Cloud에서 Google Drive API 사용 설정과 drive.file 권한 동의를 확인해 주세요.' },
+  network: { icon: '⚠️', badge: '⚠️ 드라이브 네트워크 오류', short: '드라이브에 연결하지 못했어요 (네트워크 오류)', action: 'retry',
+    hint: '네트워크·광고 차단 설정을 확인한 뒤 다시 시도해 주세요 — 기록은 로컬에 안전하게 저장돼 있어요.' },
+  script: { icon: '⚠️', badge: '⚠️ 드라이브 로그인 스크립트 로드 실패', short: 'Google 로그인 스크립트를 불러오지 못했어요', action: 'retry',
+    hint: '네트워크·광고 차단 설정을 확인한 뒤 다시 시도해 주세요.' },
+  cancelled: { icon: '⚠️', badge: '⚠️ 드라이브 연결 취소됨', short: 'Google 로그인 창이 닫혔어요', action: 'reconnect',
+    hint: '「재연결」을 눌러 Google 로그인을 마쳐 주세요.' },
+  error: { icon: '⚠️', badge: '⚠️ 드라이브 업로드 실패', short: '드라이브 업로드 중 오류가 발생했어요', action: 'retry',
+    hint: '잠시 후 다시 시도해 주세요 — 기록은 로컬에 안전하게 저장돼 있어요.' },
+};
 const drive = {
   clientId: '',
   autoSave: true,
@@ -2616,9 +2655,56 @@ const drive = {
   gisPromise: null,
   connectedAt: null,
   lastError: '',
+  lastFailKind: null, // v0.9 — 마지막 실패 사유 코드 (reauth·client_config·network …)
+  lastFailAt: null,
+  popupCalls: 0,      // v0.9 — 실제로 OAuth 창을 요청한 횟수 (진단용 · 자동 경로에서는 절대 증가하지 않음)
+  lastAutoAttemptAt: null,
+  _autoNotified: null,
   busy: false,
   _tokenWait: null,
 };
+
+function driveFailInfo(kind) { return DRIVE_FAIL[kind] || DRIVE_FAIL.error; }
+function driveClearFailure() {
+  drive.lastFailKind = null;
+  drive.lastFailAt = null;
+  drive.lastError = '';
+  drive._autoNotified = null;
+  saveDriveConfig();
+}
+function driveSetFailure(kind, rawMessage) {
+  const k = DRIVE_FAIL[kind] ? kind : 'error';
+  drive.lastFailKind = k;
+  drive.lastError = rawMessage ? String(rawMessage) : DRIVE_FAIL[k].short;
+  drive.lastFailAt = new Date().toISOString();
+  try { saveDriveConfig(); } catch (e) { /* noop */ }
+  return k;
+}
+/* Google 로그인 오류 문자열 → 실패 사유 코드 */
+function classifyDriveAuthError(raw, code) {
+  const s = (String(code || '') + ' ' + String(raw || '')).toLowerCase();
+  if (/invalid_client|unauthorized_client|origin_mismatch|redirect_uri_mismatch|invalid_request|client_id/.test(s)) return 'client_config';
+  if (/idpiframe|third[\s_-]?party|cookies?_blocked|storage_disabled/.test(s)) return 'client_config';
+  if (/access_denied|popup_closed|popup_closed_by_user|cancel|취소|닫혔/.test(s)) return 'cancelled';
+  if (/network|failed to fetch|script|load failed|스크립트/.test(s)) return 'network';
+  return 'error';
+}
+/* 업로드/API 오류 객체 → 실패 사유 코드 */
+function driveErrorKind(e) {
+  if (!e) return 'error';
+  if (e.code === 'REAUTH') return 'reauth';
+  if (e.code === 'PERMISSION') return 'permission';
+  if (e.code === 'NETWORK') return 'network';
+  if (e.code === 'HTTP' && e.status === 401) return 'reauth';
+  if (e.code === 'HTTP' && e.status === 403) return 'permission';
+  return 'error';
+}
+/* 밀린 미동기화 회의록 (드라이브에 아직 없고 실패 사유가 기록된 건) — 최신순 */
+function drivePendingRecords() {
+  const list = ((typeof history !== 'undefined' && history.records) || []).filter(r => r && !r.driveFileId && !!r.driveError);
+  return list.slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+function drivePendingCount() { return drivePendingRecords().length; }
 
 function loadDriveConfig() {
   try {
@@ -2630,6 +2716,10 @@ function loadDriveConfig() {
     if (s.format === 'md' || s.format === 'gdoc') drive.format = s.format;
     if (typeof s.folderId === 'string' && s.folderId) drive.folderId = s.folderId;
     if (typeof s.linked === 'boolean') drive.linked = s.linked;
+    if (typeof s.lastFailKind === 'string' && DRIVE_FAIL[s.lastFailKind]) {
+      drive.lastFailKind = s.lastFailKind;
+      drive.lastFailAt = (typeof s.lastFailAt === 'string') ? s.lastFailAt : null;
+    }
   } catch (e) { console.warn('드라이브 설정을 불러오지 못했습니다.', e); }
 }
 function saveDriveConfig() {
@@ -2637,6 +2727,7 @@ function saveDriveConfig() {
     localStorage.setItem(DRIVE_LS_KEY, JSON.stringify({
       clientId: drive.clientId || '', autoSave: !!drive.autoSave, format: drive.format === 'md' ? 'md' : 'gdoc',
       folderId: drive.folderId || null, linked: !!drive.linked,
+      lastFailKind: drive.lastFailKind || null, lastFailAt: drive.lastFailAt || null,
     }));
   } catch (e) { toast('브라우저 저장 공간을 쓸 수 없어 드라이브 설정을 저장하지 못했어요.'); }
 }
@@ -2662,12 +2753,22 @@ function loadGisScript() {
   });
   return drive.gisPromise;
 }
-function requestDriveToken({ interactive = true } = {}) {
+/* v0.9 — OAuth(Google 로그인) 창은 interactive:true(사용자가 버튼을 직접 누른 경우)에만 연다.
+   배경 자동 저장 경로에서 호출되면 즉시 false를 반환하며 GIS·팝업을 절대 건드리지 않는다. */
+function requestDriveToken({ interactive = false } = {}) {
   return new Promise(async resolve => {
+    if (!interactive) { resolve(false); return; }
+    if (drive._tokenWait) { resolve(false); return; }   // 이미 로그인 창이 열려 있음 — 중복 팝업 금지
     const loaded = await loadGisScript();
-    if (!loaded) { drive.lastError = 'Google 로그인 스크립트를 불러오지 못했어요. (네트워크·광고 차단 확인)'; resolve(false); return; }
+    if (!loaded) {
+      driveSetFailure('script', 'Google 로그인 스크립트를 불러오지 못했어요. (네트워크·광고 차단 확인)');
+      resolve(false); return;
+    }
     const cid = (drive.clientId || '').trim();
-    if (!cid) { drive.lastError = 'Google OAuth Client ID를 먼저 입력해 주세요.'; resolve(false); return; }
+    if (!cid) {
+      driveSetFailure('no_client', 'Google OAuth Client ID를 먼저 입력해 주세요.');
+      resolve(false); return;
+    }
     try {
       if (!drive.tokenClient || drive.tokenClientId !== cid) {
         drive.tokenClient = window.google.accounts.oauth2.initTokenClient({
@@ -2679,56 +2780,113 @@ function requestDriveToken({ interactive = true } = {}) {
               drive.token = resp.access_token;
               drive.tokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
               drive.connectedAt = new Date().toISOString();
-              drive.lastError = '';
+              driveClearFailure();
               if (done) done(true);
             } else {
-              drive.lastError = (resp && (resp.error_description || resp.error)) || 'Google 인증이 취소되었어요.';
+              const raw = (resp && (resp.error_description ? (resp.error ? resp.error_description + ' (' + resp.error + ')' : resp.error_description) : resp.error)) || 'Google 인증이 취소되었어요.';
+              driveSetFailure(classifyDriveAuthError(raw, resp && resp.error), raw);
               if (done) done(false);
             }
           },
           error_callback: (err) => {
             const done = drive._tokenWait; drive._tokenWait = null;
-            drive.lastError = (err && (err.message || err.type)) || 'Google 로그인 창이 닫혔어요.';
+            const raw = (err && (err.message || err.type)) || 'Google 로그인 창이 닫혔어요.';
+            driveSetFailure(classifyDriveAuthError(raw, err && err.type), raw);
             if (done) done(false);
           },
         });
         drive.tokenClientId = cid;
       }
       drive._tokenWait = resolve;
-      if (interactive) drive.tokenClient.requestAccessToken({ prompt: '' });
-      else drive.tokenClient.requestAccessToken({ prompt: '' });
+      drive.popupCalls = (drive.popupCalls || 0) + 1;   // 사용자가 직접 누른 경우에만 도달
+      drive.tokenClient.requestAccessToken({ prompt: '' });
     } catch (e) {
       drive._tokenWait = null;
-      drive.lastError = (e && e.message) || String(e);
+      driveSetFailure(classifyDriveAuthError(e && e.message, ''), (e && e.message) || String(e));
       resolve(false);
     }
   });
 }
-async function driveEnsureToken() {
+async function driveEnsureToken({ interactive = false } = {}) {
   if (driveIsConnected()) return true;
-  if (!drive.clientId) return false;
-  // 액세스 토큰 만료 시 조용히 재인증 시도 (이미 동의한 적 있으면 팝업 없이 발급)
-  const ok = await requestDriveToken({ interactive: false });
+  if (!drive.clientId) { driveSetFailure('no_client'); updateDriveStatusUI(); return false; }
+  if (!interactive) {
+    // 🔒 v0.9: 자동 저장 경로 — 팝업/새 탭 금지. 실패 사유만 조용히 분류한다.
+    // 설정 오류(invalid_client 등)는 앞서 분류된 사유를 그대로 유지한다.
+    let kind;
+    if (drive.lastFailKind === 'client_config' || drive.lastFailKind === 'no_client') kind = drive.lastFailKind;
+    else kind = drive.linked ? 'reauth' : 'not_connected';
+    driveSetFailure(kind, kind === 'reauth' ? '액세스 토큰이 만료됐어요. 다시 연결해 주세요.' : (kind === 'client_config' ? driveFailInfo('client_config').short : (kind === 'no_client' ? driveFailInfo('no_client').short : 'Google 드라이브에 연결되지 않았어요.')));
+    updateDriveStatusUI();
+    return false;
+  }
+  const ok = await requestDriveToken({ interactive: true });
   updateDriveStatusUI();
   return ok;
 }
 function setDriveBusy(b) {
   drive.busy = !!b;
   [el.btnDriveConnect, el.btnDriveDisconnect, el.btnDriveSave, el.btnDriveSyncAll].forEach(btn => { if (btn) btn.disabled = !!b; });
-  if (el.btnDriveConnect) el.btnDriveConnect.textContent = b ? '☁️ 처리 중...' : 'Google 드라이브 연결';
+  if (el.btnDriveConnect) el.btnDriveConnect.textContent = b ? '☁️ 처리 중...' : ((drive.clientId && drive.linked) ? '🔄 Google 드라이브 다시 연결' : 'Google 드라이브 연결');
   if (el.btnDriveSyncAll) el.btnDriveSyncAll.textContent = b ? '☁️ 동기화 중...' : '☁️ 드라이브 전체 동기화';
+}
+/* 지금 화면이 보여 줘야 할 실패 사유 코드 (없으면 null) */
+function driveCurrentIssue() {
+  const k = (drive.lastFailKind && DRIVE_FAIL[drive.lastFailKind]) ? drive.lastFailKind : null;
+  if (driveIsConnected()) {
+    // 토큰은 살아 있지만 업로드가 실패한 경우(권한·네트워크·서버·설정)는 그 사유를 그대로 보여 준다.
+    if (k && k !== 'reauth' && k !== 'not_connected' && k !== 'cancelled' && k !== 'no_client') return k;
+    return null;
+  }
+  if (k) return k;
+  if (drive.clientId && drive.linked) return 'reauth';
+  return null;
+}
+/* 상단 상태 칩 상태 계산 (v0.9) */
+function driveTopChipState() {
+  const connected = driveIsConnected();
+  const pending = drivePendingCount();
+  const kind = driveCurrentIssue();
+  if (connected) {
+    if (kind) {
+      const f = driveFailInfo(kind);
+      return { show: true, cls: 'warn', text: pending > 0 ? `${f.badge} · 미동기화 ${pending}건` : f.badge, action: 'sync',
+        title: `${f.short} — ${f.hint}` };
+    }
+    if (pending > 0) return { show: true, cls: 'warn', text: `☁️ 드라이브 미동기화 ${pending}건`, action: 'sync',
+      title: `연결됨 — 밀린 미동기화 회의록 ${pending}건을 지금 전송해요` };
+    return { show: false };
+  }
+  if (kind) {
+    if (kind === 'reauth' && !drive.lastFailKind && !drive.autoSave) return { show: false }; // 자동 저장 OFF면 상단에서 재촉하지 않음
+    const f = driveFailInfo(kind);
+    return { show: true, cls: 'warn',
+      text: pending > 0 ? `${f.badge} · 미동기화 ${pending}건` : f.badge,
+      action: f.action === 'settings' ? 'settings' : 'reconnect',
+      title: `${f.short} — ${f.hint}` };
+  }
+  if (pending > 0) return { show: true, cls: 'warn', text: `☁️ 드라이브 미동기화 ${pending}건`, action: 'reconnect',
+    title: `드라이브에 아직 올리지 못한 회의록 ${pending}건이 있어요 — 눌러서 재연결하고 전송해요` };
+  return { show: false };
 }
 function updateDriveStatusUI() {
   const connected = driveIsConnected();
   const linked = !!(drive.clientId && drive.linked);
+  const pending = drivePendingCount();
+  const issue = driveCurrentIssue();
+  const fail = issue ? driveFailInfo(issue) : null;
   let text, cls, hint, hintModal;
   if (connected) {
     text = '연결됨 · AI 팀 회의실 기록'; cls = 'on';
-    hint = `자동 저장 ${drive.autoSave ? 'ON' : 'OFF'} · 포맷 ${drive.format === 'md' ? '마크다운(.md)' : 'Google 문서(Doc)'} — 회의가 끝나면 「${DRIVE_FOLDER_NAME}」 폴더에 자동 업로드돼요.`;
-    hintModal = `연결됨 — 회의가 끝날 때마다 「${DRIVE_FOLDER_NAME}」 폴더에 ${drive.format === 'md' ? '마크다운(.md) 파일' : 'Google 문서(Doc)'}로 자동 저장돼요.`;
+    hint = `자동 저장 ${drive.autoSave ? 'ON' : 'OFF'} · 포맷 ${drive.format === 'md' ? '마크다운(.md)' : 'Google 문서(Doc)'} — 회의가 끝나면 「${DRIVE_FOLDER_NAME}」 폴더에 자동 업로드돼요.` + (pending ? ` · 미동기화 ${pending}건` : '') + (fail ? ` · 최근 오류: ${fail.short}` : '');
+    hintModal = `연결됨 — 회의가 끝날 때마다 「${DRIVE_FOLDER_NAME}」 폴더에 ${drive.format === 'md' ? '마크다운(.md) 파일' : 'Google 문서(Doc)'}로 자동 저장돼요.` + (pending ? ` · 밀린 미동기화 ${pending}건은 아래 버튼으로 지금 전송할 수 있어요.` : '') + (fail ? ` · 최근 오류: ${fail.short}` : '');
+  } else if (fail) {
+    text = fail.badge; cls = 'warn';
+    hint = `${fail.short} — ${fail.hint}` + (pending ? ` · 미동기화 ${pending}건` : '');
+    hintModal = `${fail.short} — ${fail.hint}` + (pending ? ` · 밀린 기록 ${pending}건은 재연결하면 이어서 전송돼요.` : '');
   } else if (linked) {
-    text = '연결 만료 · 다시 연결 필요'; cls = 'warn';
-    hint = 'Google 드라이브 토큰이 만료됐어요 — ☁️ 드라이브 설정에서 다시 연결하면 이어서 자동 저장돼요.';
+    text = '⚠️ 드라이브 재연결 필요'; cls = 'warn';
+    hint = 'Google 드라이브 토큰이 만료됐어요 — 🔄 재연결을 누르면 이어서 자동 저장돼요.';
     hintModal = '토큰이 만료됐어요 — Google 드라이브 연결을 눌러 다시 연결해 주세요.';
   } else if (drive.clientId) {
     text = '미연결'; cls = 'off';
@@ -2742,9 +2900,47 @@ function updateDriveStatusUI() {
   [el.driveStatusBadge, el.driveStatusBadgeModal].forEach(b => { if (b) { b.textContent = text; b.className = 'drive-status-badge ' + cls; } });
   if (el.driveStripHint) el.driveStripHint.textContent = hint;
   if (el.driveStatusHint) el.driveStatusHint.textContent = hintModal;
-  if (el.btnDriveConnect) el.btnDriveConnect.hidden = connected;
+  if (el.btnDriveConnect) {
+    el.btnDriveConnect.hidden = connected;
+    if (!drive.busy) el.btnDriveConnect.textContent = (drive.clientId && drive.linked) ? '🔄 Google 드라이브 다시 연결' : 'Google 드라이브 연결';
+  }
   if (el.btnDriveDisconnect) el.btnDriveDisconnect.hidden = !(connected || linked);
   if (el.driveLastMsg) el.driveLastMsg.textContent = drive.lastError ? `마지막 오류: ${drive.lastError}` : '';
+  /* v0.9 — 설정 모달의 실패 사유 박스 */
+  if (el.driveFailBox) {
+    if (fail) {
+      el.driveFailBox.hidden = false;
+      el.driveFailBox.innerHTML = `<b>${escapeHtml(fail.badge)}</b><span>${escapeHtml(fail.short)}</span><span class="hint">${escapeHtml(fail.hint)}</span>`;
+    } else if (pending > 0 && !connected) {
+      el.driveFailBox.hidden = false;
+      el.driveFailBox.innerHTML = `<b>☁️ 미동기화 ${pending}건</b><span>드라이브에 아직 올리지 못한 회의록이 로컬 보관함에 안전하게 남아 있어요.</span><span class="hint">재연결하면 밀린 기록을 이어서 전송해요.</span>`;
+    } else {
+      el.driveFailBox.hidden = true;
+      el.driveFailBox.innerHTML = '';
+    }
+  }
+  /* v0.9 — 재연결 / 미동기화 전송 버튼 */
+  const needAction = !connected && !!fail;
+  if (el.btnDriveQuickReconnect) {
+    el.btnDriveQuickReconnect.hidden = !needAction;
+    el.btnDriveQuickReconnect.textContent = (fail && fail.action === 'settings') ? '⚙️ 설정 확인' : '🔄 재연결';
+  }
+  [el.btnDrivePendingSync, el.btnDrivePendingModal].forEach(btn => {
+    if (!btn) return;
+    btn.hidden = !(pending > 0);
+    btn.textContent = `☁️ 미동기화 ${pending}건 전송`;
+  });
+  if (el.drivePendingRow) el.drivePendingRow.hidden = !(pending > 0);
+  /* v0.9 — 상단 상태 칩 */
+  if (el.driveTopChip) {
+    const st = driveTopChipState();
+    el.driveTopChip.hidden = !st.show;
+    if (st.show) {
+      el.driveTopChip.textContent = st.text;
+      el.driveTopChip.title = st.title;
+      el.driveTopChip.className = 'chip chip-drive-warn';
+    }
+  }
 }
 function syncDriveForm() {
   if (el.driveClientId) el.driveClientId.value = drive.clientId || '';
@@ -2769,17 +2965,23 @@ function saveDriveSettings() {
     toast('⚠️ Client ID 형식이 올바르지 않아요 — …apps.googleusercontent.com 으로 끝나야 해요.', 3400);
     return;
   }
-  if (prevId !== drive.clientId) { drive.tokenClient = null; drive.tokenClientId = ''; drive.token = null; drive.tokenExp = 0; }
+  if (prevId !== drive.clientId) {
+    drive.tokenClient = null; drive.tokenClientId = ''; drive.token = null; drive.tokenExp = 0;
+    drive.lastFailKind = null; drive.lastFailAt = null; drive.lastError = ''; drive._autoNotified = null;
+  }
   saveDriveConfig();
   updateDriveStatusUI();
   toast('☁️ 드라이브 설정을 저장했어요 (이 브라우저에만 저장)');
 }
+/* v0.9 — 사용자가 「연결/재연결」을 직접 누른 경우에만 호출 (OAuth 창 허용) */
 async function driveConnect() {
-  readDriveForm();
+  const modalOpen = !!(el.driveModal && !el.driveModal.hidden);
+  if (modalOpen) readDriveForm();
   const cid = (drive.clientId || '').trim();
-  if (!cid) { toast('Google OAuth Client ID를 먼저 입력해 주세요.'); if (el.driveClientId) el.driveClientId.focus(); return false; }
+  if (!cid) { toast('Google OAuth Client ID를 먼저 입력해 주세요.'); openDriveModal(); try { if (el.driveClientId) el.driveClientId.focus(); } catch (e) { /* noop */ } return false; }
   if (!DRIVE_CLIENT_ID_RE.test(cid)) { toast('⚠️ Client ID 형식이 올바르지 않아요 — …apps.googleusercontent.com 으로 끝나야 해요.', 3400); return false; }
   if (drive.busy) return false;
+  const wasLinked = !!drive.linked;
   drive.clientId = cid;
   drive.lastError = '';
   setDriveBusy(true);
@@ -2787,11 +2989,12 @@ async function driveConnect() {
   setDriveBusy(false);
   if (!ok) {
     updateDriveStatusUI();
-    toast('⚠️ Google 드라이브 연결에 실패했어요' + (drive.lastError ? ' — ' + drive.lastError : ''), 3800);
+    const f = driveFailInfo(drive.lastFailKind);
+    toast('⚠️ Google 드라이브 연결에 실패했어요 — ' + (drive.lastError || f.short), 3800);
     return false;
   }
   drive.linked = true;
-  drive.autoSave = true; // 연결 시 기본 ON
+  if (!wasLinked) drive.autoSave = true; // 첫 연결 시 기본 ON (재연결 시엔 기존 설정 유지)
   saveDriveConfig();
   syncDriveForm();
   updateDriveStatusUI();
@@ -2802,6 +3005,7 @@ function driveDisconnect() {
   const t = drive.token;
   drive.token = null; drive.tokenExp = 0; drive.connectedAt = null;
   drive.folderId = null; drive.linked = false; drive.lastError = '';
+  drive.lastFailKind = null; drive.lastFailAt = null; drive._autoNotified = null;
   saveDriveConfig();
   if (t && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
     try { window.google.accounts.oauth2.revoke(t, () => {}); } catch (e) { /* noop */ }
@@ -2829,7 +3033,8 @@ async function driveFetch(url, opts = {}) {
       const j = await res.json();
       detail = (j && j.error && (j.error.message || j.error.status)) || '';
     } catch (e) { /* noop */ }
-    throw new DriveError(`드라이브 요청 실패 (HTTP ${res.status})${detail ? ' · ' + detail : ''}`, res.status === 404 ? 'NOT_FOUND' : 'HTTP', res.status);
+    const isPerm = res.status === 403 || /insufficient|permission|scope|disabled|access/i.test(detail);
+    throw new DriveError(`드라이브 요청 실패 (HTTP ${res.status})${detail ? ' · ' + detail : ''}`, res.status === 404 ? 'NOT_FOUND' : (isPerm ? 'PERMISSION' : 'HTTP'), res.status);
   }
   return res;
 }
@@ -2877,7 +3082,15 @@ async function driveUploadMarkdown(md, name, format) {
   if (!data.id) throw new DriveError('드라이브 업로드 응답에 파일 ID가 없어요.', 'UPLOAD');
   return data;
 }
-async function uploadRecordToDrive(id, { manual = false, auto = false, quiet = false } = {}) {
+/* v0.9 — 자동 저장 실패 알림은 세션당 사유별 1회만 조용히 (팝업 금지) */
+function driveNotifyAutoFailure(kind) {
+  const k = String(kind || 'error');
+  if (drive._autoNotified === k) return;
+  drive._autoNotified = k;
+  const f = driveFailInfo(k);
+  toast(`⚠️ 드라이브 자동 저장 보류 — ${f.short} (로컬에는 안전하게 저장됨 · 상단 배지에서 재연결)`, 3400);
+}
+async function uploadRecordToDrive(id, { manual = false, auto = false, quiet = false, allowInteractive = null } = {}) {
   const rec = historyGet(id);
   if (!rec) return { ok: false, reason: 'not_found' };
   if (!drive.clientId) {
@@ -2888,16 +3101,24 @@ async function uploadRecordToDrive(id, { manual = false, auto = false, quiet = f
     if (manual) toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.', 1800);
     return { ok: false, reason: 'busy' };
   }
+  /* 사용자가 기록 카드의 「드라이브 올리기」를 직접 누른 경우에만 OAuth 창 허용 */
+  const canInteractive = (allowInteractive === null) ? (manual && !auto) : !!allowInteractive;
   setDriveBusy(true);
   try {
-    const tokenOk = await driveEnsureToken();
+    const tokenOk = await driveEnsureToken({ interactive: canInteractive });
     if (!tokenOk) {
-      rec.driveError = 'reauth';
+      const kind = drive.lastFailKind || 'reauth';
+      rec.driveError = kind;
       rec.updatedAt = new Date().toISOString();
       await historyPut(rec);
-      updateDriveStatusUI();
-      if (!quiet) toast('⚠️ 로컬 저장 완료 · 드라이브 재연결 필요 — ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.', 3800);
-      return { ok: false, reason: 'reauth' };
+      if (!quiet) {
+        if (auto) driveNotifyAutoFailure(kind);
+        else {
+          const f = driveFailInfo(kind);
+          toast(`⚠️ 로컬 저장 완료 · ${f.badge.replace(/^⚠️\s*/, '')}` + (drive.lastError ? ` (${drive.lastError})` : ''), 3800);
+        }
+      }
+      return { ok: false, reason: kind };
     }
     const md = rec.markdown || markdownForRecord(rec);
     const format = drive.format === 'md' ? 'md' : 'gdoc';
@@ -2919,44 +3140,101 @@ async function uploadRecordToDrive(id, { manual = false, auto = false, quiet = f
     rec.driveError = null;
     rec.updatedAt = new Date().toISOString();
     await historyPut(rec);
+    driveClearFailure();
     if (!quiet) {
       if (manual) toast(`☁️ 드라이브에 저장됐어요 — 「${rec.topic}」`, 3000);
       else toast('☁️ Google 드라이브에도 자동 저장됨', 3000);
     }
     return { ok: true, rec };
   } catch (e) {
-    if (e && e.code === 'REAUTH') {
-      drive.token = null; drive.tokenExp = 0;
-      rec.driveError = 'reauth';
-      rec.updatedAt = new Date().toISOString();
-      await historyPut(rec);
-      if (!quiet) toast('⚠️ 로컬 저장 완료 · 드라이브 재연결 필요 — ☁️ 드라이브 설정에서 Google 드라이브를 다시 연결해 주세요.', 3800);
-      return { ok: false, reason: 'reauth' };
-    }
-    rec.driveError = (e && e.message) || '드라이브 업로드 실패';
+    const kind = driveErrorKind(e);
+    if (kind === 'reauth') { drive.token = null; drive.tokenExp = 0; }
+    driveSetFailure(kind, (e && e.message) || '');
+    rec.driveError = kind;
     rec.updatedAt = new Date().toISOString();
     await historyPut(rec);
-    if (!quiet) toast('⚠️ 드라이브 업로드 실패 — 로컬에는 저장돼 있어요.' + (e && e.message ? ` (${e.message})` : ''), 3800);
-    return { ok: false, reason: 'error', error: e };
+    if (!quiet) {
+      const f = driveFailInfo(kind);
+      if (auto) driveNotifyAutoFailure(kind);
+      else toast(`⚠️ 로컬 저장 완료 · ${f.badge.replace(/^⚠️\s*/, '')}` + (e && e.message ? ` (${e.message})` : ''), 3800);
+    }
+    return { ok: false, reason: kind, error: e };
   } finally {
     setDriveBusy(false);
     updateDriveStatusUI();
+    if (el.histList) { try { renderHistoryList(); } catch (err) { /* noop */ } }
   }
 }
+/* v0.9 — 밀린 미동기화 회의록(최신 실패 건) 이어서 전송. 사용자가 버튼을 누른 경로에서 필요 시 연결 창을 연다. */
+async function driveSyncPending({ skipConnect = false } = {}) {
+  if (drive.busy) { toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.', 1800); return { ok: 0, fail: drivePendingCount(), busy: true }; }
+  if (!drive.clientId) { toast('☁️ Google 드라이브 설정에서 Client ID를 먼저 입력해 주세요.'); openDriveModal(); return { ok: 0, fail: drivePendingCount() }; }
+  if (!driveIsConnected()) {
+    if (skipConnect) return { ok: 0, fail: drivePendingCount() };
+    const connected = await driveConnect();   // 사용자 클릭 → OAuth 창 허용
+    if (!connected) return { ok: 0, fail: drivePendingCount(), connectFailed: true };
+  }
+  const targets = drivePendingRecords();
+  if (!targets.length) { updateDriveStatusUI(); toast('밀린 드라이브 미동기화 기록이 없어요 ☁️'); return { ok: 0, fail: 0 }; }
+  let ok = 0, fail = 0;
+  for (let i = 0; i < targets.length; i++) {
+    if (!driveIsConnected()) { fail = targets.length - i; break; }
+    toast(`☁️ 밀린 기록 전송 중... (${i + 1}/${targets.length})`, 1800);
+    const r = await uploadRecordToDrive(targets[i].id, { manual: false, quiet: true, allowInteractive: false });
+    if (r && r.ok) ok++;
+    else {
+      fail++;
+      if (r && (r.reason === 'reauth' || r.reason === 'busy')) { fail += targets.length - i - 1; break; }
+    }
+  }
+  if (el.histList) { try { renderHistoryList(); } catch (e) { /* noop */ } }
+  updateDriveStatusUI();
+  toast(`☁️ 미동기화 전송 — 성공 ${ok}건${fail ? ` · 남음 ${fail}건` : ''}`, 3600);
+  return { ok, fail };
+}
+/* v0.9 — 상단 칩·보관함 「재연결/설정 확인」 버튼 공통 동작 (사용자 클릭 = OAuth 창 허용) */
+async function driveQuickAction() {
+  if (drive.busy) { toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.', 1800); return false; }
+  if (driveIsConnected()) {
+    if (drivePendingCount() > 0) { await driveSyncPending({ skipConnect: true }); return true; }
+    openDriveModal(); return false;
+  }
+  const st = driveTopChipState();
+  if (st.show && st.action === 'sync') { await driveSyncPending({ skipConnect: true }); return true; }
+  const issue = driveCurrentIssue();
+  const f = issue ? driveFailInfo(issue) : null;
+  if (f && f.action === 'settings') {
+    openDriveModal();
+    try { if (el.driveClientId) el.driveClientId.focus(); } catch (e) { /* noop */ }
+    return false;
+  }
+  const ok = await driveConnect();
+  if (!ok) { updateDriveStatusUI(); return false; }
+  if (drivePendingCount() > 0) await driveSyncPending({ skipConnect: true });
+  else toast('☁️ Google 드라이브에 연결됐어요 — 이후 회의록은 자동 저장돼요', 3000);
+  return true;
+}
+async function onDriveTopChipClick() { return driveQuickAction(); }
 async function driveSyncAll() {
   const targets = history.records.filter(r => !r.driveFileId);
   if (!targets.length) { toast('모든 회의가 이미 드라이브에 저장돼 있어요 ☁️'); return; }
   if (!drive.clientId) { openDriveModal(); toast('☁️ Google 드라이브 설정에서 Client ID를 먼저 입력해 주세요.'); return; }
-  if (drive.busy) { toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.'); return; }
+  if (drive.busy) { toast('드라이브 동기화가 진행 중이에요 — 잠시만 기다려 주세요.', 1800); return; }
+  if (!driveIsConnected()) {
+    const ok = await driveConnect();   // 사용자가 「전체 동기화」를 직접 누른 경로 → OAuth 창 허용
+    if (!ok) return;
+  }
   let ok = 0, fail = 0;
   for (let i = 0; i < targets.length; i++) {
+    if (!driveIsConnected()) { fail += targets.length - i; break; }
     toast(`☁️ 드라이브 전체 동기화 중... (${i + 1}/${targets.length})`, 2000);
-    const r = await uploadRecordToDrive(targets[i].id, { manual: false, quiet: true });
+    const r = await uploadRecordToDrive(targets[i].id, { manual: false, quiet: true, allowInteractive: false });
     if (r && r.ok) ok++; else fail++;
     if (r && r.reason === 'reauth') { fail += targets.length - i - 1; break; }
     if (r && r.reason === 'busy') break;
   }
-  renderHistoryList();
+  if (el.histList) { try { renderHistoryList(); } catch (e) { /* noop */ } }
+  updateDriveStatusUI();
   toast(`☁️ 드라이브 전체 동기화 — 성공 ${ok}건${fail ? ` · 실패/보류 ${fail}건` : ''}`, 3600);
 }
 
@@ -6552,6 +6830,11 @@ function bindEvents() {
   el.btnDriveSave.addEventListener('click', saveDriveSettings);
   el.btnDriveConnect.addEventListener('click', driveConnect);
   el.btnDriveDisconnect.addEventListener('click', driveDisconnect);
+  // v0.9 — 사용자가 직접 누른 경우에만 OAuth 창 허용 (자동 경로는 절대 열지 않음)
+  if (el.btnDriveQuickReconnect) el.btnDriveQuickReconnect.addEventListener('click', driveQuickAction);
+  if (el.btnDrivePendingSync) el.btnDrivePendingSync.addEventListener('click', () => driveSyncPending({ skipConnect: false }));
+  if (el.btnDrivePendingModal) el.btnDrivePendingModal.addEventListener('click', () => driveSyncPending({ skipConnect: false }));
+  if (el.driveTopChip) el.driveTopChip.addEventListener('click', onDriveTopChipClick);
   el.driveAutoToggle.addEventListener('change', () => {
     drive.autoSave = !!el.driveAutoToggle.checked;
     saveDriveConfig();
@@ -6713,6 +6996,7 @@ function init() {
 
 /* 검증·디버그용 읽기 핸들 (같은 페이지 안에서만 보임) */
 window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList, uploadRecordToDrive, markdownForRecord, openHistory, openDriveModal,
+  driveConnect, driveDisconnect, driveSyncAll, driveSyncPending, drivePendingRecords, drivePendingCount, driveTopChipState, driveCurrentIssue, driveQuickAction, onDriveTopChipClick, driveEnsureToken, requestDriveToken, shouldAutoUploadDrive, driveIsConnected, driveBadgeHtml, driveRecordErrorInfo, classifyDriveAuthError, driveErrorKind, driveFailInfo, driveSetFailure, driveClearFailure, updateDriveStatusUI, DRIVE_FAIL,
   depthMode, buildMemberPrompt, buildPmPrompt, buildSystemPrompt, summarizeForPrompt, parsePmResponse, computePlan, mdToHtml, runDemo, renderConclusion, syncEstimate, readContextFromInputs, setContextInputs, syncDepthUI,
   parseGroundingMetadata, sanitizeSources, collectSources, sourcesChipsHtml, webResearchBlock, webSearchPlanStats, webSearchCostHtml, syncWebSearchUI, callGeminiModel, callGemini, askModel, realSpeak, realSummary, buildHistoryRecord, normalizeImportedRecord, buildMarkdown,
   handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData,
