@@ -5786,7 +5786,7 @@
       } catch (e) { cap = null; }
     }
     try { Bgm.start(0, false); } catch (e) { }
-    exportState = { mode: 'mp4', ec, ex, fc, fctx, cancelled: false, timer: 0, frameCount: 0, lastPct: -1, codec: codec, qh: qh, qh2: qh2, qw: qw, hasAudio: hasAudio, videoEncoder: videoEncoder, audioEncoder: audioEncoder, cap: cap, audioChunks: audioChunks, audioRate: audioRate, loopStartUs: 0, keyFrames: 0, lastKeyT: 0, finishing: false };
+    exportState = { mode: 'mp4', ec, ex, fc, fctx, cancelled: false, timer: 0, frameCount: 0, lastPct: -1, codec: codec, qh: qh, qh2: qh2, qw: qw, hasAudio: hasAudio, videoEncoder: videoEncoder, audioEncoder: audioEncoder, cap: cap, audioChunks: audioChunks, audioRate: audioRate, loopStartUs: 0, keyFrames: 0, lastKeyT: 0, finishing: false, ts0Us: null, ts0Sec: 0 };
     state.lastCutKey = null;
     const ov = $('#exportOverlay'); if (ov) ov.hidden = false;
     const ot = $('#exportOverlayTitle'); if (ot) ot.textContent = 'MP4 인코딩 중…';
@@ -5809,7 +5809,10 @@
       renderProject(fctx, t, { export: true });
       if (ec.width === W) ex.drawImage(fc, 0, 0); else ex.drawImage(fc, 0, 0, ec.width, ec.height);
       // 타임스탬프 = 실제 경과 시각(µs). 인코딩이 30fps보다 느린 기기에서도 재생 속도·길이가 타임라인과 일치한다.
-      const tsUs = Math.round(elapsed * 1e6);
+      // 첫 프레임을 정확히 0으로 맞춘다(mp4-muxer는 첫 청크 타임스탬프 0을 요구).
+      const rawTsUs = Math.round(elapsed * 1e6);
+      if (exportState.ts0Us == null) { exportState.ts0Us = rawTsUs; exportState.ts0Sec = rawTsUs / 1e6; }
+      const tsUs = rawTsUs - exportState.ts0Us;
       let vf = null;
       try {
         vf = new VideoFrame(ec, { timestamp: tsUs, duration: Math.round(1e6 / MP4_FPS) });
@@ -5850,7 +5853,7 @@
       // 오디오 PCM → AAC (1024프레임 블록)
       if (st.hasAudio && st.audioEncoder) {
         try {
-          const targetDur = (st.lastT != null) ? Math.min(total, st.lastT + 1 / MP4_FPS) : total;
+          const targetDur = Math.max(0, ((st.lastT != null) ? Math.min(total, st.lastT + 1 / MP4_FPS) : total) - (st.ts0Sec || 0));
           const targetSamples = Math.max(0, Math.round(targetDur * st.audioRate));
           const pcm = pcmSliceFromChunks(st.audioChunks, st.loopStartUs, targetSamples, st.audioRate);
           st.audioSamples = pcm.samples; st.audioSkipped = pcm.skippedSamples;
