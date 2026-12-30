@@ -1500,22 +1500,56 @@
     });
   }
 
+  // v0.10.1 — 업로드한 소스를 타임라인에 바로 배치할 기본 컷 길이
+  //  · 사진: 현재 스타일 범위 안의 2.5초(빠른 브이로그 2.2 · 감성 일상 2.5 · 정보/리뷰 2.5)
+  //  · 영상: 클립 길이 그대로(컷 편집 입력 상한과 같은 8초, 최소 0.4초)
+  function uploadCutDuration(m) {
+    const style = STYLES[state.style] || STYLES.vlog;
+    if (m && m.isVideo) {
+      const d = Number(m.duration) || 0;
+      return round(clamp(d > 0 ? d : style.maxCut, 0.4, 8), 2);
+    }
+    return round(clamp(2.5, style.minCut, style.maxCut), 2);
+  }
+  // v0.10.1 — 새로 올린 소스마다 타임라인 컷 1개를 만들어 추가(업로드 직후 프리뷰·타임라인에 즉시 표시)
+  function appendUploadCuts(mediaList) {
+    const style = STYLES[state.style] || STYLES.vlog;
+    const out = [];
+    let imgIdx = 0;
+    (mediaList || []).forEach((m) => {
+      if (!m) return;
+      const isVideo = !!m.isVideo;
+      const cut = {
+        id: uid(), mediaId: m.id, inTime: 0, duration: uploadCutDuration(m),
+        motion: isVideo ? 'none' : style.motions[imgIdx % style.motions.length],
+        transition: 'auto', text: '', autoTrim: false
+      };
+      if (!isVideo) imgIdx++;
+      state.cuts.push(cut);
+      out.push(cut);
+    });
+    return out;
+  }
+
   async function addFiles(fileList) {
     const arr = Array.from(fileList || []);
     if (!arr.length) return;
     let added = 0, skipped = 0, relinked = 0;
+    let skipBig = 0, skipType = 0, skipErr = 0;
+    const addedMedia = [];
     for (const f of arr) {
       try {
         if (f.type.startsWith('image/')) {
-          if (f.size > 40 * 1024 * 1024) { skipped++; continue; }
+          if (f.size > 40 * 1024 * 1024) { skipped++; skipBig++; continue; }
           const url = URL.createObjectURL(f);
           const img = await loadImage(url);
           const attach = state.media.find((m) => m.needsRelink && !m.isVideo && m.name === f.name && !m.el);
           if (attach) { attach.el = img; attach.url = url; attach.file = f; attach.w = img.naturalWidth; attach.h = img.naturalHeight; attach.needsRelink = false; attach._blobDirty = true; added++; relinked++; continue; }
-          state.media.push({ id: uid(), kind: 'image', name: f.name, isVideo: false, w: img.naturalWidth, h: img.naturalHeight, el: img, url, file: f, duration: 0, analysis: null });
+          const m = { id: uid(), kind: 'image', name: f.name, isVideo: false, w: img.naturalWidth, h: img.naturalHeight, el: img, url, file: f, duration: 0, analysis: null };
+          state.media.push(m); addedMedia.push(m);
           added++;
         } else if (f.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name)) {
-          if (f.size > 300 * 1024 * 1024) { skipped++; continue; }
+          if (f.size > 300 * 1024 * 1024) { skipped++; skipBig++; continue; }
           const url = URL.createObjectURL(f);
           const v = document.createElement('video');
           v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
@@ -1524,20 +1558,46 @@
           if (!isFinite(dur) || dur <= 0) {
             try { v.currentTime = 1e101; await waitMediaEvent(v, 'durationchange', 3000); v.currentTime = 0; dur = v.duration; } catch (e) { dur = NaN; }
           }
-          if (!isFinite(dur) || dur <= 0) { URL.revokeObjectURL(url); skipped++; continue; }
+          if (!isFinite(dur) || dur <= 0) { URL.revokeObjectURL(url); skipped++; skipErr++; continue; }
           v.addEventListener('seeked', () => { if (!state.playing && !state.exporting) render(); });
+          // v0.10.1 — 첫 프레임이 준비되면 미리보기를 즉시 다시 그려 '영상 준비 중…'에서 바로 넘어가게
+          v.addEventListener('loadeddata', () => { if (!state.playing && !state.exporting) render(); });
           const attach = state.media.find((m) => m.needsRelink && m.isVideo && m.name === f.name && !m.el);
           if (attach) { attach.el = v; attach.url = url; attach.file = f; attach.w = v.videoWidth; attach.h = v.videoHeight; attach.duration = dur; attach.needsRelink = false; attach._blobDirty = true; added++; relinked++; continue; }
-          state.media.push({ id: uid(), kind: 'video', name: f.name, isVideo: true, w: v.videoWidth, h: v.videoHeight, el: v, url, file: f, duration: dur, analysis: null });
+          const m = { id: uid(), kind: 'video', name: f.name, isVideo: true, w: v.videoWidth, h: v.videoHeight, el: v, url, file: f, duration: dur, analysis: null };
+          state.media.push(m); addedMedia.push(m);
           added++;
-        } else skipped++;
-      } catch (err) { console.warn('파일 로드 실패:', f && f.name, err); skipped++; }
+        } else { skipped++; skipType++; }
+      } catch (err) { console.warn('파일 로드 실패:', f && f.name, err); skipped++; skipErr++; }
+    }
+    // v0.10.1 — 새로 올린 소스를 타임라인 컷으로 즉시 배치 → 첫 컷 선택 · 프리뷰 · 타임라인 썸네일 즉시 표시
+    const newCuts = addedMedia.length ? appendUploadCuts(addedMedia) : [];
+    if (newCuts.length) {
+      const firstIdx = state.cuts.length - newCuts.length;
+      if (state.viewMode !== 'cuts') setViewMode('cuts', true);
+      state.time = cutStart(firstIdx); state.lastCutKey = null; state._storySig = null;
+      renderCuts();
+      updateTimeline();
+      selectCut(firstIdx, { scroll: true });
+      render();
+      updateTransport();
+    } else if (relinked) {
+      // 원본 다시 연결 직후에도 프리뷰·타임라인 썸네일을 바로 갱신
+      renderCuts(); updateTimeline(); render(); updateTransport();
     }
     renderMediaList(); renderSourceCards(); updateEmptyHint();
     if (added) History.push(relinked ? ('원본 ' + relinked + '개 다시 연결') : ('소스 ' + added + '개 추가'));
+    // v0.10.1 — 모바일에서 미디어 시트 안에서 올린 경우 시트를 닫아 프리뷰·타임라인을 바로 보여 준다
+    if (newCuts.length && studioIsMobile()) closeSheet();
     if (relinked) toast('📎 원본 ' + relinked + '개를 다시 연결했어요' + (added > relinked ? ' · 새 소스 ' + (added - relinked) + '개 추가' : '') + '. 이제 미리보기·내보내기가 정상 동작해요');
-    else if (added) toast('소스 ' + added + '개를 추가했어요' + (skipped ? ' (' + skipped + '개 건너뜀)' : '') + '. [✨ AI 자동 컷편집]을 눌러 주세요');
-    else if (skipped) toast('불러오지 못한 파일이 있어요 (이미지 · MP4/WebM/MOV 영상만 지원)');
+    else if (added) toast('소스 ' + added + '개를 추가하고 타임라인에 ' + newCuts.length + '컷을 배치했어요' + (skipped ? ' (' + skipped + '개 건너뜀)' : '') + '. 미리보기에서 바로 확인·편집할 수 있어요');
+    else if (skipped) {
+      const why = [];
+      if (skipBig) why.push('용량 초과 ' + skipBig + '개(사진 40MB·영상 300MB 이하만)');
+      if (skipType) why.push('지원하지 않는 형식 ' + skipType + '개(이미지·MP4/WebM/MOV만)');
+      if (skipErr) why.push('읽지 못한 파일 ' + skipErr + '개(HEIC·손상 파일 등)');
+      toast('불러오지 못한 파일 ' + skipped + '개 — ' + (why.length ? why.join(' · ') : '이미지 · MP4/WebM/MOV 영상만 지원'));
+    }
   }
 
   function loadSample() {
@@ -6265,7 +6325,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.10.0-mp4-export';
+  const APP_VERSION = '0.10.1-upload-timeline';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6760,6 +6820,8 @@
         state.media = media; state.time = 0; state.lastCutKey = null; state._storySig = null;
         resetAutoScriptState();
         applyCore(nrec);
+        // v0.10.1 — 예전 버전에서 '소스만 올리고 컷 0'인 채 저장된 드래프트도 빈 화면 대신 바로 편집할 수 있게 기본 컷을 만든다
+        if (!state.cuts.length && state.media.length) { appendUploadCuts(state.media); selectedCutIdx = 0; }
         refreshUIAfterRestore();
         return true;
       });
@@ -7282,7 +7344,7 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.10.0-mp4-export',
+    version: '0.10.1-upload-timeline',
     startExportWebm, startExportMp4, cancelExport, probeExportSupport, detectMp4Support, exportFormatBadgeInfo, updateExportFormatUI, getExportFormatChoice,
     pcmSliceFromChunks, exportPlanMp4, mp4VideoConfig, mp4AudioConfig, mp4VideoBitrate, MP4_VIDEO_CANDS, MP4_AUDIO_CODEC, MP4_FPS, MP4_KEYFRAME_SEC, MP4_MUXER_URLS,
     preflightAacEncode, estimateRemainingFrames, formatElapsedNote,
@@ -7291,6 +7353,8 @@
     STUDIO_TABS, setStudioTab, onStudioTabClick, openSheet, closeSheet, studioIsMobile, isMobileStudio: studioIsMobile, syncMobileTabs,
     selectCut, updateTlToolbar, jumpCut, toggleSafeZoneQuick, tlToolAction, setSelectedCutTransition, openModalEl, closeModalEl,
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
-    updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts
+    updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts,
+    // v0.10.1 — 업로드 → 타임라인 즉시 배치 (테스트용 노출)
+    addFiles, appendUploadCuts, uploadCutDuration, updateEmptyHint
   };
 })();
