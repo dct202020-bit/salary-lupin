@@ -40,18 +40,19 @@ VLLO(블로) 등 숏폼 편집 앱처럼 **영상·사진을 올리면 자동 �
 | TTS | 브라우저 speechSynthesis | ElevenLabs / Typecast |
 | 컷 분석 | 브라우저 휴리스틱(밝기·색온도·움직임·오디오·비트) | 비전/LLM 기반 하이라이트 |
 | 맞춤 자막 | **Gemini Vision**(실제 프레임 분석, Gemini 무료 티어 · 키는 브라우저 localStorage) + **기본 모드**(컷 메모·샘플 씬 설명 기반 · 0원) | 유료 LLM 비전 모델·서버 프록시 |
-| 렌더 | 브라우저 WebM 실시간 녹화 | 서버 FFmpeg → MP4 |
+| 렌더 | 브라우저 내 **MP4(WebCodecs H.264 + AAC · mp4-muxer) / WebM 실시간 녹화** — 0원·서버 없음. AAC 인코더가 없는 브라우저는 무음 MP4 또는 WebM 자동 폴백 | 서버 FFmpeg → MP4 |
 
 비용 추정은 앱 안의 **API 원가 계산기** 참고(공개 요금표 기반 추정 · 2026-12 확인).
 
 ## 기술
-- 단일 정적 페이지: `index.html` · `styles.css` · `app.js` (빌드 도구·서버·외부 라이브러리 없음)
+- 단일 정적 페이지: `index.html` · `styles.css` · `app.js` (빌드 도구·서버·외부 라이브러리 없음 · 예외: MP4 내보내기 때만 `mp4-muxer@5.2.2`를 jsdelivr→unpkg 고정 버전으로 동적 로드, 실패 시 WebM 폴백)
 - 폰트: Pretendard(OFL), Nanum Myeongjo(OFL) — 서드파티 CDN, 실패 시 시스템 폰트 폴백
 - `컷플로우(CutFlow)`는 가칭이며 VLLO(블로)를 포함한 어떤 서비스와도 무관합니다.
 
 ## 데모 한계
-- 내보내기는 WebM만 지원(브라우저에서 MP4 인코딩 미지원), 실시간 녹화라 영상 길이만큼 시간이 걸림
-- 브라우저 TTS 음성은 MediaRecorder에 포함되지 않음(합성 BGM만 포함)
+- 내보내기 포맷: **MP4(H.264 · 준실시간 WebCodecs 인코딩)** / **WebM(실시간 MediaRecorder 녹화)** 선택. MP4는 브라우저가 H.264 WebCodecs를 지원해야 하며(미지원 시 WebM 자동 전환), AAC 오디오 인코더가 없거나 실패하는 브라우저 빌드에서는 무음 MP4로 저장(안내 배지·설명 표시)되고 소리까지 담으려면 WebM을 선택해야 함
+- 인코딩이 영상 길이만큼(실시간) 걸리고, CPU가 약한 기기에서는 프레임률(약 10~20fps)이 낮아질 수 있음 — 타임스탬프는 실제 경과 시각이라 재생 속도·길이는 타임라인과 일치
+- 브라우저 TTS 음성(speechSynthesis)은 WebM·MP4 모두에 포함되지 않음(합성 BGM·영상 원본 소리만 포함)
 - MOV(QuickTime) 등 일부 코덱은 브라우저가 디코딩하지 못할 수 있음
 - 대용량 영상(300MB 초과)은 거절, 자동 분석은 짧은 클립에 최적화
 - 실시간 녹화는 기기·브라우저의 MediaRecorder 인코더 성능에 좌우됩니다. CPU가 제한된 환경(원격 QA VM 등)에서는 녹화 프레임이 낮아질 수 있어 720p 옵션을 제공합니다.
@@ -355,3 +356,26 @@ CapCut Desktop · VLLO 모바일처럼 **눈이 편하고 직관적인 실제 �
 - **데스크톱 1920×945 — 8컷 복구·클립 #2 선택**: 문서 `1920=1920`·`945=945` · 툴바 1892×30 **한 줄**(`flex-wrap: nowrap`) — `+ 추가` 52×26 · 라벨 144 · 앞으로 65×28 · 뒤로 55×28 · 복제 56×28 · 삭제 53×28 · select 152×26 · 자동 컷편집 93×28 · 힌트 표시 — 0.9.1 이전과 동일.
 - **스크린샷**: `downloads/cutflow_v092_mobile_controls.png`(390×844 — 컷 8개·클립 #2 선택, 2줄 툴바 전체 노출), `downloads/cutflow_v092_desktop.png`(1920×945 — 데스크톱 한 줄 툴바 유지).
 - **미검증(정직)**: 모바일 실기기(390×844 iframe 에뮬레이션만) · OS 파일 선택 대화상자에서 실제 파일 고르기(`+ 추가` → `#fileInput.click()` 호출까지 계측) · Safari/Firefox 렌더링 · 실제 유효 Gemini 키 200 응답 · 내보내기(오늘은 미실행).
+
+
+### 0.10.0 — 🎬 브라우저 내 MP4 내보내기: WebCodecs H.264/AAC + mp4-muxer · 포맷 선택 UI · WebM 자동 폴백 (2026-12-30, 커밋 `f386393` → `79c8e07` → `884cc7c` (+ README 커밋), 자산 버전 `20261230c`, `window.CutFlow.version = 0.10.0-mp4-export`)
+
+숏폼 플랫폼·카카오톡·아이폰에서 여는 표준 포맷인 **MP4를 서버 없이 브라우저 안에서 0원으로 직접 출력**하도록 추가했습니다. 경쟁 앱(CapCut·VLLO·OpusClip 등) 점검 결과 2026년 기준 숏폼 내보내기 표준은 **MP4 + H.264(AVC) + AAC 48kHz 스테레오 · 2초 키프레임 · fastStart(moov 앞배치)** — VLLO 무료도 MP4(H.264)/AAC, CapCut 데스크톱은 MP4·H.264·AAC에 비트레이트 10~16Mbps(1080p30) 권장, OpusClip은 9:16 MP4 직출력. 컷플로우는 720p 5Mbps / 1080p 8Mbps(30fps 기준)·2초 키프레임·fastStart로 맞췄습니다.
+
+#### 기능
+1. **내보내기 모달(`#exportModal`) 포맷 선택 + 지원 상태 배지**: `#exportFormat` — `MP4 (H.264/AAC · 호환성 추천)` / `WebM (빠른 호환 폴백)`. 열 때마다 `probeExportSupport()`가 ① `VideoEncoder.isConfigSupported`로 H.264 프로파일 자동 탐지(High@4.0 `avc1.640028` → Main@4.0 `avc1.4d0028` → Baseline@3.1 `avc1.42001f` → High@5.0 → Main@5.0) ② 720p 프로브 ③ AAC 인코더 **실동작 preflight**(1024프레임 무음 1블록을 실제로 encode/flush해 봄 — `isConfigSupported`가 true여도 `OperationError`로 실패하는 빌드가 있어서)를 확인해 `#exportFmtBadge`에 표시: `✅ MP4 지원 · avc1.640028 / AAC`(민트) · `✅ MP4 지원 (…) · AAC 오디오 인코더 미지원 → 무음 MP4로 내보내요 (소리 포함은 WebM)`(앰버) · `⚠ 이 브라우저는 MP4 미지원 → WebM 자동 전환`(앰버 · MP4 옵션 비활성·WebM 강제). 제목·설명도 지원 상태에 따라 바뀝니다.
+2. **브라우저 내 MP4 직출력 (`startExportMp4`)**: 매 프레임 `renderProject(fctx, t, { export: true })`(안전 영역 가이드 미포함 · 키네틱 자막 5종·전환 효과 동일 경로) → 720p/1080p 캔버스로 그려 `new VideoFrame(ec, { timestamp })` → `VideoEncoder`(H.264 · `avc: { format: 'avc' }` · 720p 5Mbps / 1080p 8Mbps · 30fps · 2초 키프레임). **타임스탬프는 실제 경과 시각(µs)** 이라 인코딩이 30fps보다 느린 기기에서도 재생 속도·길이가 타임라인과 일치(첫 프레임은 0으로 정규화). 인코딩된 청크는 모아 두었다가 끝에 `mp4-muxer@5.2.2`(jsdelivr → unpkg 고정 버전 `<script>` 동적 로드, ⅡFE 전역 `Mp4Muxer`)의 `Muxer`·`ArrayBufferTarget`로 한 번에 mux(`fastStart: 'in-memory'`, `addVideoChunkRaw`/`addAudioChunkRaw`) → `Blob(type: video/mp4)` → `.mp4` 다운로드.
+3. **오디오(BGM·CutAudio)**: 기존 WebM 경로와 같은 그래프(Bgm `master` + CutAudio `bus`, 새 `Bgm.tap`/`CutAudio.tap`)를 **AudioWorklet**(`cf-pcm-cap`, 오디오 스레드에서 100ms 버퍼로 누적·전송 → 메인 스레드가 바빠도 샘플 누락 없음)으로 PCM 수집 → 시작 시각 기준으로 정렬(`pcmSliceFromChunks`) → 1024프레임 블록 `AudioData(f32-planar)` → `AudioEncoder`(AAC `mp4a.40.2` · 48kHz · 2ch · 128kbps). **오디오 인코딩이 하나라도 실패하면 오디오 트랙 없이 깨끗한 무음 MP4로 마무리**하고 토스트에 `무음(AAC 미지원)`을 표시(빈 오디오 트랙이 들어간 깨진 MP4 방지). TTS(speechSynthesis)는 WebM과 동일하게 미포함(모달 안내문에 명시).
+4. **진행 UI**: 오버레이 제목 `MP4 인코딩 중…` · 진행률 바 % · `MP4 720×1280 · avc1.640028 · AAC/무음 · 남은 프레임 N · 남은 시간 X.X초`(초반 30fps 기준 → 실제 인코딩 속도로 보정, `estimateRemainingFrames`) · 취소 버튼(`cancelExport` → `finishMp4Cancel`: 인코더 close · 캡처 dispose · overlay 닫힘 · 다운로드 0 · `exporting=false`).
+5. **자동 폴백 3단**: ① 지원 탐지·프로파일 탐지 실패 → WebM 자동 ② mp4-muxer 로드 실패·인코더 초기화 실패 → WebM 자동 ③ 인코딩/마무리 오류(`finishMp4Abort`) → 인코더·캡처 정리 후 WebM 자동 재시도(`lastExportError` 기록). 기존 WebM 녹화 경로(`startExportWebm`)는 그대로 유지.
+6. **정리**: 안전 영역 토스트 문구 `내보내기 파일(MP4·WebM)에는 찍히지 않아요` · 헤더 버튼 툴팁 `영상 내보내기 (MP4 · WebM)` · 배지 CSS `.exp-fmt-badge`(ok/warn/probe, 매트 다크 톤) · `window.CutFlow.lastExport`에 `format:'mp4' | 'webm'`, `codec`, `audio`, `audioError`, `frames`, `keyFrames`, `videoChunks`, `audioChunks`, `audioSamples`, `size`, `magic('ftyp')`, `duration` 기록.
+7. **버전·캐시**: `0.10.0-mp4-export` · `?v=20261230a` → `b` → **`c`**.
+
+#### 검증 (2026-12-30)
+- **단위·정적**: `esprima.parseScript` OK · `tmp/cutflow-v010/test_v010.py` **506 PASS / 0 FAIL** (quickjs 383 = 기존 0.6~0.9.2 회귀 294 + v0.10.0 89, 정적 HTML/CSS 123 = 기존 105 + v0.10.0 18). v0.10.0 테스트 범위: 프로파일 탐지 순서·H.264 미지원·AAC isConfigSupported true지만 preflight 실패·WebCodecs 없음 / 배지·제목·설명 4상태(지원·WebM 선택·미지원 강제 전환·AAC 미지원 무음 안내) / 비트레이트·플랜·CDN 고정·키프레임 상수 / `pcmSliceFromChunks`(시작 시각 이전 스킵·목표 샘플·부족분 무음 패딩·빈 입력) / **전체 MP4 흐름 시뮬레이션**(가짜 VideoEncoder·AudioEncoder·VideoFrame·AudioData·Muxer·PCM 캡처·타이머: config·mux 옵션 avc/aac/fastStart·청크 수·타임스탬프 0/33333/66667·decoderConfig 첫 청크만·AudioData 타임스탬프 0·1024샘플 간격·모든 프레임/데이터 close·인코더 close·캡처 dispose·lastExport·Blob type·다운로드 1회) / AAC 미지원 → 오디오 트랙 없는 무음 MP4 / 취소 cleanup(finalize·다운로드 0, 인코더 close, 캡처 dispose) / 오류 폴백(VideoEncoder error → 정리 후 WebM 재시도·lastExportError) / H.264 미지원 탐지 → WebM 자동 폴백. `tmp/cutflow-v09/harness_060.py` 정상.
+- **라이브 데스크톱 1920×945 (Chrome 158 Windows · 8컷 13.5초 · 안전 영역 Shorts 켜진 상태)**: 내보내기 모달 `440×382` (배지 `400×51` 2줄 줄바꿈, overflow 0) · 배지 `✅ MP4 지원 (avc1.640028) · AAC 오디오 인코더 미지원 → 무음 MP4로 내보내요 (소리 포함은 WebM)` · 제목 `MP4 · H.264 무음` · 720p 선택 → **MP4 완주**: `cutflow_vlog_1798601430436.mp4` **4,188,028B · 265프레임 · 13.567초** · `ffprobe`: h264 720×1280 yuvj420p, avg ~19.5fps(가변 타임스탬프), 오디오 트랙 없음(AAC 미지원 안내대로) · 헤더 `ftyp/isom` @4, `moov`@32 < `mdat`@3410(fastStart) · `avc1` 존재 · `CutFlow.lastExport = {format:'mp4', codec:'avc1.640028', audio:false, frames:265, keyFrames:7, size:4188028, magic:'ftyp', duration:13.563, quality:720, audioError:''}` · **추출 프레임 확인**: 키네틱 자막 강조(`하늘`·`산책로` 노란 강조)·전환(dip white) 반영, **안전 영역 빨간 가이드 오버레이 없음**(`guideDrawCount` 내보내기 루프 동안 증가 0, 완료 후 미리보기 렌더 1회만) · 가로 넘침 0px · 런타임 오류 0건.
+- **WebM 회귀**: 같은 모달에서 `WebM (빠른 호환 폴백)` 선택 → `cutflow_vlog_1798601492068.webm` 3,005,594B · vp8 720×1280 + opus 48kHz 2ch 정상 · 오류 0. · **취소 실측**: MP4 19% 진행 중 `취소` → `내보내기를 취소했어요`, overlay 닫힘, `exporting=false`, 새 다운로드 0, 이전 `lastExport` 유지, 오류 0.
+- **폴백 실측(보정 전 빌드 `79c8e07`에서 관찰)**: 마무리 단계 오류(mp4-muxer 첫 청크 DTS≠0) → `MP4 마무리 오류 → WebM 자동 전환` 토스트 후 WebM 파일 3,094,740B 정상 완료, 오류 0 — 자동 폴백 경로가 실제로 동작함을 확인(이후 타임스탬프 0 정규화로 수정).
+- **모바일 390×844(동일 출처 iframe · 8컷 복구)**: 문서 `390=390`·`844=844` → 가로 넘침 0px · 모달 카드 370×392 (x10, y226~618, scroll 368=368·390=390 잘림 없음) · 배지 340×51 줄바꿈 · 포맷/화질 select 각 340px · **타임라인 2줄 툴바 유지**: 374×64, `+ 추가` 49×30·라벨 76·`◀ 앞으로` 65×30·`뒤로 ▶` 55×30·`⧉ 복제` 56×30·`🗑 삭제` 53×30·전환 select 282×30·`✨ 자동 컷편집` 88×30 전부 표시 · iframe 런타임 오류 0건.
+- **스크린샷**: `downloads/cutflow_v0100_desktop_export.png`(1920×945 · MP4 무음 안내 모달), `downloads/cutflow_v0100_mobile_export.png`(390×844 · 모바일 내보내기 모달), `downloads/cutflow_v0100_mobile_controls.png`(390×844 · 모바일 2줄 툴바 유지). 실측 MP4 파일: `downloads/cutflow_vlog_1798601430436.mp4`.
+- **미검증(정직)**: **AAC 오디오가 들어간 MP4 실물**(QA 브라우저 Chrome 158 Windows 빌드에서 AudioEncoder AAC가 `OperationError`로 실패해 무음 MP4만 실측 — AAC가 동작하는 다른 Chrome/OS에서의 실제 AAC mux는 단위 테스트·경로 검증만) · 1080p MP4 실측(오늘은 720p만) · iOS/Android Safari 실기기 MP4 재생 · Safari/Firefox의 WebCodecs MP4 지원 · 실제 유효 Gemini 키 200 응답 · 원본 영상 소리(CutAudio)가 섞인 MP4(무음 경로만 실측).
