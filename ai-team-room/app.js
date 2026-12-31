@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.9 · 드라이브 재인증 UX)
+   AI 팀 회의실 — app.js  (v0.10 · 보고서·공유 내보내기)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -371,7 +371,8 @@ function cacheDom() {
    'costDepth', 'costDepthCompare', 'webSearchToggle', 'webSearchHint', 'costWebSearchToggle', 'costWebSearch',
    'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint',
    'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply',
-   'contextUsage'
+   'contextUsage',
+   'printModal', 'printSheet', 'btnPrintGo', 'printArea', 'copyFallbackModal', 'copyFallbackText', 'btnCopyFallbackRetry', 'copyFallbackKind'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -3897,7 +3898,7 @@ function copyConclusionSection(key) {
 }
 function renderConclusion() {
   const c = state.conclusion;
-  if (!c) { el.conclusionWrap.innerHTML = ''; return; }
+  if (!c) { el.conclusionWrap.innerHTML = ''; syncPrintArea(); return; }
   const d3 = c.mode === 'debate3';
   const rc = clampRebutt(c.rebutCount || 1);
   const rcLabel = `${rc}회 반박·보완`;
@@ -3923,7 +3924,9 @@ function renderConclusion() {
     ${v2 ? conclusionV2Html(c) : conclusionLegacyHtml(c, d3, rc)}
     ${conclusionMemoryHtml(c)}
     ${srcHtml}
+    ${shareBarHtml(c)}
   </div>`;
+  syncPrintArea();
   updateActionButtons();
 }
 
@@ -6152,6 +6155,470 @@ function downloadMarkdown() {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   toast('회의록 .md 파일을 저장했어요 ⬇');
 }
+
+/* ---------------- 📤 v0.10 — 보고서 공유·내보내기 (PDF/인쇄 · 노션 · 슬랙) ----------------
+   절대 원칙: 이 블록의 함수들은 회의 주제·결론·출처·첨부 메타·참조 결정만 다룬다.
+   API 키·프록시 URL·OAuth 자격·액세스 토큰은 읽지도 넣지도 않는다. */
+const SHARE_LIMITS = { slackMax: 3500, noteReserve: 170 };
+
+/* 현재 화면(라이브 회의 또는 보관함에서 연 기록)의 공유용 데이터 스냅샷 */
+function shareDataFromState() {
+  const c = state.conclusion;
+  if (!c) return null;
+  const run = state.run || {};
+  const topicRaw = (run.topic != null && run.topic !== '') ? run.topic : (el.topicInput ? el.topicInput.value : '');
+  const topic = String(topicRaw || '').replace(/\s+/g, ' ').trim() || '(제목 없음)';
+  const mode = MODES[run.mode] ? run.mode : (MODES[state.mode] ? state.mode : 'relay');
+  const isDemo = (run.kind ? run.kind === 'demo' : true) && c.demo !== false;
+  const rc = mode === 'debate3' ? clampRebutt(c.rebutCount || run.rebutCount || 1) : null;
+  const depthId = (run.depth && DEPTH_MODES[run.depth]) ? run.depth : (c.depth && DEPTH_MODES[c.depth] ? c.depth : null);
+  const D = depthId ? DEPTH_MODES[depthId] : null;
+  const rawPart = (run.participants && run.participants.length) ? run.participants : (typeof snapshotParticipants === 'function' ? snapshotParticipants() : []);
+  const participants = (Array.isArray(rawPart) ? rawPart : []).filter(p => p && p.name).map(p => ({ name: p.name || '', role: p.role || (p.id === 'pm' ? 'PM' : '팀원'), lens: p.lens || null }));
+  const rawAtt = Array.isArray(run.attachments) ? run.attachments : (Array.isArray(state.attachments) ? state.attachments : []);
+  const attachments = rawAtt.filter(Boolean).map(a => ({
+    name: a.name || '첨부', kind: a.kind || 'doc', chars: a.chars || 0, fullChars: a.fullChars || 0,
+    pages: a.pages || 0, truncated: !!a.truncated, scanned: !!a.scanned, width: a.width || 0, height: a.height || 0,
+    size: a.size || 0, rag: a.rag || null,
+  }));
+  const rawRefs = (Array.isArray(c.referencedMeetings) && c.referencedMeetings.length) ? c.referencedMeetings : (Array.isArray(run.memoryRefs) ? run.memoryRefs : []);
+  const memRefs = rawRefs.filter(Boolean).map(r => ({ id: r.id || '', title: r.title || '(제목 없음)', createdAt: r.createdAt || '', snippet: r.snippet || '' }));
+  const sources = sanitizeSources((Array.isArray(c.sources) ? c.sources : []).concat(collectSources(state.messages, null)));
+  const context = normalizeContext(run.context || state.context || null);
+  return {
+    topic, mode, modeName: MODES[mode].name, isDemo, rebutCount: rc, lensMix: !!c.lensMix,
+    dateText: formatDateTime(run.startedAt || new Date()),
+    depth: D ? { icon: D.icon, name: D.name } : null,
+    participants, attachments, memRefs, sources, context,
+    conclusion: c, checkedActions: state.checkedActions || new Set(),
+    activeRecordId: state.activeRecordId || null,
+  };
+}
+function shareParticipantsText(d) {
+  const list = (d && Array.isArray(d.participants)) ? d.participants.filter(p => p && p.name) : [];
+  if (!list.length) return '-';
+  return list.map(p => `${p.name}${p.role ? '(' + p.role + ')' : ''}`).join(' · ');
+}
+/* 첨부 메타 문구 (파일명·쪽·글자 수 등 — 본문 내용은 넣지 않음) */
+function attShareMeta(a) {
+  if (!a) return '파일';
+  const meta = [];
+  if (a.kind === 'image') {
+    if (a.width && a.height) meta.push(`${a.width}×${a.height}px`);
+    meta.push('이미지');
+  } else {
+    if (a.pages) meta.push(`${a.pages}쪽`);
+    meta.push(`${fmtNum(a.chars || 0)}자${a.truncated ? ` (원문 ${fmtNum(a.fullChars || 0)}자)` : ''}`);
+    if (a.scanned) meta.push('스캔 PDF 의심');
+  }
+  return meta.join(' · ') || '파일';
+}
+/* 다음 액션 체크리스트 — 결론의 actions(구버전 3섹션·v2 5섹션 공통) + 체크 표시 */
+function nextActionsFor(d) {
+  const c = d && d.conclusion;
+  if (!c) return [];
+  const raw = Array.isArray(c.actions) ? c.actions : [];
+  const checked = d.checkedActions || new Set();
+  const seen = new Set();
+  const out = [];
+  raw.forEach((x, i) => {
+    const t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+    if (!t || seen.has(t)) return;
+    seen.add(t);
+    out.push({ text: t, done: !!(checked && typeof checked.has === 'function' && checked.has(i)) });
+  });
+  return out.slice(0, 12);
+}
+/* 표 데이터 → GFM 마크다운 표 (셀의 파이프·줄바꿈 정리) */
+function mdTableFromData(td) {
+  if (!td || !Array.isArray(td.headers) || !Array.isArray(td.rows) || !td.rows.length) return '';
+  const cell = s => String(s == null ? '' : s).replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim() || ' ';
+  const width = td.headers.length;
+  const pad = r => { const c = (Array.isArray(r) ? r : []).slice(0, width).map(cell); while (c.length < width) c.push(' '); return c; };
+  const lines = [];
+  lines.push('| ' + pad(td.headers).join(' | ') + ' |');
+  lines.push('| ' + td.headers.map(() => '---').join(' | ') + ' |');
+  td.rows.forEach(r => lines.push('| ' + pad(r).join(' | ') + ' |'));
+  return lines.join('\n');
+}
+/* Notion 마크다운 정리 — '*' 불릿을 '-'로, 줄끝 공백·과도한 빈 줄 정리 */
+function mdToNotion(text) {
+  const src = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+  return src.split('\n').map(line => line.replace(/\s+$/, '').replace(/^(\s*)\*\s+/, '$1- ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+/* 📝 노션용 복사 — Notion에 붙여넣기(paste)할 마크다운 (제목·인용·표·체크리스트·출처·메타) */
+function buildNotionMarkdown(d) {
+  if (!d || !d.conclusion) return '';
+  const c = d.conclusion;
+  const v2 = isV2Conclusion(c);
+  const d3 = c.mode === 'debate3' || d.mode === 'debate3';
+  const tcell = s => String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+  const L = [];
+  L.push(`# 🧾 ${d.topic}`);
+  L.push('');
+  L.push(`> 📅 ${d.dateText} · 🧭 ${d.modeName}${d.rebutCount ? ` (반박 ${d.rebutCount}회)` : ''} · 🏷️ ${d.isDemo ? '데모/모의 응답' : '실제 API 응답'}`);
+  L.push(`> 👥 ${shareParticipantsText(d)}${d.depth ? ` · ${d.depth.icon} ${d.depth.name} 모드` : ''}`);
+  L.push('');
+  L.push('| 항목 | 내용 |');
+  L.push('|---|---|');
+  L.push(`| 주제 | ${tcell(d.topic)} |`);
+  L.push(`| 일시 | ${tcell(d.dateText)} |`);
+  L.push(`| 진행 방식 | ${tcell(d.modeName)}${d.rebutCount ? ` · 반박 ${d.rebutCount}회` : ''} |`);
+  L.push(`| 응답 구분 | ${d.isDemo ? '데모/모의 응답 (실제 AI 호출·과금 없음)' : '실제 API 응답'} |`);
+  L.push(`| 참석 팀원 | ${tcell(shareParticipantsText(d))} |`);
+  if (d.memRefs.length) L.push(`| 참조한 이전 결정 | ${d.memRefs.length}건 — ${tcell(d.memRefs.map(r => r.title).join(', '))} |`);
+  if (d.attachments.length) L.push(`| 첨부 자료 | ${d.attachments.length}개 — ${tcell(d.attachments.map(a => a.name).join(', '))} |`);
+  if (d.sources.length) L.push(`| 참고 출처 | ${d.sources.length}개 |`);
+  L.push('');
+  const ctx = d.context;
+  if (ctx && hasContext(ctx)) {
+    L.push('## 🧷 배경·제약·참고 자료');
+    L.push('');
+    CONTEXT_FIELDS.forEach(f => {
+      const v = String(ctx[f.key] || '').trim();
+      if (!v) return;
+      if (f.key === 'refs') { L.push(`**${f.label}**`); L.push(''); L.push(mdToNotion(v)); L.push(''); }
+      else L.push(`- **${f.label}**: ${v.replace(/\n+/g, ' / ')}`);
+    });
+    L.push('');
+  }
+  if (v2) {
+    const S = c.sections || {};
+    const sec = (title, body) => { const t = mdToNotion(body); if (!t) return; L.push(`## ${title}`); L.push(''); L.push(t); L.push(''); };
+    sec('🏆 최종 추천안 (1개 결정)', S.rec);
+    const tableBody = (c.tableData && Array.isArray(c.tableData.rows) && c.tableData.rows.length) ? mdTableFromData(c.tableData) : S.table;
+    sec('📊 핵심 비교·수치 표', tableBody);
+    sec('⚔️ 반박에서 살아남은 근거 vs 기각된 주장', S.survived);
+    sec('❓ 추가 확인 필요 (추정·미검증)', S.unknowns);
+    sec('🛠️ 바로 쓰는 실행 산출물', S.deliverable);
+    if (c.parseOk === false && c.raw) sec('📄 PM 원문 응답', c.raw);
+  } else {
+    L.push(`## ✅ ${d3 ? `${d.rebutCount || 1}회 반박을 통과한 최종 합의안` : '최종 합의 요약'}`);
+    L.push('');
+    (Array.isArray(c.summary) ? c.summary : []).forEach(x => L.push(`- ${String(x).replace(/\n+/g, ' ')}`));
+    L.push('');
+    L.push(d3 ? '## ⚠️ 끝까지 남은 쟁점' : '## ⚠️ 남은 쟁점');
+    L.push('');
+    (Array.isArray(c.issues) ? c.issues : []).forEach(x => L.push(`- ${String(x).replace(/\n+/g, ' ')}`));
+    L.push('');
+  }
+  const acts = nextActionsFor(d);
+  if (acts.length) {
+    L.push('## ✅ 다음 액션 체크리스트');
+    L.push('');
+    acts.forEach(a => L.push(`- [${a.done ? 'x' : ' '}] ${a.text}`));
+    L.push('');
+  }
+  if (d.sources.length) {
+    L.push('## 🔗 참고 출처');
+    L.push('');
+    d.sources.forEach((s, i) => L.push(`${i + 1}. [${String(s.title || '').replace(/\]/g, ')')}](${s.url})`));
+    L.push('');
+  }
+  if (d.attachments.length) {
+    L.push('## 📎 첨부 자료');
+    L.push('');
+    d.attachments.forEach((a, i) => L.push(`- **${i + 1}. ${a.name}** — ${attShareMeta(a)}`));
+    L.push('');
+  }
+  if (d.memRefs.length) {
+    L.push('## 🧠 참조한 이전 결정');
+    L.push('');
+    d.memRefs.forEach((r, i) => L.push(`- **${i + 1}. ${String(r.title || '(제목 없음)').replace(/\]/g, ')')}**${r.createdAt ? ` (${formatDateTime(r.createdAt).slice(0, 10)})` : ''}${r.snippet ? ` — ${String(r.snippet).replace(/\s+/g, ' ').trim()}` : ''}`));
+    L.push('');
+  }
+  L.push('---');
+  L.push(`_AI 팀 회의실에서 내보낸 Notion용 마크다운 · ${d.dateText} · API 키·토큰은 포함되지 않아요_`);
+  return L.join('\n');
+}
+/* 💬 슬랙 mrkdwn 변환 — & < > 이스케이프 + *굵게* · _기울임_ · • 불릿 · ☐ 체크 · > 인용 · <url|제목> 링크 */
+function escSlack(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function mdInlineToSlack(raw) {
+  const s = String(raw == null ? '' : raw);
+  const parts = s.split(/(`[^`\n]+`)/g);
+  return parts.map(part => {
+    if (/^`[^`\n]+`$/.test(part)) return part;
+    let t = escSlack(part);
+    t = t.replace(/\[([^\]\n]+)\]\((https?:[^\s)]+)\)/g, (m, title, url) => `<${url.replace(/\|/g, '%7C')}|${title.replace(/\|/g, '/')}>`);
+    t = t.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/g, '$1_$2_');
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '*$1*');
+    return t;
+  }).join('');
+}
+function mdBlockToSlack(raw) {
+  const lines = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
+    if (!t) { if (out.length && out[out.length - 1] !== '') out.push(''); i++; continue; }
+    if (t.includes('|') && !/^\s*[-*•]\s/.test(t) && i + 1 < lines.length && isTableSepLine(lines[i + 1])) {
+      const tbl = [t];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() && lines[j].includes('|')) { tbl.push(lines[j].trim()); j++; }
+      out.push('```');
+      tbl.forEach(r => out.push(r));
+      out.push('```');
+      i = j; continue;
+    }
+    let m;
+    if ((m = t.match(/^(#{1,4})\s+(.*)$/))) {
+      if (out.length && out[out.length - 1] !== '') out.push('');
+      out.push('*' + mdInlineToSlack(String(m[2]).replace(/\*\*/g, '')) + '*');
+      i++; continue;
+    }
+    if ((m = line.replace(/\s+$/, '').match(/^(\s*)[-*•]\s+\[( |x|X)\]\s+(.*)$/))) {
+      const cd = Math.min(3, Math.floor((m[1] || '').replace(/\t/g, '  ').length / 2));
+      out.push('   '.repeat(cd) + (m[2].toLowerCase() === 'x' ? '☑ ' : '☐ ') + mdInlineToSlack(m[3]));
+      i++; continue;
+    }
+    if ((m = line.replace(/\s+$/, '').match(/^(\s*)[-*•]\s+(.*)$/))) {
+      const depth = Math.min(3, Math.floor((m[1] || '').replace(/\t/g, '  ').length / 2));
+      out.push('   '.repeat(depth) + '• ' + mdInlineToSlack(m[2]));
+      i++; continue;
+    }
+    if ((m = line.replace(/\s+$/, '').match(/^(\s*)(\d+)[.)]\s+(.*)$/))) {
+      const nd = Math.min(3, Math.floor((m[1] || '').replace(/\t/g, '  ').length / 2));
+      out.push('   '.repeat(nd) + m[2] + '. ' + mdInlineToSlack(m[3]));
+      i++; continue;
+    }
+    if ((m = t.match(/^>\s?(.*)$/))) { out.push('> ' + mdInlineToSlack(m[1])); i++; continue; }
+    out.push(mdInlineToSlack(t));
+    i++;
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function buildSlackText(d) {
+  if (!d || !d.conclusion) return '';
+  const c = d.conclusion;
+  const v2 = isV2Conclusion(c);
+  const d3 = c.mode === 'debate3' || d.mode === 'debate3';
+  const head = [];
+  head.push(`*🧾 ${mdInlineToSlack(d.topic)}*`);
+  head.push(`_${escSlack(d.dateText)} · ${escSlack(d.modeName)}${d.rebutCount ? ` · 반박 ${d.rebutCount}회` : ''} · ${escSlack(shareParticipantsText(d))} · ${d.isDemo ? '데모/모의 응답' : '실제 API 응답'}_`);
+  const secs = [];
+  const add = (key, order, prio, title, body, rawIsSlack) => {
+    const text = rawIsSlack ? String(body == null ? '' : body).trim() : mdBlockToSlack(body);
+    if (!text) return;
+    secs.push({ key, order, prio, title, text });
+  };
+  if (v2) {
+    const S = c.sections || {};
+    add('rec', 10, 1, '🏆 최종 추천안', S.rec);
+    add('table', 20, 5, '📊 핵심 비교·수치 표', (c.tableData && Array.isArray(c.tableData.rows) && c.tableData.rows.length) ? mdTableFromData(c.tableData) : S.table);
+    add('survived', 30, 3, '⚔️ 반박에서 살아남은 근거 vs 기각된 주장', S.survived);
+    add('unknowns', 40, 4, '❓ 추가 확인 필요', S.unknowns);
+    add('deliverable', 50, 6, '🛠️ 바로 쓰는 실행 산출물', S.deliverable);
+    if (c.parseOk === false && c.raw) add('raw', 60, 9, '📄 PM 원문 응답', c.raw);
+  } else {
+    const bl = arr => (Array.isArray(arr) ? arr : []).map(x => '- ' + String(x).replace(/\n+/g, ' ')).join('\n');
+    add('summary', 10, 1, d3 ? `✅ ${d.rebutCount || 1}회 반박을 통과한 최종 합의안` : '✅ 최종 합의 요약', bl(c.summary));
+    add('issues', 30, 3, d3 ? '⚠️ 끝까지 남은 쟁점' : '⚠️ 남은 쟁점', bl(c.issues));
+  }
+  const acts = nextActionsFor(d);
+  if (acts.length) add('actions', 55, 2, '✅ 다음 액션 체크리스트', acts.map(a => `• ${a.done ? '☑' : '☐'} ${escSlack(a.text)}`).join('\n'), true);
+  if (d.sources.length) add('sources', 70, 7, '🔗 참고 출처', d.sources.map(s => `• <${s.url.replace(/\|/g, '%7C')}|${escSlack(String(s.title || '').replace(/\|/g, '/'))}>`).join('\n'), true);
+  if (d.attachments.length) add('attachments', 80, 8, '📎 첨부 자료', d.attachments.map(a => `• ${escSlack(a.name)} (${escSlack(attShareMeta(a))})`).join('\n'), true);
+  if (d.memRefs.length) add('memory', 90, 8.5, '🧠 참조한 이전 결정', d.memRefs.map(r => `• ${escSlack(r.title)}`).join('\n'), true);
+
+  const MAX = SHARE_LIMITS.slackMax;
+  const fixed = head.join('\n');
+  let budget = MAX - fixed.length - 2 - SHARE_LIMITS.noteReserve;
+  const chosen = new Set();
+  const byPrio = secs.slice().sort((a, b) => a.prio - b.prio || a.order - b.order);
+  for (const s of byPrio) {
+    const titleLen = s.title.length + 3; // '*제목*\n'
+    const blockLen = titleLen + s.text.length + 2;
+    if (blockLen <= budget) { chosen.add(s.key); budget -= blockLen; }
+    else if (s.prio === 1 && budget - titleLen > 120) {
+      s.text = s.text.slice(0, budget - titleLen - 2).replace(/\s+\S*$/, '') + ' …';
+      chosen.add(s.key); budget = 0;
+    }
+  }
+  const out = [fixed];
+  secs.slice().sort((a, b) => a.order - b.order).forEach(s => { if (chosen.has(s.key)) out.push(`*${s.title}*\n${s.text}`); });
+  const omitted = secs.filter(s => !chosen.has(s.key));
+  if (omitted.length) out.push(`_… ${omitted.map(s => s.title.replace(/^[^\s]+\s/, '')).join(' · ')} 생략 — 전체 내용은 PDF·노션용 복사로 확인하세요._`);
+  return out.join('\n\n').trim();
+}
+/* 🖨️ 인쇄용 1장 보고서 HTML (A4 세로 · 화이트 톤 · @media print와 미리보기 모달 공용) */
+function buildPrintReportHtml(d) {
+  if (!d || !d.conclusion) return '';
+  const c = d.conclusion;
+  const v2 = isV2Conclusion(c);
+  const d3 = c.mode === 'debate3' || d.mode === 'debate3';
+  const esc = escapeHtml;
+  const P = [];
+  P.push('<header class="pr-head">');
+  P.push('<div class="pr-brand">🤖 AI 팀 회의실 <span>· 결론 보고서</span></div>');
+  P.push(`<h1 class="pr-title">${esc(d.topic)}</h1>`);
+  P.push('<div class="pr-meta">');
+  P.push(`<span>📅 ${esc(d.dateText)}</span>`);
+  P.push(`<span>🧭 ${esc(d.modeName)}${d.rebutCount ? ` · 반박 ${d.rebutCount}회` : ''}</span>`);
+  P.push(`<span>🏷️ ${d.isDemo ? '데모/모의 응답' : '실제 API 응답'}</span>`);
+  P.push(`<span>👥 ${esc(shareParticipantsText(d))}</span>`);
+  if (d.depth) P.push(`<span>${esc(d.depth.icon)} ${esc(d.depth.name)} 모드</span>`);
+  if (d.memRefs.length) P.push(`<span>🧠 이전 결정 ${d.memRefs.length}건 참조</span>`);
+  if (d.attachments.length) P.push(`<span>📎 첨부 ${d.attachments.length}개</span>`);
+  if (d.sources.length) P.push(`<span>🔗 출처 ${d.sources.length}개</span>`);
+  P.push('</div></header>');
+
+  const block = (cls, title, sub, bodyHtml) => `<section class="pr-block ${cls}"><h2>${title}${sub ? ` <small>${sub}</small>` : ''}</h2>${bodyHtml}</section>`;
+  if (v2) {
+    const S = c.sections || {};
+    const has = k => !!(S[k] && String(S[k]).trim());
+    P.push(block('pr-rec', '🏆 최종 추천안', '(1개 결정)', has('rec') ? `<div class="md">${mdToHtml(S.rec)}</div>` : '<p class="pr-empty">내용 없음</p>'));
+    const tableHtml = (c.tableData && Array.isArray(c.tableData.rows) && c.tableData.rows.length)
+      ? tableHtmlFromData(c.tableData)
+      : (has('table') ? `<div class="md">${mdToHtml(S.table)}</div>` : '<p class="pr-empty">표 없음</p>');
+    P.push(block('pr-table', '📊 핵심 비교·수치 표', '', tableHtml));
+    P.push('<div class="pr-two">');
+    P.push(block('pr-survived', '⚔️ 반박에서 살아남은 근거 vs 기각된 주장', '', has('survived') ? `<div class="md">${mdToHtml(S.survived)}</div>` : '<p class="pr-empty">정리 없음</p>'));
+    P.push(block('pr-unknowns', '❓ 추가 확인 필요', '(추정·미검증)', has('unknowns') ? `<div class="md">${mdToHtml(S.unknowns)}</div>` : '<p class="pr-empty">없음</p>'));
+    P.push('</div>');
+    P.push(block('pr-deliverable', '🛠️ 바로 쓰는 실행 산출물', '', has('deliverable') ? `<div class="md">${mdToHtml(S.deliverable)}</div>` : '<p class="pr-empty">산출물 없음</p>'));
+    if (c.parseOk === false && c.raw) P.push(block('pr-raw', '📄 PM 원문 응답', '', `<div class="md">${mdToHtml(c.raw)}</div>`));
+  } else {
+    const ul = arr => (Array.isArray(arr) && arr.length ? `<ul class="pr-list">${arr.map(x => `<li>${inlineMd(esc(String(x)))}</li>`).join('')}</ul>` : '<p class="pr-empty">없음</p>');
+    P.push(block('pr-rec', d3 ? `✅ ${d.rebutCount || 1}회 반박을 통과한 최종 합의안` : '✅ 최종 합의 요약', '', ul(c.summary)));
+    P.push(block('pr-unknowns', d3 ? '⚠️ 끝까지 남은 쟁점' : '⚠️ 남은 쟁점', '', ul(c.issues)));
+  }
+  const acts = nextActionsFor(d);
+  if (acts.length) {
+    P.push(block('pr-actions', '✅ 다음 액션 체크리스트', '', `<ul class="pr-check">${acts.map(a => `<li class="${a.done ? 'done' : ''}"><span class="box">${a.done ? '☑' : '☐'}</span><span>${inlineMd(esc(a.text))}</span></li>`).join('')}</ul>`));
+  }
+  const ctx = d.context;
+  if (ctx && hasContext(ctx)) {
+    const rows = CONTEXT_FIELDS.map(f => {
+      const v = String(ctx[f.key] || '').trim();
+      if (!v) return '';
+      return `<li><b>${esc(f.label)}</b>: ${inlineMd(esc(v.replace(/\n+/g, ' / ')))}</li>`;
+    }).filter(Boolean);
+    if (rows.length) P.push(block('pr-context', '🧷 배경·제약·참고 자료', '', `<ul class="pr-list">${rows.join('')}</ul>`));
+  }
+  if (d.sources.length) {
+    P.push(block('pr-sources', '🔗 참고 출처', '', `<ol class="pr-list pr-src-list">${d.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title || s.url)}</a> <span class="pr-src-url">${esc(s.url)}</span></li>`).join('')}</ol>`));
+  }
+  if (d.attachments.length) {
+    P.push(block('pr-attachments', '📎 첨부 자료', '', `<ul class="pr-list">${d.attachments.map((a, i) => `<li><b>${i + 1}. ${esc(a.name)}</b> — ${esc(attShareMeta(a))}</li>`).join('')}</ul>`));
+  }
+  if (d.memRefs.length) {
+    P.push(block('pr-memory', '🧠 참조한 이전 결정', '', `<ul class="pr-list">${d.memRefs.map((r, i) => `<li><b>${i + 1}. ${esc(r.title || '(제목 없음)')}</b>${r.createdAt ? ` (${esc(formatDateTime(r.createdAt).slice(0, 10))})` : ''}${r.snippet ? ` — ${esc(String(r.snippet).replace(/\s+/g, ' ').trim())}` : ''}</li>`).join('')}</ul>`));
+  }
+  P.push(`<footer class="pr-foot"><span>AI 팀 회의실 · v0.10 보고서 내보내기 · ${esc(d.dateText)}</span><span>API 키·토큰은 포함되지 않음 · 서버 없는 로컬 문서</span></footer>`);
+  return P.join('\n');
+}
+/* 인쇄 전용 영역 동기화 (Ctrl+P 대비 · 결론이 없으면 비움) */
+function syncPrintArea() {
+  const d = shareDataFromState();
+  const html = d ? buildPrintReportHtml(d) : '';
+  if (el.printArea) el.printArea.innerHTML = html ? `<div class="print-sheet">${html}</div>` : '';
+  const cl = document.body && document.body.classList;
+  if (cl) { if (html) cl.add('print-ready'); else cl.remove('print-ready'); }
+  return html;
+}
+/* 클립보드 폴백(execCommand) — 성공 여부 반환 */
+function legacyCopyText(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    if (document.body && document.body.appendChild) document.body.appendChild(ta);
+    if (ta.select) ta.select();
+    const ok = (typeof document.execCommand === 'function') ? document.execCommand('copy') : false;
+    if (ta.remove) ta.remove();
+    return !!ok;
+  } catch (e) { return false; }
+}
+/* 자동 복사 실패 시 텍스트 직접 복사 모달 */
+function openCopyFallback(text, label) {
+  if (el.copyFallbackText) el.copyFallbackText.value = text;
+  if (el.copyFallbackKind) el.copyFallbackKind.textContent = label || '텍스트';
+  if (el.copyFallbackModal) showModal('copyFallbackModal');
+  try { if (el.copyFallbackText && el.copyFallbackText.select) el.copyFallbackText.select(); } catch (e) { /* noop */ }
+  toast(`📋 자동 복사가 막혀 ${label || '텍스트'}을 직접 복사할 수 있게 열었어요 — Ctrl+C(⌘C)로 복사해 주세요`, 3600);
+  return true;
+}
+function retryCopyFallback() {
+  const text = el.copyFallbackText ? String(el.copyFallbackText.value || '') : '';
+  if (!text) return false;
+  const ok = legacyCopyText(text);
+  if (ok) { closeModal('copyFallbackModal'); toast('📋 클립보드에 복사했어요 — 이제 붙여넣기(paste)하세요', 2800); }
+  else toast('복사가 아직 막혀요 — 텍스트를 전체 선택해 Ctrl+C(⌘C)로 복사해 주세요', 3200);
+  return ok;
+}
+/* 클립보드 복사 공통 — 성공 토스트 · 실패 시 execCommand → 그래도 실패하면 직접 복사 모달 */
+function copyShareText(text, okMsg, failLabel) {
+  if (!text) return Promise.resolve(false);
+  const done = () => { toast(okMsg, 3200); return true; };
+  const fail = () => {
+    if (legacyCopyText(text)) return done();
+    openCopyFallback(text, failLabel || '텍스트');
+    return false;
+  };
+  try {
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return Promise.resolve(navigator.clipboard.writeText(text)).then(done).catch(fail);
+    }
+  } catch (e) { /* 아래 폴백으로 */ }
+  return Promise.resolve(fail());
+}
+function shareNotionCopy() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 내보낼 수 있어요.'); return null; }
+  const md = buildNotionMarkdown(d);
+  copyShareText(md, '📝 노션용 마크다운을 복사했어요 — Notion에서 그대로 붙여넣기(paste)하세요', '노션용 마크다운');
+  return md;
+}
+function shareSlackCopy() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 내보낼 수 있어요.'); return null; }
+  const txt = buildSlackText(d);
+  copyShareText(txt, '💬 슬랙용 메시지를 복사했어요 — Slack 채널에 그대로 붙여넣기(paste)하세요', '슬랙용 메시지');
+  return txt;
+}
+function sharePrintPreview() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 인쇄할 수 있어요.'); return false; }
+  const html = buildPrintReportHtml(d);
+  if (el.printSheet) el.printSheet.innerHTML = html;
+  if (el.printArea) el.printArea.innerHTML = `<div class="print-sheet">${html}</div>`;
+  const cl = document.body && document.body.classList;
+  if (cl) cl.add('print-ready');
+  showModal('printModal');
+  return true;
+}
+function printReportNow() {
+  if (!state.conclusion) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 인쇄할 수 있어요.'); return false; }
+  syncPrintArea();
+  try {
+    if (typeof window.print === 'function') { window.print(); return true; }
+    toast('이 브라우저에서는 인쇄 창을 열 수 없어요 — Ctrl+P(⌘P)를 눌러 주세요.', 3200);
+    return false;
+  } catch (e) {
+    toast('인쇄 창을 열지 못했어요 — Ctrl+P(⌘P)를 눌러 주세요.', 3200);
+    return false;
+  }
+}
+function handleShareAction(kind) {
+  if (kind === 'print') return sharePrintPreview();
+  if (kind === 'notion') return shareNotionCopy();
+  if (kind === 'slack') return shareSlackCopy();
+  return null;
+}
+/* 결론 카드 하단 공유·내보내기 액션 바 */
+function shareBarHtml(c) {
+  if (!c) return '';
+  return `<div class="share-bar" role="group" aria-label="보고서 공유·내보내기">
+      <span class="share-bar-label">📤 보고서 내보내기</span>
+      <button type="button" class="btn ghost sm" data-share="print" id="btnSharePrint" title="A4 세로 보고서 미리보기 → 인쇄 또는 PDF로 저장">🖨️ PDF / 인쇄</button>
+      <button type="button" class="btn ghost sm" data-share="notion" id="btnShareNotion" title="Notion에 붙여넣을 마크다운으로 복사 — 제목·체크리스트·표·출처">📝 노션용 복사</button>
+      <button type="button" class="btn ghost sm" data-share="slack" id="btnShareSlack" title="Slack 메시지(mrkdwn) 형식으로 복사 — 굵게·불릿·인용·링크">💬 슬랙용 복사</button>
+      <span class="share-hint">.md 저장·드라이브 저장은 그대로 · 공유 텍스트에 API 키·토큰은 포함되지 않아요</span>
+    </div>`;
+}
 function resetConversation() {
   if (state.running) { toast('회의가 진행 중일 때는 초기화할 수 없어요.'); return; }
   state.messages = [];
@@ -6168,7 +6635,7 @@ function resetConversation() {
 
 /* ---------------- 모달 ---------------- */
 function updateBodyScrollLock() {
-  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden) || (el.memoryModal && !el.memoryModal.hidden);
+  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden) || (el.memoryModal && !el.memoryModal.hidden) || (el.printModal && !el.printModal.hidden) || (el.copyFallbackModal && !el.copyFallbackModal.hidden);
   document.body.style.overflow = anyOpen ? 'hidden' : '';
 }
 function showModal(id) {
@@ -6763,8 +7230,10 @@ function bindEvents() {
   el.btnDownload.addEventListener('click', downloadMarkdown);
   el.btnReset.addEventListener('click', resetConversation);
 
-  // 결론 카드 — 섹션 복사 버튼 / 체크리스트(구버전 결론 카드)
+  // 결론 카드 — 공유·내보내기(인쇄·노션·슬랙) / 섹션 복사 버튼 / 체크리스트(구버전 결론 카드)
   el.conclusionWrap.addEventListener('click', e => {
+    const shareBtn = e.target.closest('[data-share]');
+    if (shareBtn) { handleShareAction(shareBtn.dataset.share); return; }
     const memCont = e.target.closest('[data-act="continue-memory"]');
     if (memCont) { startNewFromDecision(state.activeRecordId); return; }
     const copyBtn = e.target.closest('[data-copy]');
@@ -6786,11 +7255,17 @@ function bindEvents() {
       if (backdrop) closeModal(backdrop.id);
     });
   });
-  [el.apiModal, el.costModal].forEach(backdrop => {
+  [el.apiModal, el.costModal, el.printModal, el.copyFallbackModal].forEach(backdrop => {
+    if (!backdrop) return;
     backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(backdrop.id); });
   });
+  // 📤 v0.10 — 인쇄 미리보기 실행 · 직접 복사 폴백 재시도
+  if (el.btnPrintGo) el.btnPrintGo.addEventListener('click', printReportNow);
+  if (el.btnCopyFallbackRetry) el.btnCopyFallbackRetry.addEventListener('click', retryCopyFallback);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (el.copyFallbackModal && !el.copyFallbackModal.hidden) { closeModal('copyFallbackModal'); return; }
+    if (el.printModal && !el.printModal.hidden) { closeModal('printModal'); return; }
     if (!el.driveModal.hidden) { closeModal('driveModal'); return; }
     if (!el.historyBackdrop.hidden) { closeModal('historyBackdrop'); return; }
     if (el.memoryModal && !el.memoryModal.hidden) { closeModal('memoryModal'); return; }
@@ -7006,7 +7481,8 @@ window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList,
   handleAttachFiles, removeAttachment, clearAttachments, renderAttachments, validateAttachmentFile, applyAttachmentTextLimits, attachmentTextBlock, attachmentImageNote, attachmentPayloadBytes, attachmentImagesFor, buildOpenAIUserContent, buildAnthropicUserContent, buildGeminiUserParts, attachmentForRecord, normalizeAttachmentRecord, attachmentTokensFor, computeResizedDimensions, runAttachments, snapshotAttachmentsForRun, isImageRejectedDetail, extractPdfTextFromDoc, callOpenAI, callAnthropic, openRecordFromHistory, restoreHistoryJson, buildMarkdownFromData,
   recommendMeetings, activeMemoryRefs, refreshMemoryAuto, renderMemoryUI, memoryBlockFor, memoryBlock, runMemoryRefs, memoryOutcomeOf, memoryRefsForRecord, memoryTokensFor, conclusionMemoryHtml, startNewFromDecision, openMemoryPicker, renderMemoryPickerList, toggleMemoryPick, applyMemoryPick, removeMemoryRef, setMemoryEnabled: (v) => { state.memoryEnabled = !!v; saveState(); refreshMemoryAuto(); syncEstimate(); },
   chunkDocumentText, ragTokenCounts, ragIndexChunks, ragScoreChunks, ragChunkLabel, selectRagChunks, ragQueryText, refreshAttachmentSelection, ragPreviewText, ensureRagChunks, ragClipAtBoundary,
-  attachmentDocTokensFor, attachmentImageTokensFor, topicTokensFor, contextWindowFor, contextUsagePercent, contextUsageBand, fmtContextPct, contextUsageSummary, contextUsageHtml, contextUsageNoteHtml, renderContextUsage, CONTEXT_WINDOWS, CONTEXT_WINDOW_DEFAULT };
+  attachmentDocTokensFor, attachmentImageTokensFor, topicTokensFor, contextWindowFor, contextUsagePercent, contextUsageBand, fmtContextPct, contextUsageSummary, contextUsageHtml, contextUsageNoteHtml, renderContextUsage, CONTEXT_WINDOWS, CONTEXT_WINDOW_DEFAULT,
+  shareDataFromState, shareParticipantsText, attShareMeta, nextActionsFor, mdTableFromData, mdToNotion, buildNotionMarkdown, escSlack, mdInlineToSlack, mdBlockToSlack, buildSlackText, buildPrintReportHtml, syncPrintArea, legacyCopyText, openCopyFallback, retryCopyFallback, copyShareText, shareNotionCopy, shareSlackCopy, sharePrintPreview, printReportNow, handleShareAction, shareBarHtml, SHARE_LIMITS };
 
 
 

@@ -1610,3 +1610,134 @@ a { color: var(--accent); }
   .attach-hint { flex: 1 1 100%; }
   .att-name { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ============================================================
+   v0.10 — 📤 보고서 공유·내보내기 (인쇄용 1장 리포트 · 노션/슬랙 복사)
+   ============================================================ */
+.share-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2);
+  min-width: 0;
+}
+.share-bar-label { font-size: 11px; font-weight: 800; color: var(--ink-2); margin-right: 2px; white-space: nowrap; }
+.share-bar .btn { flex: 0 0 auto; }
+.share-hint { flex: 1 1 170px; font-size: 10.5px; line-height: 1.45; color: var(--faint); min-width: 0; }
+
+/* 인쇄 미리보기 모달 */
+.print-modal { max-width: 860px; }
+.print-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.print-toolbar .hint { flex: 1 1 220px; margin: 0; font-size: 11px; line-height: 1.5; }
+.print-preview-wrap {
+  background: #1c2233; border: 1px solid var(--line-2); border-radius: 12px;
+  padding: 14px; overflow: auto; max-height: 58vh; min-width: 0;
+}
+
+/* 인쇄용 보고서 시트 (화면 미리보기 = 화이트 A4, 인쇄 = 종이 그대로) */
+.print-sheet {
+  background: #fff; color: #111827; max-width: 794px; margin: 0 auto;
+  padding: 34px 38px 28px; border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  font-family: var(--font); font-size: 12.5px; line-height: 1.55; text-align: left;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.print-sheet .pr-head { padding-bottom: 10px; border-bottom: 2px solid #111827; }
+.print-sheet .pr-brand { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: #4338ca; }
+.print-sheet .pr-brand span { font-weight: 600; color: #6b7280; letter-spacing: 0; }
+.print-sheet .pr-title { margin: 5px 0 8px; font-size: 21px; line-height: 1.3; font-weight: 800; letter-spacing: -0.02em; color: #0b1020; }
+.print-sheet .pr-meta { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 10.5px; color: #4b5563; line-height: 1.5; }
+.print-sheet .pr-block { margin-top: 13px; break-inside: avoid; page-break-inside: avoid; }
+.print-sheet .pr-block h2 {
+  margin: 0 0 5px; padding-bottom: 3px; border-bottom: 1px solid #d1d5db;
+  font-size: 13px; font-weight: 800; color: #111827; letter-spacing: -0.01em;
+  break-after: avoid; page-break-after: avoid;
+}
+.print-sheet .pr-block h2 small { font-size: 10px; font-weight: 600; color: #6b7280; margin-left: 3px; }
+.print-sheet .md { font-size: 12px; line-height: 1.55; color: #111827; }
+.print-sheet .md > :first-child { margin-top: 0; }
+.print-sheet .md > :last-child { margin-bottom: 0; }
+.print-sheet .md p { margin: 0 0 6px; }
+.print-sheet .md strong { color: #0b1020; font-weight: 800; }
+.print-sheet .md .md-h { margin: 8px 0 4px; font-size: 12.5px; font-weight: 800; color: #111827; }
+.print-sheet .md .md-h.md-h2 { font-size: 12px; color: #1f2937; }
+.print-sheet .md ul, .print-sheet .md ol { margin: 4px 0 7px; padding-left: 18px; }
+.print-sheet .md li { margin: 2px 0; }
+.print-sheet .md ul.checklist { list-style: none; padding-left: 2px; }
+.print-sheet .md ul.checklist li { display: flex; gap: 6px; align-items: flex-start; }
+.print-sheet .md ul.checklist li .cbx { color: #4338ca; font-weight: 800; flex: 0 0 auto; }
+.print-sheet .md ul.checklist li.done { color: #6b7280; text-decoration: line-through; }
+.print-sheet .md code { font-family: var(--mono); font-size: 11px; background: #f3f4f6; color: #1f2937; padding: 1px 4px; border-radius: 4px; }
+.print-sheet .md-table-wrap { overflow: visible; border: none; border-radius: 0; }
+.print-sheet .md-table { width: 100%; border-collapse: collapse; font-size: 10.5px; min-width: 0; }
+.print-sheet .md-table th, .print-sheet .md-table td {
+  padding: 4px 6px; text-align: left; vertical-align: top; line-height: 1.45;
+  border: 1px solid #cbd5e1; color: #111827; background: transparent; white-space: normal;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.print-sheet .md-table th { background: #f1f5f9; font-weight: 800; font-size: 10.5px; color: #0b1020; }
+.print-sheet .md-table th:first-child, .print-sheet .md-table td:first-child { white-space: normal; min-width: 0; }
+.print-sheet .md-table tbody tr:nth-child(even) td { background: #f8fafc; }
+.print-sheet .md-table tbody tr:last-child td { border-bottom: 1px solid #cbd5e1; }
+.print-sheet .pr-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; break-inside: avoid; page-break-inside: avoid; }
+.print-sheet .pr-two .pr-block { margin-top: 13px; }
+.print-sheet .pr-check { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.print-sheet .pr-check li { display: flex; gap: 6px; align-items: flex-start; font-size: 11.5px; line-height: 1.5; }
+.print-sheet .pr-check .box { flex: 0 0 auto; color: #4338ca; font-weight: 800; }
+.print-sheet .pr-check li.done { color: #6b7280; text-decoration: line-through; }
+.print-sheet .pr-list { margin: 4px 0 0; padding-left: 18px; font-size: 11.5px; line-height: 1.55; }
+.print-sheet .pr-list li { margin: 2px 0; }
+.print-sheet .pr-src-list { padding-left: 20px; }
+.print-sheet .pr-src-url { color: #6b7280; font-size: 9.5px; margin-left: 4px; word-break: break-all; }
+.print-sheet a { color: #1d4ed8; text-decoration: none; }
+.print-sheet .pr-empty { margin: 0; color: #6b7280; font-size: 11px; }
+.print-sheet .pr-foot {
+  margin-top: 16px; padding-top: 7px; border-top: 1px solid #d1d5db;
+  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font-size: 9.5px; color: #6b7280;
+}
+
+/* 직접 복사 폴백 모달 */
+.copy-fallback-text {
+  width: 100%; min-height: 220px; resize: vertical; border-radius: 12px;
+  border: 1px solid var(--line-2); background: rgba(8, 11, 20, 0.62); color: var(--ink);
+  padding: 10px 11px; font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; outline: none;
+}
+.copy-fallback-text:focus { border-color: rgba(124, 156, 255, 0.7); box-shadow: 0 0 0 3px rgba(124, 156, 255, 0.14); }
+
+/* 인쇄 전용 영역 — 화면에서는 항상 숨김 */
+.print-area { display: none; }
+
+@media (max-width: 640px) {
+  .share-bar .btn { flex: 1 1 auto; }
+  .share-bar-label { flex: 1 1 100%; }
+  .share-hint { flex: 1 1 100%; }
+  .print-preview-wrap { padding: 8px; max-height: 56vh; }
+  .print-sheet { padding: 20px 16px 18px; font-size: 12px; }
+  .print-sheet .pr-title { font-size: 18px; }
+  .print-sheet .pr-two { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .print-toolbar .btn { flex: 1 1 100%; }
+}
+
+/* 🖨️ 인쇄(Ctrl+P 포함) — body.print-ready면 보고서 시트만 A4 세로로 출력.
+   헤더·입력폼·타임라인·드로어·모달·버튼·다크 배경은 전부 숨김. */
+@media print {
+  @page { size: A4 portrait; margin: 13mm 12mm; }
+  html, body { background: #fff !important; }
+  body { color: #111827 !important; }
+  body.print-ready > *:not(#printArea) { display: none !important; }
+  body.print-ready #printArea { display: block !important; }
+  #printArea .print-sheet {
+    display: block !important; max-width: none !important; width: auto !important;
+    margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    background: #fff !important; color: #111827 !important;
+    font-size: 10.5pt; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  #printArea .pr-head { break-after: avoid; page-break-after: avoid; }
+  #printArea .pr-block { break-inside: avoid; page-break-inside: avoid; }
+  #printArea .pr-block h2 { break-after: avoid; page-break-after: avoid; }
+  #printArea .pr-two { break-inside: avoid; page-break-inside: avoid; }
+  #printArea .pr-deliverable { break-inside: auto; page-break-inside: auto; }
+  #printArea tr, #printArea li { break-inside: avoid; page-break-inside: avoid; }
+  #printArea .pr-foot { break-inside: avoid; page-break-inside: avoid; }
+  #printArea a { color: #111827 !important; text-decoration: none; }
+}

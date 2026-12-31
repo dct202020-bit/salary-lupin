@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261230b">
+<link rel="stylesheet" href="styles.css?v=20261231a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.9 · 드라이브 재인증 UX</span></h1>
-        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · ☁️ 드라이브 자동 저장(조용한 재인증 배지·밀린 기록 전송) · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.10 · 보고서·공유 내보내기</span></h1>
+        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 📤 보고서 내보내기(🖨️ PDF/인쇄 · 📝 노션 · 💬 슬랙) · ☁️ 드라이브 자동 저장 · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -550,7 +550,45 @@
   </div>
 </div>
 
+<!-- ===== 🖨️ 인쇄용 보고서 미리보기 모달 (v0.10) ===== -->
+<div class="modal-backdrop" id="printModal" hidden>
+  <div class="modal wide print-modal" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+    <div class="modal-head">
+      <h2 id="printTitle">🖨️ 인쇄용 보고서 미리보기 <span class="tag small">A4 세로 · 1장 리포트</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="print-toolbar">
+        <button type="button" class="btn primary" id="btnPrintGo">🖨️ 인쇄 / PDF로 저장</button>
+        <span class="hint">인쇄 대화상자에서 대상을 <b>‘PDF로 저장’</b>으로 고르면 PDF 파일로 받을 수 있어요. 인쇄에서는 헤더·입력폼·버튼·배경이 자동으로 빠지고 보고서 본문만 A4 세로로 나와요. (API 키·토큰은 포함되지 않아요)</span>
+      </div>
+      <div class="print-preview-wrap"><div id="printSheet" class="print-sheet"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 📋 클립보드 복사 실패 시 직접 복사 모달 (v0.10) ===== -->
+<div class="modal-backdrop" id="copyFallbackModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="copyFallbackTitle">
+    <div class="modal-head">
+      <h2 id="copyFallbackTitle">📋 직접 복사 <span class="tag small" id="copyFallbackKind">텍스트</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="callout warn small">브라우저가 자동 클립보드 복사를 막았어요. 아래 텍스트가 전체 선택돼 있으니 <b>Ctrl+C(⌘C)</b>로 복사해 주세요.</div>
+      <textarea id="copyFallbackText" class="copy-fallback-text" rows="12" readonly spellcheck="false" aria-label="복사할 텍스트"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" id="btnCopyFallbackRetry">📋 다시 복사</button>
+        <button type="button" class="btn ghost modal-close">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 인쇄 전용 보고서 영역 (화면에서는 숨김 · @media print에서만 표시 · Ctrl+P용) -->
+<div id="printArea" class="print-area" aria-hidden="true"></div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261230b"></script>
+<script src="app.js?v=20261231a"></script>
 </body>
 </html>
