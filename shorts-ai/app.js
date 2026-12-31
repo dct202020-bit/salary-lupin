@@ -179,6 +179,18 @@
   const MOTION_LABEL = { none: '없음 (고정)', zoomIn: '줌인', zoomOut: '줌아웃', panLeft: '팬 왼쪽', panRight: '팬 오른쪽', panUp: '팬 위로', panDown: '팬 아래로' };
 
   // ============================================================
+  //  v0.11.0 — 오디오 믹싱 (BGM 오토 더킹 · 컷별 원본 볼륨/페이드 · 합성 SFX 팩)
+  //  외부 음원·유료 API 없이 Web Audio API로만 합성 (저작권 걱정 0 · 0원)
+  // ============================================================
+  const DUCK_STRENGTHS = { weak: { label: '약', db: -6 }, mid: { label: '중', db: -10 }, strong: { label: '강', db: -14 } };
+  const DUCK_STRENGTH_IDS = ['weak', 'mid', 'strong'];
+  const DUCK_ATTACK_SEC = 0.12, DUCK_RELEASE_SEC = 0.35;
+  const CUT_VOL_MAX = 1.5;
+  const CUT_FADE_CHOICES = [0, 0.2, 0.4];
+  const SFX_IDS = ['none', 'whoosh', 'pop', 'ding', 'click', 'rim'];
+  const SFX_LABELS = { none: '없음', whoosh: '휙 (Whoosh)', pop: '팝 (Pop)', ding: '팅 (Ding)', click: '클릭 (Click)', rim: '드럼 림 (Hit)' };
+
+  // ============================================================
   //  State
   // ============================================================
   const state = {
@@ -188,6 +200,7 @@
     subAnim: 'fade', subAutoHl: false, safeZone: 'off',
     voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
     mood: 'pop', bgmVol: 0.5,
+    duckOn: true, duckStrength: 'mid',
     editMode: 'story', storyboard: null, viewMode: 'cuts',
     transition: 'auto', transDur: 0.4,
     storyBeats: [], storyTpl: '',
@@ -210,6 +223,53 @@
     let acc = 0;
     for (let i = 0; i < cuts.length; i++) { if (time < acc + cuts[i].duration || i === cuts.length - 1) return i; acc += cuts[i].duration; }
     return cuts.length - 1;
+  }
+
+  // ---- v0.11.0 오디오 믹싱 헬퍼 ----
+  function duckStrengthId(id) { return DUCK_STRENGTH_IDS.indexOf(id) >= 0 ? id : 'mid'; }
+  function duckGainDb(strength) { return (DUCK_STRENGTHS[duckStrengthId(strength)] || DUCK_STRENGTHS.mid).db; }
+  function duckFactor(strength) { return Math.pow(10, duckGainDb(strength) / 20); }
+  // 구버전 컷(필드 없음)·잘못된 값은 기본값(볼륨 100% · 음소거 아님 · 페이드 없음 · 효과음 없음)으로 폴백
+  function normalizeCutAudio(cut) {
+    if (!cut || typeof cut !== 'object') return cut;
+    const v = Number(cut.vol);
+    cut.vol = (cut.vol == null || isNaN(v)) ? 1 : clamp(v, 0, CUT_VOL_MAX);
+    cut.muted = cut.muted === true;
+    const fi = Number(cut.fadeIn), fo = Number(cut.fadeOut);
+    cut.fadeIn = CUT_FADE_CHOICES.indexOf(fi) >= 0 ? fi : 0;
+    cut.fadeOut = CUT_FADE_CHOICES.indexOf(fo) >= 0 ? fo : 0;
+    cut.sfx = SFX_IDS.indexOf(cut.sfx) >= 0 ? cut.sfx : 'none';
+    return cut;
+  }
+  function cutVolValue(cut) {
+    if (!cut) return 1;
+    if (cut.muted === true) return 0;
+    const v = Number(cut.vol);
+    return (cut.vol == null || isNaN(v)) ? 1 : clamp(v, 0, CUT_VOL_MAX);
+  }
+  function cutAudioParams(cut) {
+    const c = cut || {};
+    const dur = Number(c.duration) || 0;
+    let fi = CUT_FADE_CHOICES.indexOf(Number(c.fadeIn)) >= 0 ? Number(c.fadeIn) : 0;
+    let fo = CUT_FADE_CHOICES.indexOf(Number(c.fadeOut)) >= 0 ? Number(c.fadeOut) : 0;
+    if (dur > 0) { const half = dur / 2; fi = Math.min(fi, half); fo = Math.min(fo, half); }
+    return { vol: cutVolValue(c), fadeIn: fi, fadeOut: fo, muted: c.muted === true, sfx: SFX_IDS.indexOf(c.sfx) >= 0 ? c.sfx : 'none' };
+  }
+  function cutHasOriginalAudio(cut) {
+    const m = cut ? getMedia(cut.mediaId) : null;
+    return !!(m && m.kind === 'video' && m.el && cutVolValue(cut) > 0);
+  }
+  function cutHasSubtitle(cut) {
+    return !!(cut && state.subsOn !== false && stripStars(cut.text || '').trim());
+  }
+  function cutDuckTrigger(cut) { return !cut ? false : (cutHasOriginalAudio(cut) || cutHasSubtitle(cut)); }
+  function isDuckActiveAt(t) {
+    if (!state.duckOn || state.mood === 'off') return false;
+    const idx = findCutIndexAt(t); if (idx < 0) return false;
+    return cutDuckTrigger(state.cuts[idx]);
+  }
+  function projectHasAnyAudio() {
+    return state.mood !== 'off' || state.media.some((m) => m.kind === 'video' && m.el) || state.cuts.some((c) => c && c.sfx && c.sfx !== 'none');
   }
 
   const canvas = $('#previewCanvas');
@@ -1547,6 +1607,7 @@
         transition: 'auto', text: '', autoTrim: false
       };
       if (!isVideo) imgIdx++;
+      normalizeCutAudio(cut);
       state.cuts.push(cut);
       out.push(cut);
     });
@@ -4918,6 +4979,7 @@
     $$('#timelineBar .tl-seg').forEach((s) => s.classList.toggle('sel', +s.dataset.idx === selectedCutIdx));
     $$('#cutList .cut-card').forEach((c) => c.classList.toggle('sel', +c.dataset.idx === selectedCutIdx));
     updateTlToolbar();
+    try { syncCutAudioUI(); } catch (e) { }
     if (opts.seek) seekTo(cutStart(selectedCutIdx) + 0.001);
     if (opts.scroll) {
       const sc = $('#tlScroll');
@@ -4995,6 +5057,7 @@
     if (opts.openSheet && studioIsMobile()) openSheet();
     syncMobileTabs();
     applyViewVisibility();
+    if (tab === 'audio') { try { syncAudioMixUI(); } catch (e) { } }
   }
   function onStudioTabClick(tab) {
     if (studioIsMobile()) {
@@ -5055,7 +5118,7 @@
     state.playWallStart = performance.now() / 1000;
     state.lastCutKey = null;
     if (state.mood !== 'off') Bgm.start(state.time, false);
-    else if (state.media.some((m) => m.kind === 'video' && m.el)) Bgm.ensure(); // 컷 원본 소리(Web Audio)용 — 클릭 제스처 안에서 AudioContext 활성화
+    else if (projectHasAnyAudio()) Bgm.ensure(); // 컷 원본 소리·효과음(Web Audio)용 — 클릭 제스처 안에서 AudioContext 활성화
     updateTransport();
     ensureLoop();
   }
@@ -5089,6 +5152,7 @@
     state.time = Math.min(total, state.playTimeStart + (wall - state.playWallStart));
     if (state.time >= total) { state.time = total; pause(); updateTransport(); return; }
     stepPlayback();
+    if (state.mood !== 'off') { try { Bgm.applyDuck(isDuckActiveAt(state.time), state.duckStrength); } catch (e) { } }
     render();
     updateTransport();
     loopRunning = true; requestAnimationFrame(loopTick);
@@ -5129,8 +5193,11 @@
         const inTrans = idx > 0 && tr.type !== 'cut' && tr.dur > 0;
         const fadeIn = inTrans ? clamp(tr.dur, 0.06, 0.4) : 0.05;
         const rem = Math.max(0.05, cut.duration - local);
-        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: 0.06 });
+        const cap = cutAudioParams(cut);
+        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: Math.max(0.06, cap.fadeOut), cutFadeIn: cap.fadeIn, cutFadeOut: cap.fadeOut, vol: cap.vol });
       }
+      // v0.11.0 — 컷 시작 효과음(SFX) 트리거 (컷 진입 직후에만)
+      if (cut.sfx && cut.sfx !== 'none' && local < 0.25) { try { Sfx.play(cut.sfx); } catch (e) { } }
       if (state.ttsOn) speakCut(cut);
       updateActiveCard(idx);
     }
@@ -5214,12 +5281,14 @@
   // ============================================================
   const Bgm = (function () {
     let ac = null, master = null, sessionGain = null, streamDest = null, timer = null, running = false, startT = 0, nextStep = 0, noiseBuf = null;
+    let duckGain = null, duckActive = false, duckLastFactor = 1; // v0.11.0 오토 더킹 게인 (sessionGain → duckGain → master · streamDest)
     const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
     function ensure() {
       if (!ac) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
         ac = new AC();
         master = ac.createGain(); master.gain.value = state.bgmVol * 0.5; master.connect(ac.destination);
+        duckGain = ac.createGain(); duckGain.gain.value = 1; duckGain.connect(master);
         noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
@@ -5296,6 +5365,7 @@
     function stop() {
       if (timer) { clearInterval(timer); timer = null; }
       running = false;
+      duckActive = false; duckLastFactor = 1;
       if (sessionGain && ac) {
         const g = sessionGain; sessionGain = null;
         try { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); setTimeout(() => { try { g.disconnect(); } catch (e) { } }, 220); } catch (e) { try { g.disconnect(); } catch (e2) { } }
@@ -5311,11 +5381,16 @@
         sessionGain.gain.setValueAtTime(0.0001, t0s);
         sessionGain.gain.linearRampToValueAtTime(1, t0s + 0.045); // 시작 클릭 방지용 짧은 페이드인
       } catch (e) { sessionGain.gain.value = 1; }
-      sessionGain.connect(master);
+      sessionGain.connect(duckGain);
       if (withStream) {
         if (!streamDest) streamDest = ac.createMediaStreamDestination();
-        sessionGain.connect(streamDest);
+        duckGain.connect(streamDest);
       }
+      // 시작 지점이 더킹 구간이면 처음부터 낮춘 상태로 시작(시작 직후 출렁임 방지)
+      let startDuck = 1;
+      try { startDuck = (state.duckOn && isDuckActiveAt(offset || 0)) ? duckFactor(state.duckStrength) : 1; } catch (e) { startDuck = 1; }
+      try { duckGain.gain.cancelScheduledValues(ac.currentTime); duckGain.gain.setValueAtTime(startDuck, ac.currentTime); } catch (e) { try { duckGain.gain.value = startDuck; } catch (e2) { } }
+      duckActive = startDuck < 1; duckLastFactor = startDuck;
       try { master.gain.setTargetAtTime(state.bgmVol * 0.5, ac.currentTime, 0.02); } catch (e) { master.gain.value = state.bgmVol * 0.5; }
       startT = ac.currentTime + 0.05 - (offset || 0);
       nextStep = 0;
@@ -5332,7 +5407,33 @@
     }
     function tap(node) { try { if (master && node) master.connect(node); } catch (e) { } }
     function untap(node) { try { if (master && node) master.disconnect(node); } catch (e) { } }
-    return { start, stop, setVolume, ensure, ctx, streamDest: getStreamDest, ensureStreamDest, tap, untap };
+    // v0.11.0 — 오토 더킹: duckGain 게인을 factor(1=원음 · 0.316≈-10dB)로 램프
+    function setDuck(factor, ramp) {
+      if (!duckGain || !ac) return false;
+      const t = ac.currentTime;
+      const target = Math.max(0.0001, (factor == null || isNaN(factor)) ? 1 : factor);
+      const r = Math.max(0.01, ramp == null ? DUCK_ATTACK_SEC : ramp);
+      const g = duckGain.gain;
+      try {
+        const cur = (typeof g.value === 'number' && isFinite(g.value) && g.value > 0) ? g.value : 1;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(cur, t);
+        g.linearRampToValueAtTime(target, t + r);
+      } catch (e) { try { g.value = target; } catch (e2) { } }
+      return true;
+    }
+    // 재생·내보내기 루프에서 매 프레임 호출 — 상태가 바뀔 때만 attack(내려감)/release(복귀) 램프를 예약
+    function applyDuck(active, strength) {
+      if (!duckGain || !ac) return false;
+      const want = !!active;
+      const fac = want ? duckFactor(strength || state.duckStrength) : 1;
+      if (duckActive === want && Math.abs(duckLastFactor - fac) < 0.0005) return false;
+      duckActive = want; duckLastFactor = fac;
+      setDuck(fac, want ? DUCK_ATTACK_SEC : DUCK_RELEASE_SEC);
+      return true;
+    }
+    function duckInfo() { return { active: duckActive, factor: duckLastFactor, value: duckGain ? duckGain.gain.value : 1, hasGain: !!duckGain }; }
+    return { start, stop, setVolume, ensure, ctx, streamDest: getStreamDest, ensureStreamDest, tap, untap, setDuck, applyDuck, duckInfo, duckGain: () => duckGain };
   })();
 
   // ============================================================
@@ -5368,25 +5469,40 @@
         return n;
       } catch (e) { return null; }
     }
-    // 컷 시작: 짧은 페이드인(또는 전환 길이만큼) + 컷 끝 페이드아웃 예약
+    // 컷 시작: 짧은 페이드인(또는 전환 길이만큼 · 컷별 페이드 인) + 컷별 원본 볼륨(0~150%) + 컷 끝 페이드아웃 예약
     function playCut(media, opts) {
       opts = opts || {};
       const n = nodeFor(media); if (!n) return false;
       const ac = Bgm.ctx(); if (!ac) return false;
       const t = ac.currentTime + 0.005;
       const g = n.gain.gain;
-      const fadeIn = Math.max(0.03, opts.fadeIn || 0.05);
+      const target = Math.max(0.0001, opts.vol == null ? 1 : clamp(Number(opts.vol) || 0, 0, CUT_VOL_MAX));
+      const fadeIn = Math.max(0.03, opts.fadeIn || 0.05, Math.max(0, Number(opts.cutFadeIn) || 0));
       try {
         g.cancelScheduledValues(t);
         g.setValueAtTime(0.0001, t);
-        g.linearRampToValueAtTime(1, t + fadeIn);
+        g.linearRampToValueAtTime(target, t + fadeIn);
         if (opts.fadeOutAtSec > 0) {
-          const fo = Math.max(0.04, opts.fadeOutDur || 0.06);
+          const fo = Math.max(0.04, opts.fadeOutDur || 0.06, Math.max(0, Number(opts.cutFadeOut) || 0));
           const end = t + opts.fadeOutAtSec;
-          g.setValueAtTime(1, Math.max(t + fadeIn + 0.01, end - fo));
+          g.setValueAtTime(target, Math.max(t + fadeIn + 0.01, end - fo));
           g.linearRampToValueAtTime(0.0001, Math.max(t + fadeIn + 0.02, end));
         }
-      } catch (e) { try { g.value = 1; } catch (e2) { } }
+      } catch (e) { try { g.value = target; } catch (e2) { } }
+      return true;
+    }
+    // 재생 중 컷 볼륨/음소거를 즉시 반영(짧은 램프)
+    function rampTo(media, value) {
+      const n = media ? (nodes.get(media.id) || null) : null; if (!n) return false;
+      const ac = Bgm.ctx(); if (!ac) return false;
+      const t = ac.currentTime; const g = n.gain.gain;
+      const target = Math.max(0.0001, clamp(Number(value) || 0, 0, CUT_VOL_MAX));
+      try {
+        const cur = (typeof g.value === 'number' && isFinite(g.value) && g.value > 0) ? g.value : 0.0001;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(cur, t);
+        g.linearRampToValueAtTime(target, t + 0.06);
+      } catch (e) { try { g.value = target; } catch (e2) { } }
       return true;
     }
     // 전환 크로스페이드: 이전 컷 소리를 전환 길이 동안 fade-out
@@ -5414,7 +5530,81 @@
     function reset() { nodes.clear(); }
     function tap(node) { try { const b = ensureBus(Bgm.ctx()); if (b && node) b.connect(node); } catch (e) { } }
     function untap(node) { try { if (bus && node) bus.disconnect(node); } catch (e) { } }
-    return { playCut, crossfadeOut, stopAll, reset, nodeFor, tap, untap };
+    function getBus() { const ac = Bgm.ctx(); if (!ac) return null; return ensureBus(ac); }
+    return { playCut, crossfadeOut, stopAll, reset, nodeFor, tap, untap, rampTo, getBus };
+  })();
+
+  // ============================================================
+  //  v0.11.0 — Web Audio 합성 SFX 효과음 팩 (외부 음원·다운로드·저작권 0)
+  //  컷 시작 시점에 트리거 → CutAudio 믹스 버스로 출력 (미리보기·WebM·MP4 공통 경로)
+  // ============================================================
+  const Sfx = (function () {
+    let noiseCache = null;
+    function ac() { try { return Bgm.ensure(); } catch (e) { return null; } }
+    function out(a) { try { return CutAudio.getBus ? CutAudio.getBus() : null; } catch (e) { return null; } }
+    function noiseBuffer(a) {
+      if (noiseCache && noiseCache.ac === a) return noiseCache.buf;
+      const buf = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * 0.5)), a.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      noiseCache = { ac: a, buf: buf };
+      return buf;
+    }
+    function tone(a, bus, t, freq, dur, type, peak, slideTo) {
+      const o = a.createOscillator(); const g = a.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(Math.max(20, freq), t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur * 0.85);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(bus);
+      o.start(t); o.stop(t + dur + 0.04);
+    }
+    function burst(a, bus, t, dur, peak, ftype, freq, q) {
+      const s = a.createBufferSource(); s.buffer = noiseBuffer(a); s.loop = true;
+      const f = a.createBiquadFilter(); f.type = ftype; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(bus);
+      s.start(t); s.stop(t + dur + 0.03);
+    }
+    // SFX 5종: whoosh(휙) · pop(팝) · ding(팅) · click(클릭) · rim(드럼 림)
+    function play(id, when) {
+      if (!id || id === 'none' || SFX_IDS.indexOf(id) < 0) return false;
+      const a = ac(); if (!a) return false;
+      const bus = out(a); if (!bus) return false;
+      const t = Math.max(a.currentTime + 0.002, Number(when) || 0);
+      try {
+        if (id === 'whoosh') {
+          const s = a.createBufferSource(); s.buffer = noiseBuffer(a); s.loop = true;
+          const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.9;
+          f.frequency.setValueAtTime(420, t);
+          f.frequency.exponentialRampToValueAtTime(2600, t + 0.16);
+          f.frequency.exponentialRampToValueAtTime(640, t + 0.42);
+          const g = a.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.55, t + 0.10);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+          s.connect(f); f.connect(g); g.connect(bus);
+          s.start(t); s.stop(t + 0.46);
+        } else if (id === 'pop') {
+          tone(a, bus, t, 520, 0.12, 'sine', 0.6, 160);
+        } else if (id === 'ding') {
+          tone(a, bus, t, 1318.5, 0.65, 'sine', 0.32);
+          tone(a, bus, t, 1975.5, 0.5, 'sine', 0.16);
+          tone(a, bus, t + 0.01, 2637, 0.35, 'sine', 0.08);
+        } else if (id === 'click') {
+          burst(a, bus, t, 0.045, 0.6, 'highpass', 2400, 0.7);
+          tone(a, bus, t, 1400, 0.035, 'square', 0.18);
+        } else if (id === 'rim') {
+          tone(a, bus, t, 185, 0.13, 'triangle', 0.5, 120);
+          burst(a, bus, t, 0.06, 0.35, 'highpass', 1800, 0.8);
+        } else { return false; }
+        return true;
+      } catch (e) { return false; }
+    }
+    return { play, preview: play, ids: SFX_IDS, labels: SFX_LABELS };
   })();
 
   // ============================================================
@@ -5425,6 +5615,8 @@
     const idx = findCutIndexAt(t); if (idx < 0) return;
     const cut = state.cuts[idx]; const local = t - cutStart(idx);
     const key = 'exp:' + idx + ':' + cut.id; const media = getMedia(cut.mediaId);
+    // v0.11.0 — 내보내기 루프에서도 BGM 오토 더킹을 재생과 동일하게 적용
+    if (state.mood !== 'off') { try { Bgm.applyDuck(isDuckActiveAt(t), state.duckStrength); } catch (e) { } }
     if (key !== state.lastCutKey) {
       const prevKey = state.lastCutKey || '';
       const prevIdx = prevKey.indexOf('exp:') === 0 ? parseInt(prevKey.split(':')[1], 10) : -1;
@@ -5452,8 +5644,11 @@
         const inTrans = idx > 0 && tr.type !== 'cut' && tr.dur > 0;
         const fadeIn = inTrans ? clamp(tr.dur, 0.06, 0.4) : 0.05;
         const rem = Math.max(0.05, cut.duration - local);
-        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: 0.06 });
+        const cap = cutAudioParams(cut);
+        CutAudio.playCut(media, { fadeIn: fadeIn, fadeOutAtSec: crossNext ? 0 : rem, fadeOutDur: Math.max(0.06, cap.fadeOut), cutFadeIn: cap.fadeIn, cutFadeOut: cap.fadeOut, vol: cap.vol });
       }
+      // v0.11.0 — 컷 시작 효과음(SFX) 트리거 (내보내기 파일에도 동일하게 담김)
+      if (cut.sfx && cut.sfx !== 'none' && local < 0.25) { try { Sfx.play(cut.sfx); } catch (e) { } }
     }
     if (media && media.kind === 'video' && media.el && !media.el.paused) {
       const target = cut.inTime + local;
@@ -5568,6 +5763,14 @@
     const fmt = (sel && sel.value === 'webm') ? 'webm' : 'mp4';
     const badge = $('#exportFmtBadge');
     if (badge) { badge.textContent = info.text; badge.className = 'exp-fmt-badge ' + info.cls; }
+    // v0.11.0 — AAC 인코더가 동작하지 않는 빌드: 무음 MP4 차이를 분명히 안내 + 소리 포함 WebM 원클릭 전환 버튼
+    const aacWarn = !!(exportSupport.probed && fmt === 'mp4' && info.mp4 && !info.audio);
+    const aacNote = $('#exportAacNote');
+    if (aacNote) aacNote.hidden = !aacWarn;
+    const aacText = $('#exportAacText');
+    if (aacText && aacWarn) aacText.textContent = '무음 MP4는 화면만 담기고 BGM·영상 원본 소리·효과음이 모두 빠집니다. 소리까지 그대로 담으려면 소리 포함 WebM으로 바꿔서 내보내세요.';
+    const aacSwitch = $('#exportWebmSwitch');
+    if (aacSwitch) aacSwitch.hidden = !aacWarn;
     const title = $('#exportTitle');
     if (title) title.textContent = fmt === 'mp4' && info.mp4 ? (info.text.indexOf('무음 MP4') >= 0 ? '⬇ 영상 내보내기 (MP4 · H.264 무음)' : '⬇ 영상 내보내기 (MP4 · H.264/AAC)') : '⬇ 영상 내보내기 (WebM)';
     const desc = $('#exportDesc');
@@ -5710,7 +5913,7 @@
     const vTrack = vStream.getVideoTracks()[0];
     const manualFrames = !!(vTrack && typeof vTrack.requestFrame === 'function');
     let aStream = null;
-    if (state.mood !== 'off' || state.media.some((m) => m.kind === 'video' && m.el)) { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
+    if (projectHasAnyAudio()) { try { aStream = Bgm.start(0, true); } catch (e) { aStream = null; } }
     const tracks = vStream.getVideoTracks().concat(aStream ? aStream.getAudioTracks() : []);
     const stream = new MediaStream(tracks);
     let rec = null;
@@ -5821,7 +6024,7 @@
     // 2) 오디오: AAC 인코더 실동작 preflight (실패하면 무음 MP4)
     let ac = null; try { ac = Bgm.ensure ? Bgm.ensure() : null; } catch (e) { ac = null; }
     const audioRate = (ac && ac.sampleRate) || 48000;
-    const wantAudio = (state.mood !== 'off') || state.media.some((m) => m.kind === 'video' && m.el);
+    const wantAudio = projectHasAnyAudio();
     let hasAudio = false;
     if (wantAudio) { try { hasAudio = !!(await preflightAacEncode(audioRate)); } catch (e) { hasAudio = false; } }
     // 3) mp4-muxer 로드 (버전 고정 CDN 2곳, 실패 시 WebM 폴백)
@@ -6257,6 +6460,62 @@
     $('#bgmVol').value = state.bgmVol;
     $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%';
   }
+  // v0.11.0 — 오토 더킹 · 선택 컷 오디오/효과음 UI 동기화
+  function audioCutIndex() {
+    const n = state.cuts.length; if (!n) return -1;
+    return (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : 0;
+  }
+  function syncAudioMixUI() {
+    const don = $('#duckOn'); if (don) don.checked = state.duckOn !== false;
+    const sid = duckStrengthId(state.duckStrength);
+    $$('#duckSeg button').forEach((b) => b.classList.toggle('on', b.dataset.duck === sid));
+    const hint = $('#duckDbHint'); if (hint) hint.textContent = duckGainDb(sid) + 'dB';
+    syncCutAudioUI();
+  }
+  function syncCutAudioUI() {
+    const sel = $('#cutAudioSel');
+    const idx = audioCutIndex();
+    if (sel) {
+      sel.innerHTML = '';
+      if (!state.cuts.length) {
+        const o = document.createElement('option'); o.value = ''; o.textContent = '컷 없음'; sel.appendChild(o); sel.disabled = true;
+      } else {
+        sel.disabled = false;
+        state.cuts.forEach((c, i) => {
+          const o = document.createElement('option'); o.value = String(i);
+          const t = stripStars(c.text || '').trim();
+          o.textContent = '#' + (i + 1) + ' · ' + (Number(c.duration) || 0).toFixed(1) + '초' + (t ? ' · ' + t.slice(0, 10) : '');
+          sel.appendChild(o);
+        });
+        sel.value = String(idx);
+      }
+    }
+    const cut = idx >= 0 ? state.cuts[idx] : null;
+    const dis = !cut;
+    const p = cutAudioParams(cut);
+    const rawVol = cut ? (cut.vol == null ? 1 : Number(cut.vol)) : 1;
+    const vol = $('#cutVol'), volv = $('#cutVolVal'), mute = $('#cutMute');
+    const fi = $('#cutFadeIn'), fo = $('#cutFadeOut'), sfx = $('#cutSfx'), pv = $('#sfxPreviewBtn');
+    if (vol) { vol.disabled = dis; vol.value = String(rawVol); }
+    if (volv) volv.textContent = Math.round(rawVol * 100) + '%';
+    if (mute) { mute.disabled = dis; mute.checked = !!(cut && cut.muted); }
+    if (fi) { fi.disabled = dis; fi.value = String(cut ? (Number(cut.fadeIn) || 0) : 0); }
+    if (fo) { fo.disabled = dis; fo.value = String(cut ? (Number(cut.fadeOut) || 0) : 0); }
+    if (sfx) { sfx.disabled = dis; sfx.value = p.sfx || 'none'; }
+    if (pv) pv.disabled = dis || (p.sfx || 'none') === 'none';
+  }
+  function selectedAudioCut() {
+    const idx = audioCutIndex();
+    if (idx < 0) { toast('먼저 컷을 만들어 주세요'); return null; }
+    return state.cuts[idx] || null;
+  }
+  function applyCutVolLive(cut) {
+    if (!cut || !state.playing) return;
+    const curIdx = findCutIndexAt(state.time);
+    const curCut = curIdx >= 0 ? state.cuts[curIdx] : null;
+    if (!curCut || curCut.id !== cut.id) return;
+    try { CutAudio.rampTo(getMedia(cut.mediaId), cutVolValue(cut)); } catch (e) { }
+  }
   function setStyle(id) {
     if (!STYLES[id]) return;
     state.style = id;
@@ -6351,7 +6610,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.10.1-upload-timeline';
+  const APP_VERSION = '0.11.0-audio-mix';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6400,6 +6659,7 @@
       subAnim: state.subAnim || 'fade', subAutoHl: !!state.subAutoHl, safeZone: state.safeZone || 'off',
       voiceURI: state.voiceURI || '', ttsRate: state.ttsRate, ttsPitch: state.ttsPitch, ttsOn: !!state.ttsOn,
       mood: state.mood, bgmVol: state.bgmVol,
+      duckOn: state.duckOn !== false, duckStrength: duckStrengthId(state.duckStrength),
       editMode: state.editMode, transition: state.transition, transDur: state.transDur,
       storyBeats: cloneJSON(state.storyBeats || []), storyTpl: state.storyTpl || '',
       cuts: cloneJSON(state.cuts || []) || [],
@@ -6426,12 +6686,16 @@
     state.ttsOn = core.ttsOn !== false;
     state.mood = core.mood || 'pop';
     state.bgmVol = (core.bgmVol != null && !isNaN(Number(core.bgmVol))) ? Number(core.bgmVol) : 0.5;
+    // v0.11.0 — 구버전 스냅샷·드래프트에는 없는 필드 → 기본값(더킹 켜짐 · 중) 폴백
+    state.duckOn = core.duckOn !== false;
+    state.duckStrength = duckStrengthId(core.duckStrength);
     if (EDIT_MODES[core.editMode]) state.editMode = core.editMode;
     if (TRANS_TYPES.indexOf(core.transition) >= 0) state.transition = core.transition;
     if (Number(core.transDur) > 0) state.transDur = clamp(Number(core.transDur), 0.15, 0.9);
     state.storyBeats = cloneJSON(core.storyBeats || []) || [];
     state.storyTpl = core.storyTpl || '';
     state.cuts = cloneJSON(core.cuts || []) || [];
+    state.cuts.forEach((c) => { try { normalizeCutAudio(c); } catch (e) { } });
     state.storyboard = cloneJSON(core.storyboard || null);
     const ui = core.ui || {};
     const sIn = $('#scriptInput'); if (sIn) sIn.value = ui.script || '';
@@ -6447,7 +6711,7 @@
   function refreshUIAfterRestore() {
     const pn = $('#projectName'); if (pn) pn.value = state.projectName || '';
     try { resetAutoScriptState(); } catch (e) { }
-    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); renderAutoScriptTones();
+    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones();
     renderEditModes(); renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     renderMediaList(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderCuts(); updateTimeline(); render(); updateTransport();
@@ -6562,6 +6826,10 @@
     out.subAnim = SUB_ANIM_IDS.indexOf(raw.subAnim) >= 0 ? raw.subAnim : 'fade';
     out.subAutoHl = raw.subAutoHl === true;
     out.safeZone = SAFE_ZONE_IDS.indexOf(raw.safeZone) >= 0 ? raw.safeZone : 'off';
+    // v0.11.0 — 오디오 믹싱 설정·컷별 오디오 필드 (구버전 드래프트 호환)
+    out.duckOn = raw.duckOn !== false;
+    out.duckStrength = duckStrengthId(raw.duckStrength);
+    out.cuts.forEach(function (c) { try { normalizeCutAudio(c); } catch (e) { } });
     return out;
   }
   function draftHasWork(rec) {
@@ -6997,6 +7265,7 @@
       openModalEl('#exportModal');
     });
     const exFmt = $('#exportFormat'); if (exFmt) exFmt.addEventListener('change', () => { updateExportFormatUI(); });
+    const exWebmSw = $('#exportWebmSwitch'); if (exWebmSw) exWebmSw.addEventListener('click', () => { const s = $('#exportFormat'); if (s) s.value = 'webm'; updateExportFormatUI(); toast('🔊 소리 포함 WebM으로 바꿨어요 — BGM·영상 원본 소리·효과음이 함께 담깁니다'); });
     const exStart = $('#exportStartBtn'); if (exStart) exStart.addEventListener('click', () => { closeModalEl('#exportModal'); startExport(); });
     const exClose = $('#exportClose'); if (exClose) exClose.addEventListener('click', () => closeModalEl('#exportModal'));
     const exMCancel = $('#exportModalCancel'); if (exMCancel) exMCancel.addEventListener('click', () => closeModalEl('#exportModal'));
@@ -7219,6 +7488,75 @@
     });
     $('#bgmVol').addEventListener('input', (e) => { state.bgmVol = parseFloat(e.target.value) || 0; $('#bgmVolVal').textContent = Math.round(state.bgmVol * 100) + '%'; Bgm.setVolume(state.bgmVol); History.push('BGM 음량 조정', { coalesce: 'bgm-vol', window: 1500 }); });
 
+    // v0.11.0 — BGM 오토 더킹 · 선택 컷 원본 볼륨/페이드 · 합성 SFX
+    const duckChk = $('#duckOn');
+    if (duckChk) duckChk.addEventListener('change', (e) => {
+      state.duckOn = !!e.target.checked;
+      if (state.playing) { try { Bgm.applyDuck(isDuckActiveAt(state.time), state.duckStrength); } catch (err) { } }
+      History.push('BGM 오토 더킹 전환');
+      toast(state.duckOn ? '원본 소리·자막 구간에서 BGM을 자동으로 낮춥니다 (' + duckGainDb(state.duckStrength) + 'dB)' : 'BGM 오토 더킹을 껐어요');
+    });
+    const duckSeg = $('#duckSeg');
+    if (duckSeg) duckSeg.addEventListener('click', (e) => {
+      const b = e.target.closest ? e.target.closest('[data-duck]') : null; if (!b) return;
+      state.duckStrength = duckStrengthId(b.dataset.duck); syncAudioMixUI();
+      if (state.playing) { try { Bgm.applyDuck(isDuckActiveAt(state.time), state.duckStrength); } catch (err) { } }
+      History.push('오토 더킹 강도 변경');
+      toast('오토 더킹 강도 ' + DUCK_STRENGTHS[state.duckStrength].label + ' (' + duckGainDb(state.duckStrength) + 'dB)');
+    });
+    const caSel = $('#cutAudioSel');
+    if (caSel) caSel.addEventListener('change', () => {
+      const i = parseInt(caSel.value, 10);
+      if (!isNaN(i)) { selectCut(i, { scroll: true }); if (!state.playing) { try { seekTo(cutStart(i) + 0.001); } catch (err) { } } }
+      syncCutAudioUI();
+    });
+    const cutVol = $('#cutVol');
+    if (cutVol) cutVol.addEventListener('input', (e) => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      cut.vol = clamp(parseFloat(e.target.value) || 0, 0, CUT_VOL_MAX);
+      if (cut.muted) { cut.muted = false; const m = $('#cutMute'); if (m) m.checked = false; }
+      const vv = $('#cutVolVal'); if (vv) vv.textContent = Math.round(cut.vol * 100) + '%';
+      applyCutVolLive(cut);
+      History.push('컷 원본 볼륨 조정', { coalesce: 'cut-vol:' + cut.id, window: 1500 });
+    });
+    const cutMute = $('#cutMute');
+    if (cutMute) cutMute.addEventListener('change', (e) => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      cut.muted = !!e.target.checked;
+      applyCutVolLive(cut);
+      History.push(cut.muted ? '컷 원본 음소거' : '컷 원본 음소거 해제');
+      toast(cut.muted ? '컷 #' + (audioCutIndex() + 1) + ' 원본 소리를 껐어요' : '컷 #' + (audioCutIndex() + 1) + ' 원본 소리를 다시 켰어요');
+    });
+    const cutFadeInEl = $('#cutFadeIn');
+    if (cutFadeInEl) cutFadeInEl.addEventListener('change', (e) => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      const v = Number(e.target.value); cut.fadeIn = CUT_FADE_CHOICES.indexOf(v) >= 0 ? v : 0;
+      History.push('컷 페이드 인 변경');
+    });
+    const cutFadeOutEl = $('#cutFadeOut');
+    if (cutFadeOutEl) cutFadeOutEl.addEventListener('change', (e) => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      const v = Number(e.target.value); cut.fadeOut = CUT_FADE_CHOICES.indexOf(v) >= 0 ? v : 0;
+      History.push('컷 페이드 아웃 변경');
+    });
+    const cutSfxEl = $('#cutSfx');
+    if (cutSfxEl) cutSfxEl.addEventListener('change', (e) => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      const v = SFX_IDS.indexOf(e.target.value) >= 0 ? e.target.value : 'none';
+      cut.sfx = v;
+      const pv = $('#sfxPreviewBtn'); if (pv) pv.disabled = v === 'none';
+      History.push('컷 효과음 변경');
+      if (v !== 'none') { try { Sfx.preview(v); } catch (err) { } toast('효과음 「' + SFX_LABELS[v] + '」 — 컷 #' + (audioCutIndex() + 1) + ' 시작에 재생됩니다'); }
+      else toast('효과음을 없앴어요');
+    });
+    const sfxPvBtn = $('#sfxPreviewBtn');
+    if (sfxPvBtn) sfxPvBtn.addEventListener('click', () => {
+      const cut = selectedAudioCut(); if (!cut) return;
+      const v = (cut.sfx && cut.sfx !== 'none') ? cut.sfx : 'none';
+      if (v === 'none') { toast('먼저 효과음을 선택하세요'); return; }
+      try { Sfx.preview(v); } catch (err) { }
+    });
+
     // v0.6 natural transitions
     const tSel = $('#transPreset');
     if (tSel) tSel.addEventListener('change', () => setTransPreset(tSel.value));
@@ -7325,7 +7663,7 @@
     try { const tp = lsGet(TRANS_LS); if (TRANS_TYPES.indexOf(tp) >= 0) state.transition = tp; } catch (e) { }
     try { const td = parseFloat(lsGet(TRANS_DUR_LS)); if (td > 0) state.transDur = clamp(td, 0.15, 0.9); } catch (e) { }
     state.viewMode = 'cuts';
-    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); renderAutoScriptTones(); initVisionUI();
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); initVisionUI();
     renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     render(); refreshVoices(); bindEvents();
@@ -7370,7 +7708,11 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.10.1-upload-timeline',
+    version: '0.11.0-audio-mix',
+    // v0.11.0 — 오디오 믹싱 (오토 더킹 · 컷별 볼륨/페이드 · SFX 팩)
+    Bgm, Sfx, DUCK_STRENGTHS, DUCK_STRENGTH_IDS, DUCK_ATTACK_SEC, DUCK_RELEASE_SEC, CUT_VOL_MAX, CUT_FADE_CHOICES, SFX_IDS, SFX_LABELS,
+    duckGainDb, duckFactor, duckStrengthId, normalizeCutAudio, cutVolValue, cutAudioParams, cutHasOriginalAudio, cutHasSubtitle, cutDuckTrigger, isDuckActiveAt, projectHasAnyAudio,
+    syncAudioMixUI, syncCutAudioUI, audioCutIndex, applyCutVolLive,
     startExportWebm, startExportMp4, cancelExport, probeExportSupport, detectMp4Support, exportFormatBadgeInfo, updateExportFormatUI, getExportFormatChoice,
     pcmSliceFromChunks, exportPlanMp4, mp4VideoConfig, mp4AudioConfig, mp4VideoBitrate, MP4_VIDEO_CANDS, MP4_AUDIO_CODEC, MP4_FPS, MP4_KEYFRAME_SEC, MP4_MUXER_URLS,
     preflightAacEncode, estimateRemainingFrames, formatElapsedNote,
@@ -7381,6 +7723,8 @@
     getStudioTab: () => studioTab, getSelectedCut: () => selectedCutIdx, getTlPps: () => tlPps,
     updateTimeline, updateTransport, hydrateTimelineThumbs, renderCuts,
     // v0.10.1 — 업로드 → 타임라인 즉시 배치 (테스트용 노출)
-    addFiles, appendUploadCuts, uploadCutDuration, updateEmptyHint, exportStepVideos
+    addFiles, appendUploadCuts, uploadCutDuration, updateEmptyHint, exportStepVideos,
+    // v0.11.0 — 오디오 믹싱 테스트용 노출
+    stepPlayback
   };
 })();

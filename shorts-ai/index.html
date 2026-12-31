@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261231d">
+<link rel="stylesheet" href="styles.css?v=20261231e">
 </head>
 <body class="cf-studio">
 
@@ -445,6 +445,65 @@
             <span id="bgmTempo" class="pill-tiny">BPM 128</span>
           </div>
 
+          <h3 class="h3">BGM 오토 더킹 <span class="pill-tiny">원본 소리·자막 구간에서 자동으로 낮춤</span></h3>
+          <div class="duck-row" id="duckRow">
+            <label class="chk"><input id="duckOn" type="checkbox" checked> 원본 소리·자막 구간 시 BGM 자동 낮춤</label>
+            <div class="seg duck-seg" id="duckSeg" role="group" aria-label="오토 더킹 강도">
+              <button type="button" data-duck="weak">약</button>
+              <button type="button" data-duck="mid" class="on">중</button>
+              <button type="button" data-duck="strong">강</button>
+            </div>
+            <span id="duckDbHint" class="pill-tiny">-10dB</span>
+          </div>
+
+          <h3 class="h3">선택 컷 오디오 · 효과음</h3>
+          <div class="cut-audio-box" id="cutAudioBox">
+            <div class="ctrl">
+              <label for="cutAudioSel">편집할 컷</label>
+              <select id="cutAudioSel" aria-label="오디오를 편집할 컷"><option value="">컷 없음</option></select>
+            </div>
+            <div class="cut-vol-row">
+              <div class="ctrl grow inline">
+                <label for="cutVol">원본 볼륨 <output id="cutVolVal">100%</output></label>
+                <input id="cutVol" type="range" min="0" max="1.5" step="0.05" value="1">
+              </div>
+              <label class="chk cut-mute-chk"><input id="cutMute" type="checkbox"> 음소거</label>
+            </div>
+            <div class="cut-audio-grid">
+              <div class="ctrl">
+                <label for="cutFadeIn">페이드 인</label>
+                <select id="cutFadeIn" aria-label="컷 페이드 인">
+                  <option value="0">없음</option>
+                  <option value="0.2">0.2초</option>
+                  <option value="0.4">0.4초</option>
+                </select>
+              </div>
+              <div class="ctrl">
+                <label for="cutFadeOut">페이드 아웃</label>
+                <select id="cutFadeOut" aria-label="컷 페이드 아웃">
+                  <option value="0">없음</option>
+                  <option value="0.2">0.2초</option>
+                  <option value="0.4">0.4초</option>
+                </select>
+              </div>
+              <div class="ctrl sfx-ctrl">
+                <label for="cutSfx">효과음 (컷 시작에 재생)</label>
+                <div class="sfx-row">
+                  <select id="cutSfx" aria-label="컷 효과음">
+                    <option value="none">없음</option>
+                    <option value="whoosh">휙 (Whoosh)</option>
+                    <option value="pop">팝 (Pop)</option>
+                    <option value="ding">팅 (Ding)</option>
+                    <option value="click">클릭 (Click)</option>
+                    <option value="rim">드럼 림 (Hit)</option>
+                  </select>
+                  <button id="sfxPreviewBtn" class="btn soft sm sfx-preview" type="button" title="선택한 효과음 미리듣기" aria-label="효과음 미리듣기" disabled>▶</button>
+                </div>
+              </div>
+            </div>
+            <p class="micro" id="cutAudioHint">선택한 컷의 원본 소리 크기·페이드와 컷 시작에 깔 효과음을 정합니다. 효과음은 브라우저에서 직접 합성해 저작권 걱정이 없어요. (샘플·사진 컷은 원본 소리가 없어 효과음만 적용됩니다)</p>
+          </div>
+
           <details class="more-info">
             <summary>보이스·BGM 안내</summary>
             <p class="micro">현재 무료 시안: <b>브라우저 TTS(speechSynthesis) · Web Audio 합성 BGM</b> / 정식 버전 연동 예정: <b>Whisper STT · ElevenLabs/Typecast 보이스</b>. 브라우저·OS에 한국어 음성이 없으면 보이스 미리듣기가 안 될 수 있습니다. 브라우저 TTS 음성은 WebM 내보내기에 담기지 않을 수 있어요.</p>
@@ -577,6 +636,10 @@
     </div>
     <p class="sub" id="exportDesc">브라우저 안에서 H.264/AAC MP4로 인코딩해 바로 저장합니다. 서버 업로드 없이 0원, 기기·플랫폼 호환성이 가장 좋아요.</p>
     <div id="exportFmtBadge" class="exp-fmt-badge probe" role="status" aria-live="polite">⏳ 이 브라우저의 MP4 인코딩 지원 확인 중…</div>
+    <div id="exportAacNote" class="exp-aac-note" hidden>
+      <p id="exportAacText" class="micro">무음 MP4는 화면만 담기고 BGM·영상 원본 소리·효과음이 모두 빠집니다. 소리까지 그대로 담으려면 소리 포함 WebM으로 바꿔서 내보내세요.</p>
+      <button id="exportWebmSwitch" class="btn soft sm" type="button" title="소리 포함 WebM으로 포맷을 바꿔요">🔊 소리 포함 WebM으로 바꾸기</button>
+    </div>
     <div class="ctrl exp-ctrl">
       <label for="exportFormat">포맷</label>
       <select id="exportFormat" class="export-quality" aria-label="내보내기 포맷" title="내보내기 포맷">
@@ -663,6 +726,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261231d"></script>
+<script src="app.js?v=20261231e"></script>
 </body>
 </html>
