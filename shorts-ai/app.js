@@ -201,6 +201,7 @@
     voiceURI: '', ttsRate: 1, ttsPitch: 1, ttsOn: true,
     mood: 'pop', bgmVol: 0.5,
     duckOn: true, duckStrength: 'mid',
+    grade: defaultGrade(), gradeScope: 'all',
     editMode: 'story', storyboard: null, viewMode: 'cuts',
     transition: 'auto', transDur: 0.4,
     storyBeats: [], storyTpl: '',
@@ -270,6 +271,221 @@
   }
   function projectHasAnyAudio() {
     return state.mood !== 'off' || state.media.some((m) => m.kind === 'video' && m.el) || state.cuts.some((c) => c && c.sfx && c.sfx !== 'none');
+  }
+
+  // ============================================================
+  //  v0.12.0 — 색보정 · 필터 프리셋 · 비네트
+  //  · 원클릭 프리셋 6종 + 세부 슬라이더(밝기·대비·채도·색온도·비네트)
+  //  · 영상·사진 레이어에만 ctx.filter 적용(자막·브랜드·안전 영역에는 미적용)
+  //  · 전역(state.grade) + 컷별 오버라이드(cut.grade, 있으면 우선)
+  // ============================================================
+  const GRADE_PRESETS = {
+    none:   { label: '원본',   en: 'None',   brightness: 0,  contrast: 0,  saturation: 0,    warmth: 0,   vignette: 0 },
+    vivid:  { label: '선명함', en: 'Vivid',  brightness: 4,  contrast: 14, saturation: 26,   warmth: 0,   vignette: 12 },
+    warm:   { label: '따뜻함', en: 'Warm',   brightness: 4,  contrast: 6,  saturation: 12,   warmth: 24,  vignette: 14 },
+    cool:   { label: '차분함', en: 'Cool',   brightness: 0,  contrast: 6,  saturation: -8,   warmth: -22, vignette: 14 },
+    cinema: { label: '시네마', en: 'Cinema', brightness: -4, contrast: 18, saturation: -10,  warmth: 8,   vignette: 38 },
+    mono:   { label: '흑백',   en: 'Mono',   brightness: 0,  contrast: 16, saturation: -100, warmth: 0,   vignette: 24 }
+  };
+  const GRADE_PRESET_IDS = ['none', 'vivid', 'warm', 'cool', 'cinema', 'mono'];
+  const GRADE_RANGE = { brightness: [-50, 50], contrast: [-50, 50], saturation: [-100, 100], warmth: [-50, 50], vignette: [0, 100] };
+  const GRADE_KEYS = ['brightness', 'contrast', 'saturation', 'warmth', 'vignette'];
+  const GRADE_SCOPES = ['all', 'cut'];
+
+  function defaultGrade() { return { preset: 'none', brightness: 0, contrast: 0, saturation: 0, warmth: 0, vignette: 0 }; }
+  function gradeNum(v, dflt) { const n = Number(v); return (v == null || v === '' || isNaN(n)) ? (dflt || 0) : n; }
+  function gradeTrim(n) { const r = Math.round(n * 1000) / 1000; return String(r === 0 ? 0 : r); }
+  // 값 5종을 범위로 클램프하고 프리셋 id를 다시 판별('custom' 포함)
+  function normalizeGrade(raw) {
+    const g = defaultGrade();
+    if (!raw || typeof raw !== 'object') return g;
+    for (let i = 0; i < GRADE_KEYS.length; i++) {
+      const k = GRADE_KEYS[i]; const rg = GRADE_RANGE[k];
+      g[k] = Math.round(clamp(gradeNum(raw[k], 0), rg[0], rg[1]));
+    }
+    g.preset = gradeMatchesPreset(g);
+    return g;
+  }
+  function gradeMatchesPreset(g) {
+    if (!g) return 'none';
+    for (let i = 0; i < GRADE_PRESET_IDS.length; i++) {
+      const id = GRADE_PRESET_IDS[i]; const p = GRADE_PRESETS[id];
+      if (p.brightness === g.brightness && p.contrast === g.contrast && p.saturation === g.saturation && p.warmth === g.warmth && p.vignette === g.vignette) return id;
+    }
+    return 'custom';
+  }
+  function gradeIsFlat(g) {
+    if (!g) return true;
+    for (let i = 0; i < GRADE_KEYS.length; i++) { if (Number(g[GRADE_KEYS[i]]) !== 0) return false; }
+    return true;
+  }
+  function gradePresetLabel(g) {
+    if (!g || g.preset === 'custom') return '사용자 지정';
+    return (GRADE_PRESETS[g.preset] || GRADE_PRESETS.none).label;
+  }
+  // CSS ctx.filter 문자열 — 밝기·대비·채도는 배수, 색온도는 sepia+hue-rotate(따뜻함: 붉게 / 차분함: 푸르게)
+  function gradeFilterString(g) {
+    if (!g) return 'none';
+    const b = clamp(gradeNum(g.brightness, 0), -50, 50) / 100;
+    const c = clamp(gradeNum(g.contrast, 0), -50, 50) / 100;
+    const s = clamp(gradeNum(g.saturation, 0), -100, 100) / 100;
+    const w = clamp(gradeNum(g.warmth, 0), -50, 50);
+    const parts = [];
+    if (w !== 0) {
+      const amt = Math.abs(w) / 100 * 0.6;                       // 0 ~ 0.30
+      const deg = w > 0 ? -(w * 0.6) : (180 - Math.abs(w) * 0.5); // 따뜻함 0~-30° · 차분함 180~155°
+      parts.push('sepia(' + gradeTrim(amt) + ')');
+      parts.push('hue-rotate(' + gradeTrim(deg) + 'deg)');
+    }
+    if (b !== 0) parts.push('brightness(' + gradeTrim(1 + b) + ')');
+    if (c !== 0) parts.push('contrast(' + gradeTrim(1 + c) + ')');
+    if (s !== 0) parts.push('saturate(' + gradeTrim(Math.max(0, 1 + s)) + ')');
+    return parts.length ? parts.join(' ') : 'none';
+  }
+  // 구버전 컷(필드 없음)은 오버라이드 없음(null)으로 폴백
+  function normalizeCutGrade(cut) {
+    if (!cut || typeof cut !== 'object') return cut;
+    if (cut.grade && typeof cut.grade === 'object') cut.grade = normalizeGrade(cut.grade);
+    else cut.grade = null;
+    return cut;
+  }
+  // 컷 오버라이드가 있으면 우선, 없으면 전역 색보정
+  function effectiveGrade(cut) {
+    if (cut && cut.grade && typeof cut.grade === 'object') return normalizeGrade(cut.grade);
+    return normalizeGrade(state.grade);
+  }
+  function gradeCutIndex() {
+    const n = state.cuts.length; if (!n) return -1;
+    return (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : 0;
+  }
+  // 편집 대상: '선택 컷만' 스코프 + 선택 컷이 있으면 그 컷(오버라이드 생성), 아니면 전역
+  function activeGradeTarget() {
+    if (state.gradeScope === 'cut') {
+      const i = gradeCutIndex();
+      if (i >= 0) return state.cuts[i];
+    }
+    return null;
+  }
+  function gradeTargetValues() {
+    const cut = activeGradeTarget();
+    if (cut) return cut.grade ? normalizeGrade(cut.grade) : normalizeGrade(state.grade);
+    return normalizeGrade(state.grade);
+  }
+  // ctx.filter 지원 가드(미지원 환경에서는 필터 없이 기존처럼 렌더)
+  let __ctxFilterSupport = false;
+  function ctxFilterSupported(c) {
+    if (__ctxFilterSupport === true) return true;
+    try {
+      const t = c || ctx;
+      if (!t || !('filter' in t)) return false;
+      t.save(); t.filter = 'brightness(0.9)';
+      const ok = (t.filter === 'brightness(0.9)');
+      t.restore();
+      if (ok) __ctxFilterSupport = true;
+      return ok;
+    } catch (e) { return false; }
+  }
+  let gradeBufCanvas = null;
+  function ensureGradeBuffer() {
+    if (!gradeBufCanvas || gradeBufCanvas.width !== W || gradeBufCanvas.height !== H) {
+      gradeBufCanvas = document.createElement('canvas');
+      gradeBufCanvas.width = W; gradeBufCanvas.height = H;
+    }
+    return gradeBufCanvas;
+  }
+  function gradeSetValue(key, value) {
+    if (!GRADE_RANGE[key]) return null;
+    const rg = GRADE_RANGE[key];
+    const v = Math.round(clamp(gradeNum(value, 0), rg[0], rg[1]));
+    const cut = activeGradeTarget();
+    let g;
+    if (cut) {
+      g = cut.grade ? normalizeGrade(cut.grade) : normalizeGrade(state.grade);
+      g[key] = v;
+      cut.grade = normalizeGrade(g);
+      g = cut.grade;
+    } else {
+      g = normalizeGrade(state.grade);
+      g[key] = v;
+      state.grade = normalizeGrade(g);
+      g = state.grade;
+    }
+    return g;
+  }
+  function applyGradePreset(id, opts) {
+    opts = opts || {};
+    if (GRADE_PRESET_IDS.indexOf(id) < 0) return false;
+    const p = GRADE_PRESETS[id];
+    const g = normalizeGrade({ brightness: p.brightness, contrast: p.contrast, saturation: p.saturation, warmth: p.warmth, vignette: p.vignette });
+    const cut = activeGradeTarget();
+    if (cut) cut.grade = g; else state.grade = g;
+    syncGradeUI(); render();
+    if (!opts.silent) History.push('색보정 필터 「' + p.label + '」');
+    if (!opts.silent) toast('🎨 색보정 「' + p.label + '」 — ' + (cut ? '컷 #' + (gradeCutIndex() + 1) + ' 개별 적용' : '전체 컷 적용'));
+    return true;
+  }
+  function resetGrade(opts) {
+    opts = opts || {};
+    state.grade = defaultGrade();
+    state.cuts.forEach(function (c) { if (c) c.grade = null; });
+    syncGradeUI(); render();
+    if (!opts.silent) { History.push('색보정 초기화'); toast('색보정을 초기화했어요 — 전체·컷 오버라이드 모두 원본'); }
+    return true;
+  }
+  function clearCutGrade(opts) {
+    opts = opts || {};
+    const i = gradeCutIndex(); const cut = i >= 0 ? state.cuts[i] : null;
+    if (!cut || !cut.grade) { if (!opts.silent) toast('선택 컷에 개별 색보정이 없어요'); return false; }
+    cut.grade = null; syncGradeUI(); render();
+    if (!opts.silent) { History.push('컷 색보정 해제'); toast('컷 #' + (i + 1) + ' 개별 색보정을 해제했어요 — 전체 색보정을 따릅니다'); }
+    return true;
+  }
+  function setGradeScope(scope, opts) {
+    opts = opts || {};
+    if (GRADE_SCOPES.indexOf(scope) < 0) scope = 'all';
+    state.gradeScope = scope; syncGradeUI(); render();
+    if (!opts.silent) {
+      History.push('색보정 적용 범위 변경');
+      toast(scope === 'cut' ? '선택 컷만 — 이제 바꾸는 필터·슬라이더가 선택한 컷에만 적용돼요' : '전체 적용 — 오버라이드가 없는 모든 컷에 같은 색보정을 적용해요');
+    }
+    return true;
+  }
+  function gradeSignedPct(v) { const n = Math.round(Number(v) || 0); return (n > 0 ? '+' : '') + n + '%'; }
+  function gradeStatusText() {
+    const idx = gradeCutIndex(); const cut = idx >= 0 ? state.cuts[idx] : null;
+    const gAll = normalizeGrade(state.grade);
+    if (state.gradeScope === 'cut' && cut) {
+      if (cut.grade) return '컷 #' + (idx + 1) + ' 개별 · ' + gradePresetLabel(cut.grade);
+      return '컷 #' + (idx + 1) + ' → 전체 「' + gradePresetLabel(gAll) + '」 상속';
+    }
+    const ov = state.cuts.filter(function (c) { return c && c.grade; }).length;
+    return '전체 적용 · ' + gradePresetLabel(gAll) + (ov ? ' · 개별 ' + ov + '컷' : '');
+  }
+  // 색보정 UI 동기화(프리셋 카드 · 슬라이더 · 스코프 · 상태 문구)
+  function syncGradeUI() {
+    const g = gradeTargetValues();
+    const setS = function (id, valId, key) {
+      const el = $(id); const out = $(valId);
+      if (el) el.value = String(g[key]);
+      if (out) out.textContent = gradeSignedPct(g[key]);
+    };
+    setS('#gradeBrightness', '#gradeBrightnessVal', 'brightness');
+    setS('#gradeContrast', '#gradeContrastVal', 'contrast');
+    setS('#gradeSaturation', '#gradeSaturationVal', 'saturation');
+    setS('#gradeWarmth', '#gradeWarmthVal', 'warmth');
+    setS('#gradeVignette', '#gradeVignetteVal', 'vignette');
+    $$('#gradePresets .grade-preset').forEach(function (b) {
+      const on = b.dataset.gradePreset === g.preset;
+      b.classList.toggle('on', on);
+      if (b.setAttribute) b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#gradeScopeSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.gradeScope === (state.gradeScope === 'cut' ? 'cut' : 'all')); });
+    const now = $('#gradeNow'); if (now) now.textContent = gradeStatusText();
+    const idx = gradeCutIndex(); const cut = idx >= 0 ? state.cuts[idx] : null;
+    const hasOv = !!(cut && cut.grade);
+    const cc = $('#gradeCutClearBtn'); if (cc) { cc.disabled = !hasOv; cc.textContent = hasOv ? '컷 #' + (idx + 1) + ' 오버라이드 해제' : '선택 컷 오버라이드 없음'; }
+    const hasCut = gradeCutIndex() >= 0;
+    ['#gradeBrightness', '#gradeContrast', '#gradeSaturation', '#gradeWarmth', '#gradeVignette'].forEach(function (id) { const el = $(id); if (el) el.disabled = (state.gradeScope === 'cut' && !hasCut); });
   }
 
   const canvas = $('#previewCanvas');
@@ -875,22 +1091,26 @@
       drawCutMedia(c, cut, nextLocal);
     }
   }
-  function drawGrade(c) {
-    const vg = c.createRadialGradient(W / 2, H * 0.46, W * 0.34, W / 2, H * 0.5, W * 0.98);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
-    c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  function drawGrade(c, g) {
+    // v0.12.0 — 사용자 비네트(0~100%)는 색보정·비네트 레이어에서만 적용(자막·브랜드·안전 영역 미적용)
+    const vig = g ? clamp(gradeNum(g.vignette, 0), 0, 100) : 0;
+    if (vig > 0) {
+      const vg = c.createRadialGradient(W / 2, H * 0.46, W * 0.34, W / 2, H * 0.5, W * 0.98);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (vig / 100 * 0.8).toFixed(3) + ')');
+      c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    }
     if (state.style === 'daily') {
-      const g = c.createLinearGradient(0, H * 0.5, 0, H);
-      g.addColorStop(0, 'rgba(255,160,90,0)'); g.addColorStop(1, 'rgba(255,140,80,.12)');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const g2 = c.createLinearGradient(0, H * 0.5, 0, H);
+      g2.addColorStop(0, 'rgba(255,160,90,0)'); g2.addColorStop(1, 'rgba(255,140,80,.12)');
+      c.fillStyle = g2; c.fillRect(0, 0, W, H);
     } else if (state.style === 'info') {
-      const g = c.createLinearGradient(0, 0, 0, H * 0.4);
-      g.addColorStop(0, 'rgba(34,211,238,.08)'); g.addColorStop(1, 'rgba(34,211,238,0)');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const g2 = c.createLinearGradient(0, 0, 0, H * 0.4);
+      g2.addColorStop(0, 'rgba(34,211,238,.08)'); g2.addColorStop(1, 'rgba(34,211,238,0)');
+      c.fillStyle = g2; c.fillRect(0, 0, W, H);
     } else {
-      const g = c.createLinearGradient(0, 0, 0, H * 0.35);
-      g.addColorStop(0, 'rgba(124,92,255,.08)'); g.addColorStop(1, 'rgba(124,92,255,0)');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const g2 = c.createLinearGradient(0, 0, 0, H * 0.35);
+      g2.addColorStop(0, 'rgba(124,92,255,.08)'); g2.addColorStop(1, 'rgba(124,92,255,0)');
+      c.fillStyle = g2; c.fillRect(0, 0, W, H);
     }
   }
   function drawBrand(c) {
@@ -1521,6 +1741,14 @@
     const prevDraw = __exportDraw; __exportDraw = !!(opts && opts.export);
     try { renderProjectCore(c, time, opts); } finally { __exportDraw = prevDraw; }
   }
+  // v0.12.0 — 영상·전환 레이어만 따로 그리는 헬퍼(색보정 필터 적용 시 오프스크린 버퍼에 먼저 렌더)
+  function drawMediaLayer(c, cut, prev, tr, local) {
+    if (prev && tr.type !== 'cut' && tr.dur > 0 && local < tr.dur) {
+      drawTransition(c, prev, cut, local / tr.dur, tr);
+    } else {
+      drawCutMedia(c, cut, local);
+    }
+  }
   function renderProjectCore(c, time, opts) {
     opts = opts || {};
     c.save();
@@ -1536,12 +1764,26 @@
     if (local >= cut.duration) local = Math.max(0, cut.duration - 0.001);
     const prev = idx > 0 ? cuts[idx - 1] : null;
     const tr = prev ? resolveTransition(idx) : { type: 'cut', dur: 0 };
-    if (prev && tr.type !== 'cut' && tr.dur > 0 && local < tr.dur) {
-      drawTransition(c, prev, cut, local / tr.dur, tr);
+    // v0.12.0 — 색보정·필터는 영상·사진 레이어에만 적용 → 반드시 자막·브랜드·안전 영역보다 먼저, 별도 레이어로 그린다
+    const grade = effectiveGrade(cut);
+    const fstr = gradeFilterString(grade);
+    if (fstr !== 'none' && ctxFilterSupported(c)) {
+      const gbuf = ensureGradeBuffer();
+      const gctx = gbuf.getContext('2d');
+      gctx.save();
+      try { gctx.filter = 'none'; } catch (e) { }
+      gctx.globalAlpha = 1;
+      gctx.fillStyle = '#05060c'; gctx.fillRect(0, 0, W, H);
+      drawMediaLayer(gctx, cut, prev, tr, local);
+      gctx.restore();
+      c.save();
+      try { c.filter = fstr; } catch (e) { }
+      c.drawImage(gbuf, 0, 0, W, H);
+      c.restore();
     } else {
-      drawCutMedia(c, cut, local);
+      drawMediaLayer(c, cut, prev, tr, local);
     }
-    drawGrade(c);
+    drawGrade(c, grade);
     drawSubtitle(c, cut, local, tr);
     drawBrand(c);
     // v0.8 — 안전 영역 가이드는 미리보기(opts.export 아님)에서만. 내보내기 녹화에는 절대 포함되지 않는다.
@@ -4980,6 +5222,7 @@
     $$('#cutList .cut-card').forEach((c) => c.classList.toggle('sel', +c.dataset.idx === selectedCutIdx));
     updateTlToolbar();
     try { syncCutAudioUI(); } catch (e) { }
+    try { syncGradeUI(); } catch (e) { }
     if (opts.seek) seekTo(cutStart(selectedCutIdx) + 0.001);
     if (opts.scroll) {
       const sc = $('#tlScroll');
@@ -5058,6 +5301,7 @@
     syncMobileTabs();
     applyViewVisibility();
     if (tab === 'audio') { try { syncAudioMixUI(); } catch (e) { } }
+    if (tab === 'cuts') { try { syncGradeUI(); } catch (e) { } }
   }
   function onStudioTabClick(tab) {
     if (studioIsMobile()) {
@@ -6299,13 +6543,14 @@
     const lowBadge = bLow ? '<span class="badge lowq" title="AI 품질 점수 ' + cut.basis.qualityScore + '/5 — 교체·삭제를 권장해요">⚠ 저품질 ' + cut.basis.qualityScore + '/5</span>' : '';
     const beatBadge = (cut.basis && cut.basis.storyBeat) ? '<span class="badge beat" title="스토리라인 단계에 배치된 컷">🗺 스토리 ' + cut.basis.storyBeat + '단계: ' + escHtml(cut.basis.storyBeatName || '') + '</span>' : '';
     const trBadge = transBadgeHTML(i);
+    const gradeBadge = cut.grade ? '<span class="badge grade" title="이 컷만 개별 색보정 적용 중">🎨 ' + escHtml(gradePresetLabel(normalizeGrade(cut.grade))) + '</span>' : '';
     const trDurSel = '<select data-field="transDur" aria-label="전환 길이">' + optionsHtml({ auto: '길이: 기본 (' + (Number(state.transDur) || 0.4) + 's)', '0.25': '길이: 0.25초', '0.4': '길이: 0.4초', '0.6': '길이: 0.6초' }, String(cut.transDur || 'auto')) + '</select>';
     return '' +
       '<div class="cut-head">' +
         '<span class="drag-handle" draggable="true" title="드래그해서 순서 변경" aria-label="순서 변경 핸들">⋮⋮</span>' +
         '<img class="cut-thumb" alt="" src="' + PLACEHOLDER_THUMB + '">' +
         '<div class="cut-title">' +
-          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + ' ' + beatBadge + '</div>' +
+          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + ' ' + beatBadge + ' ' + gradeBadge + '</div>' +
           '<div class="cut-name">' + escHtml(media ? media.name : '삭제된 소스') + '</div>' +
           '<div class="cut-tr-row">' + trBadge + '</div>' +
         '</div>' +
@@ -6610,7 +6855,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.11.0-audio-mix';
+  const APP_VERSION = '0.12.0-color-filter';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6660,6 +6905,7 @@
       voiceURI: state.voiceURI || '', ttsRate: state.ttsRate, ttsPitch: state.ttsPitch, ttsOn: !!state.ttsOn,
       mood: state.mood, bgmVol: state.bgmVol,
       duckOn: state.duckOn !== false, duckStrength: duckStrengthId(state.duckStrength),
+      grade: cloneJSON(state.grade || defaultGrade()) || defaultGrade(), gradeScope: state.gradeScope === 'cut' ? 'cut' : 'all',
       editMode: state.editMode, transition: state.transition, transDur: state.transDur,
       storyBeats: cloneJSON(state.storyBeats || []), storyTpl: state.storyTpl || '',
       cuts: cloneJSON(state.cuts || []) || [],
@@ -6689,13 +6935,16 @@
     // v0.11.0 — 구버전 스냅샷·드래프트에는 없는 필드 → 기본값(더킹 켜짐 · 중) 폴백
     state.duckOn = core.duckOn !== false;
     state.duckStrength = duckStrengthId(core.duckStrength);
+    // v0.12.0 — 색보정 전역값 + 컷별 오버라이드(구버전 스냅샷은 기본값·오버라이드 없음으로 폴백)
+    state.grade = normalizeGrade(core.grade);
+    state.gradeScope = core.gradeScope === 'cut' ? 'cut' : 'all';
     if (EDIT_MODES[core.editMode]) state.editMode = core.editMode;
     if (TRANS_TYPES.indexOf(core.transition) >= 0) state.transition = core.transition;
     if (Number(core.transDur) > 0) state.transDur = clamp(Number(core.transDur), 0.15, 0.9);
     state.storyBeats = cloneJSON(core.storyBeats || []) || [];
     state.storyTpl = core.storyTpl || '';
     state.cuts = cloneJSON(core.cuts || []) || [];
-    state.cuts.forEach((c) => { try { normalizeCutAudio(c); } catch (e) { } });
+    state.cuts.forEach((c) => { try { normalizeCutAudio(c); normalizeCutGrade(c); } catch (e) { } });
     state.storyboard = cloneJSON(core.storyboard || null);
     const ui = core.ui || {};
     const sIn = $('#scriptInput'); if (sIn) sIn.value = ui.script || '';
@@ -6711,7 +6960,7 @@
   function refreshUIAfterRestore() {
     const pn = $('#projectName'); if (pn) pn.value = state.projectName || '';
     try { resetAutoScriptState(); } catch (e) { }
-    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones();
+    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI();
     renderEditModes(); renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     renderMediaList(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderCuts(); updateTimeline(); render(); updateTransport();
@@ -6829,7 +7078,11 @@
     // v0.11.0 — 오디오 믹싱 설정·컷별 오디오 필드 (구버전 드래프트 호환)
     out.duckOn = raw.duckOn !== false;
     out.duckStrength = duckStrengthId(raw.duckStrength);
+    // v0.12.0 — 색보정 설정·컷별 오버라이드 정규화 (구버전 드래프트 호환)
+    out.grade = normalizeGrade(raw.grade);
+    out.gradeScope = raw.gradeScope === 'cut' ? 'cut' : 'all';
     out.cuts.forEach(function (c) { try { normalizeCutAudio(c); } catch (e) { } });
+    out.cuts.forEach(function (c) { try { normalizeCutGrade(c); } catch (e) { } });
     return out;
   }
   function draftHasWork(rec) {
@@ -7182,6 +7435,7 @@
     state.media = []; state.cuts = []; state.time = 0; state.lastCutKey = null;
     state.storyboard = null; state.viewMode = 'cuts'; state._storySig = null; selectedCutIdx = -1;
     state.storyBeats = []; state.storyTpl = ''; state.projectName = '';
+    state.grade = defaultGrade(); state.gradeScope = 'all';
     CutAudio.reset();
     const sIn = $('#scriptInput'); if (sIn) sIn.value = '';
     const stIn = $('#storyInput'); if (stIn) stIn.value = '';
@@ -7194,6 +7448,7 @@
     resetAutoScriptState();
     const pn = $('#projectName'); if (pn) pn.value = '';
     renderMediaList(); renderSourceCards(); renderStoryboard(); renderStoryBeats(); renderCuts(); updateTimeline(); render(); updateTransport();
+    try { syncGradeUI(); } catch (e) { }
     History.reset();
     Draft.dismissPendingOnEdit();
     Draft.deleteDraft();
@@ -7557,6 +7812,31 @@
       try { Sfx.preview(v); } catch (err) { }
     });
 
+    // v0.12.0 — 색보정 · 필터 프리셋 · 비네트
+    const gPresets = $('#gradePresets');
+    if (gPresets) gPresets.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-grade-preset]') : null; if (!b) return;
+      applyGradePreset(b.dataset.gradePreset);
+    });
+    [['#gradeBrightness', 'brightness', '#gradeBrightnessVal'], ['#gradeContrast', 'contrast', '#gradeContrastVal'], ['#gradeSaturation', 'saturation', '#gradeSaturationVal'], ['#gradeWarmth', 'warmth', '#gradeWarmthVal'], ['#gradeVignette', 'vignette', '#gradeVignetteVal']].forEach((row) => {
+      const el = $(row[0]); if (!el) return;
+      el.addEventListener('input', (e) => {
+        const g = gradeSetValue(row[1], e.target.value); if (!g) return;
+        const out = $(row[2]); if (out) out.textContent = gradeSignedPct(g[row[1]]);
+        syncGradeUI(); render();
+        History.push('색보정 ' + ({ brightness: '밝기', contrast: '대비', saturation: '채도', warmth: '색온도', vignette: '비네트' })[row[1]] + ' 조정', { coalesce: 'grade-' + row[1] + ':' + (activeGradeTarget() ? activeGradeTarget().id : 'all'), window: 1200 });
+      });
+    });
+    const gScopeSeg = $('#gradeScopeSeg');
+    if (gScopeSeg) gScopeSeg.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('[data-grade-scope]') : null; if (!b) return;
+      setGradeScope(b.dataset.gradeScope);
+    });
+    const gResetBtn = $('#gradeResetBtn');
+    if (gResetBtn) gResetBtn.addEventListener('click', () => resetGrade());
+    const gCutClear = $('#gradeCutClearBtn');
+    if (gCutClear) gCutClear.addEventListener('click', () => clearCutGrade());
+
     // v0.6 natural transitions
     const tSel = $('#transPreset');
     if (tSel) tSel.addEventListener('change', () => setTransPreset(tSel.value));
@@ -7663,7 +7943,7 @@
     try { const tp = lsGet(TRANS_LS); if (TRANS_TYPES.indexOf(tp) >= 0) state.transition = tp; } catch (e) { }
     try { const td = parseFloat(lsGet(TRANS_DUR_LS)); if (td > 0) state.transDur = clamp(td, 0.15, 0.9); } catch (e) { }
     state.viewMode = 'cuts';
-    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); initVisionUI();
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI(); initVisionUI();
     renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     render(); refreshVoices(); bindEvents();
@@ -7708,7 +7988,12 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.11.0-audio-mix',
+    version: '0.12.0-color-filter',
+    // v0.12.0 — 색보정 · 필터 프리셋 · 비네트 (테스트·QA용 노출)
+    GRADE_PRESETS, GRADE_PRESET_IDS, GRADE_RANGE, GRADE_KEYS, GRADE_SCOPES,
+    defaultGrade, normalizeGrade, gradeMatchesPreset, gradeIsFlat, gradePresetLabel, gradeFilterString,
+    normalizeCutGrade, effectiveGrade, gradeCutIndex, activeGradeTarget, gradeTargetValues,
+    ctxFilterSupported, gradeSetValue, applyGradePreset, resetGrade, clearCutGrade, setGradeScope, gradeSignedPct, gradeStatusText, syncGradeUI,
     // v0.11.0 — 오디오 믹싱 (오토 더킹 · 컷별 볼륨/페이드 · SFX 팩)
     Bgm, Sfx, DUCK_STRENGTHS, DUCK_STRENGTH_IDS, DUCK_ATTACK_SEC, DUCK_RELEASE_SEC, CUT_VOL_MAX, CUT_FADE_CHOICES, SFX_IDS, SFX_LABELS,
     duckGainDb, duckFactor, duckStrengthId, normalizeCutAudio, cutVolValue, cutAudioParams, cutHasOriginalAudio, cutHasSubtitle, cutDuckTrigger, isDuckActiveAt, projectHasAnyAudio,

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261231e">
+<link rel="stylesheet" href="styles.css?v=20270101a">
 </head>
 <body class="cf-studio">
 
@@ -214,6 +214,63 @@
 
       <!-- ========== 탭: 컷 편집 ========== -->
       <section class="tab-panel" data-tab-panel="cuts" hidden>
+        <!-- v0.12.0 색보정 · 필터 프리셋 · 비네트 -->
+        <section class="panel" id="secGrade">
+          <div class="panel-head">
+            <div>
+              <h2>색보정 · 필터 <span id="gradeNow" class="pill-tiny">전체 적용 · 원본</span></h2>
+              <p class="sub">원클릭 필터 프리셋과 세부 슬라이더로 <b>영상·사진 레이어만</b> 보정합니다. 자막·안전 영역은 색보정 영향을 받지 않아요.</p>
+            </div>
+          </div>
+          <div class="grade-presets" id="gradePresets" role="radiogroup" aria-label="색보정 필터 프리셋">
+            <button type="button" class="grade-preset on" data-grade-preset="none" role="radio" aria-checked="true" title="필터 없음 (원본)"><span class="gp-sw"></span><span class="gp-name">원본</span><span class="gp-en">None</span></button>
+            <button type="button" class="grade-preset" data-grade-preset="vivid" role="radio" aria-checked="false" title="밝고 선명하게 — 대비·채도 상승"><span class="gp-sw"></span><span class="gp-name">선명함</span><span class="gp-en">Vivid</span></button>
+            <button type="button" class="grade-preset" data-grade-preset="warm" role="radio" aria-checked="false" title="따뜻한 오렌지 톤"><span class="gp-sw"></span><span class="gp-name">따뜻함</span><span class="gp-en">Warm</span></button>
+            <button type="button" class="grade-preset" data-grade-preset="cool" role="radio" aria-checked="false" title="차분한 블루 톤"><span class="gp-sw"></span><span class="gp-name">차분함</span><span class="gp-en">Cool</span></button>
+            <button type="button" class="grade-preset" data-grade-preset="cinema" role="radio" aria-checked="false" title="영화 같은 대비·어두운 비네트"><span class="gp-sw"></span><span class="gp-name">시네마</span><span class="gp-en">Cinema</span></button>
+            <button type="button" class="grade-preset" data-grade-preset="mono" role="radio" aria-checked="false" title="흑백 (채도 0%)"><span class="gp-sw"></span><span class="gp-name">흑백</span><span class="gp-en">Mono</span></button>
+          </div>
+          <div class="grade-scope-row">
+            <div class="seg grade-scope-seg" id="gradeScopeSeg" role="group" aria-label="색보정 적용 범위">
+              <button type="button" data-grade-scope="all" class="on">전체 적용</button>
+              <button type="button" data-grade-scope="cut">선택 컷만</button>
+            </div>
+            <button type="button" id="gradeCutClearBtn" class="btn ghost sm" disabled>선택 컷 오버라이드 없음</button>
+          </div>
+          <div class="grade-box" id="gradeBox">
+            <div class="grade-slider-grid">
+              <div class="ctrl">
+                <label for="gradeBrightness">밝기 <output id="gradeBrightnessVal">0%</output></label>
+                <input id="gradeBrightness" type="range" min="-50" max="50" step="1" value="0">
+              </div>
+              <div class="ctrl">
+                <label for="gradeContrast">대비 <output id="gradeContrastVal">0%</output></label>
+                <input id="gradeContrast" type="range" min="-50" max="50" step="1" value="0">
+              </div>
+              <div class="ctrl">
+                <label for="gradeSaturation">채도 <output id="gradeSaturationVal">0%</output></label>
+                <input id="gradeSaturation" type="range" min="-100" max="100" step="1" value="0">
+              </div>
+              <div class="ctrl">
+                <label for="gradeWarmth">색온도 <output id="gradeWarmthVal">0%</output></label>
+                <input id="gradeWarmth" type="range" min="-50" max="50" step="1" value="0">
+              </div>
+              <div class="ctrl">
+                <label for="gradeVignette">비네트 <output id="gradeVignetteVal">0%</output></label>
+                <input id="gradeVignette" type="range" min="0" max="100" step="1" value="0">
+              </div>
+            </div>
+            <div class="row gap wrap align-center grade-actions">
+              <button type="button" id="gradeResetBtn" class="btn soft sm">색보정 초기화</button>
+              <span class="micro" id="gradeHint">프리셋을 고른 뒤 슬라이더로 다듬고, <b>선택 컷만</b>으로 바꾸면 그 컷에만 따로 적용돼요. 미리보기 · WebM · MP4 모두 같은 색보정으로 내보내집니다.</span>
+            </div>
+          </div>
+          <details class="more-info">
+            <summary>색보정 동작 방식</summary>
+            <p class="micro">필터는 CSS <b>ctx.filter</b>(밝기·대비·채도·sepia+hue-rotate 색온도)와 비네트 radial gradient를 영상·전환·사진 레이어에만 적용합니다. 자막·브랜드 배지·안전 영역 가이드는 색보정 뒤에 그려져 원래 색 그대로 유지됩니다. 컷 오버라이드가 있는 컷은 전체 색보정보다 그 컷의 값이 우선합니다. <b>ctx.filter</b>를 지원하지 않는 브라우저에서는 필터 없이 비네트만 적용됩니다.</p>
+          </details>
+        </section>
+
         <section class="panel" id="secCuts">
           <div class="panel-head">
             <div>
@@ -726,6 +783,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20261231e"></script>
+<script src="app.js?v=20270101a"></script>
 </body>
 </html>
