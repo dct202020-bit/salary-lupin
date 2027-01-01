@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20261231a">
+<link rel="stylesheet" href="styles.css?v=20270101a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.10 · 보고서·공유 내보내기</span></h1>
-        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 📤 보고서 내보내기(🖨️ PDF/인쇄 · 📝 노션 · 💬 슬랙) · ☁️ 드라이브 자동 저장 · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.11 · 공유 링크·Word 저장</span></h1>
+        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 📤 보고서 내보내기(🖨️ PDF/인쇄 · 📄 Word · 🔗 공유 링크 · 📝 노션 · 💬 슬랙) · ☁️ 드라이브 자동 저장 · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -585,10 +585,46 @@
   </div>
 </div>
 
+<!-- ===== 🔗 읽기 전용 공유 보고서 뷰어 (v0.11 · #share= 해시 기반 · 서버 저장 없음) ===== -->
+<div id="shareViewer" class="share-viewer" hidden>
+  <header class="share-viewer-top">
+    <div class="share-viewer-brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="36" height="36" role="img">
+          <rect width="64" height="64" rx="16" fill="#12172a"/>
+          <circle cx="19" cy="31" r="7" fill="#10a37f"/>
+          <circle cx="32" cy="20" r="7" fill="#7c9cff"/>
+          <circle cx="45" cy="31" r="7" fill="#e08a5b"/>
+          <path d="M21 45h22" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="share-viewer-title">
+        <h1>AI 팀 회의실 <span class="tag">🔗 읽기 전용 공유 보고서</span></h1>
+        <p>서버에 저장되지 않은 링크 하나로 열리는 보고서예요.</p>
+      </div>
+    </div>
+    <div class="share-viewer-actions">
+      <button type="button" class="btn ghost sm" id="btnViewerPrint" title="인쇄 대화상자에서 ‘PDF로 저장’을 고르면 PDF로 받을 수 있어요">🖨️ 인쇄 / PDF</button>
+      <button type="button" class="btn ghost sm" id="btnViewerWord" title="Word 문서(.doc)로 저장">📄 Word 저장</button>
+      <button type="button" class="btn primary sm" id="btnViewerOpenRoom" title="이 브라우저의 내 회의실로 이동 (주소에서 공유 해시 제거)">내 회의실로 열기</button>
+      <button type="button" class="btn ghost sm" id="btnViewerClearHash" title="주소창에서 #share= 해시만 지우고 이 화면은 그대로 유지">해시 제거</button>
+    </div>
+  </header>
+  <div class="share-banner" role="status">🔗 읽기 전용 공유 보고서 · 서버 저장 없음 · 내 회의 기록/API 키와 분리</div>
+  <main class="share-viewer-body">
+    <div id="shareError" class="share-error" hidden>
+      <b>⚠️ 공유 링크를 열 수 없어요</b>
+      <p>링크가 잘렸거나 손상됐어요. 링크를 보낸 사람에게 <b>공유 링크 복사</b>를 다시 눌러 달라고 요청하세요. 새로고침하면 내 회의실로 돌아갈 수 있어요.</p>
+    </div>
+    <div id="shareSheet" class="print-sheet share-sheet" hidden></div>
+    <p class="share-viewer-note">이 링크는 보고서 내용을 주소(#share=)에 압축해 담은 <b>오프라인 문서</b>예요. 서버를 거치지 않지만 <b>링크를 아는 사람은 이 내용을 볼 수 있어요</b> — 개인 메모가 담긴 링크는 공용 채널에 올리지 마세요.</p>
+  </main>
+</div>
+
 <!-- 인쇄 전용 보고서 영역 (화면에서는 숨김 · @media print에서만 표시 · Ctrl+P용) -->
 <div id="printArea" class="print-area" aria-hidden="true"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20261231a"></script>
+<script src="app.js?v=20270101a"></script>
 </body>
 </html>

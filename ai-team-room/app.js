@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.10 · 보고서·공유 내보내기)
+   AI 팀 회의실 — app.js  (v0.11 · 공유 링크·Word 저장)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -372,7 +372,8 @@ function cacheDom() {
    'btnAttach', 'attachInput', 'attachBox', 'attachChips', 'attachMsg', 'attachHint',
    'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply',
    'contextUsage',
-   'printModal', 'printSheet', 'btnPrintGo', 'printArea', 'copyFallbackModal', 'copyFallbackText', 'btnCopyFallbackRetry', 'copyFallbackKind'
+   'printModal', 'printSheet', 'btnPrintGo', 'printArea', 'copyFallbackModal', 'copyFallbackText', 'btnCopyFallbackRetry', 'copyFallbackKind',
+   'shareViewer', 'shareSheet', 'shareError', 'btnViewerPrint', 'btnViewerWord', 'btnViewerOpenRoom', 'btnViewerClearHash'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -3282,11 +3283,20 @@ function extractPipeTable(raw) {
   const pad = r => { const c = r.slice(0, width); while (c.length < width) c.push(''); return c; };
   return { headers: pad(headers), rows: rows.map(pad) };
 }
-/* 표 데이터(원본 텍스트) → HTML 표 (셀 이스케이프 포함) */
+/* 🔢 v0.11 — 숫자·퍼센트·금액 셀 판별 (짧은 순수 수치 값만 강조·우측 정렬) */
+const NUMERIC_UNIT_RE = /(약|이상|이하|미만|초과|내외|정도|매|월|년|주|일|시간|분|초|회|개|명|건|점|위|배|쪽|자|원|만|억|천|달러|불|USD|KRW|pt|px|GB|MB|KB|%)/g;
+function isNumericCell(raw) {
+  const s = String(raw == null ? '' : raw).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 30 || !/\d/.test(s)) return false;
+  const stripped = s.replace(NUMERIC_UNIT_RE, '');
+  return /^[\s\d.,+\-~<>≤≥≈/$₩€¥%()]+$/.test(stripped) && /\d/.test(stripped);
+}
+function tdNumClass(raw) { return isNumericCell(raw) ? ' class="num"' : ''; }
+/* 표 데이터(원본 텍스트) → HTML 표 (셀 이스케이프 포함 · 수치 셀은 .num 강조/우측 정렬) */
 function tableHtmlFromData(td) {
   if (!td || !Array.isArray(td.headers) || !Array.isArray(td.rows) || !td.rows.length) return '';
   const cell = c => inlineMd(escapeHtml(String(c == null ? '' : c)));
-  return `<div class="md-table-wrap"><table class="md-table"><thead><tr>${td.headers.map(h => `<th>${cell(h)}</th>`).join('')}</tr></thead><tbody>${td.rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="md-table-wrap"><table class="md-table"><thead><tr>${td.headers.map(h => `<th>${cell(h)}</th>`).join('')}</tr></thead><tbody>${td.rows.map(r => `<tr>${r.map(c => `<td${tdNumClass(c)}>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function mdToHtml(text) {
   const lines = escapeHtml(text || '').split(/\r?\n/);
@@ -3307,7 +3317,7 @@ function mdToHtml(text) {
       while (j < lines.length && lines[j].trim() && lines[j].includes('|')) { rows.push(splitTableRow(lines[j])); j++; }
       const width = Math.max(headers.length, ...rows.map(r => r.length));
       const padRow = arr => { const c = arr.slice(0, width); while (c.length < width) c.push(''); return c; };
-      html += `<div class="md-table-wrap"><table class="md-table"><thead><tr>${padRow(headers).map(c => `<th>${inlineMd(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${padRow(r).map(c => `<td>${inlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      html += `<div class="md-table-wrap"><table class="md-table"><thead><tr>${padRow(headers).map(c => `<th>${inlineMd(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${padRow(r).map(c => `<td${tdNumClass(c)}>${inlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       i = j - 1;
       continue;
     }
@@ -6159,7 +6169,7 @@ function downloadMarkdown() {
 /* ---------------- 📤 v0.10 — 보고서 공유·내보내기 (PDF/인쇄 · 노션 · 슬랙) ----------------
    절대 원칙: 이 블록의 함수들은 회의 주제·결론·출처·첨부 메타·참조 결정만 다룬다.
    API 키·프록시 URL·OAuth 자격·액세스 토큰은 읽지도 넣지도 않는다. */
-const SHARE_LIMITS = { slackMax: 3500, noteReserve: 170 };
+const SHARE_LIMITS = { slackMax: 3500, noteReserve: 170, shareUrlMax: 16000, shareDeliverableMax: 1500, shareSectionMax: 900, shareRawMax: 5000 };
 
 /* 현재 화면(라이브 회의 또는 보관함에서 연 기록)의 공유용 데이터 스냅샷 */
 function shareDataFromState() {
@@ -6508,7 +6518,7 @@ function buildPrintReportHtml(d) {
   if (d.memRefs.length) {
     P.push(block('pr-memory', '🧠 참조한 이전 결정', '', `<ul class="pr-list">${d.memRefs.map((r, i) => `<li><b>${i + 1}. ${esc(r.title || '(제목 없음)')}</b>${r.createdAt ? ` (${esc(formatDateTime(r.createdAt).slice(0, 10))})` : ''}${r.snippet ? ` — ${esc(String(r.snippet).replace(/\s+/g, ' ').trim())}` : ''}</li>`).join('')}</ul>`));
   }
-  P.push(`<footer class="pr-foot"><span>AI 팀 회의실 · v0.10 보고서 내보내기 · ${esc(d.dateText)}</span><span>API 키·토큰은 포함되지 않음 · 서버 없는 로컬 문서</span></footer>`);
+  P.push(`<footer class="pr-foot"><span>AI 팀 회의실 · v0.11 보고서 내보내기 · ${esc(d.dateText)}</span><span>API 키·토큰은 포함되지 않음 · 서버 없는 로컬 문서</span></footer>`);
   return P.join('\n');
 }
 /* 인쇄 전용 영역 동기화 (Ctrl+P 대비 · 결론이 없으면 비움) */
@@ -6606,6 +6616,8 @@ function handleShareAction(kind) {
   if (kind === 'print') return sharePrintPreview();
   if (kind === 'notion') return shareNotionCopy();
   if (kind === 'slack') return shareSlackCopy();
+  if (kind === 'link') return shareLinkCopy();
+  if (kind === 'word') return shareWordSave();
   return null;
 }
 /* 결론 카드 하단 공유·내보내기 액션 바 */
@@ -6614,9 +6626,11 @@ function shareBarHtml(c) {
   return `<div class="share-bar" role="group" aria-label="보고서 공유·내보내기">
       <span class="share-bar-label">📤 보고서 내보내기</span>
       <button type="button" class="btn ghost sm" data-share="print" id="btnSharePrint" title="A4 세로 보고서 미리보기 → 인쇄 또는 PDF로 저장">🖨️ PDF / 인쇄</button>
+      <button type="button" class="btn ghost sm" data-share="word" id="btnShareWord" title="Word 문서(.doc)로 저장 — 제목·표·체크리스트·출처가 서식 그대로 들어가요">📄 Word 저장</button>
+      <button type="button" class="btn ghost sm" data-share="link" id="btnShareLink" title="읽기 전용 공유 링크 복사 — 서버 저장 없음 · 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요">🔗 공유 링크 복사</button>
       <button type="button" class="btn ghost sm" data-share="notion" id="btnShareNotion" title="Notion에 붙여넣을 마크다운으로 복사 — 제목·체크리스트·표·출처">📝 노션용 복사</button>
       <button type="button" class="btn ghost sm" data-share="slack" id="btnShareSlack" title="Slack 메시지(mrkdwn) 형식으로 복사 — 굵게·불릿·인용·링크">💬 슬랙용 복사</button>
-      <span class="share-hint">.md 저장·드라이브 저장은 그대로 · 공유 텍스트에 API 키·토큰은 포함되지 않아요</span>
+      <span class="share-hint">.md 저장·드라이브 저장은 그대로 · 공유 텍스트에 API 키·토큰은 포함되지 않아요 · 공유 링크는 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요</span>
     </div>`;
 }
 function resetConversation() {
@@ -6631,6 +6645,361 @@ function resetConversation() {
   renderConclusion();
   updateRunButtons();
   toast('대화 기록을 초기화했어요 🗑');
+}
+
+/* ---------------- 🔗📄 v0.11 — 읽기 전용 공유 링크 · Word(.doc) 저장 ----------------
+   절대 원칙: 공유 페이로드는 주제·결론·출처·첨부 메타·참조 결정·맥락만 화이트리스트로 담는다.
+   API 키·프록시 URL·OAuth 자격·액세스 토큰·드라이브 설정은 읽지도 넣지도 않는다.
+   읽기 전용 뷰어 모드는 저장소를 읽거나 쓰지 않고, OAuth·드라이브 코드를 전혀 호출하지 않는다. */
+const B64U_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function utf8ToBytes(str) {
+  const s = String(str == null ? '' : str); const out = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+      const c2 = s.charCodeAt(i + 1);
+      if (c2 >= 0xDC00 && c2 <= 0xDFFF) { c = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00); i++; }
+    }
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return out;
+}
+function utf8FromBytes(bytes) {
+  const b = Array.isArray(bytes) ? bytes : Array.from(bytes || []);
+  let i = 0, out = '';
+  while (i < b.length) {
+    const x = b[i++];
+    if (x < 0x80) out += String.fromCharCode(x);
+    else if (x >= 0xC0 && x < 0xE0) { const y = b[i++] || 0; out += String.fromCharCode(((x & 31) << 6) | (y & 63)); }
+    else if (x >= 0xE0 && x < 0xF0) { const y = b[i++] || 0, z = b[i++] || 0; out += String.fromCharCode(((x & 15) << 12) | ((y & 63) << 6) | (z & 63)); }
+    else if (x >= 0xF0) { const y = b[i++] || 0, z = b[i++] || 0, w = b[i++] || 0; let cp = ((x & 7) << 18) | ((y & 63) << 12) | ((z & 63) << 6) | (w & 63); cp -= 0x10000; if (cp >= 0 && cp <= 0xFFFFF) out += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 1023)); else out += '\ufffd'; }
+    else out += '\ufffd';
+  }
+  return out;
+}
+function bytesToB64Url(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i] & 255, b1 = i + 1 < bytes.length ? (bytes[i + 1] & 255) : 0, b2 = i + 2 < bytes.length ? (bytes[i + 2] & 255) : 0;
+    const n = (b0 << 16) | (b1 << 8) | b2;
+    out += B64U_ALPHABET[(n >> 18) & 63] + B64U_ALPHABET[(n >> 12) & 63];
+    if (i + 1 < bytes.length) out += B64U_ALPHABET[(n >> 6) & 63];
+    if (i + 2 < bytes.length) out += B64U_ALPHABET[n & 63];
+  }
+  return out;
+}
+function b64UrlToBytes(str) {
+  const s = String(str || '').replace(/=+$/, '');
+  const lut = {}; for (let i = 0; i < 64; i++) lut[B64U_ALPHABET[i]] = i;
+  const out = [];
+  if (s.length % 4 === 1) throw new Error('bad base64 length');
+  for (let i = 0; i < s.length; i += 4) {
+    const c0 = lut[s[i]], c1 = lut[s[i + 1]];
+    if (c0 === undefined || c1 === undefined) throw new Error('bad base64 char');
+    const c2 = s[i + 2] !== undefined ? lut[s[i + 2]] : undefined;
+    const c3 = s[i + 3] !== undefined ? lut[s[i + 3]] : undefined;
+    if ((s[i + 2] !== undefined && c2 === undefined) || (s[i + 3] !== undefined && c3 === undefined)) throw new Error('bad base64 char');
+    out.push(((c0 << 2) | (c1 >> 4)) & 255);
+    if (c2 !== undefined) { out.push(((c1 << 4) | (c2 >> 2)) & 255); if (c3 !== undefined) out.push(((c2 << 6) | c3) & 255); }
+  }
+  return out;
+}
+/* deflate-raw 압축/해제 지원 여부 (미지원 브라우저는 비압축 base64url 폴백) */
+function deflateRawSupported() {
+  try { return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'; } catch (e) { return false; }
+}
+async function pipeCompressionBytes(bytes, Ctor) {
+  const stream = new Ctor('deflate-raw');
+  const reader = stream.readable.getReader();
+  const writer = stream.writable.getWriter();
+  const readAll = (async () => {
+    const chunks = [];
+    for (;;) { const r = await reader.read(); if (r.done) break; const v = r.value || []; for (let i = 0; i < v.length; i++) chunks.push(v[i] & 255); }
+    return chunks;
+  })();
+  const writeAll = (async () => { await writer.write(new Uint8Array(bytes)); await writer.close(); })();
+  const res = await Promise.all([readAll, writeAll]);
+  return res[0];
+}
+async function encodeShareToken(payload, opts) {
+  const json = JSON.stringify(payload);
+  const bytes = utf8ToBytes(json);
+  if (deflateRawSupported() && !(opts && opts.noCompress)) {
+    try {
+      const z = await pipeCompressionBytes(bytes, CompressionStream);
+      return 'z.' + bytesToB64Url(z);
+    } catch (e) { /* 압축 실패 시 비압축으로 폴백 */ }
+  }
+  return 'u.' + bytesToB64Url(bytes);
+}
+async function decodeShareToken(token) {
+  const t = String(token || '');
+  if (t.startsWith('z.')) {
+    if (!deflateRawSupported()) throw new Error('compression_unsupported');
+    const z = b64UrlToBytes(t.slice(2));
+    const raw = await pipeCompressionBytes(z, DecompressionStream);
+    return JSON.parse(utf8FromBytes(raw));
+  }
+  if (t.startsWith('u.')) {
+    return JSON.parse(utf8FromBytes(b64UrlToBytes(t.slice(2))));
+  }
+  throw new Error('bad_token');
+}
+function shareTrimText(s, max) {
+  const t = String(s == null ? '' : s);
+  if (t.length <= max) return t;
+  return t.slice(0, Math.max(0, max - 2)).replace(/\s+\S*$/, '') + ' …';
+}
+/* 공유 페이로드 — shareDataFromState()가 만든 화이트리스트 데이터에서만 짧은 키로 추출 */
+function sharePayloadFromData(d, opts) {
+  if (!d || !d.conclusion) return null;
+  const c = d.conclusion; const slim = !!(opts && opts.slim);
+  const v2 = isV2Conclusion(c);
+  const p = {
+    sv: 1, t: String(d.topic || '(제목 없음)'), dt: String(d.dateText || ''),
+    md: d.mode || 'relay', mn: d.modeName || '', dm: d.isDemo ? 1 : 0,
+    rb: d.rebutCount || 0, lm: d.lensMix ? 1 : 0,
+    dp: d.depth ? [d.depth.icon || '', d.depth.name || ''] : null,
+    p: (d.participants || []).map(x => [x.name || '', x.role || '']),
+    at: (d.attachments || []).map(a => [a.name || '첨부', a.kind || 'doc', a.chars || 0, a.fullChars || 0, a.pages || 0, a.truncated ? 1 : 0, a.scanned ? 1 : 0, a.width || 0, a.height || 0, a.size || 0]),
+    rf: (d.memRefs || []).map(r => [r.title || '(제목 없음)', r.createdAt || '', slim ? '' : shareTrimText(r.snippet || '', 240)]),
+    sr: (d.sources || []).map(s => [s.title || s.url || '', s.url || '']),
+    cx: {}, c: {},
+  };
+  const ctx = d.context || {};
+  ['goal', 'budget', 'situation', 'refs'].forEach(k => {
+    const v = String(ctx[k] || '').trim();
+    if (v) p.cx[k] = slim ? shareTrimText(v, k === 'refs' ? 400 : 240) : v;
+  });
+  if (v2) {
+    p.c.v = 2;
+    const S = c.sections || {};
+    p.c.sec = {};
+    ['rec', 'table', 'survived', 'unknowns', 'deliverable'].forEach(k => {
+      if (S[k] && String(S[k]).trim()) p.c.sec[k] = shareTrimText(S[k], k === 'deliverable' ? (slim ? SHARE_LIMITS.shareDeliverableMax : 8000) : (slim ? SHARE_LIMITS.shareSectionMax : 6000));
+    });
+  } else {
+    p.c.sm = (Array.isArray(c.summary) ? c.summary : []).slice(0, 30).map(x => shareTrimText(String(x == null ? '' : x), 1000));
+    p.c.is = (Array.isArray(c.issues) ? c.issues : []).slice(0, 30).map(x => shareTrimText(String(x == null ? '' : x), 1000));
+  }
+  if (c.tableData && Array.isArray(c.tableData.headers) && Array.isArray(c.tableData.rows) && c.tableData.rows.length) {
+    const maxRows = slim ? 8 : 30, cellMax = slim ? 50 : 500;
+    p.c.tb = {
+      h: c.tableData.headers.slice(0, 10).map(h => shareTrimText(String(h == null ? '' : h), cellMax)),
+      r: c.tableData.rows.slice(0, maxRows).map(r => (Array.isArray(r) ? r : []).slice(0, 10).map(x => shareTrimText(String(x == null ? '' : x), cellMax))),
+    };
+  }
+  const acList = []; const ck = []; const acSeen = new Set();
+  (Array.isArray(c.actions) ? c.actions : []).forEach((x, i) => {
+    const t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+    if (!t || acSeen.has(t) || acList.length >= 12) return;
+    acSeen.add(t);
+    if (d.checkedActions && typeof d.checkedActions.has === 'function' && d.checkedActions.has(i)) ck.push(acList.length);
+    acList.push(shareTrimText(t, 500));
+  });
+  if (acList.length) p.c.ac = acList;
+  if (ck.length) p.c.ck = ck;
+  if (c.parseOk === false && c.raw) { p.c.ok = 0; p.c.raw = shareTrimText(c.raw, SHARE_LIMITS.shareRawMax); }
+  if (c.modelLabel) p.c.ml = shareTrimText(String(c.modelLabel), 80);
+  return p;
+}
+/* 공유 페이로드 → buildPrintReportHtml이 바로 쓸 수 있는 shareData 형태로 복원 (모든 값은 이스케이프되어 렌더) */
+function shareDataFromPayload(p) {
+  if (!p || typeof p !== 'object' || p.sv !== 1) return null;
+  const cIn = (p.c && typeof p.c === 'object') ? p.c : {};
+  const ctxIn = (p.cx && typeof p.cx === 'object') ? p.cx : {};
+  const context = { goal: String(ctxIn.goal || ''), budget: String(ctxIn.budget || ''), situation: String(ctxIn.situation || ''), refs: String(ctxIn.refs || '') };
+  const sources = sanitizeSources((Array.isArray(p.sr) ? p.sr : []).map(x => Array.isArray(x) ? { title: x[0], url: x[1] } : x));
+  const memRefs = (Array.isArray(p.rf) ? p.rf : []).map(x => Array.isArray(x) ? { id: '', title: x[0] || '(제목 없음)', createdAt: x[1] || '', snippet: x[2] || '' } : x).filter(Boolean);
+  const attachments = (Array.isArray(p.at) ? p.at : []).map(x => Array.isArray(x) ? {
+    name: x[0] || '첨부', kind: x[1] || 'doc', chars: x[2] || 0, fullChars: x[3] || 0, pages: x[4] || 0,
+    truncated: !!x[5], scanned: !!x[6], width: x[7] || 0, height: x[8] || 0, size: x[9] || 0,
+  } : x).filter(Boolean);
+  const participants = (Array.isArray(p.p) ? p.p : []).map(x => Array.isArray(x) ? { name: x[0] || '', role: x[1] || '' } : x).filter(x => x && x.name);
+  const secIn = (cIn.v === 2 && cIn.sec && typeof cIn.sec === 'object') ? cIn.sec : null;
+  const sec = {};
+  if (secIn) ['rec', 'table', 'survived', 'unknowns', 'deliverable'].forEach(k => { if (secIn[k] != null) sec[k] = String(secIn[k]); });
+  const conclusion = {
+    demo: !!p.dm, mode: p.md || 'relay', rebutCount: p.rb || null, lensMix: !!p.lm,
+    sections: secIn ? sec : undefined,
+    tableData: (cIn.tb && Array.isArray(cIn.tb.h) && Array.isArray(cIn.tb.r)) ? { headers: cIn.tb.h.map(x => String(x == null ? '' : x)), rows: cIn.tb.r.map(r => (Array.isArray(r) ? r : []).map(x => String(x == null ? '' : x))) } : null,
+    summary: Array.isArray(cIn.sm) ? cIn.sm.map(x => String(x)) : [],
+    issues: Array.isArray(cIn.is) ? cIn.is.map(x => String(x)) : [],
+    actions: Array.isArray(cIn.ac) ? cIn.ac.map(x => String(x)) : [],
+    sources: sources.slice(),
+    referencedMeetings: memRefs,
+    parseOk: cIn.ok === 0 ? false : true,
+    raw: typeof cIn.raw === 'string' ? cIn.raw : '',
+    modelLabel: typeof cIn.ml === 'string' ? cIn.ml : '',
+  };
+  if (secIn) conclusion.v = 2;
+  const depth = Array.isArray(p.dp) ? { icon: String(p.dp[0] || ''), name: String(p.dp[1] || '') } : null;
+  return {
+    topic: String(p.t || '(제목 없음)'), mode: conclusion.mode,
+    modeName: String(p.mn || (MODES[p.md] ? MODES[p.md].name : '토론')),
+    isDemo: !!p.dm, rebutCount: p.rb || null, lensMix: !!p.lm,
+    dateText: String(p.dt || ''), depth, participants, attachments, memRefs, sources, context,
+    conclusion, checkedActions: new Set(Array.isArray(cIn.ck) ? cIn.ck : []), activeRecordId: null,
+  };
+}
+function shareLocation() {
+  try { if (typeof location !== 'undefined' && location) return location; } catch (e) { /* noop */ }
+  try { if (typeof window !== 'undefined' && window && window.location) return window.location; } catch (e) { /* noop */ }
+  return null;
+}
+function shareBaseUrl() {
+  const loc = shareLocation();
+  if (!loc) return '';
+  const origin = loc.origin || ((loc.protocol || '') + '//' + (loc.host || ''));
+  return origin + (loc.pathname || '');
+}
+function buildShareUrl(token) { return shareBaseUrl() + '#share=' + token; }
+function parseShareHash(hash) {
+  const h = String(hash == null ? '' : hash).replace(/^#/, '');
+  if (!h) return null;
+  const m = h.match(/(?:^|&)share=([^&]+)/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+}
+/* 공유 링크 생성 — 16KB 초과 시 장문 섹션을 축약해 재시도, 그래도 길면 실패 안내 */
+async function buildShareLinkForData(d) {
+  if (!d || !d.conclusion) return null;
+  const tokFull = await encodeShareToken(sharePayloadFromData(d));
+  const urlFull = buildShareUrl(tokFull);
+  if (urlFull.length <= SHARE_LIMITS.shareUrlMax) return { url: urlFull, token: tokFull, compressed: tokFull.startsWith('z.'), truncated: false, length: urlFull.length };
+  const tokSlim = await encodeShareToken(sharePayloadFromData(d, { slim: true }));
+  const urlSlim = buildShareUrl(tokSlim);
+  if (urlSlim.length <= SHARE_LIMITS.shareUrlMax) return { url: urlSlim, token: tokSlim, compressed: tokSlim.startsWith('z.'), truncated: true, length: urlSlim.length };
+  return { error: 'too_long', length: urlSlim.length, limit: SHARE_LIMITS.shareUrlMax };
+}
+async function shareLinkCopy() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 공유 링크를 만들 수 있어요.'); return null; }
+  let res = null;
+  try { res = await buildShareLinkForData(d); } catch (e) { res = null; }
+  if (!res) { toast('공유 링크를 만들지 못했어요 — 잠시 후 다시 시도하거나 PDF/인쇄·Word 저장을 이용해 주세요.', 3600); return null; }
+  if (res.error === 'too_long') {
+    toast(`🔗 공유 링크가 너무 길어져요(약 ${Math.round((res.length || 0) / 1024)}KB > ${Math.round(SHARE_LIMITS.shareUrlMax / 1024)}KB) — 실행 산출물·표를 줄였는데도 길어요. 대신 PDF/인쇄나 Word 저장을 이용해 주세요.`, 4200);
+    return null;
+  }
+  const okMsg = res.truncated
+    ? '🔗 공유 링크를 복사했어요(긴 내용 일부 축약) — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요'
+    : '🔗 읽기 전용 공유 링크를 복사했어요 — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요';
+  await copyShareText(res.url, okMsg, '공유 링크');
+  return res.url;
+}
+/* 📄 Word(.doc) 저장 — A4 보고서 HTML + Word XML 네임스페이스 · 라이브러리 0원 */
+const WORD_DOC_CSS = `@page WordSection1 { size: 21.0cm 29.7cm; margin: 1.5cm 1.3cm 1.6cm 1.3cm; mso-page-orientation: portrait; }
+div.WordSection1 { page: WordSection1; }
+body { font-family: "Malgun Gothic", "맑은 고딕", "Noto Sans KR", Arial, sans-serif; font-size: 10pt; line-height: 1.55; color: #111827; margin: 0; }
+.pr-head { border-bottom: 2pt solid #111827; padding-bottom: 6pt; }
+.pr-brand { font-size: 8.5pt; font-weight: bold; color: #4338ca; letter-spacing: 0.5pt; }
+.pr-title { font-size: 18pt; font-weight: bold; color: #0b1020; margin: 6pt 0 4pt; }
+.pr-meta { font-size: 8.5pt; color: #4b5563; }
+.pr-meta span { margin-right: 10pt; }
+.pr-block { margin-top: 10pt; }
+.pr-block h2 { font-size: 11.5pt; font-weight: bold; color: #111827; border-bottom: 1pt solid #d1d5db; padding-bottom: 2pt; margin: 0 0 4pt; }
+.pr-block h2 small { font-size: 8pt; font-weight: normal; color: #6b7280; }
+.md { font-size: 10pt; }
+.md p { margin: 0 0 4pt; }
+.md .md-h, .md .md-h1, .md .md-h2 { font-weight: bold; margin: 6pt 0 3pt; }
+.md ul, .md ol { margin: 2pt 0 5pt 0; padding-left: 16pt; }
+.md li { margin: 1pt 0; }
+.md code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f3f4f6; }
+.md-table { border-collapse: collapse; width: 100%; font-size: 9pt; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+.md-table th, .md-table td { border: 0.75pt solid #cbd5e1; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+.md-table th { background: #f1f5f9; font-weight: bold; color: #0b1020; }
+.md-table td.num { text-align: right; font-weight: bold; color: #0b1020; }
+.pr-two { display: block; }
+.pr-check, .pr-list { margin: 3pt 0 0 0; padding-left: 16pt; font-size: 9.5pt; }
+.pr-check { list-style: none; padding-left: 2pt; }
+.pr-check .box { font-weight: bold; color: #4338ca; }
+.pr-empty { color: #6b7280; font-size: 9pt; }
+.pr-src-url { color: #6b7280; font-size: 8pt; }
+a { color: #1d4ed8; }
+.pr-foot { margin-top: 12pt; border-top: 0.75pt solid #d1d5db; padding-top: 4pt; font-size: 8pt; color: #6b7280; }`;
+function buildWordDocHtml(d) {
+  if (!d || !d.conclusion) return '';
+  const body = buildPrintReportHtml(d);
+  const title = escapeHtml(String(d.topic || 'AI 팀 회의실 보고서'));
+  return '\ufeff<!DOCTYPE html>\n<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">\n'
+    + '<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8">\n'
+    + `<title>${title}</title>\n`
+    + '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->\n'
+    + `<style>\n${WORD_DOC_CSS}\n</style>\n</head>\n<body>\n<div class="WordSection1">\n${body}\n</div>\n</body>\n</html>`;
+}
+function wordFileNameFor(d) {
+  const raw = String((d && d.topic) || '보고서').replace(/[\\/:*?"<>|#%&{}$!'@+`=,\s]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  const part = (raw || '보고서').slice(0, 40);
+  return `AI-팀-회의실-${part}-${stampForFile()}.doc`;
+}
+function shareWordSave(dataOpt) {
+  const d = dataOpt || shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 Word로 저장할 수 있어요.'); return null; }
+  const html = buildWordDocHtml(d);
+  const name = wordFileNameFor(d);
+  downloadBlob(html, name, 'application/msword;charset=utf-8');
+  toast('📄 Word 문서(.doc)로 저장했어요 — Word에서 열면 보고서 서식 그대로 편집할 수 있어요', 3400);
+  return { html, name };
+}
+/* 🔗 읽기 전용 공유 뷰어 — 저장소에 아무것도 쓰지 않고, OAuth·드라이브 코드를 호출하지 않는다 */
+let shareViewerData = null;
+function shareViewerOpenRoom() {
+  const loc = shareLocation();
+  try {
+    const base = shareBaseUrl();
+    if (loc && typeof loc.replace === 'function' && base) { loc.replace(base); return true; }
+    if (loc) { loc.hash = ''; if (typeof loc.reload === 'function') loc.reload(); return true; }
+  } catch (e) { /* noop */ }
+  return false;
+}
+function shareViewerClearHash() {
+  const base = shareBaseUrl();
+  let done = false;
+  try {
+    if (typeof window !== 'undefined' && window && window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, '', base || '.'); done = true;
+    }
+  } catch (e) { /* noop */ }
+  if (!done) { const loc = shareLocation(); try { if (loc) { loc.hash = ''; done = true; } } catch (e) { /* noop */ } }
+  toast('🧹 주소에서 공유 해시를 지웠어요 — 보고서는 그대로 볼 수 있고, 새로고침하면 닫혀요', 3200);
+  return done;
+}
+async function initShareViewer(token) {
+  const body = document.body;
+  if (body && body.classList) body.classList.add('share-mode');
+  if (el.shareViewer) el.shareViewer.hidden = false;
+  if (el.btnViewerPrint) { try { el.btnViewerPrint.addEventListener('click', () => { try { if (typeof window.print === 'function') window.print(); } catch (e) { /* noop */ } }); } catch (e) { /* noop */ } }
+  if (el.btnViewerWord) { try { el.btnViewerWord.addEventListener('click', () => shareWordSave(shareViewerData)); } catch (e) { /* noop */ } }
+  if (el.btnViewerOpenRoom) { try { el.btnViewerOpenRoom.addEventListener('click', shareViewerOpenRoom); } catch (e) { /* noop */ } }
+  if (el.btnViewerClearHash) { try { el.btnViewerClearHash.addEventListener('click', shareViewerClearHash); } catch (e) { /* noop */ } }
+  let d = null;
+  try {
+    const payload = await decodeShareToken(token);
+    d = shareDataFromPayload(payload);
+  } catch (e) { d = null; }
+  if (!d || !d.conclusion) {
+    shareViewerData = null;
+    if (el.shareError) el.shareError.hidden = false;
+    if (el.shareSheet) el.shareSheet.hidden = true;
+    return false;
+  }
+  shareViewerData = d;
+  const html = buildPrintReportHtml(d);
+  if (el.shareError) el.shareError.hidden = true;
+  if (el.shareSheet) { el.shareSheet.innerHTML = html; el.shareSheet.hidden = false; }
+  if (el.printArea) el.printArea.innerHTML = `<div class="print-sheet">${html}</div>`;
+  if (body && body.classList) body.classList.add('print-ready');
+  try { if (typeof document !== 'undefined') document.title = `🔗 ${d.topic} — AI 팀 회의실 공유 보고서`; } catch (e) { /* noop */ }
+  return true;
+}
+function initShareViewerFromHash(hash) {
+  const tok = parseShareHash(hash);
+  if (!tok) return null;
+  return initShareViewer(tok);
 }
 
 /* ---------------- 모달 ---------------- */
@@ -7442,6 +7811,9 @@ function syncCompressUI() {
 /* ---------------- 초기화 ---------------- */
 function init() {
   cacheDom();
+  // 🔗 v0.11 — #share= 해시가 있으면 읽기 전용 공유 뷰어로 분기 (저장소·API 키·드라이브 미접촉)
+  const shareTok = parseShareHash(shareLocation() ? shareLocation().hash : '');
+  if (shareTok) { initShareViewer(shareTok); return; }
   loadState();
   loadDriveConfig();
   // 주제 초기값 (비어 있으면 기본 예시)
@@ -7482,7 +7854,8 @@ window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList,
   recommendMeetings, activeMemoryRefs, refreshMemoryAuto, renderMemoryUI, memoryBlockFor, memoryBlock, runMemoryRefs, memoryOutcomeOf, memoryRefsForRecord, memoryTokensFor, conclusionMemoryHtml, startNewFromDecision, openMemoryPicker, renderMemoryPickerList, toggleMemoryPick, applyMemoryPick, removeMemoryRef, setMemoryEnabled: (v) => { state.memoryEnabled = !!v; saveState(); refreshMemoryAuto(); syncEstimate(); },
   chunkDocumentText, ragTokenCounts, ragIndexChunks, ragScoreChunks, ragChunkLabel, selectRagChunks, ragQueryText, refreshAttachmentSelection, ragPreviewText, ensureRagChunks, ragClipAtBoundary,
   attachmentDocTokensFor, attachmentImageTokensFor, topicTokensFor, contextWindowFor, contextUsagePercent, contextUsageBand, fmtContextPct, contextUsageSummary, contextUsageHtml, contextUsageNoteHtml, renderContextUsage, CONTEXT_WINDOWS, CONTEXT_WINDOW_DEFAULT,
-  shareDataFromState, shareParticipantsText, attShareMeta, nextActionsFor, mdTableFromData, mdToNotion, buildNotionMarkdown, escSlack, mdInlineToSlack, mdBlockToSlack, buildSlackText, buildPrintReportHtml, syncPrintArea, legacyCopyText, openCopyFallback, retryCopyFallback, copyShareText, shareNotionCopy, shareSlackCopy, sharePrintPreview, printReportNow, handleShareAction, shareBarHtml, SHARE_LIMITS };
+  shareDataFromState, shareParticipantsText, attShareMeta, nextActionsFor, mdTableFromData, mdToNotion, buildNotionMarkdown, escSlack, mdInlineToSlack, mdBlockToSlack, buildSlackText, buildPrintReportHtml, syncPrintArea, legacyCopyText, openCopyFallback, retryCopyFallback, copyShareText, shareNotionCopy, shareSlackCopy, sharePrintPreview, printReportNow, handleShareAction, shareBarHtml, SHARE_LIMITS,
+  isNumericCell, tdNumClass, utf8ToBytes, utf8FromBytes, bytesToB64Url, b64UrlToBytes, deflateRawSupported, encodeShareToken, decodeShareToken, sharePayloadFromData, shareDataFromPayload, shareBaseUrl, buildShareUrl, parseShareHash, buildShareLinkForData, shareLinkCopy, buildWordDocHtml, wordFileNameFor, shareWordSave, initShareViewer, initShareViewerFromHash, shareViewerOpenRoom, shareViewerClearHash, getShareViewerData: () => shareViewerData, WORD_DOC_CSS };
 
 
 
