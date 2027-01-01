@@ -398,19 +398,29 @@
     const rg = GRADE_RANGE[key];
     const v = Math.round(clamp(gradeNum(value, 0), rg[0], rg[1]));
     const cut = activeGradeTarget();
-    let g;
+    let g; let cardChange = false;
     if (cut) {
+      const had = !!cut.grade; const p0 = had ? gradePresetLabel(cut.grade) : '';
       g = cut.grade ? normalizeGrade(cut.grade) : normalizeGrade(state.grade);
       g[key] = v;
       cut.grade = normalizeGrade(g);
       g = cut.grade;
+      cardChange = (!had || p0 !== gradePresetLabel(g));
     } else {
       g = normalizeGrade(state.grade);
       g[key] = v;
       state.grade = normalizeGrade(g);
       g = state.grade;
     }
+    if (cardChange) refreshGradeCutCards();
     return g;
+  }
+  function refreshGradeCutCards() {
+    try {
+      renderCuts();
+      const cur = selectedCutIdx;
+      $$('#cutList .cut-card').forEach(function (c) { c.classList.toggle('sel', +c.dataset.idx === cur); });
+    } catch (e) { }
   }
   function applyGradePreset(id, opts) {
     opts = opts || {};
@@ -419,6 +429,7 @@
     const g = normalizeGrade({ brightness: p.brightness, contrast: p.contrast, saturation: p.saturation, warmth: p.warmth, vignette: p.vignette });
     const cut = activeGradeTarget();
     if (cut) cut.grade = g; else state.grade = g;
+    if (cut) refreshGradeCutCards();
     syncGradeUI(); render();
     if (!opts.silent) History.push('색보정 필터 「' + p.label + '」');
     if (!opts.silent) toast('🎨 색보정 「' + p.label + '」 — ' + (cut ? '컷 #' + (gradeCutIndex() + 1) + ' 개별 적용' : '전체 컷 적용'));
@@ -428,7 +439,7 @@
     opts = opts || {};
     state.grade = defaultGrade();
     state.cuts.forEach(function (c) { if (c) c.grade = null; });
-    syncGradeUI(); render();
+    refreshGradeCutCards(); syncGradeUI(); render();
     if (!opts.silent) { History.push('색보정 초기화'); toast('색보정을 초기화했어요 — 전체·컷 오버라이드 모두 원본'); }
     return true;
   }
@@ -436,7 +447,7 @@
     opts = opts || {};
     const i = gradeCutIndex(); const cut = i >= 0 ? state.cuts[i] : null;
     if (!cut || !cut.grade) { if (!opts.silent) toast('선택 컷에 개별 색보정이 없어요'); return false; }
-    cut.grade = null; syncGradeUI(); render();
+    cut.grade = null; refreshGradeCutCards(); syncGradeUI(); render();
     if (!opts.silent) { History.push('컷 색보정 해제'); toast('컷 #' + (i + 1) + ' 개별 색보정을 해제했어요 — 전체 색보정을 따릅니다'); }
     return true;
   }
