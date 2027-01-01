@@ -1172,6 +1172,13 @@
   "subRegion": "common",
   "subRegions": [
    "common"
+  ],
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
   ]
  },
  {
@@ -1633,7 +1640,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-25",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-01-02",
@@ -1787,7 +1801,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-25",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-01-04",
@@ -1888,7 +1909,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-25",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-01-05",
@@ -1953,7 +1981,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-25",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4410300-m1",
@@ -7090,7 +7125,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-30",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412400-m1",
@@ -21650,7 +21692,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m2",
@@ -21715,7 +21764,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m3",
@@ -21780,7 +21836,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m4",
@@ -21845,7 +21908,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m5",
@@ -21910,7 +21980,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m6",
@@ -21975,7 +22052,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m7",
@@ -22040,7 +22124,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m8",
@@ -22105,7 +22196,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m9",
@@ -22170,7 +22268,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m10",
@@ -22235,7 +22340,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m11",
@@ -22300,7 +22412,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m12",
@@ -22365,7 +22484,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m13",
@@ -22430,7 +22556,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m14",
@@ -22495,7 +22628,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m15",
@@ -22560,7 +22700,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m16",
@@ -22625,7 +22772,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m17",
@@ -22690,7 +22844,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m18",
@@ -22755,7 +22916,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m19",
@@ -22820,7 +22988,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m20",
@@ -22885,7 +23060,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m21",
@@ -22950,7 +23132,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m22",
@@ -23015,7 +23204,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m23",
@@ -23080,7 +23276,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m24",
@@ -23145,7 +23348,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m25",
@@ -23210,7 +23420,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m26",
@@ -23275,7 +23492,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m27",
@@ -23340,7 +23564,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m28",
@@ -23405,7 +23636,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m29",
@@ -23470,7 +23708,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m30",
@@ -23535,7 +23780,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m31",
@@ -23600,7 +23852,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m32",
@@ -23665,7 +23924,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m33",
@@ -23730,7 +23996,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m34",
@@ -23795,7 +24068,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m35",
@@ -23860,7 +24140,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m36",
@@ -23925,7 +24212,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m37",
@@ -23990,7 +24284,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m38",
@@ -24055,7 +24356,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m39",
@@ -24120,7 +24428,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m40",
@@ -24185,7 +24500,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m41",
@@ -24250,7 +24572,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m42",
@@ -24315,7 +24644,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m43",
@@ -24380,7 +24716,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m44",
@@ -24445,7 +24788,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m45",
@@ -24510,7 +24860,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m46",
@@ -24575,7 +24932,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m47",
@@ -24640,7 +25004,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m48",
@@ -24705,7 +25076,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m49",
@@ -24770,7 +25148,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m50",
@@ -24835,7 +25220,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m51",
@@ -24900,7 +25292,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m52",
@@ -24965,7 +25364,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m53",
@@ -25030,7 +25436,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m54",
@@ -25095,7 +25508,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m55",
@@ -25160,7 +25580,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m56",
@@ -25225,7 +25652,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m57",
@@ -25290,7 +25724,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m58",
@@ -25355,7 +25796,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m59",
@@ -25420,7 +25868,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m60",
@@ -25485,7 +25940,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m61",
@@ -25550,7 +26012,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m62",
@@ -25615,7 +26084,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m63",
@@ -25680,7 +26156,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m64",
@@ -25745,7 +26228,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m65",
@@ -25810,7 +26300,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m66",
@@ -25875,7 +26372,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m67",
@@ -25940,7 +26444,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m68",
@@ -26005,7 +26516,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m69",
@@ -26070,7 +26588,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m70",
@@ -26135,7 +26660,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m71",
@@ -26200,7 +26732,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m72",
@@ -26265,7 +26804,14 @@
   "weight": 3,
   "weightReason": "국가·광역 핵심 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m73",
@@ -26330,7 +26876,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m74",
@@ -26395,7 +26948,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m75",
@@ -26460,7 +27020,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m76",
@@ -26525,7 +27092,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m77",
@@ -26590,7 +27164,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m78",
@@ -26655,7 +27236,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m79",
@@ -26720,7 +27308,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m80",
@@ -26785,7 +27380,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m81",
@@ -26850,7 +27452,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m82",
@@ -26915,7 +27524,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m83",
@@ -26980,7 +27596,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m84",
@@ -27045,7 +27668,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m85",
@@ -27110,7 +27740,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m86",
@@ -27175,7 +27812,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m87",
@@ -27240,7 +27884,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m88",
@@ -27305,7 +27956,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m89",
@@ -27370,7 +28028,14 @@
   "weight": 3,
   "weightReason": "대규모 광역 교통망·철도·국가전략 사업 (제목 키워드 기준 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m90",
@@ -27435,7 +28100,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m91",
@@ -27500,7 +28172,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m92",
@@ -27565,7 +28244,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m93",
@@ -27630,7 +28316,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m94",
@@ -27695,7 +28388,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m95",
@@ -27760,7 +28460,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m96",
@@ -27825,7 +28532,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m97",
@@ -27890,7 +28604,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m98",
@@ -27955,7 +28676,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m99",
@@ -28020,7 +28748,14 @@
   "weight": 1,
   "weightReason": "일반·단기 행정 공약 (제목 키워드 기준 ×1)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-4412900-m100",
@@ -28085,7 +28820,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-29",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "gg-2410501-c1",

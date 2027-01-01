@@ -104,7 +104,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-27",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "cn-01-02",
@@ -555,7 +562,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-26",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "cn-4441700-m2",
@@ -626,7 +640,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-26",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "cn-4441700-m3",
@@ -697,7 +718,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-26",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "cn-4441700-m4",

@@ -413,6 +413,7 @@
   .card-title{font-size:16px;font-weight:700;line-height:1.44;margin:0 0 6px;letter-spacing:-.015em;word-break:keep-all;color:var(--ink)}
   .card-summary{font-size:13px;color:var(--ink-2);line-height:1.68;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;word-break:keep-all}
   .card-meta{display:flex;flex-wrap:wrap;gap:5px 10px;margin-top:12px;font-size:11.5px;color:var(--muted);align-items:center;line-height:1.4}
+  .card-meta .change-chip{font-size:10.5px}
   .method-chip{font-size:11px;font-weight:550;color:var(--ink-2);background:transparent;padding:1px 6px;border-radius:5px;border:1px solid var(--border)}
   .updated{}
   .card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.4}
@@ -556,6 +557,16 @@
   .verdict-label{font-size:12px;font-weight:700;color:var(--st-color);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px}
   .verdict-date{font-weight:500;color:var(--muted)}
   .verdict-box p{font-size:13.5px;line-height:1.68;color:var(--ink);word-break:keep-all}
+  .change-log{border:1px solid var(--border);border-radius:10px;padding:12px 15px;margin:0 0 18px;background:var(--surface)}
+  .change-log-head{font-size:12px;font-weight:700;color:var(--ink-2);letter-spacing:-.01em;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .change-log-head small{font-weight:500;color:var(--muted)}
+  .change-log ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .change-log li{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+  .change-log .cl-date{color:var(--muted);font-variant-numeric:tabular-nums;min-width:74px}
+  .change-log .cl-from{color:var(--muted)}
+  .change-log .cl-arrow{color:var(--border-strong);margin:0 6px}
+  .change-log .cl-to{color:var(--ink);font-weight:650}
+  .change-chip{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(29,78,216,.18);padding:1px 7px;border-radius:999px;line-height:1.5;white-space:nowrap}
   .detail-h{font-size:15px;font-weight:700;margin:22px 0 10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;letter-spacing:-.015em;line-height:1.4}
   .detail-h small{font-size:12px;font-weight:500;color:var(--muted)}
   .quote{margin:0;background:var(--surface-3);border:1px solid var(--border);border-radius:10px;padding:15px 17px;font-size:13.5px;line-height:1.8;color:var(--ink);word-break:keep-all}
@@ -740,7 +751,7 @@
     <div class="intro-main">
       <div class="kicker">지역·단위별 공약 이행 대시보드</div>
       <h1 id="dashTitle">공약 이행 현황 <span class="count-pill" id="dashTotalPill">…</span></h1>
-      <p class="intro-meta"><span id="headerChip">수록 공약 <b id="headerTotal">…</b>건</span> · 기준일 2026-12-31 · 비당파 공익</p>
+      <p class="intro-meta"><span id="headerChip">수록 공약 <b id="headerTotal">…</b>건</span> · 기준일 2027-01-01 · 비당파 공익</p>
       <p class="scope-line"><span class="scope-label">현재 조건</span><span id="scopeText">지역·단위: 전체 · 인물·직책: 전체 · 분야: 전체</span></p>
     </div>
     <div class="intro-actions">
@@ -844,7 +855,7 @@
       </div>
     </div>
     <div class="status-grid" id="statusGrid" role="group" aria-label="상태별 공약 건수 — 카드를 클릭해 해당 상태만 보기"></div>
-    <p class="dash-foot" id="dashFoot">기준일 2026-12-31 · 전국 공식 공개 자료 기반.</p>
+    <p class="dash-foot" id="dashFoot">기준일 2027-01-01 · 전국 공식 공개 자료 기반.</p>
   </section>
 
   <section class="toolbar" aria-label="공약 필터 및 검색">
@@ -1030,7 +1041,7 @@
         <p>오류·누락·새 근거는 [근거 제보]로 접수합니다. 현재 제보는 이 브라우저의 로컬 대기열에만 저장됩니다(현재 <b id="queueCountFoot">0</b>건).</p>
       </div>
     </div>
-    <p class="footer-note">기준일 2026-12-31 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 추적 스크립트 없음 · 웹폰트(Pretendard)만 CDN에서 불러옵니다 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
+    <p class="footer-note">기준일 2027-01-01 · 대통령·경기도·서울시·남양주시·구리시 공식 데이터 · 외부 추적 스크립트 없음 · 웹폰트(Pretendard)만 CDN에서 불러옵니다 · 출처 링크는 공식 페이지로 새 창에서 열립니다.</p>
   </div>
 </footer>
 
@@ -1258,7 +1269,7 @@
 (function(){
   'use strict';
 
-  var TODAY = '2026-12-31';
+  var TODAY = '2027-01-01';
   var STORE_KEY = 'pledge-check-kr:reports:v1';
 
   /* ==================== 판정 기준 (6단계) ==================== */
@@ -2723,7 +2734,7 @@
     var info = todayVoteQuestion(rk);
     var q = info.question;
     var lbl = $('#voteRegionLabel');
-    if(lbl) lbl.textContent = (rk === 'all' ? '전체' : regionLabel(rk)) + ' · 2026-12-31 오늘의 1문';
+    if(lbl) lbl.textContent = (rk === 'all' ? '전체' : regionLabel(rk)) + ' · ' + TODAY + ' 오늘의 1문';
     var v = squareState.votes[q.id];
     var counts = v && Array.isArray(v.counts) && v.counts.length === q.options.length ? v.counts : q.base.slice();
     var my = v && typeof v.my === 'number' ? v.my : -1;
@@ -3633,6 +3644,7 @@
         '<div class="card-meta">' +
           '<span class="method-chip">확인 수단 · ' + esc(p.method) + '</span>' +
           '<span class="updated">최종 업데이트 ' + p.updated + '</span>' +
+          (p.statusHistory && p.statusHistory.length ? '<span class="change-chip" title="' + esc(p.statusHistory.map(function(h){ return h.date + ' ' + (statusOf(h.from) ? statusOf(h.from).label : h.from) + ' → ' + (statusOf(h.to) ? statusOf(h.to).label : h.to); }).join(' / ')) + '">판정 변경 ' + p.statusHistory.length + '회</span>' : '') +
         '</div>' +
         '<div class="card-foot">' +
           '<span>타임라인 ' + (p.timeline.length + reportsFor(p.id).length) + '단계 · 출처 ' + p.sources.length + '건</span>' +
@@ -3801,10 +3813,10 @@
         '<span class="src-type src-report">공약관리카드·평가보고서</span><span>정부 국정과제·남양주시·경기도·구리시 공개 공약 자료</span>' +
         '<span class="src-type src-news">언론보도</span><span>국내 언론 보도 기사</span>' +
       '</div>' +
-      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2026-12-31 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
-      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2026-12-31입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
+      '<p class="crit-foot">현재 화면은 <strong>대통령과 전국 17개 시·도(광역단체장·기초자치단체장·지역구 국회의원) 공식 실데이터</strong>입니다. 전국 16개 시·도지사(민선 9기, 광주·전남 통합특별시 포함)와 226개 기초자치단체장(민선 9기, 세종·제주 행정시 제외), 제22대 지역구 국회의원 254개 선거구 자료를 중앙선거관리위원회 정책·공약마당의 5대 대표공약 PDF와 선거공보에서 수집해 수록했고, 공식 진전 근거가 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 분류했습니다.  서울시장 공약은 민선 8기 「서울특별시장 공약이행현황(2026년 6월 말 기준)」 241건을 수록했고(이행 후 계속추진·완료 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 민선 9기는 「G3 서울플랜」(2026-09-10) 100대 핵심과제와 중앙선거관리위원회 당선인 공약을 수록했습니다. 민선 9기 263개 공약의 실천계획은 2026-11-03 서울시의회 업무보고 기준 수립 중이며 12월 중 공개 예정으로(2027-01-01 확인 시 미공개), 개별 추진실적이 공식 확인되지 않는 항목은 ‘진전 근거 확인 전’으로 표시합니다. 남양주시장(민선 8기) 공약 133건 전수는 남양주시 자체평가·공약관리카드의 공식 판정(이행완료·이행 후 계속추진·정상추진·일부추진)을 6단계 기준에 대응시켰고(이행완료·이행 후 계속추진 → 이행 완료, 정상추진 → 추진 중, 일부추진 → 부분 이행), 구리시장(민선 9기) 공약은 구리시 공약총괄현황의 추진상황(완료·정상추진)을 그대로 반영했습니다. 국회의원 공약은 중앙선거관리위원회 선거공보와 국회 의안정보시스템 처리 현황으로 판정했으며, 대통령 국정과제는 정부 공식 추진상황 보고를, 경기도지사 공약은 경기도 공식 평가 자료를 근거로 했습니다. 공식 기록을 확인하지 못한 항목은 ‘진전 근거 확인 전’으로 표시합니다.</p>' +
+      '<p class="crit-foot">남양주시 공약은 민선 8기 전체 133건을 빠짐없이 수록했고, 기준일은 2027-01-01입니다. 2026-12-23 남양주시는 ‘민선 9기 공약 확정 보고회’에서 시정 비전 ‘시민주권시대 남양주 대전환’ 아래 4대 전략·12대 과제·100대 공약을 확정했고, 세부 실천계획은 2027년 1월 중 시 누리집에 공개할 예정입니다. 남양주시 322건(민선 8기 시장 133·민선 9기 시장 119·국회의원 70)에는 16개 읍·면·동과 시 공통으로 세부 지역(subRegion)을 부여했고, 2026년 남양주시 보도자료·고시공고로 확인된 진전 사항(별내선 연장 예타 대상 선정, GTX-B·9호선, 수석대교, 왕숙 도시첨단산업단지 개발실시계획 승인 등)을 타임라인과 출처에 반영했습니다. 2026-07-01 민선 9기 최현덕 남양주시장이 취임했으며, 기존 민선 8기 공약 133건은 2025년 공약관리카드·자체평가 기준을 유지하고 2026년 공식 기록으로 확인되는 진전만 추가했습니다.</p>' +
       '<p class="crit-foot">서울시는 시장 공약 324건(민선 8기 241·민선 9기 83) 외에 서울 25개 자치구 전체의 구청장 공약(민선 8·9기)과 제22대 총선 지역구 국회의원 공약을 각 자치구 공식 홈페이지 공약이행현황·구청 공식 자료와 중앙선거관리위원회 정책·공약마당(당선인공약)으로 확인해 수록했습니다. 구청 공식 판정이 공개된 공약은 그 판정을 6단계 기준에 대응시켰고, 서울 중구는 2026-12-24 민선 9기 공약실천계획(5대 분야 76개 사업)과 2026년 12월 기준 추진현황(정상추진 72·기타(추진시기 미도래) 4, 94.7%)을 공개해 5대 대표공약을 ‘추진 중’으로 갱신했으며, 관악구는 2026-12-23 실천계획(안)(6대 목표·58개 실천과제)을 공유했습니다(최종 확정 전). 공식 자료에서 진전이 확인되지 않는 공약(민선 9기 당선인 공약, 국회의원 공약 등)은 ‘진전 근거 확인 전’으로 분류했습니다. 비공식 언론 보도는 출처에서 제외했습니다.</p>' +
-      '<p class="crit-foot"><strong>2026-12-31 확인된 공식 변동</strong> — 서울시는 2026-12-31 2027년 신년사에서 ‘투어노믹스’·‘24시간 활력경제’ 본격 추진, ‘청년 AI 성장권’, ‘외로움 없는 서울 시즌 2’(이음라운지 2030년까지 500곳·왁자지껄 도서관), 2년 연속 3만 호 착공·공공주택 1만 8천 호 착공·5만 7천여 가구 주거비 지원 등을 제시해 ‘투어노믹스 서울’·‘야간 문화관광 활성화’를 ‘추진 중’으로 갱신하고 12건의 타임라인·출처를 보강했습니다. 12-31 ‘주택공급 20년 백서’(정비구역 389곳 해제로 43만 호 공급 기회 상실 분석), ‘외국인 카드 소비 11조 원 돌파’(1~11월 48.2%↑·골목상권 77.4%↑), 12-30 ‘하계5단지 서울형 고품질 임대주택 1호 착공’(640→1,336세대)을 반영했습니다. 경기도는 12-30 제5차 국가철도망 구축계획 확정·고시(경기도 제안 40개 중 29개 반영·GTX-D·E·F·경기남부광역철도 포함), 2027년 경기도지사 신년사(광교 지분적립형 분양주택 전국 최초 공급·청약 2만여 건), ‘2027년 더 좋아지는 경기도’(무상보육 3~5세·공공산후조리원 운영 지원 등)를 반영했고, 용인시는 12-31 민선 9기 공약사업 206건 실천계획을 확정·공개했습니다(5대 시정목표·총사업비 8조 2,982억 원, 개별 이행 판정은 공개 전). 남양주시·구리시는 12-30 국토교통부 제5차 국가철도망 확정 고시로 6호선 신내~구리~다산~와부 연장(16.3㎞·2조 5,942억 원)과 GTX-E(인천공항T2~덕소, 72.6㎞·6조 646억 원)가 신규 사업으로 반영돼 남양주시장 ‘쾌속 교통망 확충’을 ‘추진 중’으로 갱신하고 구리시장 ‘지하철 6호선 구리 연장’·국회의원(남양주병) ‘6호선 남양주 연장’을 갱신했습니다. 강원특별자치도는 12-29 ‘2026년 강원도정 주요성과’(청정에너지 고속도로 타당성 조사 예산 4.7억 원 반영, 대규모 관광단지 투자 유치 1조 3,149억 원)로 ‘청정에너지 고속도로 추진’·‘세계적 복합 관광단지 조성’을 ‘추진 중’으로 갱신했습니다(도청 홈페이지 접속 불가로 도 발표 인용 언론 보도로 확인, 공약 실천계획 공개 여부 미확인). 전남광주 남구는 12-31 확인 시 민선 9기 공약실천계획(5대 비전·13개 전략·60개 공약사업)과 이행현황(정상추진 60건·100%, 2026-12-31 기준)을 공개해 5대 핵심공약 5건을 ‘추진 중’으로 신규 수록했습니다. 국회는 12-31까지 일몰법 5건(지방세기본법·지방세법·지자체 기금관리기본법·세종시특별법·지방교육재정교부금법)에 대한 필리버스터가 이어져 연내 처리가 무산될 전망이어서 기존 수록 국회의원 공약 변동은 확인되지 않았습니다.</p>' +
+      '<p class="crit-foot"><strong>2027-01-01 확인된 공식 변동</strong> — 국무총리 2027년 신년사(1-1)와 재정경제부 「2027년부터 이렇게 달라집니다」(12-31, 범부처 350건)를 근거로 대통령 국정과제 14건을 갱신하고 8건(포용금융 강화·주거복지·산업안전·일자리정책·청년 지원·AI 기본사회·소상공인·다양한 가족 지원)을 ‘진전 근거 확인 전’에서 ‘추진 중’으로 갱신했습니다. 서울시는 12-31 ‘전월세 안정 4대 대책’(2027년 정비사업 3만 호 착공·이주 시기 조정 67→137곳·이주관리 TF·공공주택 1만 8천 가구·공공임대 4,000호·부담가능 주택 1만 2천 가구·무주택 임차인 8.6만 명 주거비 지원·정부 15개 과제 건의)을 반영해 ‘주택2 주거이동 안전망’을 ‘추진 중’으로 갱신하고 주택 공급 관련 5건을 보강했습니다. 세종시는 12-30 2027년 주요업무계획 브리핑(행정수도특별법 제정 협력·2차 이전기관 정착 지원, 연서면 국가산단 상반기 착공·1,300억 원 벤처펀드, 아이맞이지원금 최대 1,500만 원·아동기본수당 월 20만 원, 2027년 4월 시민청 개설)으로 5대 대표공약 중 4건을 ‘추진 중’으로 갱신했습니다. 충북도는 12-30 제5차 국가철도망 8개 사업 반영·12-29 신년사(2,000억 원 창업펀드, 제2차 공공기관 이전 16개 기관 유치, JTX·CTX 원안 추진)로 3건을 ‘추진 중’으로 갱신하고 청주국제공항 공약을 보강했습니다. 강원도는 12-31 신년사(청년·신혼부부·군인 가족 공공주택 확대, 청정에너지 고속도로·숲경제 벨트)를 반영했습니다(도청 홈페이지 접속 불가로 도 발표 인용 언론 보도 확인). 구리시는 12-30 통합지원협의체에서 의결한 2027년 통합돌봄 지역계획을, 인천시는 12-30 보도자료로 204개 공약 최종 확정을 공식 확인했고, 강남구는 12-31 민선 9기 공약 실천계획서(2027. 1. 1. 기준, 4개년)를 게시했습니다. 국회는 12-31 본회의에서 일몰법 2건(지방세기본법·지방세법)을 추가 통과시켜 5건을 처리하고 임시국무회의에서 의결했으나, 지자체 기금관리기본법·세종시특별법·지방교육재정교부금법 3건은 연내 처리 없이 1월 재입법 예정이어서 기존 수록 국회의원 공약의 직접 변동은 확인되지 않았습니다. 판정이 바뀐 공약에는 이전 상태 → 현재 상태·변경일을 담은 ‘판정 변경 이력’을 데이터와 상세 화면·카드에 표시합니다.</p>' +
       '<p class="crit-foot"><strong>이행률 분모(공식 확인 공약 기준 vs 전체 공약 대비)</strong> — ‘진전 근거 확인 전’은 미이행이 아니라 아직 공식 기록을 확인하지 못한 공약입니다. 따라서 종합·가중·완전·정상 추진 이상 이행률은 모두 <strong>공식 확인 공약(진전 근거 확인 전 제외)</strong>을 분모로 계산하고, <strong>전체 공약 대비</strong> 수치와 <strong>확인율(공식 확인 ÷ 전체)</strong>을 함께 표시합니다. 확인율이 낮은 지역(예: 5대 대표공약 중심 수록 지역)은 공식 확인 건수가 적어 지표가 크게 흔들릴 수 있으므로, 전수·상세 수록 지역(남양주시·구리시·서울시장 등)과의 단순 비교는 지양해야 합니다. 각 화면의 ‘수록 범위’ 배지와 ‘확인율’ 배지가 그 기준을 보여 줍니다.</p>' +
       '<p class="crit-foot"><strong>중요도 가중(핵심 ×3 · 중대형 ×2 · 일반 ×1) — 전 직책 동일 기준</strong> — ‘종합 이행률’은 모든 공약을 1건으로 세는 단순 이행률이고, ‘핵심·규모 가중 이행률’은 공약별 중요도 가중치(핵심: 선관위 5대 대표공약·대통령 국정과제 핵심·대규모 광역 교통망·국가전략 사업=3, 중대형: 시설 건립·예산·법률 등 중대형 사업=2, 일반 공약=1)를 적용해 (이행 완료×1 + 부분 이행×0.5)를 가중 합산한 비율입니다. <strong>선관위 5대 대표공약은 시·도지사·기초단체장을 가리지 않고 모든 직책에서 ×3으로 동일하게 셉니다</strong>(5대 대표공약 5건만 수록된 직책은 전건 ×3이므로 가중 이행률과 종합 이행률이 같습니다). 그 밖의 세부 공약은 공약 제목 키워드 기반 규칙으로 자동 분류하며(핵심 대규모 광역 교통망·국가전략 사업 키워드, 중대형 시설 건립·예산·법률 등 중대형 사업 키워드), 각 공약 상세의 ‘가중 사유’에 근거를 표기합니다. 화면의 ‘핵심 대표공약 ×3건만 보기’ 버튼으로 핵심 공약만 모아 볼 수 있습니다.</p>' +
       '<p class="crit-foot"><strong>공약 성격 구분(신규 · 기존 진행 사업 · 국책·상위기관 연계)</strong> — 각 직책의 임기 시작일보다 이전 연도에 착수·고시·계약되거나 전임기에서 이어지는 것이 타임라인·제목·판정요지에서 확인되는 공약은 ‘기존 진행 사업’으로, GTX·국가철도망·광역교통계획·국토교통부 예타·공공주택지구·군부대 부지 등 국가·광역 상위계획·기관 연계가 확인되는 공약은 ‘국책·상위기관 연계’로 표시합니다. 어느 쪽에도 해당하지 않으면 ‘신규 공약’입니다. ‘신규 공약 단독 이행률’은 기존·연계 공약을 제외한 신규 공약만으로 계산한 종합 이행률이며, 사용자가 ‘이전 추진 근거 제보’로 최초 착수 연도를 등록하면 해당 공약은 이 브라우저에서 기존·계속 사업으로 반영됩니다.</p>';
@@ -3905,6 +3917,17 @@
       '</li>';
     }).join('');
 
+    var hist = (p.statusHistory || []);
+    var histHtml = hist.length ? ('<div class="change-log">' +
+        '<div class="change-log-head"><span>판정 변경 이력</span><small>' + hist.length + '회 · 공식 근거 확인에 따른 상태 변경</small></div>' +
+        '<ol>' + hist.map(function(h){
+          var fromS = statusOf(h.from), toS = statusOf(h.to);
+          return '<li><span class="cl-date">' + esc(h.date) + '</span><span class="cl-flow">' +
+            '<span class="cl-from">' + esc(fromS ? fromS.label : h.from) + '</span>' +
+            '<span class="cl-arrow" aria-hidden="true">→</span>' +
+            '<span class="cl-to">' + esc(toS ? toS.label : h.to) + '</span></span></li>';
+        }).join('') + '</ol></div>') : '';
+
     $('#detailBody').innerHTML =
       '<div class="detail-top">' +
         '<span class="status-badge ' + s.cls + '"><span class="status-dot" aria-hidden="true"></span>' + esc(s.label) + '</span>' +
@@ -3926,6 +3949,7 @@
         '<div class="verdict-label">판정 요지 <span class="verdict-date">기준일 ' + TODAY + '</span></div>' +
         '<p>' + esc(p.reason) + '</p>' +
       '</div>' +
+      histHtml +
       '<h3 class="detail-h">공약 원문 <small>공식 선거공보·공약사업 자료</small></h3>' +
       '<blockquote class="quote">' + esc(p.pledgeText) + '<cite>— ' + esc(p.pledgeCite || (p.actor + ' 선거공보')) + '</cite></blockquote>' +
       '<h3 class="detail-h">진행 타임라인 <small>' + tlItems.length + '단계' + (reps.length ? ' · 사용자 제보 ' + reps.length + '건 반영' : '') + '</small></h3>' +

@@ -9795,7 +9795,14 @@
   "weight": 3,
   "weightReason": "국가·광역 핵심 사업 (제목 키워드 기준 ×3)",
   "originType": "national_linked",
-  "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업"
+  "originNote": "GTX 노선(국가 철도망·민자철도) 연계 사업",
+  "statusHistory": [
+   {
+    "date": "2026-12-31",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "nj9-11",
@@ -10021,7 +10028,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-30",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "nj9-15",
@@ -11420,7 +11434,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-30",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "nj9-41",
@@ -13833,7 +13854,14 @@
   "weight": 2,
   "weightReason": "중대형 사업·제도 (제목 키워드 기준 ×2)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-25",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "nj9-125",

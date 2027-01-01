@@ -74,7 +74,14 @@
   "weight": 3,
   "weightReason": "선관위 5대 대표 공약 (NEC 당선인공약 · 대표 공약 ×3)",
   "originType": "new",
-  "originNote": ""
+  "originNote": "",
+  "statusHistory": [
+   {
+    "date": "2026-12-23",
+    "from": "unverified",
+    "to": "ongoing"
+   }
+  ]
  },
  {
   "id": "bs-01-02",
