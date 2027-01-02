@@ -1,5 +1,5 @@
 /* ============================================================
-   AI 팀 회의실 — app.js  (v0.11 · 공유 링크·Word 저장)
+   AI 팀 회의실 — app.js  (v0.12 · 공유 보안·QR)
    ------------------------------------------------------------
    · 서버 없이 브라우저에서만 동작하는 정적 웹 시안입니다.
    · API 키는 이 브라우저(localStorage)에만 저장되며, 사용자가
@@ -373,7 +373,11 @@ function cacheDom() {
    'memoryBox', 'memoryToggle', 'memoryHint', 'memoryChips', 'btnPickMemory', 'memoryModal', 'memPickSearch', 'memPickList', 'memPickHint', 'btnMemPickApply',
    'contextUsage',
    'printModal', 'printSheet', 'btnPrintGo', 'printArea', 'copyFallbackModal', 'copyFallbackText', 'btnCopyFallbackRetry', 'copyFallbackKind',
-   'shareViewer', 'shareSheet', 'shareError', 'btnViewerPrint', 'btnViewerWord', 'btnViewerOpenRoom', 'btnViewerClearHash'
+   'shareViewer', 'shareSheet', 'shareError', 'shareErrorMsg', 'btnViewerPrint', 'btnViewerWord', 'btnViewerOpenRoom', 'btnViewerClearHash',
+   'shareBanner', 'shareBannerMain', 'shareBannerExp', 'shareBannerLock', 'shareLockScreen', 'shareLockInput', 'btnShareUnlock', 'shareLockError',
+   'shareExpired', 'shareExpiredAt',
+   'shareOptionsModal', 'shareExpChips', 'shareExpHint', 'sharePwdInput', 'btnSharePwdEye', 'btnShareOptCopy', 'btnShareOptQr', 'shareOptMsg',
+   'shareQrBox', 'shareQrCanvas', 'shareQrTitle', 'shareQrInfo', 'shareQrNote', 'btnShareQrSave'
   ].forEach(id => { el[id] = document.getElementById(id); });
 }
 
@@ -6518,7 +6522,7 @@ function buildPrintReportHtml(d) {
   if (d.memRefs.length) {
     P.push(block('pr-memory', '🧠 참조한 이전 결정', '', `<ul class="pr-list">${d.memRefs.map((r, i) => `<li><b>${i + 1}. ${esc(r.title || '(제목 없음)')}</b>${r.createdAt ? ` (${esc(formatDateTime(r.createdAt).slice(0, 10))})` : ''}${r.snippet ? ` — ${esc(String(r.snippet).replace(/\s+/g, ' ').trim())}` : ''}</li>`).join('')}</ul>`));
   }
-  P.push(`<footer class="pr-foot"><span>AI 팀 회의실 · v0.11 보고서 내보내기 · ${esc(d.dateText)}</span><span>API 키·토큰은 포함되지 않음 · 서버 없는 로컬 문서</span></footer>`);
+  P.push(`<footer class="pr-foot"><span>AI 팀 회의실 · v0.12 보고서 내보내기 · ${esc(d.dateText)}</span><span>API 키·토큰은 포함되지 않음 · 서버 없는 로컬 문서</span></footer>`);
   return P.join('\n');
 }
 /* 인쇄 전용 영역 동기화 (Ctrl+P 대비 · 결론이 없으면 비움) */
@@ -6617,6 +6621,7 @@ function handleShareAction(kind) {
   if (kind === 'notion') return shareNotionCopy();
   if (kind === 'slack') return shareSlackCopy();
   if (kind === 'link') return shareLinkCopy();
+  if (kind === 'options') return shareOptionsOpen();
   if (kind === 'word') return shareWordSave();
   return null;
 }
@@ -6628,9 +6633,10 @@ function shareBarHtml(c) {
       <button type="button" class="btn ghost sm" data-share="print" id="btnSharePrint" title="A4 세로 보고서 미리보기 → 인쇄 또는 PDF로 저장">🖨️ PDF / 인쇄</button>
       <button type="button" class="btn ghost sm" data-share="word" id="btnShareWord" title="Word 문서(.doc)로 저장 — 제목·표·체크리스트·출처가 서식 그대로 들어가요">📄 Word 저장</button>
       <button type="button" class="btn ghost sm" data-share="link" id="btnShareLink" title="읽기 전용 공유 링크 복사 — 서버 저장 없음 · 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요">🔗 공유 링크 복사</button>
+      <button type="button" class="btn ghost sm" data-share="options" id="btnShareOptions" title="공유 링크 옵션 — 만료 기간 · 비밀번호 잠금 · 로컬 QR 코드(외부 전송 없음)">⚙️ 공유 옵션·QR</button>
       <button type="button" class="btn ghost sm" data-share="notion" id="btnShareNotion" title="Notion에 붙여넣을 마크다운으로 복사 — 제목·체크리스트·표·출처">📝 노션용 복사</button>
       <button type="button" class="btn ghost sm" data-share="slack" id="btnShareSlack" title="Slack 메시지(mrkdwn) 형식으로 복사 — 굵게·불릿·인용·링크">💬 슬랙용 복사</button>
-      <span class="share-hint">.md 저장·드라이브 저장은 그대로 · 공유 텍스트에 API 키·토큰은 포함되지 않아요 · 공유 링크는 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요</span>
+      <span class="share-hint">.md 저장·드라이브 저장은 그대로 · 공유 텍스트에 API 키·토큰은 포함되지 않아요 · 공유 링크는 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요 · 만료·비밀번호·QR은 ⚙️ 공유 옵션</span>
     </div>`;
 }
 function resetConversation() {
@@ -6864,23 +6870,48 @@ function parseShareHash(hash) {
   if (!m) return null;
   try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
 }
-/* 공유 링크 생성 — 16KB 초과 시 장문 섹션을 축약해 재시도, 그래도 길면 실패 안내 */
-async function buildShareLinkForData(d) {
+/* 공유 링크 생성 — 16KB 초과 시 장문 섹션을 축약해 재시도, 그래도 길면 실패 안내.
+   v0.12: opts.expiresIn(ms)·opts.password·opts.exp·opts.now·opts.forceSlim 지원 (기본값은 v0.11과 동일) */
+async function buildShareLinkForData(d, opts) {
   if (!d || !d.conclusion) return null;
-  const tokFull = await encodeShareToken(sharePayloadFromData(d));
-  const urlFull = buildShareUrl(tokFull);
-  if (urlFull.length <= SHARE_LIMITS.shareUrlMax) return { url: urlFull, token: tokFull, compressed: tokFull.startsWith('z.'), truncated: false, length: urlFull.length };
-  const tokSlim = await encodeShareToken(sharePayloadFromData(d, { slim: true }));
-  const urlSlim = buildShareUrl(tokSlim);
-  if (urlSlim.length <= SHARE_LIMITS.shareUrlMax) return { url: urlSlim, token: tokSlim, compressed: tokSlim.startsWith('z.'), truncated: true, length: urlSlim.length };
+  const o = opts || {};
+  const now = (o.now != null) ? Number(o.now) : Date.now();
+  const expiresIn = Math.max(0, Number(o.expiresIn) || 0);
+  const exp = (o.exp != null) ? Math.max(0, Math.floor(Number(o.exp) || 0)) : (expiresIn > 0 ? now + expiresIn : 0);
+  const password = String(o.password == null ? '' : o.password);
+  const encrypted = password.length > 0;
+  if (encrypted && !shareCryptoSupported()) return { error: 'crypto_unsupported' };
+  const mk = async (slim) => {
+    const payload = sharePayloadForLink(d, { slim, exp: exp || 0 });
+    if (!payload) return null;
+    return encrypted ? await encodeEncryptedShareToken(payload, password, exp || 0) : await encodeShareToken(payload);
+  };
+  const resOf = (tok, truncated) => {
+    const url = buildShareUrl(tok);
+    return { url, token: tok, compressed: tok.startsWith('z.'), encrypted: tok.startsWith('e.'), truncated: !!truncated, length: url.length, exp: exp || 0, expiresAtText: exp ? formatShareExpiry(exp) : '' };
+  };
+  if (o.forceSlim) {
+    const tokS = await mk(true);
+    if (!tokS) return null;
+    const rS = resOf(tokS, true);
+    if (rS.url.length <= SHARE_LIMITS.shareUrlMax) return rS;
+    return { error: 'too_long', length: rS.url.length, limit: SHARE_LIMITS.shareUrlMax };
+  }
+  const tokFull = await mk(false);
+  if (!tokFull) return null;
+  if (buildShareUrl(tokFull).length <= SHARE_LIMITS.shareUrlMax) return resOf(tokFull, false);
+  const tokSlim = await mk(true);
+  const urlSlim = tokSlim ? buildShareUrl(tokSlim) : '';
+  if (tokSlim && urlSlim.length <= SHARE_LIMITS.shareUrlMax) return resOf(tokSlim, true);
   return { error: 'too_long', length: urlSlim.length, limit: SHARE_LIMITS.shareUrlMax };
 }
-async function shareLinkCopy() {
+async function shareLinkCopy(opts) {
   const d = shareDataFromState();
   if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 공유 링크를 만들 수 있어요.'); return null; }
   let res = null;
-  try { res = await buildShareLinkForData(d); } catch (e) { res = null; }
+  try { res = await buildShareLinkForData(d, opts || null); } catch (e) { res = null; }
   if (!res) { toast('공유 링크를 만들지 못했어요 — 잠시 후 다시 시도하거나 PDF/인쇄·Word 저장을 이용해 주세요.', 3600); return null; }
+  if (res.error === 'crypto_unsupported') { toast('🔒 이 브라우저에서는 비밀번호 암호화(WebCrypto)를 쓸 수 없어요 — 비밀번호를 비우고 다시 시도해 주세요.', 3600); return null; }
   if (res.error === 'too_long') {
     toast(`🔗 공유 링크가 너무 길어져요(약 ${Math.round((res.length || 0) / 1024)}KB > ${Math.round(SHARE_LIMITS.shareUrlMax / 1024)}KB) — 실행 산출물·표를 줄였는데도 길어요. 대신 PDF/인쇄나 Word 저장을 이용해 주세요.`, 4200);
     return null;
@@ -6888,7 +6919,8 @@ async function shareLinkCopy() {
   const okMsg = res.truncated
     ? '🔗 공유 링크를 복사했어요(긴 내용 일부 축약) — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요'
     : '🔗 읽기 전용 공유 링크를 복사했어요 — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요';
-  await copyShareText(res.url, okMsg, '공유 링크');
+  const sum = shareLinkOptionSummary(res);
+  await copyShareText(res.url, sum ? okMsg + ' · ' + sum : okMsg, '공유 링크');
   return res.url;
 }
 /* 📄 Word(.doc) 저장 — A4 보고서 HTML + Word XML 네임스페이스 · 라이브러리 0원 */
@@ -6968,33 +7000,674 @@ function shareViewerClearHash() {
   toast('🧹 주소에서 공유 해시를 지웠어요 — 보고서는 그대로 볼 수 있고, 새로고침하면 닫혀요', 3200);
   return done;
 }
-async function initShareViewer(token) {
-  const body = document.body;
-  if (body && body.classList) body.classList.add('share-mode');
-  if (el.shareViewer) el.shareViewer.hidden = false;
+/* ================================================================
+   v0.12 — 🔐 공유 보안·QR — 만료 · 비밀번호 잠금(PBKDF2+AES-GCM) · 로컬 QR
+   ----------------------------------------------------------------
+   절대 원칙: 암호화·QR 생성은 100% 이 브라우저 안에서만 이루어진다.
+   어떤 데이터도 외부 서버(외부 QR API 포함)로 전송하지 않으며(fetch/XHR 0),
+   비밀번호는 링크·저장소 어디에도 저장하지 않는다.
+   ================================================================ */
+const SHARE_EXP_OPTIONS = [
+  { key: '0', label: '만료 없음', ms: 0 },
+  { key: '24h', label: '24시간', ms: 24 * 3600 * 1000 },
+  { key: '7d', label: '7일', ms: 7 * 24 * 3600 * 1000 },
+  { key: '30d', label: '30일', ms: 30 * 24 * 3600 * 1000 },
+];
+const SHARE_CRYPTO = { kdf: 'PBKDF2-SHA256', iter: 100000, saltBytes: 16, ivBytes: 12, keyBits: 256, minPwd: 4, maxPwd: 128, minIter: 10000, maxIter: 1000000 };
+function shareExpMsFor(key) { const o = SHARE_EXP_OPTIONS.filter(x => x.key === String(key))[0]; return o ? o.ms : 0; }
+function shareExpLabelFor(key) { const o = SHARE_EXP_OPTIONS.filter(x => x.key === String(key))[0]; return o ? o.label : '만료 없음'; }
+function formatShareExpiry(ms) {
+  const n = Number(ms);
+  if (!(n > 0)) return '';
+  const d = new Date(n);
+  if (isNaN(d.getTime())) return '';
+  return formatDateTime(d);
+}
+function isShareExpired(exp, now) {
+  const n = Number(exp);
+  if (!(n > 0)) return false;
+  const t = (now != null) ? Number(now) : Date.now();
+  return t >= n;
+}
+function shareLinkOptionSummary(res) {
+  if (!res) return '';
+  const parts = [];
+  if (res.encrypted) parts.push('🔒 비밀번호 잠금');
+  if (res.exp) parts.push('⏰ 만료: ' + (res.expiresAtText || formatShareExpiry(res.exp)));
+  return parts.join(' · ');
+}
+/* 공유 페이로드 + v0.12 exp(만료 ms) 클레임 — 화이트리스트는 sharePayloadFromData 그대로 */
+function sharePayloadForLink(d, opts) {
+  const o = opts || {};
+  const p = sharePayloadFromData(d, { slim: !!o.slim });
+  if (!p) return null;
+  const exp = Math.floor(Number(o.exp) || 0);
+  if (exp > 0) p.exp = exp;
+  return p;
+}
+
+/* 🔒 비밀번호 잠금 — PBKDF2-SHA256(10만 회 · 랜덤 salt 16B) → AES-GCM-256(랜덤 iv 12B)
+   토큰 형식: 'e.' + base64url(JSON { v:1, k:'PBKDF2-SHA256', it, s, iv, z, ct, exp? })
+   exp(만료 ms)는 컨테이너 바깥에도 두어 잠금을 풀기 전에 만료를 판정할 수 있다. */
+function shareCryptoSupported() {
+  try {
+    return typeof crypto !== 'undefined' && !!crypto && !!crypto.subtle &&
+      typeof crypto.subtle.importKey === 'function' && typeof crypto.subtle.deriveKey === 'function' &&
+      typeof crypto.subtle.encrypt === 'function' && typeof crypto.subtle.decrypt === 'function' &&
+      typeof crypto.getRandomValues === 'function';
+  } catch (e) { return false; }
+}
+function shareRandomBytes(n) {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return Array.from(b);
+}
+async function deriveShareKey(password, saltBytes, iterations) {
+  const it = Math.max(SHARE_CRYPTO.minIter, Math.min(SHARE_CRYPTO.maxIter, Math.floor(Number(iterations) || SHARE_CRYPTO.iter)));
+  const baseKey = await crypto.subtle.importKey('raw', new Uint8Array(utf8ToBytes(String(password == null ? '' : password))), { name: 'PBKDF2' }, false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new Uint8Array(saltBytes), iterations: it, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: SHARE_CRYPTO.keyBits }, false, ['encrypt', 'decrypt']);
+}
+async function encodeEncryptedShareToken(payload, password, expMs) {
+  if (!shareCryptoSupported()) throw new Error('crypto_unsupported');
+  let bytes = utf8ToBytes(JSON.stringify(payload));
+  let z = 0;
+  if (deflateRawSupported()) { try { bytes = await pipeCompressionBytes(bytes, CompressionStream); z = 1; } catch (e) { z = 0; } }
+  const salt = shareRandomBytes(SHARE_CRYPTO.saltBytes);
+  const iv = shareRandomBytes(SHARE_CRYPTO.ivBytes);
+  const key = await deriveShareKey(password, salt, SHARE_CRYPTO.iter);
+  const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(iv), tagLength: 128 }, key, new Uint8Array(bytes));
+  const ct = Array.from(new Uint8Array(ctBuf));
+  const c = { v: 1, k: SHARE_CRYPTO.kdf, it: SHARE_CRYPTO.iter, s: bytesToB64Url(salt), iv: bytesToB64Url(iv), z: z, ct: bytesToB64Url(ct) };
+  const exp = Math.floor(Number(expMs) || 0);
+  if (exp > 0) c.exp = exp;
+  return 'e.' + bytesToB64Url(utf8ToBytes(JSON.stringify(c)));
+}
+function parseEncryptedShareContainer(token) {
+  const t = String(token || '');
+  if (!t.startsWith('e.')) throw new Error('bad_token');
+  let c = null;
+  try { c = JSON.parse(utf8FromBytes(b64UrlToBytes(t.slice(2)))); } catch (e) { throw new Error('bad_token'); }
+  if (!c || typeof c !== 'object' || c.v !== 1 || c.k !== SHARE_CRYPTO.kdf) throw new Error('bad_token');
+  const it = Math.floor(Number(c.it) || 0);
+  if (!(it >= SHARE_CRYPTO.minIter && it <= SHARE_CRYPTO.maxIter)) throw new Error('bad_token');
+  if (typeof c.s !== 'string' || typeof c.iv !== 'string' || typeof c.ct !== 'string') throw new Error('bad_token');
+  let s = null, iv = null, ct = null;
+  try { s = b64UrlToBytes(c.s); iv = b64UrlToBytes(c.iv); ct = b64UrlToBytes(c.ct); } catch (e) { throw new Error('bad_token'); }
+  if (s.length !== SHARE_CRYPTO.saltBytes || iv.length !== SHARE_CRYPTO.ivBytes || !ct.length) throw new Error('bad_token');
+  const out = { v: 1, k: c.k, it: it, s: s, iv: iv, z: c.z ? 1 : 0, ct: ct };
+  if (c.exp != null) { const e = Math.floor(Number(c.exp) || 0); if (e > 0) out.exp = e; }
+  return out;
+}
+async function decodeEncryptedShareToken(token, password) {
+  const c = parseEncryptedShareContainer(token);
+  if (!shareCryptoSupported()) throw new Error('crypto_unsupported');
+  const key = await deriveShareKey(password, c.s, c.it);
+  let ptBuf = null;
+  try {
+    ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(c.iv), tagLength: 128 }, key, new Uint8Array(c.ct));
+  } catch (e) { throw new Error('bad_password'); }
+  let raw = Array.from(new Uint8Array(ptBuf));
+  if (c.z) {
+    if (!deflateRawSupported()) throw new Error('compression_unsupported');
+    raw = await pipeCompressionBytes(raw, DecompressionStream);
+  }
+  let payload = null;
+  try { payload = JSON.parse(utf8FromBytes(raw)); } catch (e) { throw new Error('bad_payload'); }
+  return payload;
+}
+
+/* ---------------- 📱 로컬 QR 인코더 (순수 JS · byte 모드 · ECC L · 버전 1~40 · 외부 요청 0) ----------------
+   공유 링크를 외부 QR API로 보내지 않고 브라우저 <canvas>로 직접 그린다.
+   최대 용량: 버전 40 · ECC L · byte 모드 = 2,953바이트. */
+const QR_MAX_BYTES = 2953;
+const QR_ECC_PER_BLOCK_L = [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30];
+const QR_NUM_BLOCKS_L = [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25];
+function qrRawDataModules(ver) {
+  let r = (16 * ver + 128) * ver + 64;
+  if (ver >= 2) {
+    const na = Math.floor(ver / 7) + 2;
+    r -= (25 * na - 10) * na - 55;
+    if (ver >= 7) r -= 36;
+  }
+  return r;
+}
+function qrDataCodewords(ver) { return Math.floor(qrRawDataModules(ver) / 8) - QR_ECC_PER_BLOCK_L[ver - 1] * QR_NUM_BLOCKS_L[ver - 1]; }
+function qrByteCapacity(ver) {
+  const cci = ver <= 9 ? 8 : 16;
+  return Math.floor((qrDataCodewords(ver) * 8 - 4 - cci) / 8);
+}
+function qrAlignPositions(ver) {
+  if (ver === 1) return [];
+  const n = Math.floor(ver / 7) + 2;
+  const step = (ver === 32) ? 26 : Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2;
+  const out = [6];
+  for (let pos = ver * 4 + 17 - 7; out.length < n; pos -= step) out.splice(1, 0, pos);
+  return out;
+}
+function qrGfMul(x, y) {
+  let z = 0;
+  for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; }
+  return z & 255;
+}
+function qrRsDivisor(deg) {
+  const d = [];
+  for (let i = 0; i < deg; i++) d.push(0);
+  d[deg - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < deg; i++) {
+    for (let j = 0; j < deg; j++) { d[j] = qrGfMul(d[j], root); if (j + 1 < deg) d[j] ^= d[j + 1]; }
+    root = qrGfMul(root, 2);
+  }
+  return d;
+}
+function qrRsRemainder(data, div) {
+  const res = [];
+  for (let i = 0; i < div.length; i++) res.push(0);
+  for (let k = 0; k < data.length; k++) {
+    const f = (data[k] ^ res.shift()) & 255;
+    res.push(0);
+    for (let i = 0; i < div.length; i++) res[i] ^= qrGfMul(div[i], f);
+  }
+  return res;
+}
+function qrFormatBitsFor(mask) {
+  const data = (1 << 3) | mask; // ECC L = format bits 01
+  let rem = data;
+  for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+  return ((data << 10) | rem) ^ 0x5412;
+}
+function qrPlaceFormat(rows, size, bits) {
+  const g = i => (bits >>> i) & 1;
+  for (let i = 0; i <= 5; i++) rows[i][8] = g(i);
+  rows[7][8] = g(6); rows[8][8] = g(7); rows[8][7] = g(8);
+  for (let i = 9; i < 15; i++) rows[8][14 - i] = g(i);
+  for (let i = 0; i < 8; i++) rows[8][size - 1 - i] = g(i);
+  for (let i = 8; i < 15; i++) rows[size - 15 + i][8] = g(i);
+  rows[size - 8][8] = 1;
+}
+function qrMaskFn(mask, x, y) {
+  switch (mask) {
+    case 0: return (x + y) % 2 === 0;
+    case 1: return y % 2 === 0;
+    case 2: return x % 3 === 0;
+    case 3: return (x + y) % 3 === 0;
+    case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+    case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+    case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+    default: return (((x + y) % 2) + (x * y) % 3) % 2 === 0;
+  }
+}
+function qrPenalty(rows) {
+  const size = rows.length;
+  let pen = 0;
+  for (let dir = 0; dir < 2; dir++) {
+    for (let i = 0; i < size; i++) {
+      let runColor = -1, runLen = 0;
+      const seq = [];
+      for (let j = 0; j < size; j++) {
+        const v = dir === 0 ? rows[i][j] : rows[j][i];
+        seq.push(v);
+        if (v === runColor) runLen++;
+        else { if (runLen >= 5) pen += 3 + (runLen - 5); runColor = v; runLen = 1; }
+      }
+      if (runLen >= 5) pen += 3 + (runLen - 5);
+      for (let j = 0; j + 11 <= size; j++) {
+        const w = seq.slice(j, j + 11).join('');
+        if (w === '10111010000' || w === '00001011101') pen += 40;
+      }
+    }
+  }
+  let dark = 0;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (rows[y][x]) dark++;
+      if (y + 1 < size && x + 1 < size) {
+        const v = rows[y][x];
+        if (v === rows[y][x + 1] && v === rows[y + 1][x] && v === rows[y + 1][x + 1]) pen += 3;
+      }
+    }
+  }
+  const pct = dark * 100 / (size * size);
+  pen += Math.floor(Math.abs(pct - 50) / 5) * 10;
+  return pen;
+}
+function qrEncodeBytes(bytes) {
+  const n = bytes.length;
+  let ver = 0;
+  for (let v = 1; v <= 40; v++) { if (n <= qrByteCapacity(v)) { ver = v; break; } }
+  if (!ver) return null;
+  const size = ver * 4 + 17;
+  const cci = ver <= 9 ? 8 : 16;
+  const bits = [];
+  const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  pushBits(4, 4);
+  pushBits(n, cci);
+  for (let i = 0; i < n; i++) pushBits(bytes[i] & 255, 8);
+  const dataCw = qrDataCodewords(ver);
+  const cap = dataCw * 8;
+  for (let i = 0; i < 4 && bits.length < cap; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const dw = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let b = 0;
+    for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+    dw.push(b);
+  }
+  let pad = true;
+  while (dw.length < dataCw) { dw.push(pad ? 0xEC : 0x11); pad = !pad; }
+  const blocks = QR_NUM_BLOCKS_L[ver - 1], eccLen = QR_ECC_PER_BLOCK_L[ver - 1];
+  const rawCw = Math.floor(qrRawDataModules(ver) / 8);
+  const numShort = blocks - rawCw % blocks;
+  const shortLen = Math.floor(rawCw / blocks);
+  const div = qrRsDivisor(eccLen);
+  const bl = [];
+  let k = 0;
+  for (let i = 0; i < blocks; i++) {
+    const dl = shortLen - eccLen + (i < numShort ? 0 : 1);
+    const dat = dw.slice(k, k + dl);
+    k += dl;
+    const ecc = qrRsRemainder(dat, div);
+    if (i < numShort) dat.push(0);
+    bl.push(dat.concat(ecc));
+  }
+  const all = [];
+  for (let i = 0; i < bl[0].length; i++) {
+    for (let j = 0; j < blocks; j++) {
+      if (i !== shortLen - eccLen || j >= numShort) all.push(bl[j][i]);
+    }
+  }
+  /* 기능 패턴 + 데이터 배치 */
+  const mod = [], fn = [];
+  for (let y = 0; y < size; y++) { mod.push(new Array(size).fill(0)); fn.push(new Array(size).fill(false)); }
+  const setFn = (x, y, dark) => { if (x < 0 || y < 0 || x >= size || y >= size) return; mod[y][x] = dark ? 1 : 0; fn[y][x] = true; };
+  for (let i = 0; i < size; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy));
+      setFn(cx + dx, cy + dy, d !== 2 && d !== 4);
+    }
+  };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const pos = qrAlignPositions(ver);
+  for (let i = 0; i < pos.length; i++) for (let j = 0; j < pos.length; j++) {
+    if ((i === 0 && j === 0) || (i === 0 && j === pos.length - 1) || (i === pos.length - 1 && j === 0)) continue;
+    const cx = pos[i], cy = pos[j];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setFn(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }
+  {
+    const bitsF = qrFormatBitsFor(0);
+    const g = i => (bitsF >>> i) & 1;
+    for (let i = 0; i <= 5; i++) setFn(8, i, g(i));
+    setFn(8, 7, g(6)); setFn(8, 8, g(7)); setFn(7, 8, g(8));
+    for (let i = 9; i < 15; i++) setFn(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) setFn(size - 1 - i, 8, g(i));
+    for (let i = 8; i < 15; i++) setFn(8, size - 15 + i, g(i));
+    setFn(8, size - 8, true);
+  }
+  if (ver >= 7) {
+    let rem = ver;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+    const vb = (ver << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const bit = (vb >>> i) & 1;
+      const a = size - 11 + (i % 3), b = Math.floor(i / 3);
+      setFn(a, b, bit); setFn(b, a, bit);
+    }
+  }
+  let bi = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) {
+      for (let j = 0; j < 2; j++) {
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? size - 1 - vert : vert;
+        if (!fn[y][x] && bi < all.length * 8) { mod[y][x] = (all[bi >>> 3] >>> (7 - (bi & 7))) & 1; bi++; }
+      }
+    }
+  }
+  /* 8가지 마스크 중 페널티 최소 선택 */
+  let best = null;
+  for (let m = 0; m < 8; m++) {
+    const rows = [];
+    for (let y = 0; y < size; y++) {
+      const r = new Array(size);
+      for (let x = 0; x < size; x++) {
+        let v = mod[y][x];
+        if (!fn[y][x] && qrMaskFn(m, x, y)) v ^= 1;
+        r[x] = v;
+      }
+      rows.push(r);
+    }
+    qrPlaceFormat(rows, size, qrFormatBitsFor(m));
+    const pen = qrPenalty(rows);
+    if (!best || pen < best.pen) best = { mask: m, pen, rows };
+  }
+  return { version: ver, size: size, mask: best.mask, penalty: best.pen, bytes: n, rows: best.rows.map(r => r.join('')) };
+}
+function qrEncodeText(text) {
+  const bytes = utf8ToBytes(String(text == null ? '' : text));
+  if (bytes.length > QR_MAX_BYTES) return null;
+  return qrEncodeBytes(bytes);
+}
+/* QR → <canvas> (흰 배경 + 검은 모듈 · 조용한 영역 4모듈) */
+function drawQrToCanvas(canvas, text, opts) {
+  if (!canvas) return null;
+  const info = qrEncodeText(text);
+  if (!info) return null;
+  const o = opts || {};
+  const margin = (o.margin != null) ? o.margin : 4;
+  const target = (o.target || 360);
+  const scale = Math.max(3, Math.min(12, Math.floor(target / (info.size + margin * 2))));
+  const dim = (info.size + margin * 2) * scale;
+  canvas.width = dim; canvas.height = dim;
+  let ctx = null;
+  try { ctx = (typeof canvas.getContext === 'function') ? canvas.getContext('2d') : null; } catch (e) { ctx = null; }
+  if (!ctx) return Object.assign({ scale: scale, dim: dim, margin: margin, drawn: false }, info);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, dim, dim);
+  ctx.fillStyle = '#0b1020';
+  for (let y = 0; y < info.size; y++) {
+    const row = info.rows[y];
+    for (let x = 0; x < info.size; x++) {
+      if (row.charAt(x) === '1') ctx.fillRect((x + margin) * scale, (y + margin) * scale, scale, scale);
+    }
+  }
+  return Object.assign({ scale: scale, dim: dim, margin: margin, drawn: true }, info);
+}
+function qrPngFileName(d) { return `AI-팀-회의실-공유QR-${stampForFile(d)}.png`; }
+
+/* ---------------- ⚙️ 공유 옵션 모달 (만료 · 비밀번호 · QR) ---------------- */
+const shareOptState = { expKey: '0', qrUrl: null, qrMeta: null };
+function shareOptionsSyncChips() {
+  if (el.shareExpChips && typeof el.shareExpChips.querySelectorAll === 'function') {
+    el.shareExpChips.querySelectorAll('[data-exp]').forEach(b => {
+      const on = b.dataset && b.dataset.exp === shareOptState.expKey;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (b.classList) b.classList.toggle('on', on);
+    });
+  }
+}
+function shareOptionsUpdateHint() {
+  if (!el.shareExpHint) return;
+  const ms = shareExpMsFor(shareOptState.expKey);
+  el.shareExpHint.textContent = ms > 0
+    ? `만료 시각: ${formatDateTime(new Date(Date.now() + ms))} (지금부터 ${shareExpLabelFor(shareOptState.expKey)}) — 그 시각이 지난 링크는 뷰어가 본문을 가리고 ⏰ 만료 안내를 보여 줘요. 서버가 링크를 폐기하는 것은 아니에요.`
+    : '만료 없음 — 만료 기간을 고르면 뷰어가 그 시각이 지난 링크의 본문을 가리고 ⏰ 만료 안내를 보여 줘요.';
+}
+function shareOptionsSetExp(key) {
+  const valid = SHARE_EXP_OPTIONS.some(o => o.key === String(key));
+  shareOptState.expKey = valid ? String(key) : '0';
+  shareOptionsSyncChips();
+  shareOptionsUpdateHint();
+  return shareOptState.expKey;
+}
+function shareOptionsReadUi() {
+  const pwd = el.sharePwdInput ? String(el.sharePwdInput.value || '') : '';
+  return { expiresIn: shareExpMsFor(shareOptState.expKey), password: pwd, expKey: shareOptState.expKey };
+}
+function shareOptionsValidate(opt) {
+  if (opt.password && opt.password.trim().length < SHARE_CRYPTO.minPwd) return '비밀번호는 공백을 뺀 4자 이상으로 정해 주세요.';
+  if (opt.password && opt.password.length > SHARE_CRYPTO.maxPwd) return `비밀번호는 ${SHARE_CRYPTO.maxPwd}자 이하로 정해 주세요.`;
+  return '';
+}
+function shareOptionsSetMsg(text, isErr) {
+  if (!el.shareOptMsg) return;
+  el.shareOptMsg.textContent = text || '';
+  el.shareOptMsg.hidden = !text;
+  el.shareOptMsg.className = 'share-opt-msg' + (isErr ? ' err' : ' ok');
+}
+function shareOptionsResetQr() {
+  shareOptState.qrUrl = null;
+  shareOptState.qrMeta = null;
+  if (el.shareQrBox) el.shareQrBox.hidden = true;
+  if (el.shareQrNote) { el.shareQrNote.hidden = true; el.shareQrNote.textContent = ''; }
+}
+function shareOptionsOpen() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 공유 옵션을 설정할 수 있어요.'); return false; }
+  shareOptState.expKey = '0';
+  if (el.sharePwdInput) { el.sharePwdInput.value = ''; el.sharePwdInput.type = 'password'; }
+  shareOptionsResetQr();
+  shareOptionsSetMsg('', false);
+  shareOptionsSyncChips();
+  shareOptionsUpdateHint();
+  showModal('shareOptionsModal');
+  return true;
+}
+async function shareOptionsCopy() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 공유 링크를 만들 수 있어요.'); return null; }
+  const opt = shareOptionsReadUi();
+  const bad = shareOptionsValidate(opt);
+  if (bad) { shareOptionsSetMsg('⚠️ ' + bad, true); return null; }
+  shareOptionsSetMsg('⏳ 공유 링크를 만드는 중...', false);
+  let res = null;
+  try { res = await buildShareLinkForData(d, opt); } catch (e) { res = null; }
+  if (!res) { shareOptionsSetMsg('⚠️ 공유 링크를 만들지 못했어요 — 잠시 후 다시 시도해 주세요.', true); return null; }
+  if (res.error === 'crypto_unsupported') { shareOptionsSetMsg('⚠️ 이 브라우저에서는 비밀번호 암호화(WebCrypto)를 쓸 수 없어요 — 비밀번호를 비우고 다시 시도해 주세요.', true); return null; }
+  if (res.error === 'too_long') {
+    const msg = `🔗 공유 링크가 너무 길어져요(약 ${Math.round((res.length || 0) / 1024)}KB > ${Math.round(SHARE_LIMITS.shareUrlMax / 1024)}KB) — 대신 PDF/인쇄나 Word 저장을 이용해 주세요.`;
+    shareOptionsSetMsg(msg, true); toast(msg, 4200); return null;
+  }
+  const sum = shareLinkOptionSummary(res);
+  const base = res.truncated
+    ? '🔗 공유 링크를 복사했어요(긴 내용 일부 축약) — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요'
+    : '🔗 읽기 전용 공유 링크를 복사했어요 — 서버를 거치지 않지만 링크를 아는 사람은 이 보고서 내용을 볼 수 있어요';
+  await copyShareText(res.url, sum ? base + ' · ' + sum : base, '공유 링크');
+  shareOptionsSetMsg(`✅ 링크를 복사했어요 (${fmtNum(res.length)}자)${sum ? ' · ' + sum : ''} — 서버를 거치지 않아요.${res.encrypted ? ' 비밀번호는 저장되지 않으니 받는 사람에게 따로 알려 주세요.' : ''}`, false);
+  return res.url;
+}
+async function shareOptionsQr() {
+  const d = shareDataFromState();
+  if (!d) { toast('먼저 회의를 끝내 최종 결론을 만든 뒤 QR 코드를 만들 수 있어요.'); return null; }
+  const opt = shareOptionsReadUi();
+  const bad = shareOptionsValidate(opt);
+  if (bad) { shareOptionsSetMsg('⚠️ ' + bad, true); return null; }
+  shareOptionsSetMsg('⏳ QR 코드를 만드는 중...', false);
+  let res = null;
+  try { res = await buildShareLinkForData(d, opt); } catch (e) { res = null; }
+  if (!res) { shareOptionsSetMsg('⚠️ 공유 링크를 만들지 못했어요 — 잠시 후 다시 시도해 주세요.', true); return null; }
+  if (res.error === 'crypto_unsupported') { shareOptionsSetMsg('⚠️ 이 브라우저에서는 비밀번호 암호화(WebCrypto)를 쓸 수 없어요 — 비밀번호를 비우고 다시 시도해 주세요.', true); return null; }
+  const tooLongMsg = (len, slimLen) => `보고서가 길어 QR 한도 초과 — 링크 복사나 PDF/Word를 이용해 주세요. (QR 최대 ${fmtNum(QR_MAX_BYTES)}바이트 · 현재 링크 ${fmtNum(len)}바이트${slimLen ? ' · 축약해도 ' + fmtNum(slimLen) + '바이트' : ''})`;
+  if (res.error === 'too_long') { shareOptionsSetMsg('⚠️ ' + tooLongMsg(res.length || 0, 0), true); shareOptionsResetQr(); return { error: 'qr_too_long', length: res.length || 0, limit: QR_MAX_BYTES }; }
+  let qrRes = res;
+  let qrSlim = false;
+  let slimLen = 0;
+  if (utf8ToBytes(qrRes.url).length > QR_MAX_BYTES) {
+    let slimRes = null;
+    try { slimRes = await buildShareLinkForData(d, { expiresIn: opt.expiresIn, password: opt.password, forceSlim: true }); } catch (e) { slimRes = null; }
+    if (slimRes && !slimRes.error) slimLen = utf8ToBytes(slimRes.url).length;
+    if (slimRes && !slimRes.error && slimLen <= QR_MAX_BYTES) { qrRes = slimRes; qrSlim = true; }
+    else {
+      const msg = tooLongMsg(utf8ToBytes(res.url).length, slimLen);
+      shareOptionsSetMsg('⚠️ ' + msg, true);
+      shareOptionsResetQr();
+      return { error: 'qr_too_long', length: utf8ToBytes(res.url).length, slimLength: slimLen, limit: QR_MAX_BYTES };
+    }
+  }
+  const info = drawQrToCanvas(el.shareQrCanvas, qrRes.url, {});
+  if (!info) {
+    const msg = tooLongMsg(utf8ToBytes(qrRes.url).length, 0);
+    shareOptionsSetMsg('⚠️ ' + msg, true);
+    shareOptionsResetQr();
+    return { error: 'qr_too_long', length: utf8ToBytes(qrRes.url).length, limit: QR_MAX_BYTES };
+  }
+  shareOptState.qrUrl = qrRes.url;
+  shareOptState.qrMeta = info;
+  const sum = shareLinkOptionSummary(qrRes);
+  if (el.shareQrInfo) el.shareQrInfo.textContent = `버전 ${info.version} · ${info.size}×${info.size} 모듈 · 링크 ${fmtNum(utf8ToBytes(qrRes.url).length)}바이트${sum ? ' · ' + sum : ''}${qrSlim ? ' · QR용 축약 링크' : ''}`;
+  if (el.shareQrTitle) el.shareQrTitle.textContent = qrSlim ? '📱 공유 링크 QR 코드 (QR용 축약)' : '📱 공유 링크 QR 코드';
+  if (el.shareQrNote) {
+    el.shareQrNote.textContent = qrSlim ? 'QR 용량(버전 40 · 2,953B)에 맞춰 긴 내용을 일부 축약한 링크를 담았어요 — 원본 전체 링크는 [🔗 링크 복사]로 보내세요.' : '';
+    el.shareQrNote.hidden = !qrSlim;
+  }
+  if (el.shareQrBox) el.shareQrBox.hidden = false;
+  shareOptionsSetMsg('✅ QR 코드를 브라우저에서 직접 그렸어요 — 외부 QR 서비스로 링크가 전송되지 않아요.', false);
+  return { url: qrRes.url, version: info.version, size: info.size, mask: info.mask, slim: qrSlim, bytes: utf8ToBytes(qrRes.url).length, drawn: !!info.drawn };
+}
+function shareQrPngSave() {
+  const cv = el.shareQrCanvas;
+  if (!cv || !(cv.width > 0) || !shareOptState.qrUrl) { toast('먼저 📱 QR 코드 만들기를 눌러 QR을 생성해 주세요.'); return null; }
+  const name = qrPngFileName();
+  const done = () => { toast(`📱 QR 코드 PNG를 저장했어요 (${name}) — QR을 스캔하면 공유 링크가 열려요`, 3200); return name; };
+  try {
+    if (typeof cv.toBlob === 'function') {
+      cv.toBlob(blob => { if (blob) downloadBlob(blob, name, 'image/png'); }, 'image/png');
+      return done();
+    }
+  } catch (e) { /* 아래 대체 경로 */ }
+  try {
+    if (typeof cv.toDataURL === 'function' && typeof atob === 'function') {
+      const url = cv.toDataURL('image/png');
+      const b64 = url.split(',')[1] || '';
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      downloadBlob(arr, name, 'image/png');
+      return done();
+    }
+  } catch (e) { /* 아래 안내 */ }
+  toast('이 브라우저에서는 QR PNG 저장을 지원하지 않아요 — 화면의 QR을 캡처해 주세요.', 3200);
+  return null;
+}
+
+/* 🔗 읽기 전용 공유 뷰어 (v0.12 — 잠금·만료 상태 추가) — 저장소에 아무것도 쓰지 않고, OAuth·드라이브 코드를 호출하지 않는다 */
+const shareViewerState = { token: null, container: null, bound: false };
+function shareViewerBindOnce() {
+  if (shareViewerState.bound) return;
+  shareViewerState.bound = true;
   if (el.btnViewerPrint) { try { el.btnViewerPrint.addEventListener('click', () => { try { if (typeof window.print === 'function') window.print(); } catch (e) { /* noop */ } }); } catch (e) { /* noop */ } }
   if (el.btnViewerWord) { try { el.btnViewerWord.addEventListener('click', () => shareWordSave(shareViewerData)); } catch (e) { /* noop */ } }
   if (el.btnViewerOpenRoom) { try { el.btnViewerOpenRoom.addEventListener('click', shareViewerOpenRoom); } catch (e) { /* noop */ } }
   if (el.btnViewerClearHash) { try { el.btnViewerClearHash.addEventListener('click', shareViewerClearHash); } catch (e) { /* noop */ } }
-  let d = null;
-  try {
-    const payload = await decodeShareToken(token);
-    d = shareDataFromPayload(payload);
-  } catch (e) { d = null; }
-  if (!d || !d.conclusion) {
-    shareViewerData = null;
-    if (el.shareError) el.shareError.hidden = false;
-    if (el.shareSheet) el.shareSheet.hidden = true;
-    return false;
+  if (el.btnShareUnlock) { try { el.btnShareUnlock.addEventListener('click', () => { shareViewerUnlock(el.shareLockInput ? el.shareLockInput.value : ''); }); } catch (e) { /* noop */ } }
+  if (el.shareLockInput) { try { el.shareLockInput.addEventListener('keydown', e => { if (e && e.key === 'Enter') shareViewerUnlock(el.shareLockInput.value); }); } catch (e) { /* noop */ } }
+}
+function shareViewerSetBanner(exp, locked) {
+  if (el.shareBannerExp) {
+    if (exp && Number(exp) > 0) { el.shareBannerExp.textContent = '⏰ 만료: ' + formatShareExpiry(exp); el.shareBannerExp.hidden = false; }
+    else { el.shareBannerExp.textContent = ''; el.shareBannerExp.hidden = true; }
   }
+  if (el.shareBannerLock) {
+    if (locked) { el.shareBannerLock.textContent = '🔒 비밀번호 잠금'; el.shareBannerLock.hidden = false; }
+    else { el.shareBannerLock.textContent = ''; el.shareBannerLock.hidden = true; }
+  }
+}
+function shareViewerHideAll() {
+  if (el.shareError) el.shareError.hidden = true;
+  if (el.shareSheet) el.shareSheet.hidden = true;
+  if (el.shareLockScreen) el.shareLockScreen.hidden = true;
+  if (el.shareExpired) el.shareExpired.hidden = true;
+  if (el.shareLockError) { el.shareLockError.hidden = true; el.shareLockError.textContent = ''; }
+  if (el.printArea) el.printArea.innerHTML = '';
+  const cl = document.body && document.body.classList;
+  if (cl) cl.remove('print-ready');
+  shareViewerData = null;
+}
+function shareViewerShowError(msg) {
+  shareViewerData = null;
+  if (el.shareSheet) el.shareSheet.hidden = true;
+  if (el.shareLockScreen) el.shareLockScreen.hidden = true;
+  if (el.shareExpired) el.shareExpired.hidden = true;
+  if (el.shareError) {
+    if (el.shareErrorMsg && msg) el.shareErrorMsg.textContent = msg;
+    el.shareError.hidden = false;
+  }
+  shareViewerSetBanner(0, false);
+  return false;
+}
+function shareViewerShowExpired(expMs) {
+  shareViewerData = null;
+  if (el.shareSheet) el.shareSheet.hidden = true;
+  if (el.shareLockScreen) el.shareLockScreen.hidden = true;
+  if (el.shareError) el.shareError.hidden = true;
+  if (el.shareExpiredAt) el.shareExpiredAt.textContent = formatShareExpiry(expMs) || '(알 수 없음)';
+  if (el.shareExpired) el.shareExpired.hidden = false;
+  shareViewerSetBanner(expMs, false);
+  try { if (typeof document !== 'undefined') document.title = '⏰ 만료된 공유 링크 — AI 팀 회의실'; } catch (e) { /* noop */ }
+  return 'expired';
+}
+function shareViewerShowLock(container) {
+  shareViewerData = null;
+  if (el.shareSheet) el.shareSheet.hidden = true;
+  if (el.shareError) el.shareError.hidden = true;
+  if (el.shareExpired) el.shareExpired.hidden = true;
+  if (el.shareLockError) { el.shareLockError.hidden = true; el.shareLockError.textContent = ''; }
+  if (el.shareLockInput) el.shareLockInput.value = '';
+  if (el.shareLockScreen) el.shareLockScreen.hidden = false;
+  shareViewerSetBanner(container && container.exp ? container.exp : 0, true);
+  try { if (typeof document !== 'undefined') document.title = '🔒 비밀번호 잠긴 공유 보고서 — AI 팀 회의실'; } catch (e) { /* noop */ }
+  return 'locked';
+}
+function shareViewerRenderPayload(payload, opts) {
+  const d = shareDataFromPayload(payload);
+  if (!d || !d.conclusion) return false;
   shareViewerData = d;
   const html = buildPrintReportHtml(d);
   if (el.shareError) el.shareError.hidden = true;
+  if (el.shareLockScreen) el.shareLockScreen.hidden = true;
+  if (el.shareLockError) { el.shareLockError.hidden = true; el.shareLockError.textContent = ''; }
+  if (el.shareExpired) el.shareExpired.hidden = true;
   if (el.shareSheet) { el.shareSheet.innerHTML = html; el.shareSheet.hidden = false; }
   if (el.printArea) el.printArea.innerHTML = `<div class="print-sheet">${html}</div>`;
-  if (body && body.classList) body.classList.add('print-ready');
+  const cl = document.body && document.body.classList;
+  if (cl) cl.add('print-ready');
+  const exp = (payload && payload.exp) ? payload.exp : ((opts && opts.exp) ? opts.exp : 0);
+  shareViewerSetBanner(exp, false);
   try { if (typeof document !== 'undefined') document.title = `🔗 ${d.topic} — AI 팀 회의실 공유 보고서`; } catch (e) { /* noop */ }
   return true;
+}
+async function initShareViewer(token) {
+  const body = document.body;
+  if (body && body.classList) body.classList.add('share-mode');
+  if (el.shareViewer) el.shareViewer.hidden = false;
+  shareViewerBindOnce();
+  shareViewerHideAll();
+  shareViewerState.token = String(token || '');
+  shareViewerState.container = null;
+  shareViewerSetBanner(0, false);
+  const t = shareViewerState.token;
+  if (t.startsWith('e.')) {
+    let c = null;
+    try { c = parseEncryptedShareContainer(t); } catch (e) { c = null; }
+    if (!c) return shareViewerShowError('암호화된 공유 링크가 손상됐거나 지원하지 않는 형식이에요. 링크를 보낸 사람에게 새 공유 링크를 요청하세요.');
+    shareViewerState.container = c;
+    if (c.exp && isShareExpired(c.exp)) return shareViewerShowExpired(c.exp);
+    return shareViewerShowLock(c);
+  }
+  let payload = null;
+  try { payload = await decodeShareToken(t); } catch (e) { payload = null; }
+  if (!payload) return shareViewerShowError(null);
+  if (payload.exp && isShareExpired(payload.exp)) return shareViewerShowExpired(payload.exp);
+  const ok = shareViewerRenderPayload(payload);
+  if (!ok) return shareViewerShowError(null);
+  return true;
+}
+async function shareViewerUnlock(password) {
+  const st = shareViewerState;
+  const pw = String(password == null ? '' : password);
+  const fail = (code, msg) => {
+    if (el.shareLockError) { el.shareLockError.textContent = msg; el.shareLockError.hidden = false; }
+    return { ok: false, error: code };
+  };
+  if (!st.token || !st.token.startsWith('e.') || !st.container) return fail('no_lock', '잠금 화면이 열려 있지 않아요.');
+  if (!pw) return fail('empty', '비밀번호를 입력해 주세요.');
+  if (!shareCryptoSupported()) return fail('crypto_unsupported', '이 브라우저에서는 암호화 복호화(WebCrypto)를 쓸 수 없어요 — 최신 Chrome·Edge·Safari에서 열어 주세요.');
+  if (st.container.exp && isShareExpired(st.container.exp)) { shareViewerShowExpired(st.container.exp); return { ok: false, error: 'expired' }; }
+  let payload = null;
+  try { payload = await decodeEncryptedShareToken(st.token, pw); }
+  catch (e) {
+    const code = (e && e.message) || 'bad_password';
+    if (code === 'bad_password') return fail('bad_password', '비밀번호가 맞지 않아요. 링크를 보낸 사람에게 받은 비밀번호를 다시 확인해 주세요.');
+    if (code === 'compression_unsupported') return fail(code, '이 브라우저에서는 압축 해제(DecompressionStream)를 지원하지 않아 이 링크를 열 수 없어요 — 최신 브라우저에서 열어 주세요.');
+    return fail(code, '암호화된 링크를 풀지 못했어요. 링크가 손상됐을 수 있어요 — 링크를 보낸 사람에게 새 링크를 요청하세요.');
+  }
+  if (payload && payload.exp && isShareExpired(payload.exp)) { shareViewerShowExpired(payload.exp); return { ok: false, error: 'expired' }; }
+  const ok = shareViewerRenderPayload(payload, { exp: st.container.exp || 0 });
+  if (!ok) return fail('bad_payload', '복호화는 됐지만 보고서 형식이 올바르지 않아요 — 링크를 보낸 사람에게 새 링크를 요청하세요.');
+  if (el.shareLockInput) el.shareLockInput.value = '';
+  return { ok: true };
 }
 function initShareViewerFromHash(hash) {
   const tok = parseShareHash(hash);
@@ -7004,7 +7677,7 @@ function initShareViewerFromHash(hash) {
 
 /* ---------------- 모달 ---------------- */
 function updateBodyScrollLock() {
-  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden) || (el.memoryModal && !el.memoryModal.hidden) || (el.printModal && !el.printModal.hidden) || (el.copyFallbackModal && !el.copyFallbackModal.hidden);
+  const anyOpen = !el.apiModal.hidden || !el.costModal.hidden || (el.historyBackdrop && !el.historyBackdrop.hidden) || (el.driveModal && !el.driveModal.hidden) || (el.memoryModal && !el.memoryModal.hidden) || (el.printModal && !el.printModal.hidden) || (el.copyFallbackModal && !el.copyFallbackModal.hidden) || (el.shareOptionsModal && !el.shareOptionsModal.hidden);
   document.body.style.overflow = anyOpen ? 'hidden' : '';
 }
 function showModal(id) {
@@ -7628,11 +8301,19 @@ function bindEvents() {
     if (!backdrop) return;
     backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(backdrop.id); });
   });
+  // ⚙️ v0.12 — 공유 옵션 모달 (만료 · 비밀번호 잠금 · 로컬 QR)
+  if (el.shareOptionsModal) el.shareOptionsModal.addEventListener('click', e => { if (e.target === el.shareOptionsModal) closeModal('shareOptionsModal'); });
+  if (el.shareExpChips) el.shareExpChips.addEventListener('click', e => { const b = e.target.closest('[data-exp]'); if (b) shareOptionsSetExp(b.dataset.exp); });
+  if (el.btnShareOptCopy) el.btnShareOptCopy.addEventListener('click', shareOptionsCopy);
+  if (el.btnShareOptQr) el.btnShareOptQr.addEventListener('click', shareOptionsQr);
+  if (el.btnShareQrSave) el.btnShareQrSave.addEventListener('click', shareQrPngSave);
+  if (el.btnSharePwdEye && el.sharePwdInput) el.btnSharePwdEye.addEventListener('click', () => { el.sharePwdInput.type = el.sharePwdInput.type === 'password' ? 'text' : 'password'; });
   // 📤 v0.10 — 인쇄 미리보기 실행 · 직접 복사 폴백 재시도
   if (el.btnPrintGo) el.btnPrintGo.addEventListener('click', printReportNow);
   if (el.btnCopyFallbackRetry) el.btnCopyFallbackRetry.addEventListener('click', retryCopyFallback);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (el.shareOptionsModal && !el.shareOptionsModal.hidden) { closeModal('shareOptionsModal'); return; }
     if (el.copyFallbackModal && !el.copyFallbackModal.hidden) { closeModal('copyFallbackModal'); return; }
     if (el.printModal && !el.printModal.hidden) { closeModal('printModal'); return; }
     if (!el.driveModal.hidden) { closeModal('driveModal'); return; }
@@ -7855,7 +8536,12 @@ window.__aiTeamRoom = { state, history, drive, historyReload, renderHistoryList,
   chunkDocumentText, ragTokenCounts, ragIndexChunks, ragScoreChunks, ragChunkLabel, selectRagChunks, ragQueryText, refreshAttachmentSelection, ragPreviewText, ensureRagChunks, ragClipAtBoundary,
   attachmentDocTokensFor, attachmentImageTokensFor, topicTokensFor, contextWindowFor, contextUsagePercent, contextUsageBand, fmtContextPct, contextUsageSummary, contextUsageHtml, contextUsageNoteHtml, renderContextUsage, CONTEXT_WINDOWS, CONTEXT_WINDOW_DEFAULT,
   shareDataFromState, shareParticipantsText, attShareMeta, nextActionsFor, mdTableFromData, mdToNotion, buildNotionMarkdown, escSlack, mdInlineToSlack, mdBlockToSlack, buildSlackText, buildPrintReportHtml, syncPrintArea, legacyCopyText, openCopyFallback, retryCopyFallback, copyShareText, shareNotionCopy, shareSlackCopy, sharePrintPreview, printReportNow, handleShareAction, shareBarHtml, SHARE_LIMITS,
-  isNumericCell, tdNumClass, utf8ToBytes, utf8FromBytes, bytesToB64Url, b64UrlToBytes, deflateRawSupported, encodeShareToken, decodeShareToken, sharePayloadFromData, shareDataFromPayload, shareBaseUrl, buildShareUrl, parseShareHash, buildShareLinkForData, shareLinkCopy, buildWordDocHtml, wordFileNameFor, shareWordSave, initShareViewer, initShareViewerFromHash, shareViewerOpenRoom, shareViewerClearHash, getShareViewerData: () => shareViewerData, WORD_DOC_CSS };
+  isNumericCell, tdNumClass, utf8ToBytes, utf8FromBytes, bytesToB64Url, b64UrlToBytes, deflateRawSupported, encodeShareToken, decodeShareToken, sharePayloadFromData, shareDataFromPayload, shareBaseUrl, buildShareUrl, parseShareHash, buildShareLinkForData, shareLinkCopy, buildWordDocHtml, wordFileNameFor, shareWordSave, initShareViewer, initShareViewerFromHash, shareViewerOpenRoom, shareViewerClearHash, getShareViewerData: () => shareViewerData, WORD_DOC_CSS,
+  SHARE_EXP_OPTIONS, SHARE_CRYPTO, QR_MAX_BYTES, shareExpMsFor, shareExpLabelFor, formatShareExpiry, isShareExpired, shareLinkOptionSummary, sharePayloadForLink,
+  shareCryptoSupported, shareRandomBytes, deriveShareKey, encodeEncryptedShareToken, parseEncryptedShareContainer, decodeEncryptedShareToken,
+  qrRawDataModules, qrDataCodewords, qrByteCapacity, qrAlignPositions, qrEncodeBytes, qrEncodeText, drawQrToCanvas, qrPngFileName,
+  shareOptState, shareOptionsOpen, shareOptionsSetExp, shareOptionsReadUi, shareOptionsValidate, shareOptionsCopy, shareOptionsQr, shareQrPngSave,
+  shareViewerState, shareViewerUnlock, shareViewerShowExpired: (e) => shareViewerShowExpired(e) };
 
 
 

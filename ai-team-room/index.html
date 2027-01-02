@@ -13,7 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e17'/%3E%3Ccircle cx='19' cy='32' r='7' fill='%2310a37f'/%3E%3Ccircle cx='32' cy='21' r='7' fill='%237c9cff'/%3E%3Ccircle cx='45' cy='32' r='7' fill='%23e08a5b'/%3E%3Cpath d='M21 45h22' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=20270101a">
+<link rel="stylesheet" href="styles.css?v=20270102a">
 </head>
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
@@ -31,8 +31,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>AI 팀 회의실 <span class="tag">v0.11 · 공유 링크·Word 저장</span></h1>
-        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 📤 보고서 내보내기(🖨️ PDF/인쇄 · 📄 Word · 🔗 공유 링크 · 📝 노션 · 💬 슬랙) · ☁️ 드라이브 자동 저장 · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
+        <h1>AI 팀 회의실 <span class="tag">v0.12 · 공유 보안·QR</span></h1>
+        <p>ChatGPT(발산) → Gemini(📎 PDF·이미지 분석 · 🌐 웹검색 리서치·검수) → Claude(구조·산출물) → 토리(PM) · 📤 보고서 내보내기(🖨️ PDF/인쇄 · 📄 Word · 🔗 공유 링크 · ⚙️ 만료·비밀번호·QR · 📝 노션 · 💬 슬랙) · ☁️ 드라이브 자동 저장 · 🔎 긴 문서 경량 RAG · 📏 모델별 컨텍스트 사용량 · 🧠 이전 결정 기억 · 실시간 출처 인용</p>
       </div>
     </div>
     <div class="top-actions">
@@ -585,7 +585,57 @@
   </div>
 </div>
 
-<!-- ===== 🔗 읽기 전용 공유 보고서 뷰어 (v0.11 · #share= 해시 기반 · 서버 저장 없음) ===== -->
+<!-- ===== ⚙️ 공유 링크 옵션 — 만료 · 비밀번호 잠금 · 로컬 QR (v0.12 · 서버 0원 · 외부 전송 0) ===== -->
+<div class="modal-backdrop" id="shareOptionsModal" hidden>
+  <div class="modal share-opt-modal" role="dialog" aria-modal="true" aria-labelledby="shareOptTitle">
+    <div class="modal-head">
+      <h2 id="shareOptTitle">⚙️ 공유 링크 옵션 <span class="tag small">만료 · 비밀번호 잠금 · QR · 브라우저 안에서만</span></h2>
+      <button type="button" class="icon-btn modal-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="callout warn small">
+        🔒 <b>서버 없는 정적 링크</b>예요 — 보고서는 링크 주소 안에만 담기고 어떤 서버로도 전송되지 않아요.
+        <b>만료</b>는 뷰어가 안내·차단하는 기준(서버가 링크를 폐기하는 것이 아님)이고, <b>비밀번호를 잊으면 복구할 수 없어요</b>.
+      </div>
+      <div class="field-block">
+        <label>⏰ 만료 기간</label>
+        <div class="share-exp-chips" id="shareExpChips" role="radiogroup" aria-label="공유 링크 만료 기간">
+          <button type="button" class="share-exp-chip on" data-exp="0" role="radio" aria-checked="true">만료 없음</button>
+          <button type="button" class="share-exp-chip" data-exp="24h" role="radio" aria-checked="false">24시간</button>
+          <button type="button" class="share-exp-chip" data-exp="7d" role="radio" aria-checked="false">7일</button>
+          <button type="button" class="share-exp-chip" data-exp="30d" role="radio" aria-checked="false">30일</button>
+        </div>
+        <p class="hint" id="shareExpHint">만료 없음 — 만료 기간을 고르면 뷰어가 그 시각이 지난 링크의 본문을 가리고 ⏰ 만료 안내를 보여 줘요.</p>
+      </div>
+      <div class="field-block">
+        <label for="sharePwdInput">🔒 비밀번호 잠금 <span class="muted small">(선택 — 비우면 잠금 없음)</span></label>
+        <div class="proxy-input-wrap">
+          <input type="password" id="sharePwdInput" class="share-pwd-input" placeholder="비밀번호 (공백 제외 4자 이상 · 선택)" autocomplete="new-password" spellcheck="false" maxlength="128" aria-label="공유 링크 비밀번호 (선택)">
+          <button type="button" class="btn ghost sm" id="btnSharePwdEye" aria-label="비밀번호 보기/숨기기">👁</button>
+        </div>
+        <p class="hint">입력한 비밀번호로 보고서를 <b>PBKDF2-SHA256(10만 회 반복) + AES-GCM-256</b>으로 이 브라우저 안에서 암호화해요. 비밀번호는 링크·저장소 어디에도 저장되지 않으니 링크를 받는 사람에게 따로 알려 주세요.</p>
+      </div>
+      <div class="share-opt-actions">
+        <button type="button" class="btn primary" id="btnShareOptCopy">🔗 링크 복사</button>
+        <button type="button" class="btn ghost" id="btnShareOptQr">📱 QR 코드 만들기</button>
+      </div>
+      <div class="share-opt-msg" id="shareOptMsg" role="status" hidden></div>
+      <div class="share-qr-box" id="shareQrBox" hidden>
+        <div class="share-qr-canvas-wrap"><canvas id="shareQrCanvas" width="0" height="0" aria-label="공유 링크 QR 코드"></canvas></div>
+        <div class="share-qr-meta">
+          <b id="shareQrTitle">📱 공유 링크 QR 코드</b>
+          <span class="hint" id="shareQrInfo"></span>
+          <span class="hint share-qr-note" id="shareQrNote" hidden></span>
+          <span class="share-qr-warn">QR 코드는 이 브라우저에서 직접 그렸어요 — 외부 QR 서비스로 링크가 전송되지 않아요.</span>
+          <button type="button" class="btn ghost sm" id="btnShareQrSave">⬇ PNG 저장</button>
+        </div>
+      </div>
+      <p class="hint">🔗 공유 바의 <b>🔗 공유 링크 복사</b>는 지금처럼 기본 옵션(만료 없음 · 잠금 없음)으로 바로 복사돼요. 이 화면에서 만료·비밀번호를 정하면 그 옵션이 링크에 담깁니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 🔗 읽기 전용 공유 보고서 뷰어 (v0.11 · #share= 해시 기반 · 서버 저장 없음 → v0.12 잠금·만료·QR) ===== -->
 <div id="shareViewer" class="share-viewer" hidden>
   <header class="share-viewer-top">
     <div class="share-viewer-brand">
@@ -610,14 +660,39 @@
       <button type="button" class="btn ghost sm" id="btnViewerClearHash" title="주소창에서 #share= 해시만 지우고 이 화면은 그대로 유지">해시 제거</button>
     </div>
   </header>
-  <div class="share-banner" role="status">🔗 읽기 전용 공유 보고서 · 서버 저장 없음 · 내 회의 기록/API 키와 분리</div>
+  <div class="share-banner" id="shareBanner" role="status">
+    <span id="shareBannerMain">🔗 읽기 전용 공유 보고서 · 서버 저장 없음 · 내 회의 기록/API 키와 분리</span>
+    <span id="shareBannerExp" class="share-banner-chip" hidden></span>
+    <span id="shareBannerLock" class="share-banner-chip" hidden></span>
+  </div>
   <main class="share-viewer-body">
     <div id="shareError" class="share-error" hidden>
       <b>⚠️ 공유 링크를 열 수 없어요</b>
-      <p>링크가 잘렸거나 손상됐어요. 링크를 보낸 사람에게 <b>공유 링크 복사</b>를 다시 눌러 달라고 요청하세요. 새로고침하면 내 회의실로 돌아갈 수 있어요.</p>
+      <p id="shareErrorMsg">링크가 잘렸거나 손상됐어요. 링크를 보낸 사람에게 <b>공유 링크 복사</b>를 다시 눌러 달라고 요청하세요. 새로고침하면 내 회의실로 돌아갈 수 있어요.</p>
+    </div>
+    <!-- 🔒 v0.12 — 비밀번호로 잠긴 링크(e.) 잠금 화면 (본문은 복호화 전까지 렌더하지 않음) -->
+    <div id="shareLockScreen" class="share-lock" hidden>
+      <div class="share-lock-card">
+        <div class="share-lock-ico" aria-hidden="true">🔒</div>
+        <b>비밀번호로 잠긴 공유 보고서</b>
+        <p>이 보고서는 <b>PBKDF2-SHA256 + AES-GCM-256</b>으로 암호화되어 있어요. 복호화는 이 브라우저 안에서만 되고, 비밀번호는 어디로도 전송되지 않아요. 링크를 보낸 사람에게 받은 비밀번호를 입력하세요.</p>
+        <div class="share-lock-row">
+          <input type="password" id="shareLockInput" class="share-lock-input" placeholder="비밀번호" autocomplete="off" spellcheck="false" maxlength="128" aria-label="공유 보고서 비밀번호">
+          <button type="button" class="btn primary" id="btnShareUnlock">🔓 잠금 해제</button>
+        </div>
+        <div id="shareLockError" class="share-lock-error" role="alert" hidden></div>
+        <p class="share-lock-note">비밀번호를 잊으면 보고서를 복구할 수 없어요 — 링크를 보낸 사람에게 새 링크를 요청하세요.</p>
+      </div>
+    </div>
+    <!-- ⏰ v0.12 — 만료된 링크: 본문을 가리고 만료 일시 안내 -->
+    <div id="shareExpired" class="share-expired" hidden role="alert">
+      <b>⏰ 만료된 공유 링크</b>
+      <p>이 공유 링크는 <strong id="shareExpiredAt">—</strong>에 만료됐어요. 만료된 링크에서는 보고서 본문을 보여 주지 않아요.</p>
+      <p class="share-expired-guide">보고서가 필요하면 <b>링크를 보낸 사람에게 새 공유 링크를 요청</b>하세요.</p>
+      <p class="share-expired-note">서버 없는 정적 링크라, 만료는 서버가 링크를 폐기하는 것이 아니라 뷰어가 안내·차단하는 기준이에요(링크 주소를 가진 사람이 기기 시계를 되돌리는 등의 우회까지 막지는 못해요).</p>
     </div>
     <div id="shareSheet" class="print-sheet share-sheet" hidden></div>
-    <p class="share-viewer-note">이 링크는 보고서 내용을 주소(#share=)에 압축해 담은 <b>오프라인 문서</b>예요. 서버를 거치지 않지만 <b>링크를 아는 사람은 이 내용을 볼 수 있어요</b> — 개인 메모가 담긴 링크는 공용 채널에 올리지 마세요.</p>
+    <p class="share-viewer-note">이 링크는 보고서 내용을 주소(#share=)에 압축·암호화해 담은 <b>오프라인 문서</b>예요. 서버를 거치지 않지만 <b>링크를 아는 사람은 이 내용을 볼 수 있어요</b> — 개인 메모가 담긴 링크는 공용 채널에 올리지 마세요.</p>
   </main>
 </div>
 
@@ -625,6 +700,6 @@
 <div id="printArea" class="print-area" aria-hidden="true"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=20270101a"></script>
+<script src="app.js?v=20270102a"></script>
 </body>
 </html>
