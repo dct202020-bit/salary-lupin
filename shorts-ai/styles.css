@@ -1486,3 +1486,18 @@ input[type=range]{accent-color:var(--accent)}
   .grade-box{padding:9px 10px}
   .grade-slider-grid{gap:7px 8px}
 }
+
+/* ---------- v0.13.0 키네틱 자막 3종 · 컷 프레이밍/모션 ---------- */
+.framing-box{display:flex; flex-direction:column; gap:8px; padding:10px 11px; border:1px solid var(--line); border-radius:11px; background:var(--input); margin-bottom:6px}
+.framing-box .ctrl{display:flex; flex-direction:column; gap:4px; min-width:0}
+.framing-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px 10px}
+.framing-grid .ctrl:last-child{grid-column:auto}
+.framing-box .micro{margin:0; line-height:1.5}
+.framing-actions .btn{flex:none}
+.badge.frame{background:rgba(59,130,246,.16); color:#bfdbfe; border:1px solid rgba(59,130,246,.38)}
+@media (max-width: 900px){
+  .framing-box{padding:9px 10px}
+  .framing-grid{grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px 8px}
+  .anim-seg{grid-template-columns:repeat(4, minmax(0,1fr))}
+  .anim-seg button{padding:6px 4px; font-size:10px}
+}

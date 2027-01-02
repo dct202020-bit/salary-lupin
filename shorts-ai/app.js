@@ -123,9 +123,13 @@
     pop: { id: 'pop', label: '팝(pop)', short: '팝', icon: '🎈', desc: '자막 등장 시 탄력 있게 확대(오버슈트) 후 안착' },
     slide: { id: 'slide', label: '슬라이드업(slide)', short: '슬라이드', icon: '⬆', desc: '아래에서 부드럽게 올라오며 페이드인' },
     type: { id: 'type', label: '타이핑(type)', short: '타이핑', icon: '⌨', desc: '글자가 순차적으로 타자처럼 나타남' },
-    karaoke: { id: 'karaoke', label: '단어 강조(karaoke)', short: '단어강조', icon: '🎤', desc: '컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동' }
+    karaoke: { id: 'karaoke', label: '단어 강조(karaoke)', short: '단어강조', icon: '🎤', desc: '컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동' },
+    // v0.13.0 — 키네틱 자막 3종 추가(총 8종)
+    bounce: { id: 'bounce', label: '바운스(bounce)', short: '바운스', icon: '🏀', desc: '등장하며 통통 튀어 오르고, 컷 중반 강조 구간에서 가볍게 한 번 더 튀는 탄성 점프' },
+    glow: { id: 'glow', label: '글로우(glow)', short: '글로우', icon: '🌟', desc: '강조색 발광(shadowBlur·다중 스트로크)이 은은하게 맥동하는 글로우 효과' },
+    word: { id: 'word', label: '워드 컷(word)', short: '워드컷', icon: '🔤', desc: '한 단어(어절)씩 화면에 큼직하게 단독 표시 — 컷 진행률에 맞춰 단어가 바뀌고 등장 순간 살짝 스케일 펀치' }
   };
-  const SUB_ANIM_IDS = ['fade', 'pop', 'slide', 'type', 'karaoke'];
+  const SUB_ANIM_IDS = ['fade', 'pop', 'slide', 'type', 'karaoke', 'bounce', 'glow', 'word'];
   const SAFE_ZONE_IDS = ['off', 'shorts', 'reels', 'tiktok'];
   // v0.8 — 9:16 안전 영역 가이드 (1080×1920 기준)
   // 2026-12 공개된 플랫폼 세로 영상 안전 영역 수치(광고 기준, 보수적)를 따름:
@@ -176,7 +180,61 @@
   const TRANS_ICON = { auto: '✨', dissolve: '🌫', dip: '⬛', dipwhite: '⬜', softzoom: '🔍', slide: '➡', cut: '✂' };
   const TRANS_DUR_CHOICES = [0.25, 0.4, 0.6];
   const TRANS_LS = 'cutflow_transition_v1', TRANS_DUR_LS = 'cutflow_trans_dur_v1';
-  const MOTION_LABEL = { none: '없음 (고정)', zoomIn: '줌인', zoomOut: '줌아웃', panLeft: '팬 왼쪽', panRight: '팬 오른쪽', panUp: '팬 위로', panDown: '팬 아래로' };
+  const MOTION_LABEL = { none: '없음 (고정)', zoomIn: '줌인', zoomOut: '줌아웃', panLeft: '팬 왼쪽', panRight: '팬 오른쪽', panUp: '팬 위로', panDown: '팬 아래로', punch: '다이나믹 펀치(punch)' };
+
+  // ============================================================
+  //  v0.13.0 — 컷별 프레이밍(확대 배율·초점) + Ken Burns 모션 확장
+  //  · cut.framing = { scale: 100~150%, focusX: 0~100%, focusY: 0~100% } (기본 100/50/50)
+  //  · 기존 cut.motion(none/zoomIn/zoomOut/panLeft/panRight/panUp/panDown)과 하위 호환 + punch 추가
+  //  · 모션 진행률과 합성한 뒤 가장자리 안전 범위(overscan)로 클램프해 검은 여백 0
+  // ============================================================
+  const MOTION_IDS = ['none', 'zoomIn', 'zoomOut', 'panRight', 'panLeft', 'panDown', 'panUp', 'punch'];
+  const MOTION_ALIASES = {
+    static: 'none', fixed: 'none', none: 'none',
+    'zoom-in': 'zoomIn', zoomIn: 'zoomIn', 'zoom-out': 'zoomOut', zoomOut: 'zoomOut',
+    'pan-right': 'panRight', panRight: 'panRight', 'pan-left': 'panLeft', panLeft: 'panLeft',
+    'pan-down': 'panDown', panDown: 'panDown', 'pan-up': 'panUp', panUp: 'panUp', punch: 'punch'
+  };
+  const MOTION_PRESET_LABEL = {
+    none: '고정 (static)', zoomIn: '줌 인 (zoom-in)', zoomOut: '줌 아웃 (zoom-out)',
+    panRight: '좌→우 패닝 (pan-right)', panLeft: '우→좌 패닝 (pan-left)',
+    panDown: '상→하 패닝 (pan-down)', panUp: '하→상 패닝 (pan-up)', punch: '다이나믹 펀치 (punch)'
+  };
+  const FRAMING_RANGE = { scale: [100, 150], focusX: [0, 100], focusY: [0, 100] };
+  function defaultFraming() { return { scale: 100, focusX: 50, focusY: 50 }; }
+  function normalizeMotionId(v) {
+    if (v == null || v === '') return 'none';
+    const k = String(v).trim();
+    return MOTION_ALIASES[k] || 'none';
+  }
+  // 구버전 컷(cut.framing 없음)·잘못된 값은 기본값 100% · 초점 50%/50%로 폴백
+  function normalizeFraming(raw) {
+    const f = defaultFraming();
+    if (!raw || typeof raw !== 'object') return f;
+    const num = (v, dflt) => { const n = Number(v); return (v == null || v === '' || isNaN(n)) ? dflt : n; };
+    f.scale = Math.round(clamp(num(raw.scale, 100), FRAMING_RANGE.scale[0], FRAMING_RANGE.scale[1]));
+    f.focusX = Math.round(clamp(num(raw.focusX, 50), FRAMING_RANGE.focusX[0], FRAMING_RANGE.focusX[1]));
+    f.focusY = Math.round(clamp(num(raw.focusY, 50), FRAMING_RANGE.focusY[0], FRAMING_RANGE.focusY[1]));
+    return f;
+  }
+  function normalizeCutFraming(cut) {
+    if (!cut || typeof cut !== 'object') return cut;
+    if (cut.motion != null && cut.motion !== '') cut.motion = normalizeMotionId(cut.motion);
+    cut.framing = normalizeFraming(cut.framing);
+    return cut;
+  }
+  function framingIsDefault(f) { const n = normalizeFraming(f); return n.scale === 100 && n.focusX === 50 && n.focusY === 50; }
+  function framingMotionForCut(cut) {
+    const media = cut ? getMedia(cut.mediaId) : null;
+    const isVid = !!(media && media.isVideo);
+    return cut && cut.motion ? normalizeMotionId(cut.motion) : (isVid ? 'none' : 'zoomIn');
+  }
+  function framingSummary(cut) {
+    if (!cut) return '선택 컷 없음';
+    const f = normalizeFraming(cut.framing);
+    const m = framingMotionForCut(cut);
+    return '컷 #' + ((selectedCutIdx >= 0 && state.cuts[selectedCutIdx] === cut) ? selectedCutIdx + 1 : 1) + ' · ' + String(MOTION_PRESET_LABEL[m] || m).split(' (')[0] + ' · ' + f.scale + '% · 초점 ' + f.focusX + '%/' + f.focusY + '%';
+  }
 
   // ============================================================
   //  v0.11.0 — 오디오 믹싱 (BGM 오토 더킹 · 컷별 원본 볼륨/페이드 · 합성 SFX 팩)
@@ -497,6 +555,85 @@
     const cc = $('#gradeCutClearBtn'); if (cc) { cc.disabled = !hasOv; cc.textContent = hasOv ? '컷 #' + (idx + 1) + ' 오버라이드 해제' : '선택 컷 오버라이드 없음'; }
     const hasCut = gradeCutIndex() >= 0;
     ['#gradeBrightness', '#gradeContrast', '#gradeSaturation', '#gradeWarmth', '#gradeVignette'].forEach(function (id) { const el = $(id); if (el) el.disabled = (state.gradeScope === 'cut' && !hasCut); });
+  }
+
+  // v0.13.0 — 선택 컷 프레이밍 · 모션 UI(확대 배율 100~150% · 초점 X/Y 0~100% · 모션 프리셋)
+  function framingCutIndex() {
+    const n = state.cuts.length; if (!n) return -1;
+    return (selectedCutIdx >= 0 && selectedCutIdx < n) ? selectedCutIdx : 0;
+  }
+  function activeFramingCut() { const i = framingCutIndex(); return i >= 0 ? state.cuts[i] : null; }
+  function framingTargetValues() {
+    const cut = activeFramingCut();
+    return cut ? normalizeFraming(cut.framing) : defaultFraming();
+  }
+  function framingBadgeText(cut) {
+    if (!cut) return '';
+    const fr = normalizeFraming(cut.framing);
+    const isPunch = normalizeMotionId(cut.motion) === 'punch';
+    if (framingIsDefault(fr) && !isPunch) return '';
+    return (fr.scale !== 100 ? fr.scale + '%' : '') + (isPunch ? (fr.scale !== 100 ? ' · ' : '') + '펀치' : '');
+  }
+  function refreshFramingCutCards() {
+    try {
+      renderCuts();
+      const cur = selectedCutIdx;
+      $$('#cutList .cut-card').forEach(function (c) { c.classList.toggle('sel', +c.dataset.idx === cur); });
+    } catch (e) { }
+  }
+  function framingSet(key, value, opts) {
+    opts = opts || {};
+    if (!FRAMING_RANGE[key]) return null;
+    const cut = activeFramingCut(); if (!cut) return null;
+    const beforeBadge = framingBadgeText(cut);
+    const f = normalizeFraming(cut.framing);
+    f[key] = Math.round(clamp(Number(value) || 0, FRAMING_RANGE[key][0], FRAMING_RANGE[key][1]));
+    cut.framing = normalizeFraming(f);
+    if (framingBadgeText(cut) !== beforeBadge) refreshFramingCutCards();
+    if (!opts.silent) { syncFramingUI(); render(); History.push('컷 프레이밍 조정', { coalesce: 'framing-' + key + ':' + cut.id, window: 1200 }); }
+    return cut.framing;
+  }
+  function setCutMotion(motionId, opts) {
+    opts = opts || {};
+    const cut = activeFramingCut(); if (!cut) return false;
+    const id = normalizeMotionId(motionId);
+    cut.motion = id;
+    if (!opts.silent) {
+      syncFramingUI(); refreshFramingCutCards(); render();
+      History.push('컷 모션 변경');
+      toast('#' + (framingCutIndex() + 1) + ' 컷 모션: ' + (MOTION_PRESET_LABEL[id] || id));
+    }
+    return true;
+  }
+  function resetFraming(opts) {
+    opts = opts || {};
+    const cut = activeFramingCut(); if (!cut) return false;
+    cut.framing = defaultFraming();
+    if (!opts.silent) { syncFramingUI(); refreshFramingCutCards(); render(); History.push('컷 프레이밍 초기화'); toast('#' + (framingCutIndex() + 1) + ' 컷 프레이밍을 초기화했어요 — 확대 100% · 초점 50%/50%'); }
+    return true;
+  }
+  function syncFramingUI() {
+    const sel = $('#frameMotion');
+    if (sel) {
+      if (sel.dataset.filled !== '1') {
+        sel.innerHTML = MOTION_IDS.map(function (id) { return '<option value="' + id + '">' + escHtml(MOTION_PRESET_LABEL[id]) + '</option>'; }).join('');
+        sel.dataset.filled = '1';
+      }
+    }
+    const idx = framingCutIndex(); const cut = idx >= 0 ? state.cuts[idx] : null;
+    const f = normalizeFraming(cut ? cut.framing : null);
+    const sc = $('#frameScale'), fx = $('#frameFocusX'), fy = $('#frameFocusY');
+    if (sc) sc.value = String(f.scale);
+    if (fx) fx.value = String(f.focusX);
+    if (fy) fy.value = String(f.focusY);
+    const scv = $('#frameScaleVal'); if (scv) scv.textContent = f.scale + '%';
+    const fxv = $('#frameFocusXVal'); if (fxv) fxv.textContent = f.focusX + '%';
+    const fyv = $('#frameFocusYVal'); if (fyv) fyv.textContent = f.focusY + '%';
+    if (sel) sel.value = cut ? framingMotionForCut(cut) : 'none';
+    const now = $('#framingNow'); if (now) now.textContent = cut ? framingSummary(cut) : '선택 컷 없음';
+    [sel, sc, fx, fy, $('#frameResetBtn')].forEach(function (el) { if (el) el.disabled = !cut; });
+    const hint = $('#frameHint');
+    if (hint) hint.textContent = !cut ? '컷을 선택하면 프레이밍·모션을 조정할 수 있어요.' : (f.scale === 100 ? '100%에서는 초점이 중앙에 고정돼요. 105% 이상으로 키우면 초점 위치 쪽으로 화면이 이동합니다.' : '확대 ' + f.scale + '% · 초점 ' + f.focusX + '%/' + f.focusY + '% — 검은 여백이 생기지 않는 범위로 자동 조정됩니다.');
   }
 
   const canvas = $('#previewCanvas');
@@ -896,15 +1033,43 @@
     c.restore();
   }
   function motionTransform(motion, p) {
-    switch (motion) {
+    const id = normalizeMotionId(motion);
+    switch (id) {
       case 'zoomIn': return { s: 1.04 + 0.16 * p, ox: 0, oy: 0 };
       case 'zoomOut': return { s: 1.2 - 0.16 * p, ox: 0, oy: 0 };
       case 'panLeft': return { s: 1.16, ox: (0.5 - p) * 0.085, oy: 0 };
       case 'panRight': return { s: 1.16, ox: (p - 0.5) * 0.085, oy: 0 };
       case 'panUp': return { s: 1.16, ox: 0, oy: (0.5 - p) * 0.075 };
       case 'panDown': return { s: 1.16, ox: 0, oy: (p - 0.5) * 0.075 };
+      // v0.13.0 — 다이나믹 펀치: 컷 초반 0~16%에서 빠르게 1.34배로 튀어 오른 뒤 잔잔히 풀리며 미세한 좌우 흔들림
+      case 'punch': {
+        const q = clamp(p, 0, 1);
+        let s;
+        if (q < 0.16) s = 1 + 0.34 * easeOut(q / 0.16);
+        else if (q < 0.55) s = 1.34 - 0.26 * easeInOut((q - 0.16) / 0.39);
+        else s = 1.08 - 0.08 * clamp((q - 0.55) / 0.45, 0, 1);
+        const ox = Math.sin(q * Math.PI * 2) * 0.012 * (1 - q * 0.5);
+        return { s: s, ox: ox, oy: 0 };
+      }
       default: return { s: 1, ox: 0, oy: 0 };
     }
+  }
+  // v0.13.0 — 모션 + 컷 프레이밍(확대 배율·초점) 합성.
+  //  확대 배율 S = framing.scale × 모션 배율(최소 1, 최대 2로 클램프).
+  //  초점(fx, fy)이 화면 중심으로 오도록 이동하되, 확대된 여유분(overscan = (S-1)/2) 밖으로는 절대 나가지 않게 클램프 → 검은 여백 0.
+  function combineMotionFraming(motion, p, framing) {
+    const m = motionTransform(motion, p);
+    const f = normalizeFraming(framing);
+    const fs = f.scale / 100, fx = f.focusX / 100, fy = f.focusY / 100;
+    const S = clamp(fs * m.s, 1, 2);
+    const maxOff = (S - 1) / 2;
+    const ox = clamp(m.ox - (fx - 0.5) * S, -maxOff, maxOff);
+    const oy = clamp(m.oy - (fy - 0.5) * S, -maxOff, maxOff);
+    return { s: S, ox: ox, oy: oy, maxOff: maxOff };
+  }
+  function cutMediaTransform(cut, p) {
+    if (!cut) return { s: 1, ox: 0, oy: 0, maxOff: 0 };
+    return combineMotionFraming(framingMotionForCut(cut), p, cut.framing);
   }
   // ---- v0.6 자연 전환 해석: 자동 프리셋은 장면 계열·아크·분위기를 보고 전환 종류와 길이를 고른다 ----
   function rawTransType(t) {
@@ -1038,17 +1203,26 @@
       return;
     }
     const p = clamp(local / Math.max(0.01, cut.duration), 0, 1.4);
+    const pm = Math.min(1.4, p);
+    // v0.13.0 — 사진·영상 모두 cutMediaTransform(모션 + 프레이밍 확대·초점, 검은 여백 방지 클램프) 경유
     if (media.isVideo) {
       const mt = clamp(cut.inTime + Math.max(0, local), 0, Math.max(0, media.duration - 0.02));
-      if (media.kind === 'sample') { media.drawFull(c, W, H, mt); return; }
+      if (media.kind === 'sample') {
+        const m = cutMediaTransform(cut, pm);
+        c.save();
+        c.translate(W / 2 + m.ox * W, H / 2 + m.oy * H); c.scale(m.s, m.s); c.translate(-W / 2, -H / 2);
+        media.drawFull(c, W, H, mt);
+        c.restore();
+        return;
+      }
       const el = media.el;
       if (el && el.readyState >= 2 && el.videoWidth) {
-        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, Math.min(1.4, p)) : { s: 1, ox: 0, oy: 0 };
+        const m = cutMediaTransform(cut, pm);
         if (__exportDraw) cacheLastVideoFrame(media, el);
         drawCoverTransformed(c, el, el.videoWidth, el.videoHeight, m);
       } else if (__exportDraw && media._lastFrame) {
         // v0.10.1 — 내보내기 중 시킹·디코드 지연으로 프레임이 잠시 비면 마지막 정상 프레임을 그대로 그린다('영상 준비 중…' 문구가 파일에 찍히지 않게)
-        const m = cut.motion && cut.motion !== 'none' ? motionTransform(cut.motion, Math.min(1.4, p)) : { s: 1, ox: 0, oy: 0 };
+        const m = cutMediaTransform(cut, pm);
         drawCoverTransformed(c, media._lastFrame, media._lastFrame.width, media._lastFrame.height, m);
       } else {
         c.fillStyle = '#0a0c18'; c.fillRect(0, 0, W, H);
@@ -1056,7 +1230,7 @@
         c.fillText('영상 준비 중…', W / 2, H / 2);
       }
     } else {
-      const m = motionTransform(cut.motion || 'zoomIn', Math.min(1.4, p));
+      const m = cutMediaTransform(cut, pm);
       if (media.kind === 'sample') {
         c.save();
         c.translate(W / 2 + m.ox * W, H / 2 + m.oy * H); c.scale(m.s, m.s); c.translate(-W / 2, -H / 2);
@@ -1211,20 +1385,23 @@
     const base = Math.max(0.18, Number(trDur) > 0 ? Number(trDur) : 0.22);
     if (mode === 'type') return Math.min(dur * 0.6, Math.max(0.32, base * 1.5));
     if (mode === 'karaoke') return Math.min(dur * 0.5, 0.14);
+    if (mode === 'word') return Math.min(dur * 0.5, 0.16);
+    if (mode === 'bounce') return Math.min(dur * 0.45, Math.max(0.3, base * 1.4));
+    if (mode === 'glow') return Math.min(dur * 0.4, Math.max(0.24, base * 1.2));
     return Math.min(dur * 0.4, base);
   }
-  // 진행률 0..1 — fade/pop/slide는 등장 구간(움직임 완료 시 1), type은 타이핑 구간, karaoke는 컷 전체 진행률
+  // 진행률 0..1 — fade/pop/slide는 등장 구간(움직임 완료 시 1), type은 타이핑 구간, karaoke/word는 컷 전체 진행률
   function kineticRaw(mode, local, dur, inDur) {
     dur = Math.max(0.1, Number(dur) || 0.1);
     const t = clamp(Number(local) || 0, 0, dur);
-    if (mode === 'karaoke') return clamp(t / dur, 0, 1);
+    if (mode === 'karaoke' || mode === 'word') return clamp(t / dur, 0, 1);
     const win = Math.max(0.05, Number(inDur) > 0 ? Number(inDur) : kineticInDur(mode, dur, 0));
     return clamp(t / win, 0, 1);
   }
   function kineticProgress(mode, local, dur, inDur) {
     const u = kineticRaw(mode, local, dur, inDur);
     if (mode === 'fade' || mode === 'pop' || mode === 'slide') return easeOut(u);
-    return u; // type · karaoke: 선형 0..1
+    return u; // type · karaoke · word · bounce · glow: 선형 0..1
   }
   function kineticScale(mode, local, dur, inDur) {
     if (mode !== 'pop') return 1;
@@ -1237,6 +1414,72 @@
     if (mode !== 'slide') return 0;
     const p = kineticProgress('slide', local, dur, inDur);
     return (1 - p) * (Number(fs) || 80) * 1.1;
+  }
+  // v0.13.0 — 바운스(탄성 점프) · 글로우(발광 펄스) · 워드 컷(단어 단독 표시) 순수 헬퍼
+  function easeOutBounce(u) {
+    u = clamp(u, 0, 1);
+    const n1 = 7.5625, d1 = 2.75;
+    if (u < 1 / d1) return n1 * u * u;
+    if (u < 2 / d1) { u -= 1.5 / d1; return n1 * u * u + 0.75; }
+    if (u < 2.5 / d1) { u -= 2.25 / d1; return n1 * u * u + 0.9375; }
+    u -= 2.625 / d1; return n1 * u * u + 0.984375;
+  }
+  // 등장 구간: 아래(+0.9fs)에서 통통 튀어 올라 안착(0.7→1.0배) · 컷 36~68% 강조 구간: 작게 두 번 통통(위로 -0.14fs, +0.035배)
+  function kineticBounce(local, dur, inDur, fs) {
+    dur = Math.max(0.1, Number(dur) || 0.1);
+    const win = Math.max(0.05, Number(inDur) > 0 ? Number(inDur) : kineticInDur('bounce', dur, 0));
+    const t = clamp(Number(local) || 0, 0, dur);
+    const u = clamp(t / win, 0, 1);
+    const fsz = Number(fs) || 80;
+    let ty = (1 - easeOutBounce(u)) * fsz * 0.9;
+    let scale = 0.7 + 0.3 * easeOutBounce(u);
+    const p = t / dur;
+    if (p > 0.36 && p < 0.68) {
+      const e = (p - 0.36) / 0.32;
+      const hop = Math.abs(Math.sin(e * Math.PI * 2)) * (1 - e * 0.35);
+      ty -= hop * fsz * 0.14;
+      scale += hop * 0.035;
+    }
+    return { ty: ty, scale: scale };
+  }
+  function kineticGlowPulse(local) {
+    const t = Math.max(0, Number(local) || 0);
+    return 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 1.4 - Math.PI / 2);
+  }
+  // 줄 정보(runs)에서 공백 기준 단어 토큰 추출 — 워드 컷 모드용(강조 여부 포함)
+  function subtitleWordTokens(lines) {
+    const out = [];
+    (lines || []).forEach((l) => {
+      let cur = null;
+      (l.runs || []).forEach((r) => {
+        for (const ch of String(r.text || '')) {
+          if (ch === ' ') { if (cur) { out.push(cur); cur = null; } }
+          else {
+            if (!cur) cur = { text: '', accent: false };
+            cur.text += ch;
+            if (r.accent) cur.accent = true;
+          }
+        }
+      });
+      if (cur) out.push(cur);
+    });
+    return out;
+  }
+  // 워드 컷: 진행률에 맞는 단어 인덱스와 그 단어 슬롯 안에서의 경과 시간(초)
+  function kineticWordAt(local, dur, tokens) {
+    const n = tokens ? tokens.length : 0;
+    if (!n) return { index: -1, token: null, localIn: 0, slotDur: 0, progress: 0 };
+    const d = Math.max(0.1, Number(dur) || 0.1);
+    const progress = clamp((Number(local) || 0) / d, 0, 1);
+    const slotDur = d / n;
+    const index = Math.min(n - 1, Math.floor(progress * n));
+    const localIn = clamp((Number(local) || 0) - index * slotDur, 0, slotDur);
+    return { index: index, token: tokens[index], localIn: localIn, slotDur: slotDur, progress: progress };
+  }
+  // 워드 컷 스케일 펀치: 단어가 바뀌는 순간 1.16배 → 0.11초 안에 1.0으로 안착
+  function kineticWordPunch(localIn) {
+    const t = clamp(Number(localIn) || 0, 0, 10);
+    return 1 + 0.16 * (1 - easeOut(clamp(t / 0.11, 0, 1)));
   }
 
   // v0.8 — 9:16 안전 영역 겹침 판정 (순수 함수)
@@ -1388,6 +1631,15 @@
     } else if (mode === 'slide') {
       ty = kineticSlideOffset('slide', local, cd, inDur, fs);
       alpha *= progress * aOut;
+    } else if (mode === 'bounce') {
+      // v0.13.0 — 바운스: 등장 탄성 점프 + 컷 중반 강조 호핑
+      const bo = kineticBounce(local, cd, inDur, fs);
+      ty = bo.ty; scale = bo.scale;
+      alpha *= clamp(local / 0.1, 0, 1) * aOut;
+    } else if (mode === 'glow') {
+      alpha *= clamp(local / 0.14, 0, 1) * aOut;
+    } else if (mode === 'word') {
+      alpha = clamp(local / 0.12, 0, 1);
     } else if (mode === 'type') {
       alpha *= clamp(local / 0.12, 0, 1) * aOut;
     } else if (mode === 'karaoke') {
@@ -1403,7 +1655,7 @@
     c.translate(cx, cy + ty); c.scale(scale, scale); c.translate(-cx, -cy);
     c.globalAlpha = alpha;
 
-    if (P.pv === 'p-neon') {
+    if (P.pv === 'p-neon' && mode !== 'word') {
       const padX = fs * 0.55, padY = fs * 0.36;
       const boxW = Math.min(W * 0.92, maxW + padX * 2), boxH = blockH + padY * 2;
       const bx = (W - boxW) / 2, by = topY - padY;
@@ -1420,7 +1672,38 @@
       c.shadowOffsetY = P.pv === 'p-serif' ? 4 : 5;
     }
 
-    if (mode === 'type') {
+    if (mode === 'word') {
+      // v0.13.0 — 워드 컷: 한 단어(어절)만 화면 중앙에 큼직하게 단독 표시, 진행률에 따라 단어가 바뀜
+      const tokens = subtitleWordTokens(lines);
+      const st = kineticWordAt(local, cd, tokens);
+      if (st.index >= 0 && st.token) {
+        const wordText = st.token.text;
+        c.font = m.font;
+        const baseW = Math.max(1, c.measureText(wordText).width);
+        const wordFs = Math.max(fs * 0.9, Math.min(fs * 1.5, fs * (W * 0.86) / baseW));
+        const wFont = P.weight + ' ' + wordFs + 'px ' + (P.serif ? FONT_SERIF : FONT_SANS);
+        c.font = wFont;
+        const wordW = c.measureText(wordText).width;
+        const wStroke = P.pv === 'p-shorts' ? wordFs * P.stroke : 0;
+        const punch = kineticWordPunch(st.localIn);
+        const wAlpha = clamp(st.localIn / 0.07, 0, 1) * aOut;
+        c.save();
+        c.globalAlpha = clamp(alpha * wAlpha, 0, 1);
+        c.translate(cx, cy); c.scale(punch, punch); c.translate(-cx, -cy);
+        c.font = wFont;
+        const wx = cx - wordW / 2;
+        if (wStroke > 0) {
+          c.save(); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+          c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = wStroke; c.strokeText(wordText, wx, cy);
+          c.restore();
+        }
+        c.fillStyle = st.token.accent ? accent : textCol;
+        c.fillText(wordText, wx, cy);
+        c.restore();
+        // 안전 영역 겹침 판정도 실제로 그린 단어 상자 기준으로 갱신
+        lastSubBox = { x: cx - wordW / 2, y: cy - wordFs * 0.56, w: wordW, h: wordFs * 1.12 };
+      }
+    } else if (mode === 'type') {
       const totalChars = lines.reduce((a, l) => a + l.text.length, 0);
       const vis = Math.min(totalChars, Math.floor(totalChars * progress + 1e-6));
       let remain = vis, cursor = null;
@@ -1472,6 +1755,33 @@
           c.fillText(w.text, w.x, y);
         }
       });
+    } else if (mode === 'glow') {
+      // v0.13.0 — 글로우: 강조색 다중 스트로크 + shadowBlur가 은은하게 맥동(1.4Hz), 본문은 외곽선·채우기로 가독성 유지
+      const pulse = kineticGlowPulse(local);
+      lines.forEach((l, i) => {
+        const y = topY + lh * i + lh / 2;
+        const x0 = W / 2 - l.w / 2;
+        c.save();
+        c.shadowColor = accent;
+        c.shadowBlur = fs * (0.22 + 0.36 * pulse);
+        c.strokeStyle = accent;
+        c.lineWidth = Math.max(2, fs * 0.07);
+        c.strokeText(l.text, x0, y);
+        c.strokeText(l.text, x0, y);
+        c.restore();
+        if (strokeW > 0) {
+          c.save();
+          c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+          c.strokeStyle = 'rgba(0,0,0,.95)'; c.lineWidth = strokeW; c.strokeText(l.text, x0, y);
+          c.restore();
+        }
+        let x = x0;
+        for (const r of l.runs) {
+          c.fillStyle = r.accent ? accent : textCol;
+          c.fillText(r.text, x, y);
+          x += r.w;
+        }
+      });
     } else {
       lines.forEach((l, i) => {
         const y = topY + lh * i + lh / 2;
@@ -1486,7 +1796,7 @@
       });
     }
 
-    if (P.pv === 'p-serif') {
+    if (P.pv === 'p-serif' && mode !== 'word') {
       c.save();
       c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
       const lineW = fs * 1.1, cyTop = topY - fs * 0.62, cyBot = topY + blockH + fs * 0.42;
@@ -1861,6 +2171,7 @@
       };
       if (!isVideo) imgIdx++;
       normalizeCutAudio(cut);
+      normalizeCutFraming(cut);
       state.cuts.push(cut);
       out.push(cut);
     });
@@ -5234,6 +5545,7 @@
     updateTlToolbar();
     try { syncCutAudioUI(); } catch (e) { }
     try { syncGradeUI(); } catch (e) { }
+    try { syncFramingUI(); } catch (e) { }
     if (opts.seek) seekTo(cutStart(selectedCutIdx) + 0.001);
     if (opts.scroll) {
       const sc = $('#tlScroll');
@@ -5312,7 +5624,7 @@
     syncMobileTabs();
     applyViewVisibility();
     if (tab === 'audio') { try { syncAudioMixUI(); } catch (e) { } }
-    if (tab === 'cuts') { try { syncGradeUI(); } catch (e) { } }
+    if (tab === 'cuts') { try { syncGradeUI(); } catch (e) { } try { syncFramingUI(); } catch (e) { } }
   }
   function onStudioTabClick(tab) {
     if (studioIsMobile()) {
@@ -6555,13 +6867,15 @@
     const beatBadge = (cut.basis && cut.basis.storyBeat) ? '<span class="badge beat" title="스토리라인 단계에 배치된 컷">🗺 스토리 ' + cut.basis.storyBeat + '단계: ' + escHtml(cut.basis.storyBeatName || '') + '</span>' : '';
     const trBadge = transBadgeHTML(i);
     const gradeBadge = cut.grade ? '<span class="badge grade" title="이 컷만 개별 색보정 적용 중">🎨 ' + escHtml(gradePresetLabel(normalizeGrade(cut.grade))) + '</span>' : '';
+    const frameBadgeTxt = framingBadgeText(cut);
+    const frameBadge = frameBadgeTxt ? '<span class="badge frame" title="이 컷의 프레이밍·모션 설정">🎞 ' + escHtml(frameBadgeTxt) + '</span>' : '';
     const trDurSel = '<select data-field="transDur" aria-label="전환 길이">' + optionsHtml({ auto: '길이: 기본 (' + (Number(state.transDur) || 0.4) + 's)', '0.25': '길이: 0.25초', '0.4': '길이: 0.4초', '0.6': '길이: 0.6초' }, String(cut.transDur || 'auto')) + '</select>';
     return '' +
       '<div class="cut-head">' +
         '<span class="drag-handle" draggable="true" title="드래그해서 순서 변경" aria-label="순서 변경 핸들">⋮⋮</span>' +
         '<img class="cut-thumb" alt="" src="' + PLACEHOLDER_THUMB + '">' +
         '<div class="cut-title">' +
-          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + ' ' + beatBadge + ' ' + gradeBadge + '</div>' +
+          '<div class="cut-no">#' + (i + 1) + ' <span class="badge ' + (isVid ? 'vid' : 'pic') + '">' + (isVid ? '🎬 영상' : '🖼 사진') + '</span> ' + autoBadge + ' ' + hlInfo + ' ' + lowBadge + ' ' + beatBadge + ' ' + gradeBadge + ' ' + frameBadge + '</div>' +
           '<div class="cut-name">' + escHtml(media ? media.name : '삭제된 소스') + '</div>' +
           '<div class="cut-tr-row">' + trBadge + '</div>' +
         '</div>' +
@@ -6866,7 +7180,7 @@
   //  · 편집 상태 스냅샷 스택(최대 40단계 · 깊은 복사 · 원본 Blob 제외)
   //  · 디바운스 자동 저장(800ms) · 용량 상한 100MB · QuotaExceeded 폴백 · 복구 배너
   // ============================================================
-  const APP_VERSION = '0.12.0-color-filter';
+  const APP_VERSION = '0.13.0-motion-caption';
   const HIST_LIMIT = 40;
   const AUTOSAVE_DEBOUNCE = 800;
   const DRAFT_DB = 'cutflow_drafts_v1';
@@ -6919,7 +7233,8 @@
       grade: cloneJSON(state.grade || defaultGrade()) || defaultGrade(), gradeScope: state.gradeScope === 'cut' ? 'cut' : 'all',
       editMode: state.editMode, transition: state.transition, transDur: state.transDur,
       storyBeats: cloneJSON(state.storyBeats || []), storyTpl: state.storyTpl || '',
-      cuts: cloneJSON(state.cuts || []) || [],
+      // v0.13.0 — 컷 프레이밍·모션 정규화 포함(구버전 컷도 기본값으로 채워 스냅샷·드래프트에 기록)
+      cuts: (cloneJSON(state.cuts || []) || []).map(function (c) { try { return normalizeCutFraming(c); } catch (e) { return c; } }),
       storyboard: cloneJSON(state.storyboard || null),
       ui: captureUiFields()
     };
@@ -6955,7 +7270,7 @@
     state.storyBeats = cloneJSON(core.storyBeats || []) || [];
     state.storyTpl = core.storyTpl || '';
     state.cuts = cloneJSON(core.cuts || []) || [];
-    state.cuts.forEach((c) => { try { normalizeCutAudio(c); normalizeCutGrade(c); } catch (e) { } });
+    state.cuts.forEach((c) => { try { normalizeCutAudio(c); normalizeCutGrade(c); normalizeCutFraming(c); } catch (e) { } });
     state.storyboard = cloneJSON(core.storyboard || null);
     const ui = core.ui || {};
     const sIn = $('#scriptInput'); if (sIn) sIn.value = ui.script || '';
@@ -6971,7 +7286,7 @@
   function refreshUIAfterRestore() {
     const pn = $('#projectName'); if (pn) pn.value = state.projectName || '';
     try { resetAutoScriptState(); } catch (e) { }
-    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI();
+    renderStyleCards(); renderPresetButtons(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI(); syncFramingUI();
     renderEditModes(); renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     renderMediaList(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderCuts(); updateTimeline(); render(); updateTransport();
@@ -7094,6 +7409,8 @@
     out.gradeScope = raw.gradeScope === 'cut' ? 'cut' : 'all';
     out.cuts.forEach(function (c) { try { normalizeCutAudio(c); } catch (e) { } });
     out.cuts.forEach(function (c) { try { normalizeCutGrade(c); } catch (e) { } });
+    // v0.13.0 — 컷 프레이밍(확대 배율·초점)·모션 별칭 정규화(구버전 컷은 100%/50%/50% 폴백)
+    out.cuts.forEach(function (c) { try { normalizeCutFraming(c); } catch (e) { } });
     return out;
   }
   function draftHasWork(rec) {
@@ -7637,7 +7954,7 @@
       const idx = +card.dataset.idx; const cut = state.cuts[idx]; if (!cut) return;
       if (field === 'transition') { cut.transition = e.target.value; renderCuts(); render(); History.push('컷 전환 변경'); toast('#' + (idx + 1) + ' 컷 전환: ' + (TRANS_LABEL[e.target.value] || e.target.value)); }
       else if (field === 'transDur') { const v = parseFloat(e.target.value); if (v > 0) cut.transDur = v; else delete cut.transDur; renderCuts(); render(); History.push('컷 전환 길이 변경'); toast('#' + (idx + 1) + ' 컷 전환 길이: ' + (v > 0 ? v + '초' : '기본 (' + (Number(state.transDur) || 0.4) + '초)')); }
-      else if (field === 'motion') { cut.motion = e.target.value; render(); History.push('컷 모션 변경'); }
+      else if (field === 'motion') { cut.motion = normalizeMotionId(e.target.value); refreshFramingCutCards(); syncFramingUI(); render(); History.push('컷 모션 변경'); }
       else if (field === 'memo') { cut.memo = String(e.target.value || '').trim(); History.push('컷 메모 수정', { coalesce: 'memo:' + cut.id, window: 1500 }); }
       else if (field === 'text') { cut.text = e.target.value; delete cut.basis; asState.edited = true; render(); updateTransport(); History.push('컷 자막 수정', { coalesce: 'text:' + cut.id, window: 1500 }); }
       else if (field === 'duration' || field === 'inTime') {
@@ -7848,6 +8165,20 @@
     const gCutClear = $('#gradeCutClearBtn');
     if (gCutClear) gCutClear.addEventListener('click', () => clearCutGrade());
 
+    // v0.13.0 — 선택 컷 프레이밍 · 모션
+    const fmSel = $('#frameMotion');
+    if (fmSel) fmSel.addEventListener('change', () => { setCutMotion(fmSel.value); });
+    [['#frameScale', 'scale'], ['#frameFocusX', 'focusX'], ['#frameFocusY', 'focusY']].forEach((row) => {
+      const el = $(row[0]); if (!el) return;
+      el.addEventListener('input', () => {
+        const f = framingSet(row[1], el.value); if (!f) return;
+        const out = $(row[0] + 'Val'); if (out) out.textContent = f[row[1]] + '%';
+        syncFramingUI();
+      });
+    });
+    const fReset = $('#frameResetBtn');
+    if (fReset) fReset.addEventListener('click', () => resetFraming());
+
     // v0.6 natural transitions
     const tSel = $('#transPreset');
     if (tSel) tSel.addEventListener('change', () => setTransPreset(tSel.value));
@@ -7954,7 +8285,7 @@
     try { const tp = lsGet(TRANS_LS); if (TRANS_TYPES.indexOf(tp) >= 0) state.transition = tp; } catch (e) { }
     try { const td = parseFloat(lsGet(TRANS_DUR_LS)); if (td > 0) state.transDur = clamp(td, 0.15, 0.9); } catch (e) { }
     state.viewMode = 'cuts';
-    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI(); initVisionUI();
+    renderStyleCards(); renderPresetButtons(); renderMediaList(); renderCuts(); updateTimeline(); updateTransport(); syncSubUI(); syncBgmUI(); syncAudioMixUI(); renderAutoScriptTones(); syncGradeUI(); syncFramingUI(); initVisionUI();
     renderEditModes(); renderSourceCards(); renderStoryboard(); applyViewVisibility();
     renderTransUI(); renderStoryTemplates(); renderStoryBeats(); updateStoryEngineNote();
     render(); refreshVoices(); bindEvents();
@@ -7999,12 +8330,17 @@
     drawSafeZoneOverlay, drawSubtitle, drawSubtitleKinetic, renderProject,
     setSubAnim, setSafeZone, safeMoveSubtitle, updateSafeZoneUI,
     getGuideDrawCount: () => guideDrawCount, resetGuideDrawCount: () => { guideDrawCount = 0; }, getLastSubBox: () => lastSubBox,
-    version: '0.12.0-color-filter',
+    version: '0.13.0-motion-caption',
     // v0.12.0 — 색보정 · 필터 프리셋 · 비네트 (테스트·QA용 노출)
     GRADE_PRESETS, GRADE_PRESET_IDS, GRADE_RANGE, GRADE_KEYS, GRADE_SCOPES,
     defaultGrade, normalizeGrade, gradeMatchesPreset, gradeIsFlat, gradePresetLabel, gradeFilterString,
     normalizeCutGrade, effectiveGrade, gradeCutIndex, activeGradeTarget, gradeTargetValues,
     ctxFilterSupported, gradeSetValue, applyGradePreset, resetGrade, clearCutGrade, setGradeScope, gradeSignedPct, gradeStatusText, syncGradeUI,
+    // v0.13.0 — 키네틱 자막 3종(바운스·글로우·워드 컷) · 컷 프레이밍/모션 확장 (테스트·QA용 노출)
+    easeOutBounce, kineticBounce, kineticGlowPulse, subtitleWordTokens, kineticWordAt, kineticWordPunch,
+    MOTION_IDS, MOTION_ALIASES, MOTION_PRESET_LABEL, FRAMING_RANGE, defaultFraming, normalizeMotionId, normalizeFraming, normalizeCutFraming,
+    framingIsDefault, framingMotionForCut, framingSummary, motionTransform, combineMotionFraming, cutMediaTransform, drawCutMedia,
+    framingCutIndex, activeFramingCut, framingTargetValues, framingSet, setCutMotion, resetFraming, syncFramingUI, framingBadgeText, refreshFramingCutCards,
     // v0.11.0 — 오디오 믹싱 (오토 더킹 · 컷별 볼륨/페이드 · SFX 팩)
     Bgm, Sfx, DUCK_STRENGTHS, DUCK_STRENGTH_IDS, DUCK_ATTACK_SEC, DUCK_RELEASE_SEC, CUT_VOL_MAX, CUT_FADE_CHOICES, SFX_IDS, SFX_LABELS,
     duckGainDb, duckFactor, duckStrengthId, normalizeCutAudio, cutVolValue, cutAudioParams, cutHasOriginalAudio, cutHasSubtitle, cutDuckTrigger, isDuckActiveAt, projectHasAnyAudio,

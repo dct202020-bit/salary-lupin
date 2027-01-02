@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20270101b">
+<link rel="stylesheet" href="styles.css?v=20270102a">
 </head>
 <body class="cf-studio">
 
@@ -271,6 +271,44 @@
           </details>
         </section>
 
+        <!-- v0.13.0 선택 컷 프레이밍 · 모션 (확대 배율 · 초점 · Ken Burns) -->
+        <section class="panel" id="secFraming">
+          <div class="panel-head">
+            <div>
+              <h2>프레이밍 · 모션 <span id="framingNow" class="pill-tiny">선택 컷 없음</span></h2>
+              <p class="sub">선택한 컷의 <b>확대 배율 · 초점 위치 · 켄번즈 모션</b>을 조정합니다. 확대된 여유분 안에서만 움직여 <b>검은 여백이 생기지 않아요</b>.</p>
+            </div>
+          </div>
+          <div class="framing-box" id="framingBox">
+            <div class="ctrl">
+              <label for="frameMotion">모션 프리셋 <span class="as-opt">선택 컷</span></label>
+              <select id="frameMotion" class="trans-select"></select>
+            </div>
+            <div class="grade-slider-grid framing-grid">
+              <div class="ctrl">
+                <label for="frameScale">확대 배율 <output id="frameScaleVal">100%</output></label>
+                <input id="frameScale" type="range" min="100" max="150" step="5" value="100">
+              </div>
+              <div class="ctrl">
+                <label for="frameFocusX">초점 X <output id="frameFocusXVal">50%</output></label>
+                <input id="frameFocusX" type="range" min="0" max="100" step="1" value="50">
+              </div>
+              <div class="ctrl">
+                <label for="frameFocusY">초점 Y <output id="frameFocusYVal">50%</output></label>
+                <input id="frameFocusY" type="range" min="0" max="100" step="1" value="50">
+              </div>
+            </div>
+            <div class="row gap wrap align-center grade-actions framing-actions">
+              <button type="button" id="frameResetBtn" class="btn soft sm">중앙 초기화</button>
+              <span class="micro" id="frameHint">100%에서는 초점이 중앙에 고정돼요. 105% 이상으로 키우면 초점 위치 쪽으로 화면이 이동합니다.</span>
+            </div>
+          </div>
+          <details class="more-info">
+            <summary>프레이밍 · 모션 동작 방식</summary>
+            <p class="micro">확대 배율 100~150%(5% 스텝)와 초점 X/Y 0~100%는 선택한 컷에만 저장됩니다(컷별 <b>프레이밍</b>). 모션 프리셋은 기존 켄번즈(고정·줌 인·줌 아웃·좌→우·우→좌·상→하·하→상)에 <b>다이나믹 펀치</b>를 더했습니다. 확대 배율과 모션 배율을 곱한 만큼의 여유분(overscan) 밖으로는 이동을 자동으로 잘라내므로 어떤 조합에서도 검은 여백이 생기지 않습니다. 미리보기·WebM·MP4 모두 같은 변환으로 렌더링됩니다.</p>
+          </details>
+        </section>
+
         <section class="panel" id="secCuts">
           <div class="panel-head">
             <div>
@@ -431,12 +469,15 @@
               <button type="button" data-anim="slide" role="radio" aria-checked="false" title="아래에서 부드럽게 올라오며 페이드인">⬆ 슬라이드업</button>
               <button type="button" data-anim="type" role="radio" aria-checked="false" title="글자가 순차적으로 타자처럼 나타남">⌨ 타이핑</button>
               <button type="button" data-anim="karaoke" role="radio" aria-checked="false" title="컷 진행률에 따라 현재 어절에 강조색 하이라이트 박스·색상 이동">🎤 단어 강조</button>
+              <button type="button" data-anim="bounce" role="radio" aria-checked="false" title="등장하며 통통 튀어 오르고 컷 중반 강조 구간에서 한 번 더 튀는 탄성 점프">🏀 바운스</button>
+              <button type="button" data-anim="glow" role="radio" aria-checked="false" title="강조색 발광(shadowBlur·다중 스트로크)이 은은하게 맥동하는 글로우">🌟 글로우</button>
+              <button type="button" data-anim="word" role="radio" aria-checked="false" title="한 단어(어절)씩 화면에 큼직하게 단독 표시 — 진행률에 맞춰 단어가 바뀌고 등장 순간 스케일 펀치">🔤 워드 컷</button>
             </div>
             <label class="chk" title="숫자가 들어간 토큰(예: 3잔, 2026년, 50%, 1,000원)과 #해시태그를 강조색으로 자동 강조합니다 (*강조*는 항상 적용)"><input id="subAutoHl" type="checkbox"> 숫자·#해시태그 자동 강조</label>
           </div>
           <details class="more-info">
             <summary>애니메이션 설명</summary>
-            <p class="micro">&#42;강조&#42; 마크업은 모든 모드에서 강조색으로 표시되고, <b>단어 강조(karaoke)</b>는 컷 길이에 맞춰 현재 어절로 하이라이트 박스가 이동합니다. 자동 강조는 숫자·#해시태그 토큰에만 적용돼요(기본 꺼짐).</p>
+            <p class="micro">&#42;강조&#42; 마크업은 모든 모드에서 강조색으로 표시되고, <b>단어 강조(karaoke)</b>는 컷 길이에 맞춰 현재 어절로 하이라이트 박스가 이동합니다. <b>바운스(bounce)</b>는 등장·중반 강조 구간에서 탄성 점프, <b>글로우(glow)</b>는 강조색 발광이 맥동하며, <b>워드 컷(word)</b>은 한 어절씩 큼직하게 단독 표시하며 단어가 바뀝니다. 자동 강조는 숫자·#해시태그 토큰에만 적용돼요(기본 꺼짐).</p>
           </details>
 
           <h3 class="h3">9:16 안전 영역 <span class="pill-tiny">미리보기 전용 · 내보내기 미포함</span></h3>
@@ -783,6 +824,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="app.js?v=20270101b"></script>
+<script src="app.js?v=20270102a"></script>
 </body>
 </html>
