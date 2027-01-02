@@ -6762,7 +6762,7 @@ function shareTrimText(s, max) {
 /* 공유 페이로드 — shareDataFromState()가 만든 화이트리스트 데이터에서만 짧은 키로 추출 */
 function sharePayloadFromData(d, opts) {
   if (!d || !d.conclusion) return null;
-  const c = d.conclusion; const slim = !!(opts && opts.slim);
+  const c = d.conclusion; const slim = !!(opts && opts.slim); const mini = !!(opts && opts.mini);
   const v2 = isV2Conclusion(c);
   const p = {
     sv: 1, t: String(d.topic || '(제목 없음)'), dt: String(d.dateText || ''),
@@ -6771,28 +6771,28 @@ function sharePayloadFromData(d, opts) {
     dp: d.depth ? [d.depth.icon || '', d.depth.name || ''] : null,
     p: (d.participants || []).map(x => [x.name || '', x.role || '']),
     at: (d.attachments || []).map(a => [a.name || '첨부', a.kind || 'doc', a.chars || 0, a.fullChars || 0, a.pages || 0, a.truncated ? 1 : 0, a.scanned ? 1 : 0, a.width || 0, a.height || 0, a.size || 0]),
-    rf: (d.memRefs || []).map(r => [r.title || '(제목 없음)', r.createdAt || '', slim ? '' : shareTrimText(r.snippet || '', 240)]),
+    rf: (d.memRefs || []).map(r => [r.title || '(제목 없음)', r.createdAt || '', (slim || mini) ? '' : shareTrimText(r.snippet || '', 240)]),
     sr: (d.sources || []).map(s => [s.title || s.url || '', s.url || '']),
     cx: {}, c: {},
   };
   const ctx = d.context || {};
   ['goal', 'budget', 'situation', 'refs'].forEach(k => {
     const v = String(ctx[k] || '').trim();
-    if (v) p.cx[k] = slim ? shareTrimText(v, k === 'refs' ? 400 : 240) : v;
+    if (v) p.cx[k] = mini ? shareTrimText(v, k === 'refs' ? 240 : 140) : (slim ? shareTrimText(v, k === 'refs' ? 400 : 240) : v);
   });
   if (v2) {
     p.c.v = 2;
     const S = c.sections || {};
     p.c.sec = {};
     ['rec', 'table', 'survived', 'unknowns', 'deliverable'].forEach(k => {
-      if (S[k] && String(S[k]).trim()) p.c.sec[k] = shareTrimText(S[k], k === 'deliverable' ? (slim ? SHARE_LIMITS.shareDeliverableMax : 8000) : (slim ? SHARE_LIMITS.shareSectionMax : 6000));
+      if (S[k] && String(S[k]).trim()) p.c.sec[k] = shareTrimText(S[k], k === 'deliverable' ? (mini ? 600 : (slim ? SHARE_LIMITS.shareDeliverableMax : 8000)) : (mini ? 380 : (slim ? SHARE_LIMITS.shareSectionMax : 6000)));
     });
   } else {
-    p.c.sm = (Array.isArray(c.summary) ? c.summary : []).slice(0, 30).map(x => shareTrimText(String(x == null ? '' : x), 1000));
-    p.c.is = (Array.isArray(c.issues) ? c.issues : []).slice(0, 30).map(x => shareTrimText(String(x == null ? '' : x), 1000));
+    p.c.sm = (Array.isArray(c.summary) ? c.summary : []).slice(0, mini ? 8 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 240 : 1000));
+    p.c.is = (Array.isArray(c.issues) ? c.issues : []).slice(0, mini ? 8 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 240 : 1000));
   }
   if (c.tableData && Array.isArray(c.tableData.headers) && Array.isArray(c.tableData.rows) && c.tableData.rows.length) {
-    const maxRows = slim ? 8 : 30, cellMax = slim ? 50 : 500;
+    const maxRows = mini ? 5 : (slim ? 8 : 30), cellMax = mini ? 36 : (slim ? 50 : 500);
     p.c.tb = {
       h: c.tableData.headers.slice(0, 10).map(h => shareTrimText(String(h == null ? '' : h), cellMax)),
       r: c.tableData.rows.slice(0, maxRows).map(r => (Array.isArray(r) ? r : []).slice(0, 10).map(x => shareTrimText(String(x == null ? '' : x), cellMax))),
@@ -6801,14 +6801,14 @@ function sharePayloadFromData(d, opts) {
   const acList = []; const ck = []; const acSeen = new Set();
   (Array.isArray(c.actions) ? c.actions : []).forEach((x, i) => {
     const t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
-    if (!t || acSeen.has(t) || acList.length >= 12) return;
+    if (!t || acSeen.has(t) || acList.length >= (mini ? 6 : 12)) return;
     acSeen.add(t);
     if (d.checkedActions && typeof d.checkedActions.has === 'function' && d.checkedActions.has(i)) ck.push(acList.length);
-    acList.push(shareTrimText(t, 500));
+    acList.push(shareTrimText(t, mini ? 160 : 500));
   });
   if (acList.length) p.c.ac = acList;
   if (ck.length) p.c.ck = ck;
-  if (c.parseOk === false && c.raw) { p.c.ok = 0; p.c.raw = shareTrimText(c.raw, SHARE_LIMITS.shareRawMax); }
+  if (c.parseOk === false && c.raw) { p.c.ok = 0; p.c.raw = shareTrimText(c.raw, mini ? 1200 : SHARE_LIMITS.shareRawMax); }
   if (c.modelLabel) p.c.ml = shareTrimText(String(c.modelLabel), 80);
   return p;
 }
@@ -6871,7 +6871,7 @@ function parseShareHash(hash) {
   try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
 }
 /* 공유 링크 생성 — 16KB 초과 시 장문 섹션을 축약해 재시도, 그래도 길면 실패 안내.
-   v0.12: opts.expiresIn(ms)·opts.password·opts.exp·opts.now·opts.forceSlim 지원 (기본값은 v0.11과 동일) */
+   v0.12: opts.expiresIn(ms)·opts.password·opts.exp·opts.now·opts.forceTier('slim'|'mini') 지원 (기본값은 v0.11과 동일) */
 async function buildShareLinkForData(d, opts) {
   if (!d || !d.conclusion) return null;
   const o = opts || {};
@@ -6881,28 +6881,28 @@ async function buildShareLinkForData(d, opts) {
   const password = String(o.password == null ? '' : o.password);
   const encrypted = password.length > 0;
   if (encrypted && !shareCryptoSupported()) return { error: 'crypto_unsupported' };
-  const mk = async (slim) => {
-    const payload = sharePayloadForLink(d, { slim, exp: exp || 0 });
+  const mk = async (tier) => {
+    const payload = sharePayloadForLink(d, { slim: tier === 'slim', mini: tier === 'mini', exp: exp || 0 });
     if (!payload) return null;
     return encrypted ? await encodeEncryptedShareToken(payload, password, exp || 0) : await encodeShareToken(payload);
   };
-  const resOf = (tok, truncated) => {
+  const resOf = (tok, tier) => {
     const url = buildShareUrl(tok);
-    return { url, token: tok, compressed: tok.startsWith('z.'), encrypted: tok.startsWith('e.'), truncated: !!truncated, length: url.length, exp: exp || 0, expiresAtText: exp ? formatShareExpiry(exp) : '' };
+    return { url, token: tok, compressed: tok.startsWith('z.'), encrypted: tok.startsWith('e.'), truncated: tier !== 'full', tier, length: url.length, exp: exp || 0, expiresAtText: exp ? formatShareExpiry(exp) : '' };
   };
-  if (o.forceSlim) {
-    const tokS = await mk(true);
-    if (!tokS) return null;
-    const rS = resOf(tokS, true);
-    if (rS.url.length <= SHARE_LIMITS.shareUrlMax) return rS;
-    return { error: 'too_long', length: rS.url.length, limit: SHARE_LIMITS.shareUrlMax };
+  if (o.forceTier) {
+    const tryTok = await mk(o.forceTier);
+    if (!tryTok) return null;
+    const rT = resOf(tryTok, o.forceTier);
+    if (rT.url.length <= SHARE_LIMITS.shareUrlMax) return rT;
+    return { error: 'too_long', length: rT.url.length, limit: SHARE_LIMITS.shareUrlMax };
   }
-  const tokFull = await mk(false);
+  const tokFull = await mk('full');
   if (!tokFull) return null;
-  if (buildShareUrl(tokFull).length <= SHARE_LIMITS.shareUrlMax) return resOf(tokFull, false);
-  const tokSlim = await mk(true);
+  if (buildShareUrl(tokFull).length <= SHARE_LIMITS.shareUrlMax) return resOf(tokFull, 'full');
+  const tokSlim = await mk('slim');
   const urlSlim = tokSlim ? buildShareUrl(tokSlim) : '';
-  if (tokSlim && urlSlim.length <= SHARE_LIMITS.shareUrlMax) return resOf(tokSlim, true);
+  if (tokSlim && urlSlim.length <= SHARE_LIMITS.shareUrlMax) return resOf(tokSlim, 'slim');
   return { error: 'too_long', length: urlSlim.length, limit: SHARE_LIMITS.shareUrlMax };
 }
 async function shareLinkCopy(opts) {
@@ -7036,10 +7036,11 @@ function shareLinkOptionSummary(res) {
   if (res.exp) parts.push('⏰ 만료: ' + (res.expiresAtText || formatShareExpiry(res.exp)));
   return parts.join(' · ');
 }
-/* 공유 페이로드 + v0.12 exp(만료 ms) 클레임 — 화이트리스트는 sharePayloadFromData 그대로 */
+/* 공유 페이로드 + v0.12 exp(만료 ms) 클레임 — 화이트리스트는 sharePayloadFromData 그대로 (
+slim 1단계 · mini 초경량(QR용 2단계) 축약) */
 function sharePayloadForLink(d, opts) {
   const o = opts || {};
-  const p = sharePayloadFromData(d, { slim: !!o.slim });
+  const p = sharePayloadFromData(d, { slim: !!o.slim, mini: !!o.mini });
   if (!p) return null;
   const exp = Math.floor(Number(o.exp) || 0);
   if (exp > 0) p.exp = exp;
@@ -7472,18 +7473,25 @@ async function shareOptionsQr() {
   const tooLongMsg = (len, slimLen) => `보고서가 길어 QR 한도 초과 — 링크 복사나 PDF/Word를 이용해 주세요. (QR 최대 ${fmtNum(QR_MAX_BYTES)}바이트 · 현재 링크 ${fmtNum(len)}바이트${slimLen ? ' · 축약해도 ' + fmtNum(slimLen) + '바이트' : ''})`;
   if (res.error === 'too_long') { shareOptionsSetMsg('⚠️ ' + tooLongMsg(res.length || 0, 0), true); shareOptionsResetQr(); return { error: 'qr_too_long', length: res.length || 0, limit: QR_MAX_BYTES }; }
   let qrRes = res;
-  let qrSlim = false;
+  let qrTier = 'full'; // 'full' | 'slim' | 'mini' (QR 용량에 맞춘 축약 단계)
   let slimLen = 0;
+  let miniLen = 0;
   if (utf8ToBytes(qrRes.url).length > QR_MAX_BYTES) {
     let slimRes = null;
-    try { slimRes = await buildShareLinkForData(d, { expiresIn: opt.expiresIn, password: opt.password, forceSlim: true }); } catch (e) { slimRes = null; }
+    try { slimRes = await buildShareLinkForData(d, { expiresIn: opt.expiresIn, password: opt.password, forceTier: 'slim' }); } catch (e) { slimRes = null; }
     if (slimRes && !slimRes.error) slimLen = utf8ToBytes(slimRes.url).length;
-    if (slimRes && !slimRes.error && slimLen <= QR_MAX_BYTES) { qrRes = slimRes; qrSlim = true; }
+    if (slimRes && !slimRes.error && slimLen <= QR_MAX_BYTES) { qrRes = slimRes; qrTier = 'slim'; }
     else {
-      const msg = tooLongMsg(utf8ToBytes(res.url).length, slimLen);
-      shareOptionsSetMsg('⚠️ ' + msg, true);
-      shareOptionsResetQr();
-      return { error: 'qr_too_long', length: utf8ToBytes(res.url).length, slimLength: slimLen, limit: QR_MAX_BYTES };
+      let miniRes = null;
+      try { miniRes = await buildShareLinkForData(d, { expiresIn: opt.expiresIn, password: opt.password, forceTier: 'mini' }); } catch (e) { miniRes = null; }
+      if (miniRes && !miniRes.error) miniLen = utf8ToBytes(miniRes.url).length;
+      if (miniRes && !miniRes.error && miniLen <= QR_MAX_BYTES) { qrRes = miniRes; qrTier = 'mini'; }
+      else {
+        const msg = tooLongMsg(utf8ToBytes(res.url).length, slimLen || miniLen);
+        shareOptionsSetMsg('⚠️ ' + msg, true);
+        shareOptionsResetQr();
+        return { error: 'qr_too_long', length: utf8ToBytes(res.url).length, slimLength: slimLen, miniLength: miniLen, limit: QR_MAX_BYTES };
+      }
     }
   }
   const info = drawQrToCanvas(el.shareQrCanvas, qrRes.url, {});
@@ -7493,18 +7501,21 @@ async function shareOptionsQr() {
     shareOptionsResetQr();
     return { error: 'qr_too_long', length: utf8ToBytes(qrRes.url).length, limit: QR_MAX_BYTES };
   }
+  const qrSlim = qrTier !== 'full';
   shareOptState.qrUrl = qrRes.url;
   shareOptState.qrMeta = info;
   const sum = shareLinkOptionSummary(qrRes);
-  if (el.shareQrInfo) el.shareQrInfo.textContent = `버전 ${info.version} · ${info.size}×${info.size} 모듈 · 링크 ${fmtNum(utf8ToBytes(qrRes.url).length)}바이트${sum ? ' · ' + sum : ''}${qrSlim ? ' · QR용 축약 링크' : ''}`;
-  if (el.shareQrTitle) el.shareQrTitle.textContent = qrSlim ? '📱 공유 링크 QR 코드 (QR용 축약)' : '📱 공유 링크 QR 코드';
+  if (el.shareQrInfo) el.shareQrInfo.textContent = `버전 ${info.version} · ${info.size}×${info.size} 모듈 · 링크 ${fmtNum(utf8ToBytes(qrRes.url).length)}바이트${sum ? ' · ' + sum : ''}${qrTier === 'slim' ? ' · QR용 축약 링크' : (qrTier === 'mini' ? ' · QR용 핵심 요약 링크' : '')}`;
+  if (el.shareQrTitle) el.shareQrTitle.textContent = qrTier === 'slim' ? '📱 공유 링크 QR 코드 (QR용 축약)' : (qrTier === 'mini' ? '📱 공유 링크 QR 코드 (QR용 핵심 요약)' : '📱 공유 링크 QR 코드');
   if (el.shareQrNote) {
-    el.shareQrNote.textContent = qrSlim ? 'QR 용량(버전 40 · 2,953B)에 맞춰 긴 내용을 일부 축약한 링크를 담았어요 — 원본 전체 링크는 [🔗 링크 복사]로 보내세요.' : '';
+    el.shareQrNote.textContent = qrTier === 'slim'
+      ? 'QR 용량(버전 40 · 2,953B)에 맞춰 긴 내용을 일부 축약한 링크를 담았어요 — 원본 전체 링크는 [🔗 링크 복사]로 보내세요.'
+      : (qrTier === 'mini' ? 'QR 용량(버전 40 · 2,953B)에 맞춰 긴 내용을 핵심만 남기고 한 번 더 축약했어요 — 전체 내용은 [🔗 링크 복사]·PDF·Word로 보내세요.' : '');
     el.shareQrNote.hidden = !qrSlim;
   }
   if (el.shareQrBox) el.shareQrBox.hidden = false;
   shareOptionsSetMsg('✅ QR 코드를 브라우저에서 직접 그렸어요 — 외부 QR 서비스로 링크가 전송되지 않아요.', false);
-  return { url: qrRes.url, version: info.version, size: info.size, mask: info.mask, slim: qrSlim, bytes: utf8ToBytes(qrRes.url).length, drawn: !!info.drawn };
+  return { url: qrRes.url, version: info.version, size: info.size, mask: info.mask, slim: qrTier === 'slim', mini: qrTier === 'mini', tier: qrTier, bytes: utf8ToBytes(qrRes.url).length, drawn: !!info.drawn };
 }
 function shareQrPngSave() {
   const cv = el.shareQrCanvas;
