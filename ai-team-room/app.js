@@ -6769,30 +6769,30 @@ function sharePayloadFromData(d, opts) {
     md: d.mode || 'relay', mn: d.modeName || '', dm: d.isDemo ? 1 : 0,
     rb: d.rebutCount || 0, lm: d.lensMix ? 1 : 0,
     dp: d.depth ? [d.depth.icon || '', d.depth.name || ''] : null,
-    p: (d.participants || []).map(x => [x.name || '', x.role || '']),
+    p: (d.participants || []).map(x => [x.name || '', mini ? shareTrimText(x.role || '', 10) : (x.role || '')]),
     at: (d.attachments || []).map(a => [a.name || '첨부', a.kind || 'doc', a.chars || 0, a.fullChars || 0, a.pages || 0, a.truncated ? 1 : 0, a.scanned ? 1 : 0, a.width || 0, a.height || 0, a.size || 0]),
-    rf: (d.memRefs || []).map(r => [r.title || '(제목 없음)', r.createdAt || '', (slim || mini) ? '' : shareTrimText(r.snippet || '', 240)]),
-    sr: (d.sources || []).map(s => [s.title || s.url || '', s.url || '']),
+    rf: (d.memRefs || []).slice(0, mini ? 2 : undefined).map(r => [mini ? shareTrimText(r.title || '(제목 없음)', 24) : (r.title || '(제목 없음)'), mini ? '' : (r.createdAt || ''), (slim || mini) ? '' : shareTrimText(r.snippet || '', 240)]),
+    sr: (d.sources || []).slice(0, mini ? 2 : undefined).map(s => [mini ? shareTrimText(s.title || s.url || '', 28) : (s.title || s.url || ''), s.url || '']),
     cx: {}, c: {},
   };
   const ctx = d.context || {};
   ['goal', 'budget', 'situation', 'refs'].forEach(k => {
     const v = String(ctx[k] || '').trim();
-    if (v) p.cx[k] = mini ? shareTrimText(v, k === 'refs' ? 240 : 140) : (slim ? shareTrimText(v, k === 'refs' ? 400 : 240) : v);
+    if (v) p.cx[k] = mini ? shareTrimText(v, k === 'refs' ? 120 : 90) : (slim ? shareTrimText(v, k === 'refs' ? 400 : 240) : v);
   });
   if (v2) {
     p.c.v = 2;
     const S = c.sections || {};
     p.c.sec = {};
     ['rec', 'table', 'survived', 'unknowns', 'deliverable'].forEach(k => {
-      if (S[k] && String(S[k]).trim()) p.c.sec[k] = shareTrimText(S[k], k === 'deliverable' ? (mini ? 600 : (slim ? SHARE_LIMITS.shareDeliverableMax : 8000)) : (mini ? 380 : (slim ? SHARE_LIMITS.shareSectionMax : 6000)));
+      if (S[k] && String(S[k]).trim()) p.c.sec[k] = shareTrimText(S[k], k === 'deliverable' ? (mini ? 300 : (slim ? SHARE_LIMITS.shareDeliverableMax : 8000)) : (mini ? 200 : (slim ? SHARE_LIMITS.shareSectionMax : 6000)));
     });
   } else {
-    p.c.sm = (Array.isArray(c.summary) ? c.summary : []).slice(0, mini ? 8 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 240 : 1000));
-    p.c.is = (Array.isArray(c.issues) ? c.issues : []).slice(0, mini ? 8 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 240 : 1000));
+    p.c.sm = (Array.isArray(c.summary) ? c.summary : []).slice(0, mini ? 6 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 160 : 1000));
+    p.c.is = (Array.isArray(c.issues) ? c.issues : []).slice(0, mini ? 6 : 30).map(x => shareTrimText(String(x == null ? '' : x), mini ? 160 : 1000));
   }
   if (c.tableData && Array.isArray(c.tableData.headers) && Array.isArray(c.tableData.rows) && c.tableData.rows.length) {
-    const maxRows = mini ? 5 : (slim ? 8 : 30), cellMax = mini ? 36 : (slim ? 50 : 500);
+    const maxRows = mini ? 4 : (slim ? 8 : 30), cellMax = mini ? 24 : (slim ? 50 : 500);
     p.c.tb = {
       h: c.tableData.headers.slice(0, 10).map(h => shareTrimText(String(h == null ? '' : h), cellMax)),
       r: c.tableData.rows.slice(0, maxRows).map(r => (Array.isArray(r) ? r : []).slice(0, 10).map(x => shareTrimText(String(x == null ? '' : x), cellMax))),
@@ -6801,14 +6801,14 @@ function sharePayloadFromData(d, opts) {
   const acList = []; const ck = []; const acSeen = new Set();
   (Array.isArray(c.actions) ? c.actions : []).forEach((x, i) => {
     const t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
-    if (!t || acSeen.has(t) || acList.length >= (mini ? 6 : 12)) return;
+    if (!t || acSeen.has(t) || acList.length >= (mini ? 5 : 12)) return;
     acSeen.add(t);
     if (d.checkedActions && typeof d.checkedActions.has === 'function' && d.checkedActions.has(i)) ck.push(acList.length);
-    acList.push(shareTrimText(t, mini ? 160 : 500));
+    acList.push(shareTrimText(t, mini ? 100 : 500));
   });
   if (acList.length) p.c.ac = acList;
   if (ck.length) p.c.ck = ck;
-  if (c.parseOk === false && c.raw) { p.c.ok = 0; p.c.raw = shareTrimText(c.raw, mini ? 1200 : SHARE_LIMITS.shareRawMax); }
+  if (c.parseOk === false && c.raw) { p.c.ok = 0; p.c.raw = shareTrimText(c.raw, mini ? 1000 : SHARE_LIMITS.shareRawMax); }
   if (c.modelLabel) p.c.ml = shareTrimText(String(c.modelLabel), 80);
   return p;
 }
@@ -7068,6 +7068,14 @@ async function deriveShareKey(password, saltBytes, iterations) {
   const baseKey = await crypto.subtle.importKey('raw', new Uint8Array(utf8ToBytes(String(password == null ? '' : password))), { name: 'PBKDF2' }, false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new Uint8Array(saltBytes), iterations: it, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: SHARE_CRYPTO.keyBits }, false, ['encrypt', 'decrypt']);
 }
+/* 컨테이너(압축 바이너리, v1) — base64url 한 번만 거쳐 링크를 짧게 유지한다.
+   [0] 0xE1(매직·버전1) · [1] flags(bit0=z 압축, bit1=exp 있음) · [2..17] salt 16B · [18..29] iv 12B ·
+   [30..35] exp ms 6B(BE, exp 있을 때만) · 나머지 ct(AES-GCM 암호문+16B 태그)
+   구형(JSON '{"v":1,...}') 컨테이너도 parse 단계에서 계속 읽는다. */
+function shareEncUint6(n) {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  return [(v / 1099511627776) & 255, (v / 4294967296) & 255, (v / 16777216) & 255, (v / 65536) & 255, (v / 256) & 255, v & 255];
+}
 async function encodeEncryptedShareToken(payload, password, expMs) {
   if (!shareCryptoSupported()) throw new Error('crypto_unsupported');
   let bytes = utf8ToBytes(JSON.stringify(payload));
@@ -7078,25 +7086,51 @@ async function encodeEncryptedShareToken(payload, password, expMs) {
   const key = await deriveShareKey(password, salt, SHARE_CRYPTO.iter);
   const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(iv), tagLength: 128 }, key, new Uint8Array(bytes));
   const ct = Array.from(new Uint8Array(ctBuf));
-  const c = { v: 1, k: SHARE_CRYPTO.kdf, it: SHARE_CRYPTO.iter, s: bytesToB64Url(salt), iv: bytesToB64Url(iv), z: z, ct: bytesToB64Url(ct) };
   const exp = Math.floor(Number(expMs) || 0);
-  if (exp > 0) c.exp = exp;
-  return 'e.' + bytesToB64Url(utf8ToBytes(JSON.stringify(c)));
+  const flags = (z ? 1 : 0) | (exp > 0 ? 2 : 0);
+  const out = [0xE1, flags].concat(salt, iv);
+  if (exp > 0) { const e6 = shareEncUint6(exp); for (let i = 0; i < 6; i++) out.push(e6[i]); }
+  for (let i = 0; i < ct.length; i++) out.push(ct[i] & 255);
+  return 'e.' + bytesToB64Url(out);
 }
 function parseEncryptedShareContainer(token) {
   const t = String(token || '');
   if (!t.startsWith('e.')) throw new Error('bad_token');
-  let c = null;
-  try { c = JSON.parse(utf8FromBytes(b64UrlToBytes(t.slice(2)))); } catch (e) { throw new Error('bad_token'); }
-  if (!c || typeof c !== 'object' || c.v !== 1 || c.k !== SHARE_CRYPTO.kdf) throw new Error('bad_token');
-  const it = Math.floor(Number(c.it) || 0);
-  if (!(it >= SHARE_CRYPTO.minIter && it <= SHARE_CRYPTO.maxIter)) throw new Error('bad_token');
-  if (typeof c.s !== 'string' || typeof c.iv !== 'string' || typeof c.ct !== 'string') throw new Error('bad_token');
-  let s = null, iv = null, ct = null;
-  try { s = b64UrlToBytes(c.s); iv = b64UrlToBytes(c.iv); ct = b64UrlToBytes(c.ct); } catch (e) { throw new Error('bad_token'); }
-  if (s.length !== SHARE_CRYPTO.saltBytes || iv.length !== SHARE_CRYPTO.ivBytes || !ct.length) throw new Error('bad_token');
-  const out = { v: 1, k: c.k, it: it, s: s, iv: iv, z: c.z ? 1 : 0, ct: ct };
-  if (c.exp != null) { const e = Math.floor(Number(c.exp) || 0); if (e > 0) out.exp = e; }
+  let raw = null;
+  try { raw = b64UrlToBytes(t.slice(2)); } catch (e) { throw new Error('bad_token'); }
+  if (!raw || !raw.length) throw new Error('bad_token');
+  if (raw[0] === 0x7B) { /* 구형 JSON 컨테이너 호환 */
+    let c = null;
+    try { c = JSON.parse(utf8FromBytes(raw)); } catch (e) { throw new Error('bad_token'); }
+    if (!c || typeof c !== 'object' || c.v !== 1 || c.k !== SHARE_CRYPTO.kdf) throw new Error('bad_token');
+    const it = Math.floor(Number(c.it) || 0);
+    if (!(it >= SHARE_CRYPTO.minIter && it <= SHARE_CRYPTO.maxIter)) throw new Error('bad_token');
+    if (typeof c.s !== 'string' || typeof c.iv !== 'string' || typeof c.ct !== 'string') throw new Error('bad_token');
+    let s = null, iv = null, ct = null;
+    try { s = b64UrlToBytes(c.s); iv = b64UrlToBytes(c.iv); ct = b64UrlToBytes(c.ct); } catch (e) { throw new Error('bad_token'); }
+    if (s.length !== SHARE_CRYPTO.saltBytes || iv.length !== SHARE_CRYPTO.ivBytes || !ct.length) throw new Error('bad_token');
+    const outJ = { v: 1, k: c.k, it: it, s: s, iv: iv, z: c.z ? 1 : 0, ct: ct };
+    if (c.exp != null) { const e = Math.floor(Number(c.exp) || 0); if (e > 0) outJ.exp = e; }
+    return outJ;
+  }
+  if (raw[0] !== 0xE1) throw new Error('bad_token');
+  if (raw.length < 2 + SHARE_CRYPTO.saltBytes + SHARE_CRYPTO.ivBytes + 1) throw new Error('bad_token');
+  const flags = raw[1] & 255;
+  const z = flags & 1 ? 1 : 0;
+  const hasExp = !!(flags & 2);
+  const s = raw.slice(2, 2 + SHARE_CRYPTO.saltBytes);
+  const iv = raw.slice(2 + SHARE_CRYPTO.saltBytes, 2 + SHARE_CRYPTO.saltBytes + SHARE_CRYPTO.ivBytes);
+  let off = 2 + SHARE_CRYPTO.saltBytes + SHARE_CRYPTO.ivBytes;
+  let exp = 0;
+  if (hasExp) {
+    if (raw.length < off + 6 + 1) throw new Error('bad_token');
+    for (let i = 0; i < 6; i++) exp = exp * 256 + (raw[off + i] & 255);
+    off += 6;
+  }
+  const ct = raw.slice(off);
+  if (!ct.length) throw new Error('bad_token');
+  const out = { v: 1, k: SHARE_CRYPTO.kdf, it: SHARE_CRYPTO.iter, s: s, iv: iv, z: z, ct: ct };
+  if (exp > 0) out.exp = exp;
   return out;
 }
 async function decodeEncryptedShareToken(token, password) {
