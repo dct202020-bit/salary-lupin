@@ -16,7 +16,7 @@ ChatGPT(발산 기획) → Gemini(🌐 실시간 웹검색 리서치 · 📎 PDF
 4. **📱 로컬 QR 코드 (외부 API 0)** — **순수 JS QR 인코더**(byte 모드 · ECC L · 버전 1~40 · 8마스크 페널티 선택 · Reed-Solomon)를 직접 구현해 `<canvas>`에 그리고 **`⬇ PNG 저장`** 버튼(`AI-팀-회의실-공유QR-YYYYMMDD-HHMM.png`)을 제공합니다. QR 최대 용량은 버전 40 byte 모드 **2,953바이트** — 링크가 넘으면 slim 축약본 → 핵심만 남긴 초경량 mini 축약본(섹션 200자·실행 산출물 300자·표 4행×24자·액션 5개·출처 2개) 순으로 QR을 다시 만들고(축약 안내 표시), 그래도 넘으면 **`보고서가 길어 QR 한도 초과 — 링크 복사나 PDF/Word를 이용해 주세요`** 안내를 띄웁니다. QR 생성 과정에서 링크·보고서는 어떤 외부 서버로도 전송되지 않습니다(`fetch`/XHR 0).
 5. **뷰어 상태 정리 · 안전 원칙 유지** — `#shareViewer`에 `#shareBannerExp`·`#shareBannerLock`·`#shareLockScreen`·`#shareExpired` 추가. 잠금·만료 상태에서는 본문(`#shareSheet`)·`#printArea`를 비우고 `body.print-ready`를 제거해 인쇄로도 내용이 새지 않게 합니다. 뷰어 모드에서는 여전히 localStorage·IndexedDB를 읽거나 쓰지 않고 Drive·GIS OAuth 코드를 호출하지 않습니다. v0.12 블록에는 `state.keys`·`state.proxy`·`drive.`·`localStorage`·`access_token`·`fetch(` 참조가 0입니다.
 6. **기존 버전 공존** — v0.11(공유 링크·Word)·v0.10(인쇄·노션·슬랙)·v0.9~v0.5 전부 유지. `localStorage` 키(`aiTeamRoom.v1`·`aiTeamRoom.drive.v1`)·IndexedDB(`IDB_VERSION=1`)·`STATE_VER=2` 변경 없음.
-7. **버전·캐시 버스터** — `v0.12 · 공유 보안·QR`, 자산 `?v=20270102c`. 보고서 푸터 `v0.12 보고서 내보내기`.
+7. **버전·캐시 버스터** — `v0.12 · 공유 보안·QR`, 자산 `?v=20270102d`. 보고서 푸터 `v0.12 보고서 내보내기`.
 8. **검증** — quickjs 단위/모의 테스트(`tmp/atr-v12/test_harness_v12.py`) 통과, QR 인코더는 생성한 QR 이미지를 OpenCV `QRCodeDetectorAruco`로 실제 디코드해 원래 링크와 일치 확인(버전 1~40 경계 포함), 라이브 Chrome에서 실제 `crypto.subtle` 암호화 링크 생성 → 잠금 화면 → 잠금 해제 확인(작업 로그 참고).
 
 ## v0.11 공유 링크·Word 저장 — 보고서 공유 2차 (2027-01-01)

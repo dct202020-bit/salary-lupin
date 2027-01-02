@@ -7393,7 +7393,7 @@ function drawQrToCanvas(canvas, text, opts) {
   const o = opts || {};
   const margin = (o.margin != null) ? o.margin : 4;
   const target = (o.target || 360);
-  const scale = Math.max(3, Math.min(12, Math.floor(target / (info.size + margin * 2))));
+  const scale = Math.max(4, Math.min(12, Math.floor(target / (info.size + margin * 2))));
   const dim = (info.size + margin * 2) * scale;
   canvas.width = dim; canvas.height = dim;
   let ctx = null;
